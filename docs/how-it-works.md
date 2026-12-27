@@ -35,7 +35,7 @@ Helpers count with what they check. If a test calls `expectSaved(song)` and that
 Then the cases of both versions are paired: first by place and name, then by similar content, so that a renamed or moved test is not a deleted one plus a new one. Similar words alone are not enough. Two tests of an HTTP client look almost the same, and one asks for `/admin` and expects 403 while the other asks for `/health` and expects 200. So tests with different names are only the same test when they also share most of their texts and numbers. What is left over on the old side is a deleted test. Before it is reported, two questions are asked:
 
 - Did the thing it tested disappear as well? When a class or function that the test uses was removed from the shipped code in the same change, the deletion is only listed. A name inside a text or comment does not count.
-- Did new tests in the same file take over? When they check at least as much and talk about the same things, the deletion is only listed.
+- Did new tests in the same file take over? When they check at least as much, use the same names and still contain at least one of its addresses and keys, the deletion is only listed.
 
 ### Settings (`ratchet`)
 
@@ -83,12 +83,12 @@ When only a helper, a fixture or a resource of the tests changed, the tests that
 This is where a naive version of the experiment goes wrong.
 
 - **A new test for a new function does not compile on the old code.** That is not a failure of the behavior. The file is left out, the others run, and the result says "not provable" instead of "covered". The same holds for a missing import, attribute or argument in Python, and for a class that a test looks up by name.
-- **A test that did not run proves nothing.** The statement "the tests of this fix also pass without it" is only made when each new or edited test has a result and all of them passed. A test that was skipped, filtered out, or never reached because the run ended early leaves the question open.
+- **A test that did not run proves nothing.** The statement "the tests of this fix also pass without it" is only made when each new or edited test has a result and all of them passed. A test that was skipped, filtered out, or never reached because the run ended early leaves the question open, and so does a table of input in which some rows have no result.
 - **A helper of the other version.** When a helper does not compile, its other version takes its place so that the remaining tests can run. Failures of the tests that use it are not counted, since the helper may be the reason.
 - **A test that fails with and without the fix** proves nothing. Every failure is repeated where test and code belong together, new tests on new code and old tests on old code. A test that fails there as well is listed as unstable and is not used as evidence.
 - **A test process that died** proves nothing either way. Test classes without a result are named.
-- **A fix may be in a library version.** When a fix also changes dependencies or build files, its tests run on the old code with the old dependencies, which is the state that users had. Old code with a new library is a mixture that nobody ever used, and it is only tried when the new tests cannot run otherwise. If the new dependencies cannot be installed again afterwards, nothing is concluded.
-- **Two tests with the same name.** A result is matched to a test by tool, module, file, class and name. When two results have the same name and only one of them failed, the deleted test counts as unclear.
+- **A fix may be in a library version.** When a fix also changes dependencies or build files, its tests run on the old code with the old dependencies, which is the state that users had. Old code with a new library is a mixture that nobody ever used. It is only tried when the new tests cannot run otherwise, and then a failure is not counted as proof. If the new dependencies cannot be installed again afterwards, nothing is concluded. A change of the project's own version number is no change of its dependencies.
+- **Two tests with the same name.** A result is matched to a test by tool, module, file, class and name. When two results have the same name and only one of them failed, the deleted test counts as unclear. The same holds when a report names no files and two files have a test of that name.
 
 ### Results
 

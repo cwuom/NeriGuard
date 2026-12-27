@@ -36,6 +36,7 @@ Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests are read. They 
 - **"Not provable" is common for good fixes.** A fix that adds a function and tests that function cannot be proven this way, since the test does not compile without it. A test through an existing entry point can.
 - **Only the tests that the change touched run.** Behavior that is tested elsewhere is the job of the normal test run, and behavior without a test stays unknown.
 - **The old test may be the wrong one.** "Behavior changed" is a fact, whether it is a mistake is not.
+- **Old tests with mocks.** When the new code asks a mocked object something that the old test did not prepare, the mock answers with nothing and the test fails. That is listed as changed behavior, and it is one, but not one that a user would see. In a refactoring it stops the change until somebody has looked.
 - **State outside of the repository** (a database, a server, the clock) is not swapped. Generated files and caches of the build tool are left to the build tool.
 - **Moved submodules** cannot be swapped. A fix next to one is reported as not provable.
 - **Installed programs.** A dependency is swapped by the `setup` commands of the project. Whatever they do not install, such as the version of Node or of a system library, stays the same.
