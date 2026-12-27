@@ -1,0 +1,185 @@
+# Settings
+
+NeriGuard works without settings. A `neriguard.toml` in the root of the repository says what is special about a project. It is always read from the base commit, so new settings take effect with the next change.
+
+Unknown keys and values are errors. A typo must not switch a rule off quietly.
+
+A complete example is [`examples/neriplayer/neriguard.toml`](../examples/neriplayer/neriguard.toml).
+
+## `[paths]`
+
+```toml
+[paths]
+tests = ["src/test/**", "**/*Test.kt"]
+product = ["src/main/**.kt"]
+ignore = ["src/generated/**"]
+build_code = ["build-logic/**"]
+```
+
+| Key | Without it |
+|---|---|
+| `tests` | the usual places: `src/test`, `tests/`, `__tests__/`, `*_test.go`, `test_*.py`, `*.test.ts`, `*Test.java`, snapshots, ... |
+| `product` | every source file that is not a test, a tool, a build script or an example |
+| `ignore` | nothing. Ignored files are neither tests nor shipped code |
+| `build_code` | code that builds the project; it is neither |
+
+`*` stays within one folder, `**/` stands for any number of folders, and `**` at the end for everything below. A list replaces the default, so it has to be complete.
+
+## `[tests]`
+
+```toml
+[tests]
+switched_off = ["ManualTest"]
+```
+
+Annotations of tests that never run in CI on purpose, for example because they need a phone. Tests with one of these are neither expected to run nor reported as switched off when they are added.
+
+## `[rules]`
+
+```toml
+[rules]
+suppressed = "off"
+test-replaced = "decide"
+```
+
+| Level | Meaning |
+|---|---|
+| `decide` | fails the check |
+| `look` | only listed |
+| `off` | not reported |
+
+Without a setting a rule decides for itself: a clear case fails, a doubtful one is listed. A level applies to all findings of the rule.
+
+| Rule | What it reports |
+|---|---|
+| `test-deleted` | a test that is gone |
+| `test-off` | a test that is skipped now, may skip itself now, or is left out by `.only` |
+| `test-weaker` | fewer checks or rows, vaguer checks, checks only under a condition, swallowed failures |
+| `test-empty` | a new test that checks nothing |
+| `test-replaced` | other expected results; only listed |
+| `fix-without-test` | a fix that changes shipped code and no test |
+| `relaxed-setting` | a limit that moved in the looser direction |
+| `relaxed-build` | a build or workflow that no longer fails, or a check that no longer runs |
+| `own-judge` | a gate that was changed together with shipped code |
+| `suppressed` | a new suppression; the dangerous ones fail |
+| `swallowed` | an error that is caught and dropped |
+| `test-detection` | shipped code that asks whether it runs in a test |
+| `not-read` | a changed test file in a language that is not read; only listed |
+
+## `[suppressed]`
+
+```toml
+[suppressed]
+dangerous = ["MyLintRule"]
+```
+
+Names of suppressions that need a decision, in addition to the built-in list of those that end in crashes, wrong results or leaked data (`NewApi`, `MissingPermission`, `@ts-nocheck`, `eslint-disable` without a rule, ...).
+
+## `[gates]`
+
+```toml
+[gates]
+paths = ["tools/quality/*.py", ".github/workflows/quality.yml"]
+```
+
+Files that judge others. Changing one together with shipped code is reported as `own-judge`. `neriguard.toml` and the workflows that mention NeriGuard are always included.
+
+## `[checks]`
+
+```toml
+[checks]
+names = ['(?:[a-z]+_)*(?:check|budget)\.py\b']
+```
+
+Regular expressions for commands that count as checks, in addition to the common ones (test runners, linters, type checkers, tasks named `verify...`). When a workflow no longer starts one, `relaxed-build` reports it.
+
+## `[title]`
+
+```toml
+[title]
+fix = '^\s*(?:bugfix|hotfix|fix)\b'
+refactor = '^\s*(?:refactor|cleanup)\b'
+```
+
+How to recognize [the intent](how-it-works.md#the-intent-comes-from-the-title) in a title. Upper and lower case do not matter.
+
+## `[ratchet]`
+
+Numbers and lists that may only move in one direction.
+
+```toml
+[[ratchet.limits]]
+file = "quality/budget.json"
+keys = ["limits.*"]
+looser = "higher"
+
+[[ratchet.limits]]
+file = "Makefile"
+pattern = 'MIN_COVERAGE\s*=\s*(\d+)'
+looser = "lower"
+
+[[ratchet.lists]]
+file = "quality/budget.json"
+key = "allowed"
+looser = "longer"
+```
+
+| Key of a limit | Meaning |
+|---|---|
+| `file` | the file; `*` and `**` are allowed |
+| `looser` | `higher` or `lower`: the direction that makes the limit weaker |
+| `keys` | which numbers of a JSON, YAML-like or TOML file; dots separate levels, `*` stands for anything. All by default |
+| `pattern` | a regular expression for other files, with one group for the number, or two for a name and the number |
+| `unlisted` | what a missing entry means: `zero` (the default, a new entry is an exception) or `unlimited` (a new entry is a new limit) |
+
+A list has `file`, `key` (without one, every line of the file is an entry) and `looser` (`longer` or `shorter`).
+
+An entry that moves to another file keeps its allowance.
+
+## `[verify]`
+
+How to run tests for the experiments. Without it, pytest is used when there are Python tests, and Gradle when there is a wrapper.
+
+```toml
+[verify]
+setup = ["npm ci"]
+```
+
+`setup` runs again whenever the experiment changes a dependency file. The commands come from the base commit.
+
+### Gradle
+
+```toml
+[[verify.runner]]
+kind = "gradle"
+task = "testDebugUnitTest"
+project_root = "modules"
+arguments = ["--offline"]
+```
+
+Each folder with a build script is a project. `project_root` is left out of the project path: with `modules`, the folder `modules/sync` is `:sync`. `task` is `test` by default, `results` the folder with the XML reports below each project.
+
+### pytest
+
+```toml
+[[verify.runner]]
+kind = "pytest"
+root = "backend"
+arguments = ["-p", "no:randomly"]
+```
+
+### Any other tool
+
+Everything that writes a JUnit XML report works:
+
+```toml
+[[verify.runner]]
+kind = "command"
+name = "vitest"
+root = "web"
+tests = ["web/**/*.test.ts"]
+command = ["npx", "vitest", "run", "--reporter=junit", "--outputFile={report}", "{files}"]
+report = "build/report.xml"
+```
+
+`{files}` becomes the test files to run, `{report}` the path of the report. `timeout` is in seconds and exists for all kinds.

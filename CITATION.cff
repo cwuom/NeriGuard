@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: If you use NeriGuard, its rules, its cases or its measurements in research, please cite it as below.
+title: "NeriGuard: Automated Test Integrity Verification for AI-Assisted Software Development"
+abstract: >-
+  NeriGuard is a software quality assurance framework designed to preserve the
+  integrity of automated testing in AI-assisted software development.
+
+  It combines static detection of test weakening, bidirectional cross-version
+  test execution, deleted-test replay, and intent-aware regression
+  verification.
+
+  The framework was developed through practical experience maintaining
+  NeriPlayer, an actively maintained open-source music player, under highly
+  parallel AI-assisted development workflows.
+type: software
+authors:
+  - alias: cwuom
+    website: "https://github.com/cwuom"
+repository-code: "https://github.com/cwuom/NeriGuard"
+license: GPL-3.0-only
+version: 1.0.0
+date-released: "2026-12-28"
+keywords:
+  - test integrity
+  - regression testing
+  - AI-assisted software development
+  - coding agents
+  - reward hacking
+  - continuous integration
+  - software quality assurance
+references:
+  - type: software
+    title: "NeriPlayer: a native Android audio player with on-device music analysis"
+    authors:
+      - alias: cwuom
+      - name: "NeriPlayer contributors"
+    repository-code: "https://github.com/cwuom/NeriPlayer"
+    license: GPL-3.0

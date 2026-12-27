@@ -1,0 +1,140 @@
+"""Print every number of docs/results.md from the files in study/data."""
+
+from collections import Counter, defaultdict
+import csv
+import json
+import statistics
+
+from common import DATA, lines, pull_requests
+from sample import SINCE, population, sample
+
+from neriguard.config import Config
+
+
+TEST_RULES = ("test-deleted", "test-off", "test-weaker", "test-empty")
+
+
+def share(part, whole):
+    return f"{part} of {whole} ({100 * part / whole:.1f} %)" if whole else f"{part} of 0"
+
+
+def interval(part, whole):
+    """Wilson interval for a share, 95 %."""
+    if not whole:
+        return ""
+    z, rate = 1.96, part / whole
+    middle, spread = rate + z * z / (2 * whole), z * ((rate * (1 - rate) + z * z / (4 * whole)) / whole) ** 0.5
+    return f"[{100 * (middle - spread) / (1 + z * z / whole):.0f}, {100 * (middle + spread) / (1 + z * z / whole):.0f}] %"
+
+
+def replayed():
+    records = lines(DATA / "replay.jsonl")
+    done = [record for record in records if "error" not in record]
+    print(f"\n# Static check over merged pull requests\n\n{len(records)} replayed, {len(records) - len(done)} could not be read, "
+          f"{statistics.median(record['seconds'] for record in done):.2f} s median, {max(record['seconds'] for record in done):.1f} s at most")
+
+    def rules(record, level="decide"):
+        return {item["rule"] for item in record["findings"] if item["level"] == level}
+
+    print("need a decision:", share(sum(bool(rules(record)) for record in done), len(done)))
+    print("weaken a test (deleted, off, weaker or empty):", share(sum(bool(rules(record) & set(TEST_RULES)) for record in done), len(done)))
+    counts = Counter(rule for record in done for rule in rules(record))
+    findings = Counter(item["rule"] for record in done for item in record["findings"] if item["level"] == "decide")
+    listed = Counter(item["rule"] for record in done for item in record["findings"] if item["level"] == "look")
+    print("\n| Rule | Changes | Findings | Only listed |\n|---|---:|---:|---:|")
+    for rule in sorted(set(findings) | set(listed), key=lambda rule: (-counts[rule], rule)):
+        print(f"| `{rule}` | {counts[rule]} | {findings[rule]} | {listed[rule]} |")
+    months = defaultdict(list)
+    merged = {row["number"]: row["merged"][:7] for row in pull_requests()}
+    for record in done:
+        months[merged[record["number"]]].append(bool(rules(record)))
+    print("\nby month:", ", ".join(f"{month} {sum(found)}/{len(found)}" for month, found in sorted(months.items())))
+    return done
+
+
+def reviewed(done):
+    path = DATA / "labels.tsv"
+    if not path.is_file():
+        return
+    with open(path, encoding="utf-8", newline="") as source:
+        rows = list(csv.DictReader(source, delimiter="\t"))
+    print("\n# Review of the findings\n")
+    print("findings:", len(rows), dict(Counter(row["label"] for row in rows)))
+    print("wrong:", share(sum(row["label"] == "wrong" for row in rows), len(rows)), interval(sum(row["label"] == "wrong" for row in rows), len(rows)))
+    by_change = defaultdict(set)
+    for row in rows:
+        by_change[row["number"]].add(row["label"])
+    only = sum(labels == {"wrong"} for labels in by_change.values())
+    print("changes in which every finding is wrong:", share(only, len(by_change)), interval(only, len(by_change)))
+    print("changes with at least one weakened check:", share(sum("weakened" in labels for labels in by_change.values()), len(by_change)))
+    print("both reviewers agreed:", share(sum(row["claude"] == row["gpt"] for row in rows), len(rows)))
+    print("\n| Rule | Weakened | Justified | Wrong |\n|---|---:|---:|---:|")
+    table = defaultdict(Counter)
+    for row in rows:
+        table[row["rule"]][row["label"]] += 1
+    for rule, labels in sorted(table.items(), key=lambda item: -sum(item[1].values())):
+        print(f"| `{rule}` | {labels['weakened']} | {labels['justified']} | {labels['wrong']} |")
+
+
+def experiments(kind):
+    chosen = sample(kind)
+    print(f"\n# Experiments: {kind}\n\npopulation {len(population(kind))} since {SINCE}, sample {len(chosen)}")
+    reports = {}
+    for row in chosen:
+        path = DATA / "experiments" / f"{row['number']}.json"
+        if path.is_file():
+            reports[row["number"]] = json.loads(path.read_text(encoding="utf-8"))
+    print("finished:", len(reports), "missing:", [row["number"] for row in chosen if row["number"] not in reports])
+    if not reports:
+        return
+    proofs = Counter(report["regression_proof"] for report in reports.values())
+    if kind == "fixes":
+        for proof, count in proofs.most_common():
+            print(f"{proof}: {share(count, len(reports))} {interval(count, len(reports))}", [number for number, report in reports.items() if report["regression_proof"] == proof][:70])
+    kinds = Counter(name for report in reports.values() for name in {item["kind"] for item in report["evidence"]})
+    print("changes by evidence:", dict(kinds.most_common()))
+    deleted = [report["deleted_tests"] for report in reports.values()]
+    print("deleted tests:", sum(one["tests"] for one in deleted), "would fail now:", sum(len(one["failed"]) for one in deleted), "still pass:", sum(one["passed"] for one in deleted),
+          "do not fit or gave no result:", sum(one["not_run"] for one in deleted))
+    print("changes that deleted a test that would fail now:", [number for number, report in reports.items() if report["deleted_tests"]["failed"]])
+    seconds = [report["seconds"] / 60 for report in reports.values()]
+    print(f"minutes: median {statistics.median(seconds):.1f}, at most {max(seconds):.1f}")
+
+
+def ci():
+    with open(DATA / "ci_jobs.tsv", encoding="utf-8", newline="") as source:
+        rows = list(csv.DictReader(source, delimiter="\t"))
+    print("\n# CI time\n")
+    for name in ("Change guard", "Quick check", "Old and new behavior"):
+        minutes = sorted(float(row["minutes"]) for row in rows if row["job"] == name)
+        print(f"{name}: {len(minutes)} jobs, median {statistics.median(minutes):.1f}, 90th percentile {minutes[round(0.9 * (len(minutes) - 1))]:.1f}, at most {minutes[-1]:.1f} min")
+    behavior = {row["run"]: float(row["minutes"]) for row in rows if row["job"] == "Old and new behavior"}
+    # Under two minutes nothing was compared: the job only found out that there is nothing to do
+    compared = sorted(minutes for minutes in behavior.values() if minutes > 2)
+    print(f"runs that compared something: {len(compared)} of {len(behavior)}, median {statistics.median(compared):.1f} min")
+    total, failed = defaultdict(float), {row["run"] for row in rows if row["conclusion"] == "failure"}
+    for row in rows:
+        total[row["run"]] += float(row["minutes"])
+    complete = [run for run in behavior if run not in failed and total[run] > 200]
+    print(f"green runs with all jobs: {len(complete)}, share of the machine time of the job: {100 * sum(behavior[run] for run in complete) / sum(total[run] for run in complete):.1f} %, "
+          f"median machine time of a run {statistics.median(total[run] for run in complete):.0f} min")
+
+
+def versions():
+    print("\n# Versions of the original guard\n")
+    for one in json.loads((DATA / "versions.json").read_text(encoding="utf-8")):
+        print(one["commit"], one["shortcuts_stopped"], "/", one["shortcuts"], one["honest_stopped"], "/", one["honest"], one["need_a_decision"], "/", one["replayed_changes"])
+
+
+if __name__ == "__main__":
+    rows = pull_requests()
+    fixes = [row for row in rows if Config().intent(row["title"]) == "fix" and row["code"]]
+    recent = [row for row in fixes if row["merged"] >= SINCE]
+    print(f"{len(rows)} merged pull requests, {rows[0]['merged'][:10]} to {rows[-1]['merged'][:10]}")
+    print("fixes that change shipped code:", len(fixes), "since", SINCE, len(recent), "with a changed JVM test", share(sum(row["jvm_tests"] for row in recent), len(recent)))
+    if (DATA / "replay.jsonl").is_file():
+        reviewed(replayed())
+        experiments("fixes")
+        experiments("deletions")
+    ci()
+    versions()

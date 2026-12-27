@@ -1,0 +1,2274 @@
+run	job	conclusion	started	minutes
+52083664684	Change guard	success	2026-12-27T08:48:49Z	0.17
+52091496077	Change guard	success	2026-12-27T09:58:31Z	0.17
+52091669396	Change guard	success	2026-12-27T10:00:09Z	0.17
+52092748246	Change guard	success	2026-12-27T10:09:18Z	0.15
+52095625994	Change guard	success	2026-12-27T10:34:18Z	0.18
+52095994631	Change guard	success	2026-12-27T10:37:42Z	0.17
+52096110389	Change guard	success	2026-12-27T10:38:35Z	0.17
+52098048838	Change guard	success	2026-12-27T10:56:18Z	0.17
+52098144554	Change guard	success	2026-12-27T10:57:23Z	0.25
+52100180957	Change guard	success	2026-12-27T11:15:37Z	0.22
+52101845896	Change guard	success	2026-12-27T11:30:05Z	0.2
+52101855658	Change guard	failure	2026-12-27T11:30:17Z	0.23
+52101870941	Change guard	failure	2026-12-27T11:30:20Z	0.22
+52101919302	Change guard	success	2026-12-27T11:30:41Z	0.18
+52102023102	Change guard	success	2026-12-27T11:31:29Z	0.17
+52102035622	Change guard	failure	2026-12-27T11:31:35Z	0.18
+52102145606	Change guard	failure	2026-12-27T11:35:19Z	0.17
+52102692827	Change guard	failure	2026-12-27T11:39:53Z	0.17
+52102822488	Change guard	success	2026-12-27T11:40:09Z	0.18
+52106240709	Change guard	success	2026-12-27T12:08:50Z	0.18
+52107996768	Change guard	failure	2026-12-27T12:23:58Z	0.22
+52109312280	Change guard	success	2026-12-27T12:34:56Z	0.18
+52109322348	Change guard	success	2026-12-27T12:35:06Z	0.18
+52109402956	Change guard	success	2026-12-27T12:40:01Z	0.18
+52109414979	Change guard	success	2026-12-27T12:41:17Z	0.18
+52109512293	Change guard	success	2026-12-27T12:41:54Z	0.17
+52109572648	Change guard	success	2026-12-27T12:44:36Z	0.18
+52109641317	Change guard	success	2026-12-27T12:45:29Z	0.17
+52109650897	Change guard	success	2026-12-27T12:45:46Z	0.17
+52109680922	Change guard	success	2026-12-27T12:45:55Z	0.2
+52109739616	Change guard	success	2026-12-27T12:46:13Z	0.17
+52110466943	Change guard	success	2026-12-27T12:51:29Z	0.2
+52112029659	Change guard	success	2026-12-27T13:02:32Z	0.15
+52112034219	Change guard	success	2026-12-27T13:07:11Z	0.18
+52112044240	Change guard	success	2026-12-27T13:13:47Z	0.17
+52113664262	Change guard	success	2026-12-27T13:26:23Z	2.77
+52113791258	Change guard	success	2026-12-27T13:27:02Z	0.25
+52113862976	Change guard	success	2026-12-27T13:32:57Z	0.17
+52113869325	Change guard	success	2026-12-27T13:33:20Z	0.17
+52117800152	Change guard	success	2026-12-27T14:05:57Z	0.25
+52117907342	Change guard	success	2026-12-27T14:06:21Z	0.2
+52117910983	Change guard	success	2026-12-27T14:17:12Z	0.18
+52122337757	Change guard	success	2026-12-27T14:24:50Z	0.23
+52122342192	Change guard	success	2026-12-27T14:24:48Z	0.18
+52122378146	Change guard	success	2026-12-27T14:24:47Z	0.18
+52122381874	Change guard	success	2026-12-27T14:28:13Z	0.23
+52122489901	Change guard	success	2026-12-27T14:28:54Z	0.18
+52122498359	Change guard	success	2026-12-27T14:31:39Z	0.15
+52122725490	Change guard	success	2026-12-27T14:31:54Z	0.2
+52122792819	Change guard	success	2026-12-27T14:37:06Z	0.18
+52125387939	Change guard	success	2026-12-27T14:51:28Z	0.17
+52152856779	Change guard	failure	2026-12-27T18:31:23Z	0.18
+52153025809	Change guard	failure	2026-12-27T18:32:45Z	0.22
+52153514829	Change guard	failure	2026-12-27T18:36:45Z	0.18
+52153572077	Change guard	success	2026-12-27T18:37:13Z	0.17
+52153655573	Change guard	failure	2026-12-27T18:37:55Z	0.22
+52153676434	Change guard	success	2026-12-27T18:38:06Z	0.17
+52155570215	Change guard	success	2026-12-27T18:54:26Z	0.15
+52155690229	Change guard	success	2026-12-27T18:56:00Z	0.18
+52157063120	Change guard	success	2026-12-27T19:06:08Z	0.2
+52157152676	Change guard	success	2026-12-27T19:07:45Z	0.15
+52157322679	Change guard	success	2026-12-27T19:08:47Z	0.15
+52160941255	Change guard	success	2026-12-27T19:38:06Z	0.17
+52161060566	Change guard	success	2026-12-27T19:39:07Z	0.17
+52161607099	Change guard	success	2026-12-27T19:43:41Z	0.17
+52161698585	Change guard	success	2026-12-27T19:44:44Z	0.18
+52162695371	Change guard	success	2026-12-27T19:52:55Z	0.18
+51916514857	Worker check	success	2026-12-26T07:43:41Z	0.3
+51916514857	CI tooling	success	2026-12-26T07:44:04Z	1.15
+51916514857	Lint	success	2026-12-26T08:32:09Z	36.78
+51916514857	Android compatibility (api34-wal)	success	2026-12-26T07:54:08Z	7.48
+51916514857	Gradle tests	success	2026-12-26T08:13:28Z	30.68
+51916514857	Release build	success	2026-12-26T08:06:44Z	23.47
+51916514857	Android compatibility (api35-tablet)	success	2026-12-26T07:45:31Z	21.13
+51916514857	Android instrumented tests (shard 0)	success	2026-12-26T08:14:02Z	44.12
+51916514857	Android instrumented tests (shard 1)	success	2026-12-26T08:17:12Z	58.53
+51916514857	Android instrumented tests (shard 3)	success	2026-12-26T08:40:52Z	50.28
+51916514857	Android instrumented tests (shard 2)	success	2026-12-26T08:26:39Z	36.47
+51916514857	Android instrumented tests (Glass rendering host)	success	2026-12-26T08:23:42Z	16.88
+51916514857	Android instrumented tests (Player rotation host)	success	2026-12-26T08:32:23Z	21.35
+51916514857	Android instrumented tests (External Lyrics host)	success	2026-12-26T08:45:38Z	18.75
+51916514857	Release package starts	success	2026-12-26T08:55:08Z	2.75
+51916514857	Verify and publish APK	success	2026-12-26T09:31:15Z	0.18
+51920034295	Worker check	success	2026-12-26T08:11:32Z	0.43
+51920034295	CI tooling	success	2026-12-26T08:13:41Z	1.3
+51920034295	Lint	success	2026-12-26T08:21:10Z	55.87
+51920034295	Android compatibility (api35-tablet)	success	2026-12-26T08:20:05Z	24.98
+51920034295	Gradle tests	success	2026-12-26T08:34:02Z	35.28
+51920034295	Android compatibility (api34-wal)	success	2026-12-26T08:26:21Z	5.92
+51920034295	Android instrumented tests (shard 2)	success	2026-12-26T08:42:56Z	44.8
+51920034295	Release build	success	2026-12-26T08:37:23Z	24.73
+51920034295	Android instrumented tests (shard 3)	success	2026-12-26T08:25:56Z	48.43
+51920034295	Android instrumented tests (Glass rendering host)	success	2026-12-26T08:26:43Z	14.23
+51920034295	Android instrumented tests (External Lyrics host)	success	2026-12-26T08:44:48Z	20.7
+51920034295	Android instrumented tests (Player rotation host)	success	2026-12-26T08:41:04Z	21.67
+51920034295	Android instrumented tests (shard 0)	success	2026-12-26T08:41:11Z	55.58
+51920034295	Android instrumented tests (shard 1)	success	2026-12-26T08:47:37Z	41.78
+51920034295	Release package starts	success	2026-12-26T09:03:33Z	2.55
+51920034295	Verify and publish APK	success	2026-12-26T09:36:52Z	0.32
+51920037661	CI tooling	success	2026-12-26T08:14:42Z	1.57
+51920037661	Worker check	success	2026-12-26T08:16:19Z	0.37
+51920037661	Lint	success	2026-12-26T08:18:01Z	37.03
+51920037661	Android compatibility (api34-wal)	success	2026-12-26T08:30:14Z	7.25
+51920037661	Release build	success	2026-12-26T08:30:29Z	21.57
+51920037661	Android compatibility (api35-tablet)	success	2026-12-26T08:22:01Z	12.45
+51920037661	Android instrumented tests (shard 2)	success	2026-12-26T08:48:22Z	55.22
+51920037661	Android instrumented tests (shard 3)	success	2026-12-26T08:19:22Z	49.08
+51920037661	Android instrumented tests (shard 0)	success	2026-12-26T08:52:46Z	43.77
+51920037661	Android instrumented tests (shard 1)	success	2026-12-26T08:48:40Z	40.18
+51920037661	Android instrumented tests (Glass rendering host)	success	2026-12-26T08:40:46Z	21.45
+51920037661	Gradle tests	success	2026-12-26T08:50:28Z	24.8
+51920037661	Android instrumented tests (External Lyrics host)	success	2026-12-26T08:46:39Z	16.82
+51920037661	Android instrumented tests (Player rotation host)	success	2026-12-26T08:51:34Z	21.95
+51920037661	Release package starts	success	2026-12-26T09:08:46Z	2.83
+51920037661	Verify and publish APK	success	2026-12-26T09:43:41Z	0.3
+51920043301	Worker check	success	2026-12-26T08:16:46Z	0.32
+51920043301	CI tooling	success	2026-12-26T08:16:46Z	1.17
+51920043301	Gradle tests	success	2026-12-26T08:19:02Z	27.53
+51920043301	Release build	success	2026-12-26T08:45:09Z	24.72
+51920043301	Android compatibility (api34-wal)	success	2026-12-26T08:44:32Z	5.85
+51920043301	Lint	success	2026-12-26T08:35:44Z	28.68
+51920043301	Android compatibility (api35-tablet)	success	2026-12-26T08:55:10Z	16.82
+51920043301	Android instrumented tests (Player rotation host)	success	2026-12-26T08:37:47Z	17.3
+51920043301	Android instrumented tests (Glass rendering host)	success	2026-12-26T08:57:59Z	21.3
+51920043301	Android instrumented tests (shard 2)	success	2026-12-26T08:37:45Z	44.98
+51920043301	Android instrumented tests (External Lyrics host)	success	2026-12-26T08:55:31Z	18.08
+51920043301	Android instrumented tests (shard 0)	success	2026-12-26T08:43:08Z	51.97
+51920043301	Android instrumented tests (shard 3)	success	2026-12-26T08:55:31Z	33.8
+51920043301	Android instrumented tests (shard 1)	success	2026-12-26T09:00:54Z	42.13
+51920043301	Release package starts	success	2026-12-26T09:15:21Z	2.43
+51920043301	Verify and publish APK	success	2026-12-26T09:43:23Z	0.37
+51920046606	CI tooling	success	2026-12-26T08:12:10Z	1.43
+51920046606	Worker check	success	2026-12-26T08:15:48Z	0.43
+51920046606	Gradle tests	success	2026-12-26T08:20:39Z	27.8
+51920046606	Android compatibility (api35-tablet)	success	2026-12-26T08:22:46Z	12.77
+51920046606	Release build	success	2026-12-26T08:16:22Z	23.82
+51920046606	Android compatibility (api34-wal)	success	2026-12-26T08:22:50Z	7.32
+51920046606	Lint	success	2026-12-26T08:30:53Z	43.82
+51920046606	Android instrumented tests (Player rotation host)	success	2026-12-26T08:16:22Z	20.9
+51920046606	Android instrumented tests (Glass rendering host)	success	2026-12-26T08:23:27Z	16.75
+51920046606	Android instrumented tests (shard 1)	success	2026-12-26T08:26:28Z	43.55
+51920046606	Android instrumented tests (External Lyrics host)	success	2026-12-26T08:23:13Z	19.82
+51920046606	Android instrumented tests (shard 2)	success	2026-12-26T08:34:34Z	51.13
+51920046606	Android instrumented tests (shard 3)	success	2026-12-26T08:33:20Z	33.27
+51920046606	Android instrumented tests (shard 0)	success	2026-12-26T08:35:39Z	54.07
+51920046606	Release package starts	success	2026-12-26T08:58:15Z	2.5
+51920046606	Verify and publish APK	success	2026-12-26T09:29:48Z	0.3
+51922365534	Worker check	success	2026-12-26T08:40:18Z	0.35
+51922365534	CI tooling	success	2026-12-26T08:45:42Z	1.65
+51922365534	Release build	success	2026-12-26T09:03:25Z	21.03
+51922365534	Android compatibility (api35-tablet)	success	2026-12-26T09:03:44Z	16.92
+51922365534	Gradle tests	failure	2026-12-26T08:54:17Z	6.33
+51922365534	Android compatibility (api34-wal)	success	2026-12-26T09:09:45Z	7.1
+51922365534	Android instrumented tests (External Lyrics host)	success	2026-12-26T09:09:22Z	16.7
+51922365534	Android instrumented tests (Glass rendering host)	success	2026-12-26T09:09:59Z	18.43
+51922365534	Android instrumented tests (Player rotation host)	success	2026-12-26T09:10:08Z	19.45
+51922365534	Verify and publish APK	failure	2026-12-26T09:37:19Z	0.08
+51922720410	Worker check	success	2026-12-26T08:47:48Z	0.47
+51922720410	Android instrumented tests (shard 0)	success	2026-12-26T10:28:01Z	50.07
+51922720410	Android instrumented tests (shard 1)	success	2026-12-26T09:01:03Z	38.8
+51922720410	Android instrumented tests (Player rotation host)	success	2026-12-26T09:12:26Z	17.35
+51922720410	Gradle tests	success	2026-12-26T09:02:12Z	49.13
+51922720410	Android compatibility (api34-wal)	success	2026-12-26T09:02:19Z	6.35
+51922720410	Release build	success	2026-12-26T09:06:41Z	21.33
+51922720410	Android instrumented tests (Glass rendering host)	success	2026-12-26T09:14:28Z	18.3
+51922720410	Android instrumented tests (External Lyrics host)	success	2026-12-26T09:08:40Z	18.4
+51922720410	Android compatibility (api35-tablet)	success	2026-12-26T09:06:14Z	18.82
+51922720410	Android instrumented tests (shard 2)	success	2026-12-26T09:13:50Z	43.22
+51922720410	CI tooling	success	2026-12-26T08:52:06Z	3.32
+51922720410	Android instrumented tests (shard 3)	success	2026-12-26T09:09:11Z	48.85
+51922720410	Verify and publish APK	success	2026-12-26T11:19:17Z	0.22
+51923600539	Worker check	success	2026-12-26T08:53:50Z	0.35
+51923600539	Verify and publish APK	failure	2026-12-26T09:09:02Z	0.05
+51925099608	CI tooling	success	2026-12-26T09:07:00Z	1.57
+51925099608	Worker check	success	2026-12-26T09:08:46Z	0.37
+51925099608	Android compatibility (api34-wal)	success	2026-12-26T09:19:24Z	4.13
+51925099608	Gradle tests	success	2026-12-26T09:13:43Z	70.0
+51925099608	Release build	success	2026-12-26T09:13:55Z	28.48
+51925099608	Android instrumented tests (shard 2)	success	2026-12-26T09:17:07Z	44.3
+51925099608	Android instrumented tests (shard 0)	success	2026-12-26T09:16:21Z	44.37
+51925099608	Android instrumented tests (Glass rendering host)	success	2026-12-26T09:15:50Z	13.65
+51925099608	Android instrumented tests (External Lyrics host)	success	2026-12-26T09:17:53Z	18.18
+51925099608	Android instrumented tests (shard 1)	success	2026-12-26T09:16:57Z	40.6
+51925099608	Android instrumented tests (Player rotation host)	success	2026-12-26T09:20:45Z	12.92
+51925099608	Android instrumented tests (shard 3)	success	2026-12-26T09:23:37Z	34.85
+51925099608	Android compatibility (api35-tablet)	success	2026-12-26T09:22:51Z	15.92
+51925099608	Verify and publish APK	success	2026-12-26T10:23:51Z	0.33
+51925755667	Worker check	success	2026-12-26T09:12:04Z	0.25
+51925755667	CI tooling	success	2026-12-26T09:14:48Z	1.45
+51925755667	Android compatibility (api34-wal)	success	2026-12-26T09:25:49Z	6.35
+51925755667	Verify and publish APK	failure	2026-12-26T09:34:58Z	0.07
+51928920048	CI tooling	success	2026-12-26T09:35:08Z	1.12
+51928920048	Worker check	success	2026-12-26T09:35:08Z	0.25
+51928920048	Release build	success	2026-12-26T09:36:21Z	17.57
+51928920048	Android compatibility (api34-wal)	success	2026-12-26T09:36:22Z	6.13
+51928920048	Gradle tests	failure	2026-12-26T09:36:20Z	52.02
+51928920048	Android instrumented tests (shard 3)	success	2026-12-26T09:36:21Z	39.88
+51928920048	Android instrumented tests (Player rotation host)	success	2026-12-26T09:36:22Z	15.93
+51928920048	Android instrumented tests (shard 2)	success	2026-12-26T09:36:21Z	36.07
+51928920048	Android instrumented tests (shard 1)	success	2026-12-26T09:36:20Z	50.62
+51928920048	Android instrumented tests (shard 0)	success	2026-12-26T09:36:21Z	35.55
+51928920048	Android instrumented tests (Glass rendering host)	success	2026-12-26T09:36:22Z	17.08
+51928920048	Android compatibility (api35-tablet)	success	2026-12-26T09:36:23Z	17.33
+51928920048	Android instrumented tests (External Lyrics host)	success	2026-12-26T09:36:31Z	16.3
+51928920048	Verify and publish APK	failure	2026-12-26T10:28:27Z	0.08
+51929172077	CI tooling	success	2026-12-26T09:37:30Z	1.22
+51929172077	Worker check	success	2026-12-26T09:37:31Z	0.33
+51929172077	Android compatibility (api35-tablet)	success	2026-12-26T09:38:49Z	13.48
+51929172077	Release build	success	2026-12-26T09:39:04Z	20.03
+51929172077	Gradle tests	failure	2026-12-26T09:38:49Z	6.65
+51929172077	Android compatibility (api34-wal)	success	2026-12-26T09:38:49Z	6.5
+51929172077	Android instrumented tests (Player rotation host)	success	2026-12-26T09:38:49Z	12.3
+51929172077	Android instrumented tests (Glass rendering host)	success	2026-12-26T09:38:48Z	10.42
+51929172077	Android instrumented tests (External Lyrics host)	success	2026-12-26T09:38:53Z	16.45
+51929172077	Verify and publish APK	failure	2026-12-26T10:24:41Z	0.08
+51934266784	CI tooling	success	2026-12-26T10:24:52Z	1.02
+51934266784	Worker check	success	2026-12-26T10:24:53Z	0.33
+51934266784	Android compatibility (api34-wal)	success	2026-12-26T10:25:58Z	5.07
+51934266784	Release build	success	2026-12-26T10:25:59Z	25.47
+51934266784	Android instrumented tests (shard 3)	success	2026-12-26T10:25:58Z	38.48
+51934266784	Android compatibility (api35-tablet)	success	2026-12-26T10:25:59Z	17.35
+51934266784	Gradle tests	success	2026-12-26T10:25:59Z	73.38
+51934266784	Android instrumented tests (shard 1)	success	2026-12-26T10:25:59Z	52.93
+51934266784	Android instrumented tests (Glass rendering host)	success	2026-12-26T10:25:59Z	18.42
+51934266784	Android instrumented tests (Player rotation host)	success	2026-12-26T10:25:59Z	18.15
+51934266784	Android instrumented tests (shard 0)	success	2026-12-26T10:25:59Z	49.13
+51934266784	Android instrumented tests (shard 2)	success	2026-12-26T10:25:59Z	48.57
+51934266784	Android instrumented tests (External Lyrics host)	success	2026-12-26T10:26:13Z	16.45
+51934266784	Verify and publish APK	success	2026-12-26T11:41:12Z	0.3
+51939337664	Verify and publish APK	failure	2026-12-26T11:11:20Z	0.05
+51939337872	Verify and publish APK	failure	2026-12-26T11:11:20Z	0.07
+51939337917	Worker check	success	2026-12-26T11:11:38Z	0.32
+51939337917	CI tooling	success	2026-12-26T11:11:50Z	1.08
+51939337917	Gradle tests	success	2026-12-26T11:13:48Z	27.3
+51939337917	Lint	success	2026-12-26T11:14:40Z	54.4
+51939337917	Android compatibility (api34-wal)	success	2026-12-26T11:43:49Z	6.02
+51939337917	Release build	success	2026-12-26T11:19:02Z	31.05
+51939337917	Android instrumented tests (Player rotation host)	success	2026-12-26T11:19:33Z	21.62
+51939337917	Android instrumented tests (shard 0)	success	2026-12-26T11:35:48Z	54.65
+51939337917	Android instrumented tests (shard 1)	success	2026-12-26T11:42:17Z	33.65
+51939337917	Android instrumented tests (shard 2)	success	2026-12-26T11:26:03Z	50.37
+51939337917	Android compatibility (api35-tablet)	success	2026-12-26T11:44:36Z	21.37
+51939337917	Android instrumented tests (Glass rendering host)	success	2026-12-26T12:01:48Z	17.27
+51939337917	Android instrumented tests (External Lyrics host)	success	2026-12-26T11:55:32Z	21.07
+51939337917	Android instrumented tests (shard 3)	success	2026-12-26T11:36:39Z	51.3
+51939337917	Release package starts	success	2026-12-26T12:01:49Z	2.8
+51939337917	Verify and publish APK	success	2026-12-26T12:34:44Z	0.23
+51939338006	Verify and publish APK	failure	2026-12-26T11:11:21Z	0.08
+51939338228	Verify and publish APK	failure	2026-12-26T11:11:20Z	0.07
+51939338426	Worker check	success	2026-12-26T11:12:09Z	0.37
+51939338426	CI tooling	success	2026-12-26T11:12:12Z	1.13
+51939338426	Release build	success	2026-12-26T11:13:40Z	30.82
+51939338426	Gradle tests	success	2026-12-26T11:19:33Z	38.58
+51939338426	Android compatibility (api35-tablet)	success	2026-12-26T11:18:25Z	13.73
+51939338426	Android compatibility (api34-wal)	success	2026-12-26T11:18:39Z	5.68
+51939338426	Android instrumented tests (shard 2)	success	2026-12-26T11:51:55Z	36.97
+51939338426	Android instrumented tests (Player rotation host)	success	2026-12-26T11:31:45Z	21.55
+51939338426	Android instrumented tests (Glass rendering host)	success	2026-12-26T11:14:02Z	17.28
+51939338426	Android instrumented tests (shard 1)	success	2026-12-26T11:34:48Z	35.68
+51939338426	Android instrumented tests (External Lyrics host)	success	2026-12-26T11:49:58Z	18.63
+51939338426	Android instrumented tests (shard 0)	success	2026-12-26T11:33:28Z	59.52
+51939338426	Android instrumented tests (shard 3)	success	2026-12-26T11:47:08Z	32.33
+51939338426	Lint	success	2026-12-26T11:19:32Z	40.9
+51939338426	Release package starts	success	2026-12-26T11:55:29Z	2.65
+51939338426	Verify and publish APK	success	2026-12-26T12:36:43Z	0.18
+51939338585	Worker check	success	2026-12-26T11:12:24Z	0.28
+51939338585	CI tooling	success	2026-12-26T11:12:21Z	1.33
+51939338585	Gradle tests	success	2026-12-26T11:15:35Z	32.8
+51939338585	Lint	success	2026-12-26T11:15:43Z	33.95
+51939338585	Android compatibility (api35-tablet)	success	2026-12-26T11:40:49Z	15.83
+51939338585	Release build	success	2026-12-26T11:58:20Z	29.5
+51939338585	Android compatibility (api34-wal)	success	2026-12-26T11:40:32Z	8.23
+51939338585	Android instrumented tests (shard 0)	success	2026-12-26T11:41:35Z	45.4
+51939338585	Android instrumented tests (shard 3)	success	2026-12-26T11:59:43Z	48.42
+51939338585	Android instrumented tests (Player rotation host)	success	2026-12-26T11:52:31Z	21.5
+51939338585	Android instrumented tests (External Lyrics host)	success	2026-12-26T11:34:56Z	20.63
+51939338585	Android instrumented tests (shard 2)	success	2026-12-26T11:59:45Z	51.43
+51939338585	Android instrumented tests (shard 1)	success	2026-12-26T11:36:41Z	47.93
+51939338585	Android instrumented tests (Glass rendering host)	success	2026-12-26T11:50:55Z	12.65
+51939338585	Release package starts	success	2026-12-26T12:36:29Z	3.07
+51939338585	Verify and publish APK	success	2026-12-26T13:06:45Z	0.15
+51939338865	Worker check	success	2026-12-26T11:11:24Z	0.43
+51939338865	CI tooling	success	2026-12-26T11:11:20Z	1.1
+51939338865	Release build	success	2026-12-26T11:12:34Z	29.65
+51939338865	Lint	success	2026-12-26T11:12:33Z	47.85
+51939338865	Android instrumented tests (Player rotation host)	success	2026-12-26T11:13:01Z	21.82
+51939338865	Android compatibility (api35-tablet)	success	2026-12-26T11:12:35Z	13.37
+51939338865	Android instrumented tests (shard 3)	success	2026-12-26T11:12:53Z	48.62
+51939338865	Android compatibility (api34-wal)	success	2026-12-26T11:12:32Z	5.8
+51939338865	Android instrumented tests (shard 0)	success	2026-12-26T11:12:52Z	43.82
+51939338865	Android instrumented tests (External Lyrics host)	success	2026-12-26T11:12:33Z	26.07
+51939338865	Android instrumented tests (Glass rendering host)	success	2026-12-26T11:12:59Z	18.22
+51939338865	Android instrumented tests (shard 1)	success	2026-12-26T11:12:47Z	46.37
+51939338865	Android instrumented tests (shard 2)	success	2026-12-26T11:13:25Z	35.53
+51939338865	Gradle tests	success	2026-12-26T11:13:18Z	27.43
+51939338865	Release package starts	success	2026-12-26T11:53:03Z	2.63
+51939338865	Verify and publish APK	success	2026-12-26T12:09:09Z	0.17
+51939339265	CI tooling	success	2026-12-26T11:12:20Z	1.62
+51939339265	Worker check	success	2026-12-26T11:12:11Z	0.27
+51939339265	Lint	success	2026-12-26T11:19:29Z	55.68
+51939339265	Android compatibility (api35-tablet)	success	2026-12-26T11:19:15Z	12.4
+51939339265	Gradle tests	success	2026-12-26T11:18:12Z	40.92
+51939339265	Release build	success	2026-12-26T11:19:24Z	24.33
+51939339265	Android instrumented tests (shard 3)	success	2026-12-26T11:15:13Z	48.25
+51939339265	Android instrumented tests (Player rotation host)	success	2026-12-26T11:59:14Z	16.07
+51939339265	Android compatibility (api34-wal)	success	2026-12-26T11:50:10Z	6.43
+51939339265	Android instrumented tests (Glass rendering host)	success	2026-12-26T11:48:11Z	21.53
+51939339265	Android instrumented tests (External Lyrics host)	success	2026-12-26T11:48:28Z	17.22
+51939339265	Release package starts	success	2026-12-26T12:07:05Z	2.67
+51939339265	Verify and publish APK	failure	2026-12-26T12:42:36Z	0.05
+51939340220	Verify and publish APK	failure	2026-12-26T11:11:29Z	0.07
+51939341916	Worker check	success	2026-12-26T11:11:59Z	0.25
+51939341916	CI tooling	success	2026-12-26T11:12:24Z	1.17
+51939341916	Lint	success	2026-12-26T11:15:25Z	38.43
+51939341916	Gradle tests	success	2026-12-26T11:15:07Z	36.72
+51939341916	Android compatibility (api34-wal)	success	2026-12-26T11:13:47Z	8.4
+51939341916	Release build	success	2026-12-26T11:24:42Z	24.03
+51939341916	Android compatibility (api35-tablet)	success	2026-12-26T11:15:17Z	21.3
+51939341916	Android instrumented tests (External Lyrics host)	success	2026-12-26T11:16:03Z	18.67
+51939341916	Android instrumented tests (shard 2)	success	2026-12-26T11:19:36Z	50.95
+51939341916	Android instrumented tests (shard 1)	success	2026-12-26T11:16:31Z	57.73
+51939341916	Android instrumented tests (shard 0)	success	2026-12-26T11:19:51Z	55.78
+51939341916	Android instrumented tests (Player rotation host)	success	2026-12-26T11:19:13Z	17.12
+51939341916	Android instrumented tests (Glass rendering host)	success	2026-12-26T11:31:45Z	16.33
+51939341916	Android instrumented tests (shard 3)	success	2026-12-26T11:19:35Z	35.8
+51939341916	Release package starts	success	2026-12-26T11:49:44Z	2.67
+51939341916	Verify and publish APK	success	2026-12-26T12:16:41Z	0.15
+51940932205	CI tooling	success	2026-12-26T11:31:19Z	1.58
+51940932205	Worker check	success	2026-12-26T11:31:25Z	0.23
+51940932205	Android compatibility (api34-wal)	success	2026-12-26T11:53:25Z	6.18
+51940932205	Verify and publish APK	failure	2026-12-26T12:09:26Z	0.07
+51941086523	Worker check	success	2026-12-26T11:33:01Z	0.33
+51941086523	CI tooling	success	2026-12-26T11:41:20Z	1.13
+51941086523	Android compatibility (api34-wal)	success	2026-12-26T11:49:03Z	6.4
+51941086523	Release build	success	2026-12-26T12:06:04Z	24.25
+51941086523	Android compatibility (api35-tablet)	success	2026-12-26T12:01:37Z	17.63
+51941086523	Android instrumented tests (shard 0)	success	2026-12-26T12:00:36Z	40.33
+51941086523	Android instrumented tests (External Lyrics host)	success	2026-12-26T12:14:20Z	17.28
+51941086523	Android instrumented tests (Glass rendering host)	success	2026-12-26T12:07:48Z	11.52
+51941086523	Android instrumented tests (Player rotation host)	success	2026-12-26T12:15:37Z	14.07
+51941086523	Verify and publish APK	failure	2026-12-26T12:45:35Z	0.1
+51944003828	Worker check	success	2026-12-26T11:55:54Z	0.27
+51944003828	CI tooling	success	2026-12-26T12:01:55Z	1.18
+51944003828	Android compatibility (api35-tablet)	success	2026-12-26T12:13:01Z	16.58
+51944003828	Android compatibility (api34-wal)	success	2026-12-26T12:19:33Z	6.6
+51944003828	Release build	success	2026-12-26T12:10:42Z	23.33
+51944003828	Gradle tests	success	2026-12-26T12:12:21Z	59.72
+51944003828	Android instrumented tests (shard 1)	success	2026-12-26T12:09:10Z	56.8
+51944003828	Android instrumented tests (Player rotation host)	success	2026-12-26T12:15:17Z	21.32
+51944003828	Android instrumented tests (shard 0)	success	2026-12-26T12:15:43Z	38.5
+51944003828	Android instrumented tests (shard 2)	success	2026-12-26T12:14:23Z	46.12
+51944003828	Android instrumented tests (Glass rendering host)	success	2026-12-26T12:19:08Z	13.82
+51944003828	Android instrumented tests (External Lyrics host)	success	2026-12-26T12:16:56Z	23.87
+51944003828	Android instrumented tests (shard 3)	success	2026-12-26T12:25:26Z	50.02
+51944003828	Verify and publish APK	success	2026-12-26T13:20:34Z	0.35
+51944291246	Worker check	success	2026-12-26T11:58:55Z	0.3
+51944291246	CI tooling	success	2026-12-26T12:05:42Z	1.25
+51944291246	Android compatibility (api34-wal)	success	2026-12-26T12:14:26Z	7.2
+51944291246	Verify and publish APK	failure	2026-12-26T12:43:51Z	0.07
+51944734982	Verify and publish APK	failure	2026-12-26T12:19:20Z	0.05
+51945291558	CI tooling	success	2026-12-26T12:10:50Z	1.38
+51945291558	Worker check	success	2026-12-26T12:13:50Z	0.35
+51945291558	Verify and publish APK	failure	2026-12-26T12:31:13Z	0.05
+51945761194	CI tooling	success	2026-12-26T12:10:53Z	1.37
+51945761194	Worker check	success	2026-12-26T12:16:01Z	0.27
+51945761194	Gradle tests	success	2026-12-26T12:19:25Z	59.42
+51945761194	Release build	success	2026-12-26T12:22:08Z	20.12
+51945761194	Android instrumented tests (shard 3)	success	2026-12-26T12:31:15Z	41.75
+51945761194	Android compatibility (api35-tablet)	success	2026-12-26T12:34:05Z	11.0
+51945761194	Android compatibility (api34-wal)	success	2026-12-26T12:35:07Z	4.25
+51945761194	Android instrumented tests (shard 2)	success	2026-12-26T12:35:49Z	61.05
+51945761194	Android instrumented tests (Player rotation host)	success	2026-12-26T12:41:03Z	18.13
+51945761194	Android instrumented tests (External Lyrics host)	success	2026-12-26T12:38:46Z	13.18
+51945761194	Android instrumented tests (shard 1)	success	2026-12-26T12:35:44Z	57.03
+51945761194	Android instrumented tests (Glass rendering host)	success	2026-12-26T12:44:24Z	17.93
+51945761194	Android instrumented tests (shard 0)	success	2026-12-26T12:41:33Z	49.17
+51945761194	Verify and publish APK	success	2026-12-26T13:43:56Z	0.28
+51945990673	Worker check	success	2026-12-26T12:24:54Z	0.42
+51945990673	CI tooling	success	2026-12-26T12:26:14Z	1.28
+51945990673	Android compatibility (api34-wal)	success	2026-12-26T12:35:49Z	6.97
+51945990673	Android compatibility (api35-tablet)	success	2026-12-26T12:40:54Z	14.47
+51945990673	Verify and publish APK	failure	2026-12-26T13:02:16Z	0.07
+51946745481	CI tooling	success	2026-12-26T12:22:15Z	1.07
+51946745481	Worker check	success	2026-12-26T12:30:48Z	0.3
+51946745481	Gradle tests	success	2026-12-26T12:35:54Z	33.28
+51946745481	Android compatibility (api35-tablet)	success	2026-12-26T12:35:54Z	21.35
+51946745481	Release build	success	2026-12-26T12:35:11Z	20.37
+51946745481	Android compatibility (api34-wal)	success	2026-12-26T12:33:33Z	7.88
+51946745481	Android instrumented tests (Player rotation host)	success	2026-12-26T12:36:29Z	17.3
+51946745481	Android instrumented tests (shard 3)	success	2026-12-26T12:37:25Z	58.83
+51946745481	Lint	success	2026-12-26T12:42:55Z	41.38
+51946745481	Android instrumented tests (shard 1)	success	2026-12-26T12:44:14Z	42.0
+51946745481	Android instrumented tests (shard 0)	success	2026-12-26T12:46:32Z	51.13
+51946745481	Android instrumented tests (shard 2)	success	2026-12-26T12:52:41Z	46.28
+51946745481	Android instrumented tests (External Lyrics host)	success	2026-12-26T13:06:24Z	17.4
+51946745481	Android instrumented tests (Glass rendering host)	success	2026-12-26T13:06:05Z	27.12
+51946745481	Release package starts	success	2026-12-26T13:09:17Z	2.97
+51946745481	Verify and publish APK	success	2026-12-26T13:48:39Z	0.33
+51946943685	Worker check	success	2026-12-26T12:30:44Z	0.42
+51946943685	CI tooling	success	2026-12-26T12:35:50Z	1.52
+51946943685	Release build	success	2026-12-26T12:39:58Z	19.7
+51946943685	Gradle tests	success	2026-12-26T12:42:43Z	42.2
+51946943685	Android compatibility (api35-tablet)	success	2026-12-26T12:39:39Z	15.17
+51946943685	Android instrumented tests (shard 2)	success	2026-12-26T13:12:38Z	61.45
+51946943685	Android instrumented tests (External Lyrics host)	success	2026-12-26T13:02:44Z	16.22
+51946943685	Android instrumented tests (Player rotation host)	success	2026-12-26T12:42:47Z	14.5
+51946943685	Android compatibility (api34-wal)	success	2026-12-26T13:31:18Z	5.68
+51946943685	Android instrumented tests (shard 1)	success	2026-12-26T13:13:13Z	87.9
+51946943685	Android instrumented tests (shard 3)	success	2026-12-26T13:08:17Z	35.38
+51946943685	Android instrumented tests (Glass rendering host)	success	2026-12-26T13:25:38Z	11.47
+51946943685	Android instrumented tests (shard 0)	success	2026-12-26T13:30:48Z	35.02
+51946943685	Verify and publish APK	success	2026-12-26T14:41:14Z	0.25
+51947014140	CI tooling	success	2026-12-26T12:51:57Z	1.08
+51947014140	Verify and publish APK	failure	2026-12-26T13:18:55Z	0.05
+51948317790	CI tooling	success	2026-12-26T12:42:52Z	1.17
+51948317790	Worker check	success	2026-12-26T12:50:19Z	0.3
+51948317790	Verify and publish APK	failure	2026-12-26T13:15:33Z	0.08
+51948534518	Worker check	success	2026-12-26T12:51:16Z	0.35
+51948534518	CI tooling	success	2026-12-26T12:53:08Z	1.37
+51948534518	Lint	success	2026-12-26T12:58:29Z	35.38
+51948534518	Gradle tests	success	2026-12-26T13:14:11Z	27.95
+51948534518	Android compatibility (api34-wal)	success	2026-12-26T13:28:37Z	7.28
+51948534518	Android compatibility (api35-tablet)	success	2026-12-26T12:59:07Z	17.38
+51948534518	Release build	success	2026-12-26T13:13:35Z	30.07
+51948534518	Android instrumented tests (shard 2)	success	2026-12-26T13:28:07Z	38.78
+51948534518	Android instrumented tests (Player rotation host)	success	2026-12-26T13:23:39Z	15.32
+51948534518	Android instrumented tests (Glass rendering host)	success	2026-12-26T13:21:00Z	12.85
+51948534518	Android instrumented tests (shard 0)	success	2026-12-26T13:31:34Z	40.38
+51948534518	Android instrumented tests (External Lyrics host)	success	2026-12-26T13:30:05Z	26.92
+51948534518	Android instrumented tests (shard 1)	success	2026-12-26T13:16:36Z	44.28
+51948534518	Android instrumented tests (shard 3)	success	2026-12-26T13:32:53Z	48.95
+51948534518	Release package starts	success	2026-12-26T13:54:11Z	2.8
+51948534518	Verify and publish APK	success	2026-12-26T14:22:03Z	0.17
+51948830409	Worker check	success	2026-12-26T12:48:35Z	0.3
+51948830409	CI tooling	success	2026-12-26T12:50:48Z	1.07
+51948830409	Verify and publish APK	failure	2026-12-26T13:05:49Z	0.07
+51949146786	Worker check	success	2026-12-26T12:44:00Z	0.28
+51949146786	CI tooling	success	2026-12-26T12:55:40Z	1.2
+51949146786	Verify and publish APK	failure	2026-12-26T13:24:23Z	0.07
+51949307744	Worker check	success	2026-12-26T12:47:56Z	0.32
+51949307744	CI tooling	success	2026-12-26T12:50:42Z	1.12
+51949307744	Android compatibility (api34-wal)	success	2026-12-26T13:11:12Z	4.72
+51949307744	Gradle tests	success	2026-12-26T12:57:23Z	60.52
+51949307744	Android compatibility (api35-tablet)	success	2026-12-26T13:12:20Z	11.0
+51949307744	Android instrumented tests (shard 2)	success	2026-12-26T13:16:11Z	59.27
+51949307744	Android instrumented tests (shard 1)	success	2026-12-26T12:58:17Z	33.18
+51949307744	Release build	success	2026-12-26T13:16:01Z	22.58
+51949307744	Android instrumented tests (shard 0)	success	2026-12-26T13:02:48Z	51.15
+51949307744	Android instrumented tests (Player rotation host)	success	2026-12-26T13:12:13Z	14.75
+51949307744	Android instrumented tests (External Lyrics host)	success	2026-12-26T13:07:13Z	17.8
+51949307744	Android instrumented tests (shard 3)	success	2026-12-26T13:23:03Z	34.9
+51949307744	Android instrumented tests (Glass rendering host)	success	2026-12-26T13:19:17Z	12.18
+51949307744	Verify and publish APK	success	2026-12-26T14:19:28Z	0.28
+51949447263	Worker check	success	2026-12-26T12:45:11Z	0.37
+51949447263	CI tooling	success	2026-12-26T12:46:31Z	1.32
+51949447263	Release build	success	2026-12-26T12:52:18Z	21.6
+51949447263	Gradle tests	success	2026-12-26T12:53:23Z	28.03
+51949447263	Lint	success	2026-12-26T12:53:53Z	43.93
+51949447263	Android instrumented tests (shard 0)	success	2026-12-26T13:11:37Z	54.3
+51949447263	Android compatibility (api34-wal)	success	2026-12-26T12:59:47Z	6.53
+51949447263	Android compatibility (api35-tablet)	success	2026-12-26T12:59:02Z	22.2
+51949447263	Android instrumented tests (shard 3)	success	2026-12-26T13:24:09Z	48.58
+51949447263	Android instrumented tests (Glass rendering host)	success	2026-12-26T13:24:14Z	22.13
+51949447263	Android instrumented tests (shard 1)	success	2026-12-26T12:59:57Z	94.23
+51949447263	Android instrumented tests (External Lyrics host)	success	2026-12-26T13:26:31Z	19.13
+51949447263	Android instrumented tests (shard 2)	success	2026-12-26T13:37:10Z	45.35
+51949447263	Android instrumented tests (Player rotation host)	success	2026-12-26T13:31:26Z	22.1
+51949447263	Release package starts	success	2026-12-26T13:37:09Z	2.57
+51949447263	Verify and publish APK	success	2026-12-26T14:34:19Z	0.35
+51950983346	CI tooling	success	2026-12-26T13:19:03Z	1.4
+51950983346	Worker check	success	2026-12-26T13:22:40Z	0.33
+51950983346	Android compatibility (api35-tablet)	success	2026-12-26T13:49:29Z	17.38
+51950983346	Gradle tests	failure	2026-12-26T13:26:46Z	65.35
+51950983346	Release build	success	2026-12-26T13:25:06Z	18.73
+51950983346	Android compatibility (api34-wal)	success	2026-12-26T13:31:33Z	5.05
+51950983346	Android instrumented tests (shard 3)	success	2026-12-26T13:37:16Z	34.57
+51950983346	Android instrumented tests (shard 0)	success	2026-12-26T13:43:45Z	44.58
+51950983346	Android instrumented tests (Player rotation host)	success	2026-12-26T13:40:44Z	12.15
+51950983346	Android instrumented tests (shard 2)	success	2026-12-26T13:42:21Z	43.43
+51950983346	Android instrumented tests (Glass rendering host)	success	2026-12-26T13:56:28Z	17.82
+51950983346	Android instrumented tests (External Lyrics host)	success	2026-12-26T13:54:32Z	27.4
+51950983346	Android instrumented tests (shard 1)	success	2026-12-26T13:44:18Z	33.88
+51950983346	Verify and publish APK	failure	2026-12-26T14:32:52Z	0.07
+51951091017	CI tooling	success	2026-12-26T13:12:09Z	1.33
+51951091017	Worker check	success	2026-12-26T13:25:32Z	0.42
+51951091017	Release build	success	2026-12-26T13:39:03Z	23.77
+51951091017	Lint	success	2026-12-26T13:36:42Z	36.87
+51951091017	Android compatibility (api35-tablet)	success	2026-12-26T13:33:57Z	13.32
+51951091017	Android compatibility (api34-wal)	success	2026-12-26T13:33:29Z	6.48
+51951091017	Gradle tests	success	2026-12-26T13:46:27Z	29.65
+51951091017	Android instrumented tests (shard 0)	success	2026-12-26T13:39:21Z	40.82
+51951091017	Android instrumented tests (shard 1)	success	2026-12-26T13:40:04Z	47.73
+51951091017	Android instrumented tests (shard 3)	success	2026-12-26T13:39:49Z	48.03
+51951091017	Android instrumented tests (External Lyrics host)	success	2026-12-26T13:43:47Z	25.18
+51951091017	Android instrumented tests (Glass rendering host)	success	2026-12-26T13:45:45Z	19.78
+51951091017	Android instrumented tests (Player rotation host)	success	2026-12-26T13:53:07Z	16.08
+51951091017	Android instrumented tests (shard 2)	success	2026-12-26T13:47:21Z	40.57
+51951091017	Release package starts	success	2026-12-26T14:09:05Z	2.58
+51951091017	Verify and publish APK	success	2026-12-26T14:32:26Z	0.35
+51951517865	Worker check	success	2026-12-26T13:23:51Z	0.28
+51951517865	CI tooling	success	2026-12-26T13:24:31Z	1.03
+51951517865	Release build	success	2026-12-26T13:38:42Z	29.85
+51951517865	Android compatibility (api35-tablet)	success	2026-12-26T13:26:03Z	17.1
+51951517865	Lint	success	2026-12-26T13:49:16Z	35.22
+51951517865	Gradle tests	success	2026-12-26T13:58:00Z	40.15
+51951517865	Android compatibility (api34-wal)	success	2026-12-26T13:40:43Z	8.33
+51951517865	Android instrumented tests (shard 1)	success	2026-12-26T14:00:59Z	46.72
+51951517865	Android instrumented tests (Player rotation host)	success	2026-12-26T14:09:27Z	15.9
+51951517865	Android instrumented tests (shard 2)	success	2026-12-26T14:06:02Z	52.4
+51951517865	Android instrumented tests (shard 0)	success	2026-12-26T14:11:45Z	46.78
+51951517865	Android instrumented tests (shard 3)	success	2026-12-26T14:11:03Z	49.45
+51951517865	Android instrumented tests (External Lyrics host)	success	2026-12-26T13:58:06Z	18.57
+51951517865	Android instrumented tests (Glass rendering host)	success	2026-12-26T14:13:04Z	21.0
+51951517865	Release package starts	success	2026-12-26T14:14:12Z	2.9
+51951517865	Verify and publish APK	success	2026-12-26T15:00:36Z	0.2
+51951622634	CI tooling	success	2026-12-26T13:25:59Z	1.6
+51951622634	Worker check	success	2026-12-26T13:29:41Z	0.3
+51951622634	Release build	success	2026-12-26T13:30:52Z	27.72
+51951622634	Android compatibility (api34-wal)	success	2026-12-26T13:33:58Z	6.68
+51951622634	Gradle tests	success	2026-12-26T14:06:59Z	42.57
+51951622634	Android compatibility (api35-tablet)	success	2026-12-26T13:37:32Z	16.88
+51951622634	Android instrumented tests (shard 3)	success	2026-12-26T13:37:50Z	35.1
+51951622634	Android instrumented tests (Glass rendering host)	success	2026-12-26T14:02:56Z	15.83
+51951622634	Android instrumented tests (shard 1)	success	2026-12-26T13:53:48Z	64.88
+51951622634	Android instrumented tests (shard 2)	success	2026-12-26T13:37:56Z	61.2
+51951622634	Android instrumented tests (shard 0)	success	2026-12-26T14:08:38Z	42.95
+51951622634	Android instrumented tests (Player rotation host)	success	2026-12-26T13:43:26Z	12.92
+51951622634	Android instrumented tests (External Lyrics host)	success	2026-12-26T13:57:05Z	22.27
+51951622634	Verify and publish APK	success	2026-12-26T14:58:47Z	0.17
+51953278549	Worker check	success	2026-12-26T13:29:41Z	0.43
+51953278549	CI tooling	success	2026-12-26T13:35:59Z	1.02
+51953278549	Android compatibility (api35-tablet)	success	2026-12-26T13:37:11Z	11.35
+51953278549	Android compatibility (api34-wal)	success	2026-12-26T14:05:37Z	5.33
+51953278549	Gradle tests	success	2026-12-26T13:58:42Z	76.38
+51953278549	Release build	success	2026-12-26T13:57:06Z	28.22
+51953278549	Android instrumented tests (Player rotation host)	success	2026-12-26T14:13:01Z	14.3
+51953278549	Android instrumented tests (shard 3)	failure	2026-12-26T14:10:22Z	64.88
+51953278549	Android instrumented tests (shard 0)	success	2026-12-26T14:11:20Z	42.53
+51953278549	Android instrumented tests (Glass rendering host)	success	2026-12-26T14:11:56Z	13.42
+51953278549	Android instrumented tests (External Lyrics host)	success	2026-12-26T14:12:03Z	17.6
+51953278549	Android instrumented tests (shard 2)	success	2026-12-26T14:13:57Z	46.12
+51953278549	Android instrumented tests (shard 1)	success	2026-12-26T14:14:22Z	34.3
+51953278549	Verify and publish APK	failure	2026-12-26T15:15:20Z	0.05
+51958599095	Worker check	success	2026-12-26T14:08:25Z	0.42
+51958599095	CI tooling	success	2026-12-26T14:09:03Z	1.22
+51958599095	Gradle tests	success	2026-12-26T14:17:37Z	61.0
+51958599095	Android compatibility (api35-tablet)	success	2026-12-26T14:18:53Z	18.63
+51958599095	Android compatibility (api34-wal)	success	2026-12-26T14:19:52Z	7.17
+51958599095	Release build	success	2026-12-26T14:24:36Z	29.27
+51958599095	Android instrumented tests (Player rotation host)	success	2026-12-26T14:22:36Z	12.65
+51958599095	Android instrumented tests (shard 3)	success	2026-12-26T14:21:56Z	42.3
+51958599095	Android instrumented tests (shard 1)	success	2026-12-26T14:22:19Z	43.48
+51958599095	Android instrumented tests (Glass rendering host)	success	2026-12-26T14:20:15Z	12.93
+51958599095	Android instrumented tests (External Lyrics host)	success	2026-12-26T14:25:52Z	14.83
+51958599095	Android instrumented tests (shard 0)	success	2026-12-26T14:25:26Z	50.13
+51958599095	Android instrumented tests (shard 2)	success	2026-12-26T14:25:27Z	53.72
+51958599095	Verify and publish APK	success	2026-12-26T15:19:17Z	0.17
+51959605663	Worker check	success	2026-12-26T14:17:12Z	0.32
+51959605663	CI tooling	success	2026-12-26T14:18:18Z	1.62
+51959605663	Gradle tests	failure	2026-12-26T14:27:09Z	67.22
+51959605663	Android compatibility (api34-wal)	success	2026-12-26T14:21:34Z	6.3
+51959605663	Android compatibility (api35-tablet)	success	2026-12-26T14:20:16Z	13.4
+51959605663	Release build	success	2026-12-26T14:25:27Z	21.52
+51959605663	Android instrumented tests (shard 0)	success	2026-12-26T14:27:26Z	48.97
+51959605663	Android instrumented tests (shard 2)	success	2026-12-26T14:28:05Z	104.77
+51959605663	Android instrumented tests (shard 3)	failure	2026-12-26T14:28:00Z	61.33
+51959605663	Android instrumented tests (Player rotation host)	success	2026-12-26T14:27:58Z	17.13
+51959605663	Android instrumented tests (shard 1)	success	2026-12-26T14:27:55Z	63.43
+51959605663	Android instrumented tests (External Lyrics host)	success	2026-12-26T14:28:27Z	36.82
+51959605663	Android instrumented tests (Glass rendering host)	success	2026-12-26T14:29:44Z	11.2
+51959605663	Verify and publish APK	failure	2026-12-26T16:13:00Z	0.07
+51964662982	Worker check	success	2026-12-26T14:58:45Z	0.43
+51964662982	CI tooling	success	2026-12-26T14:58:35Z	1.43
+51964662982	Android compatibility (api34-wal)	success	2026-12-26T15:00:06Z	7.2
+51964662982	Release build	success	2026-12-26T15:00:22Z	20.2
+51964662982	Gradle tests	success	2026-12-26T15:00:14Z	51.27
+51964662982	Android compatibility (api35-tablet)	success	2026-12-26T15:00:06Z	14.3
+51964662982	Android instrumented tests (shard 0)	success	2026-12-26T15:00:18Z	39.72
+51964662982	Android instrumented tests (shard 2)	success	2026-12-26T15:00:06Z	39.35
+51964662982	Android instrumented tests (Player rotation host)	success	2026-12-26T15:00:06Z	14.68
+51964662982	Android instrumented tests (shard 1)	success	2026-12-26T15:00:07Z	54.57
+51964662982	Android instrumented tests (Glass rendering host)	success	2026-12-26T15:00:07Z	14.47
+51964662982	Android instrumented tests (External Lyrics host)	success	2026-12-26T15:00:06Z	14.52
+51964662982	Android instrumented tests (shard 3)	success	2026-12-26T15:00:06Z	34.92
+51964662982	Verify and publish APK	success	2026-12-26T15:54:48Z	0.17
+51968097833	Worker check	success	2026-12-26T15:27:21Z	0.35
+51968097833	CI tooling	success	2026-12-26T15:27:22Z	1.57
+51968097833	Gradle tests	success	2026-12-26T15:29:02Z	64.22
+51968097833	Android compatibility (api34-wal)	success	2026-12-26T15:29:01Z	4.82
+51968097833	Android compatibility (api35-tablet)	success	2026-12-26T15:29:17Z	11.82
+51968097833	Release build	success	2026-12-26T15:29:03Z	26.47
+51968097833	Android instrumented tests (shard 2)	success	2026-12-26T15:29:02Z	49.62
+51968097833	Android instrumented tests (shard 3)	success	2026-12-26T15:29:02Z	42.72
+51968097833	Android instrumented tests (shard 0)	success	2026-12-26T15:29:03Z	48.9
+51968097833	Android instrumented tests (External Lyrics host)	success	2026-12-26T15:29:02Z	23.02
+51968097833	Android instrumented tests (shard 1)	success	2026-12-26T15:29:02Z	38.83
+51968097833	Android instrumented tests (Player rotation host)	success	2026-12-26T15:29:03Z	18.82
+51968097833	Android instrumented tests (Glass rendering host)	success	2026-12-26T15:29:01Z	11.02
+51968097833	Verify and publish APK	success	2026-12-26T16:33:22Z	0.32
+51969387551	CI tooling	success	2026-12-26T15:38:36Z	1.22
+51969387551	Worker check	success	2026-12-26T15:38:22Z	0.32
+51969387551	Android compatibility (api34-wal)	success	2026-12-26T15:40:09Z	5.15
+51969387551	Verify and publish APK	failure	2026-12-26T15:52:59Z	0.08
+51971056081	Worker check	success	2026-12-26T15:53:11Z	0.3
+51971056081	CI tooling	success	2026-12-26T15:53:12Z	1.58
+51971056081	Release build	success	2026-12-26T15:54:54Z	28.97
+51971056081	Android compatibility (api35-tablet)	success	2026-12-26T15:54:52Z	10.1
+51971056081	Android instrumented tests (shard 3)	success	2026-12-26T15:54:55Z	45.68
+51971056081	Android instrumented tests (shard 1)	success	2026-12-26T15:54:53Z	33.5
+51971056081	Android compatibility (api34-wal)	success	2026-12-26T15:54:54Z	6.32
+51971056081	Gradle tests	failure	2026-12-26T15:54:54Z	76.85
+51971056081	Android instrumented tests (shard 0)	success	2026-12-26T15:54:54Z	43.38
+51971056081	Android instrumented tests (External Lyrics host)	success	2026-12-26T15:54:53Z	17.3
+51971056081	Android instrumented tests (Glass rendering host)	success	2026-12-26T15:54:53Z	14.3
+51971056081	Android instrumented tests (Player rotation host)	success	2026-12-26T15:54:52Z	10.55
+51971056081	Android instrumented tests (shard 2)	success	2026-12-26T15:54:53Z	49.97
+51971056081	Verify and publish APK	failure	2026-12-26T17:12:32Z	0.07
+51974799708	CI tooling	success	2026-12-26T16:23:31Z	1.33
+51974799708	Worker check	success	2026-12-26T16:23:32Z	0.43
+51974799708	Release build	success	2026-12-26T16:24:56Z	16.0
+51974799708	Gradle tests	success	2026-12-26T16:24:58Z	64.0
+51974799708	Android compatibility (api34-wal)	success	2026-12-26T16:24:56Z	5.62
+51974799708	Android compatibility (api35-tablet)	success	2026-12-26T16:24:58Z	18.23
+51974799708	Android instrumented tests (shard 2)	success	2026-12-26T16:24:57Z	48.27
+51974799708	Android instrumented tests (shard 1)	success	2026-12-26T16:24:57Z	52.53
+51974799708	Android instrumented tests (Player rotation host)	success	2026-12-26T16:24:57Z	14.07
+51974799708	Android instrumented tests (Glass rendering host)	success	2026-12-26T16:24:57Z	13.85
+51974799708	Android instrumented tests (shard 3)	success	2026-12-26T16:24:58Z	37.6
+51974799708	Android instrumented tests (shard 0)	success	2026-12-26T16:24:58Z	41.43
+51974799708	Android instrumented tests (External Lyrics host)	success	2026-12-26T16:24:58Z	22.72
+51974799708	Verify and publish APK	success	2026-12-26T17:50:14Z	0.3
+51977899685	CI tooling	success	2026-12-26T16:49:19Z	1.62
+51977899685	Worker check	success	2026-12-26T16:49:18Z	0.28
+51977899685	Release build	success	2026-12-26T16:51:03Z	28.62
+51977899685	Android compatibility (api35-tablet)	success	2026-12-26T16:51:29Z	13.02
+51977899685	Android instrumented tests (Glass rendering host)	success	2026-12-26T16:51:10Z	12.98
+51977899685	Android compatibility (api34-wal)	success	2026-12-26T16:51:03Z	7.12
+51977899685	Android instrumented tests (Player rotation host)	success	2026-12-26T16:53:34Z	18.3
+51977899685	Android instrumented tests (External Lyrics host)	success	2026-12-26T16:52:49Z	19.23
+51979189679	Worker check	success	2026-12-26T17:00:17Z	0.28
+51979189679	CI tooling	success	2026-12-26T17:00:16Z	1.3
+51979189679	Release build	success	2026-12-26T17:01:42Z	28.57
+51979189679	Android compatibility (api35-tablet)	success	2026-12-26T17:01:56Z	12.22
+51979189679	Android compatibility (api34-wal)	success	2026-12-26T17:01:42Z	8.35
+51979189679	Gradle tests	success	2026-12-26T17:03:38Z	53.78
+51979189679	Android instrumented tests (External Lyrics host)	success	2026-12-26T17:03:39Z	16.77
+51979189679	Android instrumented tests (Glass rendering host)	success	2026-12-26T17:02:41Z	18.63
+51979189679	Android instrumented tests (Player rotation host)	success	2026-12-26T17:03:42Z	16.88
+51979189679	Android instrumented tests (shard 2)	success	2026-12-26T17:03:46Z	60.22
+51979189679	Android instrumented tests (shard 3)	success	2026-12-26T17:01:42Z	45.05
+51979189679	Android instrumented tests (shard 0)	success	2026-12-26T17:03:52Z	41.33
+51979189679	Android instrumented tests (shard 1)	success	2026-12-26T17:03:44Z	44.18
+51979189679	Verify and publish APK	success	2026-12-26T18:27:22Z	0.22
+51979734092	Worker check	success	2026-12-26T17:04:40Z	0.35
+51979734092	CI tooling	success	2026-12-26T17:05:13Z	1.23
+51979734092	Android compatibility (api35-tablet)	success	2026-12-26T17:21:24Z	16.58
+51979734092	Release build	success	2026-12-26T17:11:04Z	25.17
+51979734092	Android compatibility (api34-wal)	success	2026-12-26T17:25:29Z	6.23
+51979734092	Android instrumented tests (shard 3)	success	2026-12-26T17:10:00Z	43.12
+51979734092	Android instrumented tests (shard 1)	success	2026-12-26T17:10:25Z	46.23
+51979734092	Android instrumented tests (Player rotation host)	success	2026-12-26T17:10:25Z	16.23
+51979734092	Android instrumented tests (shard 0)	success	2026-12-26T17:38:25Z	47.22
+51979734092	Android instrumented tests (External Lyrics host)	success	2026-12-26T17:14:17Z	19.23
+51979734092	Android instrumented tests (Glass rendering host)	success	2026-12-26T17:26:44Z	14.53
+51979734092	Verify and publish APK	failure	2026-12-26T18:56:20Z	0.05
+51979765388	Verify and publish APK	failure	2026-12-26T17:05:39Z	0.05
+51979765543	Verify and publish APK	failure	2026-12-26T17:06:59Z	0.07
+51979765558	Verify and publish APK	failure	2026-12-26T17:05:00Z	0.05
+51979765563	Verify and publish APK	failure	2026-12-26T17:11:57Z	0.07
+51979765595	Worker check	success	2026-12-26T17:06:28Z	0.32
+51979765595	CI tooling	success	2026-12-26T17:07:15Z	1.27
+51979765595	Gradle tests	success	2026-12-26T17:14:42Z	35.45
+51979765595	Android compatibility (api35-tablet)	success	2026-12-26T17:21:21Z	19.25
+51979765595	Android compatibility (api34-wal)	success	2026-12-26T17:31:12Z	9.17
+51979765595	Lint	success	2026-12-26T17:16:14Z	40.73
+51979765595	Android instrumented tests (shard 0)	success	2026-12-26T18:01:51Z	55.22
+51979765595	Release build	success	2026-12-26T17:20:00Z	23.68
+51979765595	Android instrumented tests (shard 2)	success	2026-12-26T18:09:03Z	63.43
+51979765595	Android instrumented tests (shard 3)	success	2026-12-26T18:00:57Z	36.17
+51979765595	Android instrumented tests (External Lyrics host)	success	2026-12-26T18:25:44Z	18.3
+51979765595	Android instrumented tests (shard 1)	success	2026-12-26T18:36:36Z	54.03
+51979765595	Android instrumented tests (Player rotation host)	success	2026-12-26T18:38:31Z	18.62
+51979765595	Android instrumented tests (Glass rendering host)	success	2026-12-26T18:39:40Z	13.1
+51979765595	Release package starts	success	2026-12-26T18:57:11Z	3.03
+51979765595	Verify and publish APK	success	2026-12-26T19:31:43Z	0.32
+51979765768	Worker check	success	2026-12-26T17:13:18Z	0.25
+51979765768	CI tooling	success	2026-12-26T17:15:51Z	1.7
+51979765768	Lint	success	2026-12-26T17:38:05Z	55.0
+51979765768	Release build	success	2026-12-26T17:35:40Z	24.12
+51979765768	Android compatibility (api34-wal)	success	2026-12-26T18:50:26Z	6.37
+51979765768	Android compatibility (api35-tablet)	success	2026-12-26T17:47:04Z	13.6
+51979765768	Gradle tests	success	2026-12-26T17:40:42Z	36.05
+51979765768	Android instrumented tests (External Lyrics host)	success	2026-12-26T18:33:53Z	18.37
+51979765768	Android instrumented tests (shard 0)	success	2026-12-26T18:29:05Z	43.42
+51979765768	Android instrumented tests (Player rotation host)	success	2026-12-26T18:33:23Z	13.3
+51979765768	Android instrumented tests (shard 3)	success	2026-12-26T18:21:47Z	44.33
+51979765768	Android instrumented tests (Glass rendering host)	success	2026-12-26T18:52:58Z	10.47
+51979765768	Android instrumented tests (shard 1)	success	2026-12-26T18:52:18Z	40.37
+51979765768	Android instrumented tests (shard 2)	success	2026-12-26T18:58:22Z	66.33
+51979765768	Release package starts	success	2026-12-26T19:04:09Z	2.78
+51979765768	Verify and publish APK	success	2026-12-26T20:17:43Z	0.37
+51979766192	Worker check	success	2026-12-26T17:04:59Z	0.28
+51979766192	CI tooling	success	2026-12-26T17:07:21Z	1.2
+51979766192	Gradle tests	success	2026-12-26T17:17:36Z	85.82
+51979766192	Android compatibility (api35-tablet)	success	2026-12-26T17:14:58Z	21.62
+51979766192	Android compatibility (api34-wal)	success	2026-12-26T17:13:39Z	8.08
+51979766192	Release build	success	2026-12-26T17:13:25Z	19.07
+51979766192	Android instrumented tests (shard 0)	success	2026-12-26T18:00:20Z	52.33
+51979766192	Android instrumented tests (Player rotation host)	success	2026-12-26T17:40:28Z	16.47
+51979766192	Android instrumented tests (shard 1)	success	2026-12-26T17:26:00Z	56.53
+51979766192	Android instrumented tests (Glass rendering host)	success	2026-12-26T17:35:26Z	17.6
+51979766192	Android instrumented tests (shard 2)	success	2026-12-26T17:31:58Z	107.23
+51979766192	Android instrumented tests (External Lyrics host)	success	2026-12-26T17:20:41Z	26.3
+51979766192	Android instrumented tests (shard 3)	success	2026-12-26T17:26:31Z	36.52
+51979766192	Verify and publish APK	success	2026-12-26T19:33:08Z	0.27
+51979766355	Verify and publish APK	failure	2026-12-26T17:05:07Z	0.05
+51979766428	CI tooling	success	2026-12-26T17:12:07Z	1.22
+51979766428	Worker check	success	2026-12-26T17:32:01Z	0.38
+51979766428	Release build	success	2026-12-26T17:51:25Z	26.98
+51979766428	Lint	success	2026-12-26T17:48:34Z	38.02
+51979766428	Gradle tests	success	2026-12-26T18:02:39Z	32.3
+51979766428	Android compatibility (api34-wal)	success	2026-12-26T17:53:14Z	8.5
+51979766428	Android instrumented tests (shard 3)	success	2026-12-26T19:04:53Z	30.88
+51979766428	Android instrumented tests (External Lyrics host)	success	2026-12-26T18:42:14Z	15.18
+51979766428	Android instrumented tests (shard 0)	success	2026-12-26T18:02:44Z	56.53
+51979766428	Android instrumented tests (shard 1)	success	2026-12-26T18:03:07Z	34.25
+51979766428	Android compatibility (api35-tablet)	success	2026-12-26T19:12:34Z	12.97
+51979766428	Android instrumented tests (Player rotation host)	success	2026-12-26T18:02:35Z	18.15
+51979766428	Android instrumented tests (shard 2)	success	2026-12-26T18:53:53Z	40.17
+51979766428	Android instrumented tests (Glass rendering host)	success	2026-12-26T18:29:42Z	15.27
+51979766428	Release package starts	success	2026-12-26T19:15:23Z	2.53
+51979766428	Verify and publish APK	success	2026-12-26T19:52:42Z	0.23
+51979766503	CI tooling	success	2026-12-26T17:14:01Z	1.32
+51979766503	Worker check	success	2026-12-26T17:13:44Z	0.27
+51979766503	Release build	success	2026-12-26T17:25:33Z	22.93
+51979766503	Gradle tests	success	2026-12-26T17:27:04Z	35.55
+51979766503	Android compatibility (api34-wal)	success	2026-12-26T17:32:29Z	6.3
+51979766503	Lint	success	2026-12-26T17:26:53Z	38.37
+51979766503	Android instrumented tests (shard 3)	success	2026-12-26T17:23:36Z	32.47
+51979766503	Android instrumented tests (Player rotation host)	success	2026-12-26T17:54:09Z	14.38
+51979766503	Android instrumented tests (shard 1)	success	2026-12-26T18:22:42Z	53.98
+51979766503	Android instrumented tests (shard 0)	success	2026-12-26T18:17:05Z	45.55
+51979766503	Android instrumented tests (shard 2)	success	2026-12-26T18:29:52Z	40.15
+51979766503	Android instrumented tests (External Lyrics host)	success	2026-12-26T18:05:06Z	18.65
+51979766503	Android instrumented tests (Glass rendering host)	success	2026-12-26T18:42:20Z	12.32
+51979766503	Android compatibility (api35-tablet)	success	2026-12-26T18:37:14Z	19.0
+51979766503	Release package starts	success	2026-12-26T19:01:12Z	3.0
+51979766503	Verify and publish APK	success	2026-12-26T19:19:17Z	0.17
+51979766818	CI tooling	success	2026-12-26T17:10:09Z	1.7
+51979766818	Worker check	success	2026-12-26T17:13:12Z	0.32
+51979766818	Android compatibility (api35-tablet)	success	2026-12-26T17:15:30Z	14.4
+51979766818	Lint	success	2026-12-26T17:28:05Z	53.6
+51979766818	Android compatibility (api34-wal)	success	2026-12-26T17:30:01Z	8.32
+51979766818	Gradle tests	success	2026-12-26T17:33:46Z	31.23
+51979766818	Android instrumented tests (Glass rendering host)	success	2026-12-26T17:42:52Z	12.5
+51979766818	Android instrumented tests (shard 3)	success	2026-12-26T17:37:04Z	51.08
+51979766818	Android instrumented tests (External Lyrics host)	success	2026-12-26T17:43:19Z	21.42
+51979766818	Android instrumented tests (Player rotation host)	success	2026-12-26T17:36:21Z	17.7
+51979766818	Android instrumented tests (shard 2)	success	2026-12-26T17:38:14Z	74.28
+51979766818	Android instrumented tests (shard 0)	success	2026-12-26T17:56:45Z	55.27
+51979766818	Android instrumented tests (shard 1)	success	2026-12-26T17:53:30Z	55.72
+51979766818	Release build	success	2026-12-26T18:05:31Z	24.27
+51979766818	Release package starts	success	2026-12-26T18:33:40Z	2.83
+51979766818	Verify and publish APK	success	2026-12-26T19:00:18Z	0.33
+51979766854	Worker check	success	2026-12-26T17:06:33Z	0.3
+51979766854	CI tooling	success	2026-12-26T17:09:37Z	1.15
+51979766854	Release build	success	2026-12-26T17:12:03Z	25.35
+51979766854	Gradle tests	success	2026-12-26T17:14:35Z	32.38
+51979766854	Android compatibility (api34-wal)	success	2026-12-26T17:17:19Z	8.33
+51979766854	Lint	success	2026-12-26T17:12:10Z	53.25
+51979766854	Android compatibility (api35-tablet)	success	2026-12-26T18:21:03Z	21.62
+51979766854	Android instrumented tests (shard 1)	success	2026-12-26T17:19:46Z	59.05
+51979766854	Android instrumented tests (External Lyrics host)	success	2026-12-26T17:55:29Z	21.52
+51979766854	Android instrumented tests (shard 0)	success	2026-12-26T17:37:30Z	47.42
+51979766854	Android instrumented tests (Glass rendering host)	success	2026-12-26T18:04:50Z	19.78
+51979766854	Android instrumented tests (shard 3)	success	2026-12-26T17:26:45Z	35.7
+51979766854	Android instrumented tests (shard 2)	success	2026-12-26T17:58:23Z	66.25
+51979766854	Android instrumented tests (Player rotation host)	success	2026-12-26T18:10:18Z	18.15
+51979766854	Release package starts	success	2026-12-26T18:27:41Z	2.83
+51979766854	Verify and publish APK	success	2026-12-26T19:05:09Z	0.17
+51979766906	Verify and publish APK	failure	2026-12-26T17:07:04Z	0.1
+51979766953	Verify and publish APK	failure	2026-12-26T17:08:48Z	0.1
+51979767056	Worker check	success	2026-12-26T17:25:57Z	0.42
+51979767056	CI tooling	success	2026-12-26T17:13:37Z	1.62
+51979767056	Lint	success	2026-12-26T17:45:17Z	40.37
+51979767056	Gradle tests	success	2026-12-26T17:56:11Z	37.58
+51979767056	Release build	success	2026-12-26T18:42:01Z	29.6
+51979767056	Android instrumented tests (Player rotation host)	success	2026-12-26T17:58:59Z	15.82
+51979767056	Android instrumented tests (shard 2)	success	2026-12-26T18:00:52Z	106.88
+51979767056	Android instrumented tests (shard 1)	success	2026-12-26T18:07:43Z	34.97
+51979767056	Android instrumented tests (Glass rendering host)	success	2026-12-26T18:30:15Z	11.4
+51979767056	Android compatibility (api35-tablet)	success	2026-12-26T18:25:44Z	12.67
+51979767056	Android instrumented tests (External Lyrics host)	success	2026-12-26T18:28:33Z	18.88
+51979767056	Android instrumented tests (shard 3)	success	2026-12-26T18:52:51Z	31.75
+51979767056	Android compatibility (api34-wal)	success	2026-12-26T18:26:48Z	7.07
+51979767056	Android instrumented tests (shard 0)	success	2026-12-26T18:49:40Z	46.42
+51979767056	Release package starts	success	2026-12-26T19:18:21Z	2.97
+51979767056	Verify and publish APK	success	2026-12-26T20:00:19Z	0.18
+51982222479	Worker check	success	2026-12-26T17:25:06Z	0.37
+51982222479	CI tooling	success	2026-12-26T17:26:49Z	1.17
+51982222479	Android compatibility (api34-wal)	success	2026-12-26T17:49:11Z	8.63
+51982222479	Verify and publish APK	failure	2026-12-26T18:16:59Z	0.1
+51982380720	Worker check	success	2026-12-26T17:52:20Z	0.27
+51982380720	CI tooling	success	2026-12-26T17:57:43Z	1.17
+51982380720	Gradle tests	success	2026-12-26T18:16:15Z	63.13
+51982380720	Release build	success	2026-12-26T18:37:57Z	22.68
+51982380720	Android compatibility (api35-tablet)	success	2026-12-26T18:42:48Z	22.25
+51982380720	Android compatibility (api34-wal)	success	2026-12-26T19:10:15Z	5.72
+51982380720	Android instrumented tests (Player rotation host)	success	2026-12-26T18:07:36Z	18.7
+51982380720	Android instrumented tests (Glass rendering host)	success	2026-12-26T19:06:21Z	14.48
+51982380720	Android instrumented tests (shard 3)	success	2026-12-26T18:49:48Z	63.65
+51982380720	Android instrumented tests (shard 2)	success	2026-12-26T19:08:31Z	64.57
+51982380720	Android instrumented tests (shard 0)	success	2026-12-26T19:01:23Z	56.1
+51982380720	Android instrumented tests (shard 1)	success	2026-12-26T19:00:19Z	44.08
+51982380720	Android instrumented tests (External Lyrics host)	success	2026-12-26T19:04:07Z	23.12
+51982380720	Verify and publish APK	success	2026-12-26T20:20:32Z	0.17
+51982961931	Worker check	success	2026-12-26T17:36:42Z	0.27
+51982961931	CI tooling	success	2026-12-26T17:41:34Z	1.22
+51982961931	Gradle tests	success	2026-12-26T17:47:20Z	80.7
+51982961931	Release build	success	2026-12-26T18:44:48Z	15.95
+51982961931	Android compatibility (api34-wal)	success	2026-12-26T18:57:10Z	7.63
+51982961931	Android instrumented tests (shard 1)	success	2026-12-26T18:23:50Z	40.17
+51982961931	Android compatibility (api35-tablet)	success	2026-12-26T17:52:42Z	17.5
+51982961931	Android instrumented tests (External Lyrics host)	success	2026-12-26T19:12:51Z	18.07
+51982961931	Android instrumented tests (Glass rendering host)	success	2026-12-26T19:18:22Z	13.65
+51982961931	Android instrumented tests (shard 3)	success	2026-12-26T19:41:19Z	40.43
+51982961931	Android instrumented tests (shard 2)	success	2026-12-26T19:35:14Z	45.05
+51982961931	Android instrumented tests (shard 0)	success	2026-12-26T19:01:23Z	39.87
+51982961931	Android instrumented tests (Player rotation host)	success	2026-12-26T19:13:42Z	10.25
+51982961931	Verify and publish APK	success	2026-12-26T20:22:26Z	0.2
+51986134477	Worker check	success	2026-12-26T18:08:39Z	0.28
+51986134477	CI tooling	success	2026-12-26T18:14:54Z	1.27
+51986134477	Android compatibility (api34-wal)	success	2026-12-26T18:22:37Z	6.98
+51986134477	Verify and publish APK	failure	2026-12-26T18:57:31Z	0.07
+51986255824	Worker check	success	2026-12-26T17:59:54Z	0.33
+51986255824	CI tooling	success	2026-12-26T18:42:23Z	1.4
+51986255824	Release build	success	2026-12-26T18:48:00Z	27.28
+51986255824	Gradle tests	success	2026-12-26T19:33:44Z	55.25
+51986255824	Android compatibility (api35-tablet)	success	2026-12-26T19:02:38Z	14.78
+51986255824	Android compatibility (api34-wal)	success	2026-12-26T18:52:38Z	8.65
+51986255824	Android instrumented tests (shard 2)	success	2026-12-26T19:24:04Z	74.45
+51986255824	Android instrumented tests (shard 1)	success	2026-12-26T19:31:38Z	44.22
+51986255824	Android instrumented tests (Glass rendering host)	success	2026-12-26T19:13:10Z	13.7
+51986255824	Android instrumented tests (Player rotation host)	success	2026-12-26T19:26:21Z	17.73
+51986255824	Android instrumented tests (shard 0)	success	2026-12-26T19:38:28Z	39.72
+51986255824	Android instrumented tests (shard 3)	success	2026-12-26T19:34:09Z	40.28
+51986255824	Android instrumented tests (External Lyrics host)	success	2026-12-26T19:38:30Z	18.55
+51986255824	Verify and publish APK	success	2026-12-26T20:46:50Z	0.27
+51986597518	Worker check	success	2026-12-26T18:26:27Z	0.27
+51986597518	CI tooling	success	2026-12-26T18:55:45Z	1.32
+51986597518	Release build	success	2026-12-26T19:00:45Z	23.73
+51986597518	Gradle tests	failure	2026-12-26T19:23:00Z	36.83
+51986597518	Android compatibility (api35-tablet)	success	2026-12-26T19:25:42Z	10.75
+51986597518	Android compatibility (api34-wal)	success	2026-12-26T19:01:14Z	5.98
+51986597518	Android instrumented tests (shard 0)	success	2026-12-26T19:30:46Z	50.53
+51986597518	Android instrumented tests (shard 1)	success	2026-12-26T19:30:44Z	36.82
+51986597518	Android instrumented tests (shard 3)	success	2026-12-26T19:08:56Z	45.53
+51986597518	Android instrumented tests (shard 2)	success	2026-12-26T20:02:54Z	38.02
+51986597518	Android instrumented tests (Player rotation host)	success	2026-12-26T19:41:55Z	14.72
+51986597518	Android instrumented tests (Glass rendering host)	success	2026-12-26T20:11:47Z	14.57
+51986597518	Android instrumented tests (External Lyrics host)	success	2026-12-26T20:01:29Z	21.48
+51986597518	Verify and publish APK	failure	2026-12-26T21:02:56Z	0.07
+51987310702	CI tooling	success	2026-12-26T18:35:03Z	1.43
+51987310702	Worker check	success	2026-12-26T18:42:02Z	0.35
+51987310702	Gradle tests	success	2026-12-26T19:04:26Z	68.17
+51987310702	Android compatibility (api35-tablet)	success	2026-12-26T18:44:03Z	14.83
+51987310702	Android compatibility (api34-wal)	success	2026-12-26T19:32:49Z	5.85
+51987310702	Release build	success	2026-12-26T19:32:47Z	27.97
+51987310702	Android instrumented tests (shard 3)	success	2026-12-26T19:44:29Z	30.77
+51987310702	Android instrumented tests (External Lyrics host)	success	2026-12-26T20:07:06Z	22.28
+51987310702	Android instrumented tests (shard 2)	success	2026-12-26T19:48:03Z	45.42
+51987310702	Android instrumented tests (Glass rendering host)	success	2026-12-26T20:00:20Z	17.1
+51987310702	Android instrumented tests (Player rotation host)	success	2026-12-26T20:09:11Z	14.27
+51987310702	Android instrumented tests (shard 0)	success	2026-12-26T19:52:35Z	52.3
+51987310702	Android instrumented tests (shard 1)	success	2026-12-26T20:12:57Z	37.8
+51987310702	Verify and publish APK	success	2026-12-26T21:02:39Z	0.2
+51990179989	Gradle tests	success	2026-12-26T20:50:13Z	53.93
+51990179989	CI tooling	success	2026-12-26T18:47:21Z	1.17
+51990179989	Worker check	success	2026-12-26T18:37:29Z	0.37
+51990179989	Android instrumented tests (shard 1)	success	2026-12-26T19:26:49Z	50.35
+51990179989	Android instrumented tests (shard 2)	success	2026-12-26T19:43:13Z	61.03
+51990179989	Android instrumented tests (External Lyrics host)	success	2026-12-26T19:32:02Z	15.22
+51990179989	Android instrumented tests (Player rotation host)	success	2026-12-26T19:17:34Z	9.5
+51990179989	Release build	success	2026-12-26T19:16:03Z	14.6
+51990179989	Android instrumented tests (shard 0)	success	2026-12-26T19:25:08Z	48.17
+51990179989	Android instrumented tests (Glass rendering host)	success	2026-12-26T19:26:53Z	14.0
+51990179989	Android compatibility (api35-tablet)	success	2026-12-26T19:46:22Z	19.05
+51990179989	Android instrumented tests (shard 3)	success	2026-12-26T19:42:12Z	41.2
+51990179989	Android compatibility (api34-wal)	success	2026-12-26T19:10:07Z	5.1
+51990179989	Verify and publish APK	success	2026-12-26T21:45:48Z	0.17
+51991415103	Worker check	success	2026-12-26T18:59:36Z	0.45
+51991415103	CI tooling	success	2026-12-26T19:02:44Z	1.6
+51991415103	Android compatibility (api35-tablet)	success	2026-12-26T19:07:00Z	10.48
+51991415103	Android compatibility (api34-wal)	success	2026-12-26T19:08:07Z	4.95
+51991415103	Gradle tests	success	2026-12-26T19:13:00Z	42.68
+51991415103	Release build	success	2026-12-26T19:12:34Z	20.58
+51991415103	Android instrumented tests (shard 1)	success	2026-12-26T19:07:30Z	35.45
+51991415103	Android instrumented tests (Player rotation host)	success	2026-12-26T19:34:18Z	10.53
+51991415103	Android instrumented tests (shard 0)	success	2026-12-26T19:33:36Z	36.23
+51991415103	Android instrumented tests (Glass rendering host)	success	2026-12-26T19:47:47Z	15.03
+51991415103	Android instrumented tests (shard 2)	success	2026-12-26T19:49:44Z	87.47
+51991415103	Android instrumented tests (shard 3)	success	2026-12-26T19:48:47Z	40.12
+51991415103	Android instrumented tests (External Lyrics host)	success	2026-12-26T19:52:30Z	33.18
+51991415103	Verify and publish APK	success	2026-12-26T21:28:32Z	0.3
+51991512654	Worker check	success	2026-12-26T18:58:59Z	0.28
+51991512654	CI tooling	success	2026-12-26T19:04:37Z	1.63
+51991512654	Verify and publish APK	failure	2026-12-26T19:26:39Z	0.12
+51994518441	CI tooling	success	2026-12-26T19:16:47Z	1.47
+51994518441	Worker check	success	2026-12-26T19:47:18Z	0.38
+51994518441	Verify and publish APK	failure	2026-12-26T20:22:16Z	0.07
+51995673187	Worker check	success	2026-12-26T19:30:16Z	0.32
+51995673187	Verify and publish APK	failure	2026-12-26T19:33:30Z	0.07
+51996152591	CI tooling	success	2026-12-26T19:28:01Z	1.38
+51996152591	Worker check	success	2026-12-26T19:29:44Z	0.43
+51996152591	Android compatibility (api35-tablet)	success	2026-12-26T19:31:02Z	15.8
+51996152591	Release build	success	2026-12-26T19:36:33Z	24.72
+51996152591	Gradle tests	success	2026-12-26T19:44:19Z	76.4
+51996152591	Android compatibility (api34-wal)	success	2026-12-26T19:44:54Z	6.7
+51996152591	Android instrumented tests (External Lyrics host)	success	2026-12-26T20:13:35Z	21.95
+51996152591	Android instrumented tests (Player rotation host)	success	2026-12-26T19:51:15Z	12.23
+51996152591	Android instrumented tests (shard 0)	success	2026-12-26T20:18:51Z	51.53
+51996152591	Android instrumented tests (Glass rendering host)	success	2026-12-26T20:09:57Z	12.18
+51996152591	Android instrumented tests (shard 3)	success	2026-12-26T20:13:57Z	33.75
+51996152591	Android instrumented tests (shard 2)	success	2026-12-26T20:21:41Z	40.88
+51996152591	Android instrumented tests (shard 1)	success	2026-12-26T20:22:24Z	38.67
+51996152591	Verify and publish APK	success	2026-12-26T21:36:53Z	0.27
+51997471556	Verify and publish APK	failure	2026-12-26T20:01:18Z	0.08
+51998623549	CI tooling	success	2026-12-26T19:50:48Z	1.68
+51998623549	Worker check	success	2026-12-26T19:52:08Z	0.27
+51998623549	Android compatibility (api35-tablet)	success	2026-12-26T19:57:26Z	16.17
+51998623549	Release build	success	2026-12-26T20:00:51Z	29.8
+51998623549	Android compatibility (api34-wal)	success	2026-12-26T20:00:49Z	7.33
+51998623549	Gradle tests	failure	2026-12-26T20:12:16Z	7.95
+51998623549	Lint	success	2026-12-26T20:03:35Z	43.5
+51998623549	Android instrumented tests (External Lyrics host)	success	2026-12-26T20:14:00Z	16.88
+51998623549	Android instrumented tests (Player rotation host)	success	2026-12-26T20:29:01Z	17.92
+51998623549	Android instrumented tests (Glass rendering host)	success	2026-12-26T20:34:49Z	14.6
+51998623549	Release package starts	success	2026-12-26T20:43:30Z	2.67
+51998623549	Verify and publish APK	failure	2026-12-26T21:05:16Z	0.05
+51999780905	Verify and publish APK	failure	2026-12-26T20:22:27Z	0.05
+52000428400	CI tooling	success	2026-12-26T20:00:35Z	1.17
+52000428400	Worker check	success	2026-12-26T20:11:34Z	0.4
+52000428400	Release build	success	2026-12-26T20:14:28Z	25.88
+52000428400	Lint	success	2026-12-26T20:25:11Z	37.7
+52000428400	Android compatibility (api35-tablet)	success	2026-12-26T20:44:20Z	11.32
+52000428400	Android compatibility (api34-wal)	success	2026-12-26T20:23:52Z	7.37
+52000428400	Gradle tests	success	2026-12-26T20:44:58Z	24.73
+52000428400	Android instrumented tests (shard 1)	success	2026-12-26T20:35:55Z	72.77
+52000428400	Android instrumented tests (External Lyrics host)	success	2026-12-26T20:34:43Z	15.25
+52000428400	Android instrumented tests (shard 2)	success	2026-12-26T20:38:32Z	42.0
+52000428400	Android instrumented tests (shard 3)	success	2026-12-26T20:34:21Z	38.98
+52000428400	Android instrumented tests (shard 0)	success	2026-12-26T20:43:07Z	41.62
+52000428400	Android instrumented tests (Player rotation host)	success	2026-12-26T21:03:23Z	14.45
+52000428400	Android instrumented tests (Glass rendering host)	success	2026-12-26T20:47:13Z	17.95
+52000428400	Release package starts	success	2026-12-26T21:05:45Z	2.7
+52000428400	Verify and publish APK	success	2026-12-26T21:57:04Z	0.22
+52001717676	Worker check	success	2026-12-26T20:09:57Z	0.4
+52001717676	Verify and publish APK	failure	2026-12-26T20:25:55Z	0.08
+52001833154	Verify and publish APK	failure	2026-12-26T20:20:22Z	0.07
+52001880124	CI tooling	success	2026-12-26T20:23:03Z	1.77
+52001880124	Worker check	success	2026-12-26T20:23:30Z	0.25
+52001880124	Lint	success	2026-12-26T20:28:42Z	33.75
+52001880124	Gradle tests	success	2026-12-26T20:36:23Z	39.95
+52001880124	Android compatibility (api34-wal)	success	2026-12-26T20:38:36Z	6.95
+52001880124	Android instrumented tests (shard 2)	success	2026-12-26T20:50:50Z	44.87
+52001880124	Android instrumented tests (shard 3)	success	2026-12-26T21:00:21Z	33.53
+52001880124	Release build	success	2026-12-26T20:35:21Z	30.17
+52001880124	Android instrumented tests (Player rotation host)	success	2026-12-26T21:03:16Z	14.13
+52001880124	Android instrumented tests (External Lyrics host)	success	2026-12-26T21:05:27Z	23.88
+52001880124	Android compatibility (api35-tablet)	success	2026-12-26T20:40:26Z	19.12
+52001880124	Android instrumented tests (Glass rendering host)	success	2026-12-26T21:16:00Z	19.12
+52001880124	Android instrumented tests (shard 0)	success	2026-12-26T20:55:39Z	42.65
+52001880124	Android instrumented tests (shard 1)	success	2026-12-26T20:40:41Z	54.55
+52001880124	Release package starts	success	2026-12-26T21:17:17Z	2.92
+52001880124	Verify and publish APK	success	2026-12-26T21:48:38Z	0.17
+52001896831	Worker check	success	2026-12-26T20:13:46Z	0.32
+52001896831	CI tooling	success	2026-12-26T20:23:30Z	1.1
+52001896831	Android compatibility (api34-wal)	success	2026-12-26T20:39:36Z	5.83
+52001896831	Android compatibility (api35-tablet)	success	2026-12-26T20:37:37Z	16.85
+52001896831	Gradle tests	success	2026-12-26T20:36:01Z	65.38
+52001896831	Release build	success	2026-12-26T20:34:34Z	26.6
+52001896831	Android instrumented tests (shard 2)	success	2026-12-26T21:14:02Z	49.28
+52001896831	Android instrumented tests (shard 3)	success	2026-12-26T21:28:55Z	37.52
+52001896831	Android instrumented tests (Player rotation host)	success	2026-12-26T20:28:25Z	18.32
+52001896831	Android instrumented tests (shard 1)	success	2026-12-26T21:08:32Z	32.22
+52001896831	Android instrumented tests (External Lyrics host)	success	2026-12-26T21:14:09Z	18.7
+52001896831	Android instrumented tests (Glass rendering host)	success	2026-12-26T21:41:03Z	13.17
+52001896831	Android instrumented tests (shard 0)	success	2026-12-26T21:24:50Z	44.47
+52001896831	Verify and publish APK	success	2026-12-26T22:15:59Z	0.33
+52002537071	Worker check	success	2026-12-26T20:31:30Z	0.4
+52002537071	CI tooling	success	2026-12-26T20:33:08Z	1.58
+52002537071	Gradle tests	success	2026-12-26T20:47:56Z	31.27
+52002537071	Release build	success	2026-12-26T21:14:02Z	23.07
+52002537071	Android compatibility (api34-wal)	success	2026-12-26T21:03:04Z	6.05
+52002537071	Android compatibility (api35-tablet)	success	2026-12-26T21:43:31Z	16.98
+52002537071	Android instrumented tests (shard 1)	success	2026-12-26T21:15:41Z	56.67
+52002537071	Lint	success	2026-12-26T21:39:32Z	26.07
+52002537071	Android instrumented tests (External Lyrics host)	success	2026-12-26T20:42:17Z	17.97
+52002537071	Android instrumented tests (Glass rendering host)	success	2026-12-26T21:21:25Z	12.42
+52002537071	Android instrumented tests (shard 3)	success	2026-12-26T21:35:48Z	36.83
+52002537071	Android instrumented tests (shard 2)	success	2026-12-26T21:37:10Z	50.15
+52002537071	Android instrumented tests (Player rotation host)	success	2026-12-26T21:14:06Z	18.72
+52002537071	Android instrumented tests (shard 0)	success	2026-12-26T21:19:19Z	53.83
+52002537071	Release package starts	success	2026-12-26T21:54:42Z	2.8
+52002537071	Verify and publish APK	success	2026-12-26T22:37:29Z	0.37
+52002648247	Worker check	success	2026-12-26T20:21:59Z	0.37
+52002648247	CI tooling	success	2026-12-26T20:24:46Z	1.68
+52002648247	Gradle tests	success	2026-12-26T20:45:20Z	41.67
+52002648247	Lint	success	2026-12-26T20:29:17Z	39.7
+52002648247	Android compatibility (api35-tablet)	success	2026-12-26T21:32:55Z	14.95
+52002648247	Release build	success	2026-12-26T20:27:06Z	31.43
+52002648247	Android compatibility (api34-wal)	success	2026-12-26T20:50:51Z	7.27
+52002648247	Android instrumented tests (Glass rendering host)	success	2026-12-26T21:10:28Z	13.1
+52002648247	Android instrumented tests (shard 0)	success	2026-12-26T21:20:19Z	54.08
+52002648247	Android instrumented tests (External Lyrics host)	success	2026-12-26T21:29:46Z	14.92
+52002648247	Android instrumented tests (Player rotation host)	success	2026-12-26T21:12:50Z	15.6
+52002648247	Android instrumented tests (shard 1)	success	2026-12-26T21:17:55Z	34.32
+52002648247	Android instrumented tests (shard 2)	success	2026-12-26T21:17:31Z	64.02
+52002648247	Android instrumented tests (shard 3)	success	2026-12-26T21:26:41Z	49.35
+52002648247	Release package starts	success	2026-12-26T21:34:07Z	2.77
+52002648247	Verify and publish APK	success	2026-12-26T22:23:59Z	0.17
+52002711993	CI tooling	success	2026-12-26T20:25:55Z	1.27
+52002711993	Worker check	success	2026-12-26T20:31:04Z	0.35
+52002711993	Gradle tests	success	2026-12-26T20:34:22Z	33.12
+52002711993	Lint	success	2026-12-26T21:13:59Z	28.72
+52002711993	Release build	success	2026-12-26T20:45:39Z	27.1
+52002711993	Android compatibility (api34-wal)	success	2026-12-26T21:18:39Z	8.05
+52002711993	Android compatibility (api35-tablet)	success	2026-12-26T21:14:15Z	12.33
+52002711993	Android instrumented tests (Player rotation host)	success	2026-12-26T20:47:48Z	15.2
+52002711993	Android instrumented tests (shard 2)	success	2026-12-26T21:01:10Z	64.45
+52002711993	Android instrumented tests (shard 3)	success	2026-12-26T21:35:24Z	53.3
+52002711993	Android instrumented tests (External Lyrics host)	success	2026-12-26T21:34:06Z	23.98
+52002711993	Android instrumented tests (shard 0)	success	2026-12-26T20:55:33Z	52.63
+52002711993	Android instrumented tests (shard 1)	success	2026-12-26T21:26:49Z	57.07
+52002711993	Android instrumented tests (Glass rendering host)	success	2026-12-26T21:41:29Z	12.6
+52002711993	Release package starts	success	2026-12-26T21:49:08Z	2.55
+52002711993	Verify and publish APK	success	2026-12-26T22:38:00Z	0.25
+52003075721	Worker check	success	2026-12-26T20:31:14Z	0.28
+52003075721	CI tooling	success	2026-12-26T20:37:20Z	1.12
+52003075721	Release build	success	2026-12-26T21:18:38Z	23.32
+52003075721	Android compatibility (api35-tablet)	success	2026-12-26T21:30:03Z	13.37
+52003075721	Android compatibility (api34-wal)	success	2026-12-26T21:20:38Z	8.03
+52003075721	Lint	success	2026-12-26T21:07:53Z	49.98
+52003075721	Android instrumented tests (shard 0)	success	2026-12-26T21:05:16Z	58.1
+52003075721	Gradle tests	success	2026-12-26T21:39:23Z	39.43
+52003075721	Android instrumented tests (shard 1)	success	2026-12-26T21:44:48Z	55.52
+52003075721	Android instrumented tests (External Lyrics host)	success	2026-12-26T21:58:57Z	24.95
+52003075721	Android instrumented tests (Glass rendering host)	success	2026-12-26T21:55:29Z	19.23
+52003075721	Android instrumented tests (Player rotation host)	success	2026-12-26T21:54:27Z	19.2
+52003075721	Android instrumented tests (shard 3)	success	2026-12-26T21:42:31Z	37.35
+52003075721	Android instrumented tests (shard 2)	success	2026-12-26T22:00:51Z	91.47
+52003075721	Release package starts	success	2026-12-26T22:02:00Z	3.08
+52003075721	Verify and publish APK	success	2026-12-26T23:34:40Z	0.18
+52003526571	Worker check	success	2026-12-26T20:24:49Z	0.27
+52003526571	CI tooling	success	2026-12-26T20:32:00Z	1.58
+52003526571	Android compatibility (api34-wal)	success	2026-12-26T20:47:02Z	7.95
+52003526571	Verify and publish APK	failure	2026-12-26T21:33:58Z	0.03
+52003553566	Worker check	success	2026-12-26T20:33:58Z	0.3
+52003553566	CI tooling	success	2026-12-26T20:46:16Z	1.43
+52003553566	Gradle tests	success	2026-12-26T21:53:05Z	28.93
+52003553566	Release build	success	2026-12-26T20:54:34Z	29.98
+52003553566	Lint	success	2026-12-26T20:55:46Z	54.88
+52003553566	Android compatibility (api34-wal)	success	2026-12-26T20:59:40Z	8.12
+52003553566	Android instrumented tests (shard 0)	success	2026-12-26T21:09:49Z	53.62
+52003553566	Android instrumented tests (Glass rendering host)	success	2026-12-26T21:14:16Z	15.42
+52003553566	Android instrumented tests (shard 1)	success	2026-12-26T21:48:49Z	53.8
+52003553566	Android instrumented tests (Player rotation host)	success	2026-12-26T21:42:53Z	13.63
+52003553566	Android instrumented tests (shard 3)	success	2026-12-26T21:30:11Z	42.1
+52003553566	Android instrumented tests (External Lyrics host)	success	2026-12-26T21:09:14Z	27.53
+52003553566	Android instrumented tests (shard 2)	success	2026-12-26T21:48:29Z	49.42
+52003553566	Android compatibility (api35-tablet)	success	2026-12-26T21:55:15Z	12.55
+52003553566	Release package starts	success	2026-12-26T22:02:12Z	2.8
+52003553566	Verify and publish APK	success	2026-12-26T22:46:23Z	0.18
+52007360990	Worker check	success	2026-12-26T21:13:29Z	0.45
+52007360990	CI tooling	success	2026-12-26T21:14:13Z	1.67
+52007360990	Release build	success	2026-12-26T21:16:27Z	30.72
+52007360990	Gradle tests	failure	2026-12-26T21:24:40Z	17.68
+52007360990	Android compatibility (api34-wal)	success	2026-12-26T21:38:31Z	6.33
+52007360990	Android compatibility (api35-tablet)	success	2026-12-26T21:42:03Z	12.55
+52007360990	Verify and publish APK	failure	2026-12-26T22:02:58Z	0.07
+52009524814	Worker check	success	2026-12-26T21:39:06Z	0.37
+52009524814	CI tooling	success	2026-12-26T21:51:46Z	1.08
+52009524814	Android compatibility (api34-wal)	success	2026-12-26T22:03:11Z	8.13
+52009524814	Gradle tests	success	2026-12-26T22:09:49Z	28.37
+52009524814	Release build	success	2026-12-26T22:05:57Z	24.5
+52009524814	Lint	success	2026-12-26T22:40:15Z	53.52
+52009524814	Android compatibility (api35-tablet)	success	2026-12-26T22:15:02Z	19.1
+52009524814	Android instrumented tests (shard 2)	success	2026-12-26T22:39:36Z	51.85
+52009524814	Android instrumented tests (shard 3)	success	2026-12-26T22:39:23Z	36.6
+52009524814	Android instrumented tests (shard 0)	success	2026-12-26T22:16:07Z	39.95
+52009524814	Android instrumented tests (shard 1)	success	2026-12-26T22:38:20Z	38.35
+52009524814	Android instrumented tests (External Lyrics host)	success	2026-12-26T22:20:27Z	30.45
+52009524814	Android instrumented tests (Player rotation host)	success	2026-12-26T22:37:57Z	15.35
+52009524814	Android instrumented tests (Glass rendering host)	success	2026-12-26T22:38:24Z	14.07
+52009524814	Release package starts	success	2026-12-26T22:40:59Z	2.8
+52009524814	Verify and publish APK	success	2026-12-26T23:41:25Z	0.23
+52012905888	Worker check	success	2026-12-26T21:42:49Z	0.4
+52012905888	CI tooling	success	2026-12-26T21:43:19Z	1.13
+52012905888	Release build	success	2026-12-26T21:51:59Z	19.23
+52012905888	Android compatibility (api34-wal)	success	2026-12-26T22:04:27Z	6.57
+52012905888	Verify and publish APK	failure	2026-12-26T22:18:15Z	0.1
+52013123916	CI tooling	success	2026-12-26T21:50:14Z	1.67
+52013123916	Worker check	success	2026-12-26T22:03:33Z	0.38
+52013123916	Lint	success	2026-12-26T22:15:49Z	41.93
+52013123916	Gradle tests	success	2026-12-26T22:06:32Z	37.13
+52013123916	Release build	success	2026-12-26T22:11:19Z	27.25
+52013123916	Android compatibility (api34-wal)	success	2026-12-26T22:12:38Z	6.52
+52013123916	Android compatibility (api35-tablet)	success	2026-12-26T22:29:21Z	18.55
+52013123916	Android instrumented tests (shard 0)	success	2026-12-26T22:21:50Z	41.6
+52013123916	Android instrumented tests (shard 1)	success	2026-12-26T22:19:59Z	56.6
+52013123916	Android instrumented tests (External Lyrics host)	success	2026-12-26T22:21:39Z	30.97
+52013123916	Android instrumented tests (Player rotation host)	success	2026-12-26T22:21:00Z	19.77
+52013123916	Android instrumented tests (shard 3)	success	2026-12-26T22:23:01Z	46.08
+52013123916	Android instrumented tests (Glass rendering host)	success	2026-12-26T22:31:11Z	15.12
+52013123916	Release package starts	success	2026-12-26T22:50:59Z	2.72
+52013123916	Verify and publish APK	failure	2026-12-26T23:43:07Z	0.07
+52013140058	CI tooling	success	2026-12-26T21:50:58Z	1.23
+52013140058	Worker check	success	2026-12-26T21:56:37Z	0.37
+52013140058	Gradle tests	success	2026-12-26T21:58:37Z	28.13
+52013140058	Release build	success	2026-12-26T22:15:03Z	24.17
+52013140058	Lint	success	2026-12-26T22:04:27Z	36.98
+52013140058	Android compatibility (api34-wal)	success	2026-12-26T22:11:36Z	5.75
+52013140058	Android compatibility (api35-tablet)	success	2026-12-26T22:14:50Z	18.83
+52013140058	Android instrumented tests (shard 0)	success	2026-12-26T22:40:25Z	44.03
+52013140058	Android instrumented tests (External Lyrics host)	success	2026-12-26T22:07:55Z	23.08
+52013140058	Android instrumented tests (shard 1)	success	2026-12-26T22:27:50Z	32.98
+52013140058	Android instrumented tests (Player rotation host)	success	2026-12-26T22:20:13Z	17.1
+52013140058	Android instrumented tests (Glass rendering host)	success	2026-12-26T22:37:08Z	15.7
+52013140058	Android instrumented tests (shard 3)	success	2026-12-26T22:31:31Z	38.78
+52013140058	Android instrumented tests (shard 2)	success	2026-12-26T22:22:02Z	49.73
+52013140058	Release package starts	success	2026-12-26T22:51:42Z	2.65
+52013140058	Verify and publish APK	success	2026-12-26T23:25:40Z	0.37
+52014277982	Worker check	success	2026-12-26T22:03:42Z	0.37
+52014277982	CI tooling	success	2026-12-26T22:06:22Z	1.33
+52014277982	Android compatibility (api34-wal)	success	2026-12-26T22:11:25Z	6.28
+52014564214	CI tooling	success	2026-12-26T22:03:07Z	1.2
+52014564214	Worker check	success	2026-12-26T22:11:15Z	0.3
+52014564214	Release build	success	2026-12-26T22:14:24Z	21.95
+52014564214	Android compatibility (api35-tablet)	success	2026-12-26T22:16:24Z	16.08
+52014564214	Android compatibility (api34-wal)	success	2026-12-26T22:14:48Z	8.12
+52014564214	Android instrumented tests (Glass rendering host)	success	2026-12-26T22:30:44Z	14.92
+52016203050	CI tooling	success	2026-12-26T22:18:55Z	1.43
+52016203050	Worker check	success	2026-12-26T22:21:40Z	0.27
+52016203050	Gradle tests	success	2026-12-26T22:26:21Z	25.95
+52016203050	Release build	success	2026-12-26T22:26:36Z	21.97
+52016203050	Android compatibility (api35-tablet)	success	2026-12-26T22:26:17Z	13.22
+52016203050	Lint	success	2026-12-26T22:27:24Z	38.53
+52016203050	Android compatibility (api34-wal)	success	2026-12-26T22:53:47Z	3.6
+52016203050	Android instrumented tests (Glass rendering host)	success	2026-12-26T22:50:57Z	12.03
+52016203050	Android instrumented tests (shard 3)	success	2026-12-26T22:28:47Z	41.52
+52016203050	Android instrumented tests (Player rotation host)	success	2026-12-26T22:48:40Z	19.52
+52016203050	Android instrumented tests (External Lyrics host)	success	2026-12-26T22:50:59Z	30.88
+52016203050	Android instrumented tests (shard 0)	success	2026-12-26T22:57:18Z	47.18
+52016203050	Android instrumented tests (shard 2)	success	2026-12-26T22:57:28Z	39.57
+52016203050	Release package starts	success	2026-12-26T23:02:40Z	2.58
+52018790959	CI tooling	success	2026-12-26T22:41:39Z	1.32
+52018790959	Worker check	success	2026-12-26T22:42:42Z	0.33
+52018790959	Lint	success	2026-12-26T22:52:16Z	52.92
+52018790959	Release build	success	2026-12-26T22:48:01Z	30.38
+52018790959	Android compatibility (api35-tablet)	success	2026-12-26T22:53:25Z	19.27
+52018790959	Android compatibility (api34-wal)	success	2026-12-26T22:53:46Z	7.13
+52018790959	Gradle tests	success	2026-12-26T22:57:50Z	26.4
+52018790959	Android instrumented tests (shard 1)	success	2026-12-26T22:58:07Z	46.2
+52018790959	Android instrumented tests (Player rotation host)	success	2026-12-26T22:46:40Z	20.03
+52018790959	Android instrumented tests (shard 2)	success	2026-12-26T23:02:38Z	45.33
+52018790959	Android instrumented tests (shard 3)	success	2026-12-26T23:00:56Z	77.35
+52018790959	Android instrumented tests (Glass rendering host)	success	2026-12-26T23:01:00Z	17.67
+52018790959	Android instrumented tests (shard 0)	success	2026-12-26T22:58:31Z	43.53
+52018790959	Android instrumented tests (External Lyrics host)	success	2026-12-26T23:01:12Z	26.27
+52018790959	Release package starts	success	2026-12-26T23:19:53Z	2.6
+52018790959	Verify and publish APK	success	2026-12-27T00:18:35Z	0.28
+52020677019	Worker check	success	2026-12-26T22:51:46Z	0.38
+52020677019	CI tooling	success	2026-12-26T22:52:43Z	1.3
+52020677019	Release build	success	2026-12-26T22:58:26Z	18.75
+52020677019	Android compatibility (api35-tablet)	success	2026-12-26T23:05:20Z	9.95
+52020677019	Android compatibility (api34-wal)	success	2026-12-26T23:05:26Z	5.3
+52023735898	Worker check	success	2026-12-26T23:18:45Z	0.25
+52023735898	CI tooling	success	2026-12-26T23:20:01Z	1.68
+52023735898	Lint	success	2026-12-26T23:22:10Z	54.77
+52023735898	Gradle tests	failure	2026-12-26T23:31:41Z	27.57
+52023735898	Android compatibility (api35-tablet)	success	2026-12-26T23:28:01Z	15.87
+52023735898	Release build	success	2026-12-26T23:22:41Z	21.42
+52023735898	Android compatibility (api34-wal)	success	2026-12-26T23:27:38Z	3.7
+52023735898	Android instrumented tests (Player rotation host)	success	2026-12-26T23:31:33Z	20.23
+52023735898	Android instrumented tests (shard 1)	success	2026-12-26T23:32:45Z	45.82
+52023735898	Android instrumented tests (External Lyrics host)	success	2026-12-26T23:34:58Z	26.05
+52023735898	Android instrumented tests (shard 3)	success	2026-12-26T23:33:30Z	36.67
+52023735898	Android instrumented tests (shard 2)	success	2026-12-26T23:32:28Z	46.03
+52023735898	Android instrumented tests (shard 0)	success	2026-12-26T23:37:22Z	43.58
+52023735898	Android instrumented tests (Glass rendering host)	success	2026-12-26T23:33:31Z	15.27
+52023735898	Release package starts	success	2026-12-26T23:45:05Z	2.65
+52023735898	Verify and publish APK	failure	2026-12-27T00:24:46Z	0.1
+52023796355	Worker check	success	2026-12-26T23:19:37Z	0.28
+52023796355	CI tooling	success	2026-12-26T23:20:44Z	1.23
+52023796355	Lint	success	2026-12-26T23:22:23Z	28.38
+52023796355	Android compatibility (api35-tablet)	success	2026-12-26T23:31:24Z	16.8
+52023796355	Android compatibility (api34-wal)	success	2026-12-26T23:33:50Z	3.67
+52023796355	Release build	success	2026-12-26T23:28:08Z	21.75
+52023796355	Gradle tests	success	2026-12-26T23:24:33Z	35.12
+52023796355	Android instrumented tests (Player rotation host)	success	2026-12-26T23:37:27Z	13.78
+52023796355	Android instrumented tests (Glass rendering host)	success	2026-12-26T23:22:22Z	17.47
+52023796355	Android instrumented tests (shard 1)	success	2026-12-26T23:40:16Z	35.68
+52023796355	Android instrumented tests (shard 0)	success	2026-12-26T23:42:10Z	48.93
+52023796355	Android instrumented tests (shard 3)	success	2026-12-26T23:44:12Z	41.82
+52023796355	Android instrumented tests (shard 2)	success	2026-12-26T23:43:15Z	73.93
+52023796355	Android instrumented tests (External Lyrics host)	success	2026-12-26T23:42:19Z	21.15
+52023796355	Release package starts	success	2026-12-26T23:50:02Z	2.75
+52023796355	Verify and publish APK	success	2026-12-27T01:02:17Z	0.3
+52025642574	Worker check	success	2026-12-26T23:44:34Z	0.42
+52025642574	CI tooling	success	2026-12-26T23:48:16Z	1.53
+52025642574	Android compatibility (api34-wal)	success	2026-12-26T23:50:09Z	5.23
+52025642574	Android compatibility (api35-tablet)	success	2026-12-26T23:50:04Z	11.7
+52025642574	Release build	success	2026-12-26T23:50:18Z	26.22
+52025642574	Lint	success	2026-12-26T23:50:32Z	38.93
+52025642574	Gradle tests	failure	2026-12-27T00:01:06Z	7.6
+52025642574	Android instrumented tests (shard 0)	success	2026-12-26T23:51:20Z	47.38
+52025642574	Android instrumented tests (shard 2)	success	2026-12-26T23:51:09Z	50.7
+52025642574	Android instrumented tests (Player rotation host)	success	2026-12-26T23:59:21Z	18.8
+52025642574	Android instrumented tests (shard 1)	success	2026-12-26T23:55:33Z	44.47
+52025642574	Android instrumented tests (shard 3)	success	2026-12-26T23:55:30Z	46.98
+52025642574	Android instrumented tests (External Lyrics host)	success	2026-12-26T23:59:51Z	21.45
+52025642574	Android instrumented tests (Glass rendering host)	success	2026-12-26T23:52:13Z	17.58
+52025642574	Release package starts	success	2026-12-27T00:22:56Z	2.7
+52025642574	Verify and publish APK	failure	2026-12-27T00:43:26Z	0.07
+52026896102	CI tooling	success	2026-12-26T23:48:32Z	1.08
+52026896102	Worker check	success	2026-12-26T23:48:36Z	0.42
+52026896102	Lint	success	2026-12-26T23:49:55Z	55.98
+52026896102	Gradle tests	success	2026-12-26T23:49:44Z	39.18
+52026896102	Android compatibility (api34-wal)	success	2026-12-26T23:50:17Z	4.52
+52026896102	Release build	success	2026-12-26T23:53:03Z	18.5
+52026896102	Android compatibility (api35-tablet)	success	2026-12-26T23:50:02Z	15.13
+52026896102	Android instrumented tests (External Lyrics host)	success	2026-12-26T23:52:28Z	19.27
+52026896102	Android instrumented tests (shard 0)	success	2026-12-26T23:52:54Z	49.47
+52026896102	Android instrumented tests (shard 3)	success	2026-12-26T23:50:57Z	44.72
+52026896102	Android instrumented tests (Glass rendering host)	success	2026-12-26T23:51:53Z	14.2
+52026896102	Android instrumented tests (Player rotation host)	success	2026-12-26T23:53:39Z	9.97
+52026896102	Android instrumented tests (shard 2)	success	2026-12-26T23:55:02Z	67.38
+52026896102	Android instrumented tests (shard 1)	success	2026-12-26T23:53:59Z	34.48
+52026896102	Release package starts	success	2026-12-27T00:18:16Z	3.08
+52026896102	Verify and publish APK	success	2026-12-27T01:02:40Z	0.2
+52028202728	Worker check	success	2026-12-27T00:01:52Z	0.35
+52028202728	CI tooling	success	2026-12-27T00:02:20Z	1.68
+52028202728	Lint	success	2026-12-27T00:11:57Z	22.4
+52028202728	Release build	success	2026-12-27T00:07:39Z	23.12
+52028202728	Android compatibility (api34-wal)	success	2026-12-27T00:04:10Z	3.9
+52028202728	Android compatibility (api35-tablet)	success	2026-12-27T00:23:27Z	16.9
+52028202728	Gradle tests	success	2026-12-27T00:10:53Z	22.35
+52028202728	Android instrumented tests (External Lyrics host)	success	2026-12-27T00:19:15Z	18.87
+52028202728	Android instrumented tests (shard 2)	success	2026-12-27T00:20:29Z	45.8
+52028202728	Android instrumented tests (shard 3)	success	2026-12-27T00:17:46Z	32.88
+52028202728	Android instrumented tests (shard 0)	success	2026-12-27T00:25:01Z	39.43
+52028202728	Android instrumented tests (Glass rendering host)	success	2026-12-27T00:29:08Z	10.05
+52028202728	Android instrumented tests (Player rotation host)	success	2026-12-27T00:28:45Z	11.77
+52028202728	Android instrumented tests (shard 1)	success	2026-12-27T00:26:18Z	55.23
+52028202728	Release package starts	success	2026-12-27T00:37:53Z	2.78
+52028202728	Verify and publish APK	success	2026-12-27T01:21:38Z	0.3
+52028984275	CI tooling	success	2026-12-27T00:15:58Z	1.25
+52028984275	Worker check	success	2026-12-27T00:16:20Z	0.48
+52028984275	Gradle tests	success	2026-12-27T00:25:10Z	20.33
+52028984275	Lint	success	2026-12-27T00:34:12Z	35.78
+52028984275	Release build	success	2026-12-27T00:20:49Z	29.12
+52028984275	Android compatibility (api34-wal)	success	2026-12-27T00:19:14Z	4.12
+52028984275	Android instrumented tests (shard 2)	success	2026-12-27T00:38:12Z	38.17
+52028984275	Android instrumented tests (shard 0)	success	2026-12-27T00:35:45Z	35.73
+52028984275	Android compatibility (api35-tablet)	success	2026-12-27T00:31:12Z	12.87
+52028984275	Android instrumented tests (shard 1)	success	2026-12-27T00:38:49Z	52.55
+52028984275	Android instrumented tests (shard 3)	success	2026-12-27T00:35:04Z	42.27
+52028984275	Android instrumented tests (Glass rendering host)	success	2026-12-27T00:39:34Z	10.45
+52028984275	Android instrumented tests (Player rotation host)	success	2026-12-27T00:40:27Z	11.95
+52028984275	Android instrumented tests (External Lyrics host)	success	2026-12-27T00:39:16Z	12.57
+52028984275	Release package starts	success	2026-12-27T00:50:10Z	2.75
+52028984275	Verify and publish APK	success	2026-12-27T01:31:29Z	0.28
+52028989426	Worker check	success	2026-12-27T00:13:51Z	0.37
+52028989426	CI tooling	success	2026-12-27T00:14:14Z	1.4
+52028989426	Lint	success	2026-12-27T00:28:33Z	37.83
+52028989426	Gradle tests	success	2026-12-27T00:29:11Z	20.7
+52028989426	Release build	success	2026-12-27T00:21:24Z	22.57
+52028989426	Android compatibility (api34-wal)	success	2026-12-27T00:26:25Z	4.02
+52028989426	Android compatibility (api35-tablet)	success	2026-12-27T00:26:07Z	14.7
+52028989426	Android instrumented tests (Glass rendering host)	success	2026-12-27T00:29:33Z	10.07
+52028989426	Android instrumented tests (shard 1)	success	2026-12-27T00:33:04Z	34.2
+52028989426	Android instrumented tests (shard 2)	success	2026-12-27T00:32:50Z	65.85
+52028989426	Android instrumented tests (shard 0)	success	2026-12-27T00:29:21Z	45.1
+52028989426	Android instrumented tests (Player rotation host)	success	2026-12-27T00:33:16Z	10.15
+52028989426	Android instrumented tests (External Lyrics host)	success	2026-12-27T00:33:01Z	14.57
+52028989426	Android instrumented tests (shard 3)	success	2026-12-27T00:33:10Z	35.87
+52028989426	Release package starts	success	2026-12-27T00:47:41Z	4.28
+52028989426	Verify and publish APK	success	2026-12-27T01:38:47Z	0.23
+52028992782	CI tooling	success	2026-12-27T00:06:38Z	1.67
+52028992782	Worker check	success	2026-12-27T00:08:29Z	0.42
+52028992782	Quick check	success	2026-12-27T00:07:06Z	0.3
+52028992782	Android compatibility (api35-tablet)	success	2026-12-27T00:18:59Z	13.73
+52028992782	Android compatibility (api34-wal)	success	2026-12-27T00:24:38Z	4.45
+52029027328	Worker check	success	2026-12-27T00:06:35Z	0.42
+52029316902	Quick check	success	2026-12-27T00:18:14Z	0.32
+52029316902	CI tooling	success	2026-12-27T00:18:49Z	1.32
+52029316902	Worker check	success	2026-12-27T00:21:30Z	0.38
+52029316902	Old and new behavior	success	2026-12-27T00:24:15Z	0.23
+52032037977	Worker check	success	2026-12-27T00:34:38Z	0.32
+52032037977	Quick check	success	2026-12-27T00:40:37Z	2.8
+52032037977	CI tooling	success	2026-12-27T00:42:04Z	1.3
+52032037977	Gradle tests	success	2026-12-27T00:44:03Z	18.38
+52032037977	Lint	success	2026-12-27T00:43:30Z	25.48
+52032037977	Release build	success	2026-12-27T00:46:25Z	20.58
+52032037977	Android compatibility (api35-tablet)	success	2026-12-27T00:50:03Z	18.4
+52032037977	Android compatibility (api34-wal)	success	2026-12-27T00:51:55Z	4.98
+52032037977	Android instrumented tests (Glass rendering host)	success	2026-12-27T00:57:15Z	10.18
+52032037977	Android instrumented tests (shard 1)	success	2026-12-27T01:02:59Z	56.45
+52032037977	Android instrumented tests (shard 3)	success	2026-12-27T00:57:16Z	35.65
+52032037977	Android instrumented tests (Player rotation host)	success	2026-12-27T01:02:32Z	18.7
+52032037977	Android instrumented tests (shard 0)	success	2026-12-27T01:02:31Z	34.53
+52032037977	Android instrumented tests (External Lyrics host)	success	2026-12-27T01:04:34Z	20.63
+52032037977	Android instrumented tests (shard 2)	success	2026-12-27T01:03:57Z	39.17
+52032037977	Release package starts	success	2026-12-27T01:07:07Z	3.08
+52032037977	Verify and publish APK	success	2026-12-27T01:59:32Z	0.18
+52032040267	Quick check	success	2026-12-27T00:33:20Z	0.27
+52032040267	Worker check	success	2026-12-27T00:33:42Z	0.27
+52032040267	CI tooling	success	2026-12-27T00:40:55Z	1.27
+52032040267	Old and new behavior	success	2026-12-27T00:40:54Z	0.27
+52032040267	Lint	success	2026-12-27T00:50:10Z	37.3
+52032040267	Gradle tests	success	2026-12-27T00:42:27Z	21.28
+52032040267	Release build	success	2026-12-27T00:50:44Z	22.33
+52032040267	Android compatibility (api35-tablet)	success	2026-12-27T00:42:35Z	12.75
+52032040267	Android compatibility (api34-wal)	success	2026-12-27T00:48:20Z	6.97
+52032040267	Android instrumented tests (shard 0)	success	2026-12-27T00:53:01Z	46.3
+52032040267	Android instrumented tests (shard 3)	success	2026-12-27T00:52:03Z	31.87
+52032040267	Android instrumented tests (shard 1)	success	2026-12-27T00:52:29Z	37.28
+52032040267	Android instrumented tests (Player rotation host)	success	2026-12-27T00:53:16Z	14.05
+52032040267	Android instrumented tests (Glass rendering host)	success	2026-12-27T00:55:07Z	13.97
+52032040267	Android instrumented tests (External Lyrics host)	success	2026-12-27T00:55:24Z	19.17
+52032040267	Android instrumented tests (shard 2)	success	2026-12-27T00:55:35Z	40.52
+52032040267	Release package starts	success	2026-12-27T01:14:40Z	2.83
+52032040267	Verify and publish APK	success	2026-12-27T01:39:25Z	0.28
+52034857492	Worker check	success	2026-12-27T01:05:28Z	0.4
+52034857492	CI tooling	success	2026-12-27T01:05:35Z	1.58
+52034857492	Android compatibility (api35-tablet)	success	2026-12-27T01:07:21Z	11.7
+52034857492	Release build	success	2026-12-27T01:07:17Z	26.63
+52034857492	Lint	success	2026-12-27T01:07:18Z	58.3
+52034857492	Android instrumented tests (Player rotation host)	success	2026-12-27T01:07:16Z	13.67
+52034857492	Android instrumented tests (shard 3)	success	2026-12-27T01:07:18Z	44.8
+52034857492	Android instrumented tests (External Lyrics host)	success	2026-12-27T01:07:33Z	18.3
+52034857492	Android instrumented tests (shard 0)	success	2026-12-27T01:07:32Z	53.37
+52034857492	Gradle tests	success	2026-12-27T01:07:17Z	32.27
+52034857492	Android instrumented tests (Glass rendering host)	success	2026-12-27T01:07:16Z	12.73
+52034857492	Android instrumented tests (shard 1)	success	2026-12-27T01:07:22Z	45.32
+52034857492	Android instrumented tests (shard 2)	success	2026-12-27T01:07:33Z	57.15
+52034857492	Android compatibility (api34-wal)	success	2026-12-27T01:08:48Z	3.77
+52034857492	Release package starts	success	2026-12-27T01:34:02Z	2.87
+52034857492	Verify and publish APK	success	2026-12-27T02:05:42Z	0.2
+52052235926	CI tooling	success	2026-12-27T03:43:28Z	1.47
+52052235926	Worker check	success	2026-12-27T03:43:27Z	0.25
+52052235926	Gradle tests	success	2026-12-27T03:45:18Z	27.72
+52052235926	Lint	success	2026-12-27T03:45:02Z	28.53
+52052235926	Release build	success	2026-12-27T03:45:02Z	24.32
+52052235926	Android compatibility (api34-wal)	success	2026-12-27T03:45:04Z	6.68
+52052235926	Android compatibility (api35-tablet)	success	2026-12-27T03:45:04Z	19.45
+52052235926	Android instrumented tests (Glass rendering host)	success	2026-12-27T03:45:04Z	20.7
+52052235926	Android instrumented tests (Player rotation host)	success	2026-12-27T03:45:04Z	20.97
+52052235926	Android instrumented tests (shard 2)	success	2026-12-27T03:45:02Z	39.1
+52052235926	Android instrumented tests (shard 3)	success	2026-12-27T03:45:02Z	36.38
+52052235926	Android instrumented tests (shard 1)	success	2026-12-27T03:45:05Z	56.55
+52052235926	Android instrumented tests (External Lyrics host)	success	2026-12-27T03:45:12Z	18.2
+52052235926	Android instrumented tests (shard 0)	success	2026-12-27T03:45:03Z	53.98
+52052235926	Release package starts	success	2026-12-27T04:10:20Z	2.85
+52052235926	Verify and publish APK	success	2026-12-27T04:41:43Z	0.15
+52052601562	Worker check	success	2026-12-27T03:47:03Z	0.33
+52052601562	CI tooling	success	2026-12-27T03:47:03Z	1.47
+52052601562	Release build	success	2026-12-27T03:48:37Z	21.6
+52052601562	Android compatibility (api34-wal)	success	2026-12-27T03:48:37Z	3.82
+52052601562	Lint	success	2026-12-27T03:48:41Z	24.73
+52052601562	Gradle tests	success	2026-12-27T03:48:37Z	22.08
+52052601562	Android compatibility (api35-tablet)	success	2026-12-27T03:48:38Z	17.35
+52052601562	Android instrumented tests (Player rotation host)	success	2026-12-27T03:48:38Z	17.35
+52052601562	Android instrumented tests (External Lyrics host)	success	2026-12-27T03:48:38Z	21.58
+52052601562	Android instrumented tests (Glass rendering host)	success	2026-12-27T03:48:37Z	14.52
+52052601562	Android instrumented tests (shard 3)	success	2026-12-27T03:48:37Z	36.77
+52052601562	Release package starts	success	2026-12-27T04:10:48Z	3.02
+52053278339	Quick check	success	2026-12-27T03:53:48Z	0.27
+52053278339	Worker check	success	2026-12-27T03:53:48Z	0.3
+52053278339	CI tooling	success	2026-12-27T03:53:49Z	1.75
+52053278339	Lint	success	2026-12-27T03:56:38Z	38.55
+52053278339	Android compatibility (api34-wal)	success	2026-12-27T03:55:39Z	5.15
+52053278339	Release build	success	2026-12-27T03:55:40Z	22.12
+52053278339	Android compatibility (api35-tablet)	success	2026-12-27T03:55:41Z	16.93
+52053278339	Gradle tests	success	2026-12-27T03:55:39Z	26.43
+52053278339	Android instrumented tests (shard 3)	success	2026-12-27T03:55:53Z	39.25
+52053278339	Android instrumented tests (Player rotation host)	success	2026-12-27T03:55:41Z	18.38
+52053278339	Android instrumented tests (shard 1)	success	2026-12-27T04:00:55Z	55.32
+52053278339	Android instrumented tests (External Lyrics host)	success	2026-12-27T03:55:41Z	23.72
+52053278339	Android instrumented tests (shard 2)	success	2026-12-27T03:55:41Z	62.5
+52053278339	Android instrumented tests (Glass rendering host)	success	2026-12-27T03:57:43Z	18.83
+52053278339	Android instrumented tests (shard 0)	success	2026-12-27T04:04:38Z	51.23
+52053278339	Release package starts	success	2026-12-27T04:20:24Z	2.65
+52053278339	Verify and publish APK	success	2026-12-27T04:58:18Z	0.27
+52053376084	Worker check	success	2026-12-27T03:54:48Z	0.32
+52053376084	CI tooling	success	2026-12-27T03:54:50Z	1.68
+52053376084	Quick check	success	2026-12-27T03:54:50Z	0.23
+52053376084	Old and new behavior	success	2026-12-27T03:55:11Z	0.32
+52053376084	Android compatibility (api34-wal)	success	2026-12-27T04:03:12Z	5.23
+52055098240	Worker check	success	2026-12-27T04:12:44Z	0.43
+52055098240	CI tooling	success	2026-12-27T04:13:15Z	1.3
+52055098240	Lint	success	2026-12-27T04:14:39Z	19.6
+52055098240	Android compatibility (api35-tablet)	success	2026-12-27T04:14:40Z	11.62
+52055098240	Release build	success	2026-12-27T04:14:39Z	19.07
+52055098240	Android compatibility (api34-wal)	success	2026-12-27T04:14:40Z	4.0
+52055098240	Android instrumented tests (Player rotation host)	success	2026-12-27T04:14:40Z	13.25
+52055098240	Android instrumented tests (Glass rendering host)	success	2026-12-27T04:14:40Z	12.75
+52055098240	Android instrumented tests (External Lyrics host)	success	2026-12-27T04:14:39Z	15.12
+52055098240	Release package starts	success	2026-12-27T04:33:49Z	4.08
+52055267322	Worker check	success	2026-12-27T04:13:51Z	0.45
+52055267322	Quick check	success	2026-12-27T04:14:01Z	0.35
+52055267322	CI tooling	success	2026-12-27T04:13:50Z	3.48
+52055267322	Old and new behavior	success	2026-12-27T04:14:28Z	0.27
+52055267322	Android compatibility (api34-wal)	success	2026-12-27T04:17:25Z	5.6
+52055267322	Android instrumented tests (Player rotation host)	success	2026-12-27T04:17:25Z	11.08
+52055267322	Android compatibility (api35-tablet)	success	2026-12-27T04:17:25Z	12.53
+52056527545	CI tooling	success	2026-12-27T04:26:06Z	1.72
+52056527545	Worker check	success	2026-12-27T04:26:05Z	0.35
+52056527545	Lint	success	2026-12-27T04:27:55Z	23.38
+52056527545	Android compatibility (api35-tablet)	success	2026-12-27T04:27:54Z	8.75
+52056527545	Android compatibility (api34-wal)	success	2026-12-27T04:27:55Z	5.08
+52056527545	Android instrumented tests (Player rotation host)	success	2026-12-27T04:27:54Z	9.25
+52056527545	Android instrumented tests (External Lyrics host)	success	2026-12-27T04:28:06Z	16.85
+52056527545	Android instrumented tests (Glass rendering host)	success	2026-12-27T04:27:54Z	12.05
+52057202634	Quick check	success	2026-12-27T04:32:35Z	0.23
+52057202634	CI tooling	success	2026-12-27T04:32:36Z	1.82
+52057202634	Worker check	success	2026-12-27T04:32:35Z	0.3
+52057202634	Old and new behavior	success	2026-12-27T04:32:55Z	0.25
+52057202634	Gradle tests	success	2026-12-27T04:34:31Z	30.95
+52057202634	Release build	success	2026-12-27T04:34:30Z	20.28
+52057202634	Lint	success	2026-12-27T04:34:31Z	36.97
+52057202634	Android compatibility (api34-wal)	success	2026-12-27T04:34:32Z	7.63
+52057202634	Android compatibility (api35-tablet)	success	2026-12-27T04:34:32Z	18.78
+52057202634	Android instrumented tests (shard 1)	success	2026-12-27T04:34:31Z	48.32
+52057202634	Android instrumented tests (shard 2)	success	2026-12-27T04:34:32Z	60.15
+52057202634	Android instrumented tests (shard 3)	success	2026-12-27T04:34:30Z	33.7
+52057202634	Android instrumented tests (shard 0)	success	2026-12-27T04:34:30Z	36.88
+52057202634	Android instrumented tests (Player rotation host)	success	2026-12-27T04:34:30Z	12.8
+52057202634	Android instrumented tests (External Lyrics host)	success	2026-12-27T04:34:31Z	18.78
+52057202634	Android instrumented tests (Glass rendering host)	success	2026-12-27T04:34:31Z	14.25
+52057202634	Release package starts	success	2026-12-27T04:54:55Z	2.97
+52057202634	Verify and publish APK	success	2026-12-27T05:34:48Z	0.17
+52057911674	CI tooling	success	2026-12-27T04:39:56Z	1.4
+52057911674	Worker check	success	2026-12-27T04:39:56Z	0.42
+52057911674	Android compatibility (api34-wal)	success	2026-12-27T04:41:26Z	4.35
+52057911674	Android instrumented tests (Player rotation host)	success	2026-12-27T04:41:26Z	11.57
+52057911674	Android instrumented tests (Glass rendering host)	success	2026-12-27T04:41:25Z	9.93
+52057911674	Android compatibility (api35-tablet)	success	2026-12-27T04:41:37Z	10.08
+52059149856	CI tooling	success	2026-12-27T04:52:17Z	1.25
+52059149856	Worker check	success	2026-12-27T04:52:18Z	0.3
+52059149856	Android compatibility (api34-wal)	success	2026-12-27T04:53:39Z	5.45
+52059149856	Android instrumented tests (Player rotation host)	success	2026-12-27T04:53:51Z	10.3
+52059149856	Android instrumented tests (Glass rendering host)	success	2026-12-27T04:53:38Z	9.22
+52059312628	CI tooling	success	2026-12-27T04:53:48Z	1.27
+52059312628	Worker check	success	2026-12-27T04:53:48Z	0.27
+52059312628	Android compatibility (api34-wal)	success	2026-12-27T04:55:11Z	4.92
+52059312628	Lint	success	2026-12-27T04:55:14Z	22.08
+52059312628	Android compatibility (api35-tablet)	success	2026-12-27T04:55:10Z	11.42
+52059312628	Android instrumented tests (shard 1)	success	2026-12-27T04:55:10Z	43.85
+52059312628	Release build	success	2026-12-27T04:55:10Z	22.27
+52059312628	Android instrumented tests (shard 2)	success	2026-12-27T04:55:09Z	38.82
+52059312628	Android instrumented tests (Player rotation host)	success	2026-12-27T04:55:11Z	14.28
+52059312628	Gradle tests	success	2026-12-27T04:55:10Z	30.85
+52059312628	Android instrumented tests (External Lyrics host)	success	2026-12-27T04:55:10Z	15.17
+52059312628	Android instrumented tests (Glass rendering host)	success	2026-12-27T04:55:09Z	10.02
+52059312628	Android instrumented tests (shard 0)	success	2026-12-27T04:55:09Z	32.97
+52059312628	Android instrumented tests (shard 3)	success	2026-12-27T04:55:10Z	31.02
+52059312628	Release package starts	success	2026-12-27T05:17:32Z	4.12
+52059312628	Verify and publish APK	success	2026-12-27T05:39:08Z	0.18
+52060439080	CI tooling	success	2026-12-27T05:05:17Z	1.7
+52060439080	Worker check	success	2026-12-27T05:05:17Z	0.28
+52060439080	Android compatibility (api35-tablet)	success	2026-12-27T05:07:07Z	13.5
+52060439080	Release build	success	2026-12-27T05:07:06Z	22.97
+52060439080	Lint	success	2026-12-27T05:07:09Z	32.22
+52060439080	Gradle tests	success	2026-12-27T05:07:06Z	33.3
+52060439080	Android compatibility (api34-wal)	success	2026-12-27T05:07:06Z	5.48
+52060439080	Android instrumented tests (shard 2)	success	2026-12-27T05:07:05Z	36.33
+52060439080	Android instrumented tests (Glass rendering host)	success	2026-12-27T05:07:05Z	10.62
+52060439080	Android instrumented tests (shard 3)	success	2026-12-27T05:07:17Z	32.52
+52060439080	Android instrumented tests (shard 0)	success	2026-12-27T05:07:10Z	33.25
+52060439080	Android instrumented tests (Player rotation host)	success	2026-12-27T05:07:07Z	15.3
+52060439080	Android instrumented tests (External Lyrics host)	success	2026-12-27T05:07:05Z	12.58
+52060439080	Release package starts	success	2026-12-27T05:30:11Z	2.85
+52065747134	CI tooling	success	2026-12-27T05:57:58Z	1.52
+52065747134	Worker check	success	2026-12-27T05:57:59Z	0.33
+52065747134	Lint	success	2026-12-27T05:59:50Z	21.03
+52065747134	Android compatibility (api35-tablet)	success	2026-12-27T05:59:35Z	11.25
+52065747134	Release build	success	2026-12-27T05:59:35Z	22.6
+52065747134	Android compatibility (api34-wal)	success	2026-12-27T05:59:36Z	5.12
+52065747134	Android instrumented tests (Player rotation host)	success	2026-12-27T05:59:36Z	12.67
+52065747134	Android instrumented tests (Glass rendering host)	success	2026-12-27T05:59:36Z	13.3
+52065747134	Android instrumented tests (External Lyrics host)	success	2026-12-27T05:59:35Z	15.4
+52065747134	Release package starts	success	2026-12-27T06:22:18Z	2.77
+52068187369	CI tooling	success	2026-12-27T06:21:16Z	1.4
+52068187369	Worker check	success	2026-12-27T06:21:17Z	0.33
+52068187369	Gradle tests	success	2026-12-27T06:22:48Z	39.55
+52068187369	Android compatibility (api35-tablet)	success	2026-12-27T06:23:02Z	9.63
+52068187369	Android compatibility (api34-wal)	success	2026-12-27T06:22:47Z	4.92
+52068187369	Release build	success	2026-12-27T06:22:53Z	20.57
+52068187369	Android instrumented tests (External Lyrics host)	success	2026-12-27T06:22:47Z	18.02
+52068187369	Android instrumented tests (shard 3)	success	2026-12-27T06:22:46Z	35.75
+52068187369	Android instrumented tests (Player rotation host)	success	2026-12-27T06:22:46Z	11.3
+52068187369	Android instrumented tests (shard 0)	success	2026-12-27T06:22:48Z	46.05
+52068187369	Android instrumented tests (shard 2)	success	2026-12-27T06:22:47Z	44.03
+52068187369	Lint	success	2026-12-27T06:22:47Z	32.18
+52068187369	Android instrumented tests (shard 1)	success	2026-12-27T06:22:46Z	55.68
+52068187369	Android instrumented tests (Glass rendering host)	success	2026-12-27T06:22:47Z	13.12
+52068187369	Release package starts	success	2026-12-27T06:43:34Z	2.77
+52068187369	Verify and publish APK	success	2026-12-27T07:18:33Z	0.28
+52069193463	Worker check	success	2026-12-27T06:31:32Z	0.3
+52069193463	CI tooling	success	2026-12-27T06:31:32Z	1.32
+52069193463	Gradle tests	success	2026-12-27T06:32:56Z	28.88
+52069193463	Lint	success	2026-12-27T06:32:57Z	23.28
+52069193463	Android compatibility (api35-tablet)	success	2026-12-27T06:32:58Z	13.73
+52069193463	Android compatibility (api34-wal)	success	2026-12-27T06:32:56Z	4.28
+52069193463	Release build	success	2026-12-27T06:32:58Z	29.85
+52069193463	Android instrumented tests (shard 0)	success	2026-12-27T06:32:57Z	38.72
+52069193463	Android instrumented tests (shard 3)	success	2026-12-27T06:32:57Z	29.73
+52069193463	Android instrumented tests (shard 2)	success	2026-12-27T06:33:12Z	40.85
+52069193463	Android instrumented tests (Glass rendering host)	success	2026-12-27T06:33:02Z	10.28
+52069193463	Android instrumented tests (shard 1)	success	2026-12-27T06:32:58Z	48.8
+52069193463	Android instrumented tests (Player rotation host)	success	2026-12-27T06:32:58Z	13.78
+52069193463	Android instrumented tests (External Lyrics host)	success	2026-12-27T06:32:56Z	12.67
+52069193463	Release package starts	success	2026-12-27T07:02:56Z	3.03
+52069193463	Verify and publish APK	success	2026-12-27T07:21:51Z	0.22
+52077100325	Worker check	success	2026-12-27T07:47:24Z	0.42
+52077100325	CI tooling	success	2026-12-27T07:47:28Z	1.25
+52077100325	Android compatibility (api34-wal)	success	2026-12-27T07:48:49Z	3.95
+52077104747	CI tooling	success	2026-12-27T07:47:26Z	1.5
+52077104747	Worker check	success	2026-12-27T07:47:27Z	0.35
+52077104747	Android compatibility (api34-wal)	success	2026-12-27T07:49:02Z	3.97
+52077104747	Android compatibility (api35-tablet)	success	2026-12-27T07:49:02Z	11.9
+52077104747	Android instrumented tests (Player rotation host)	success	2026-12-27T07:49:06Z	10.6
+52077104747	Android instrumented tests (Glass rendering host)	success	2026-12-27T07:49:02Z	12.28
+52077108352	CI tooling	success	2026-12-27T07:47:29Z	1.57
+52077108352	Worker check	success	2026-12-27T07:47:28Z	0.43
+52077578929	CI tooling	success	2026-12-27T07:52:51Z	1.37
+52077578929	Worker check	success	2026-12-27T07:54:13Z	0.35
+52077578929	Android compatibility (api34-wal)	success	2026-12-27T07:55:05Z	4.57
+52077578929	Android compatibility (api35-tablet)	success	2026-12-27T07:54:48Z	10.27
+52078054763	Worker check	success	2026-12-27T07:57:24Z	0.42
+52078054763	CI tooling	success	2026-12-27T07:57:18Z	1.67
+52078054763	Android compatibility (api34-wal)	success	2026-12-27T07:59:36Z	3.97
+52078085582	CI tooling	success	2026-12-27T07:57:40Z	1.63
+52078085582	Worker check	success	2026-12-27T07:57:38Z	0.3
+52078085582	Release build	success	2026-12-27T07:59:45Z	19.08
+52078085582	Android compatibility (api35-tablet)	success	2026-12-27T08:01:12Z	10.45
+52078085582	Gradle tests	success	2026-12-27T08:03:40Z	18.47
+52078085582	Android compatibility (api34-wal)	success	2026-12-27T08:01:12Z	4.38
+52078085582	Lint	success	2026-12-27T08:06:49Z	28.7
+52078085582	Android instrumented tests (shard 0)	success	2026-12-27T08:06:55Z	46.7
+52078085582	Android instrumented tests (shard 3)	success	2026-12-27T08:05:40Z	36.6
+52078085582	Android instrumented tests (Glass rendering host)	success	2026-12-27T08:05:10Z	12.22
+52078085582	Android instrumented tests (shard 2)	success	2026-12-27T08:06:48Z	33.52
+52078085582	Android instrumented tests (Player rotation host)	success	2026-12-27T08:06:53Z	13.92
+52078085582	Android instrumented tests (External Lyrics host)	success	2026-12-27T08:07:05Z	14.52
+52078085582	Android instrumented tests (shard 1)	success	2026-12-27T08:06:49Z	69.0
+52078085582	Release package starts	success	2026-12-27T08:19:33Z	2.97
+52078085582	Verify and publish APK	success	2026-12-27T09:15:55Z	0.3
+52079104537	CI tooling	success	2026-12-27T08:07:18Z	1.15
+52079104537	Worker check	success	2026-12-27T08:07:20Z	0.38
+52079104537	Android compatibility (api35-tablet)	success	2026-12-27T08:08:34Z	13.43
+52079104537	Android compatibility (api34-wal)	success	2026-12-27T08:08:34Z	3.95
+52079104537	Lint	success	2026-12-27T08:08:34Z	48.0
+52079104537	Android instrumented tests (shard 2)	success	2026-12-27T08:08:32Z	36.63
+52079104537	Release build	success	2026-12-27T08:08:33Z	20.68
+52079104537	Gradle tests	success	2026-12-27T08:08:34Z	22.8
+52079104537	Android instrumented tests (Player rotation host)	success	2026-12-27T08:08:37Z	16.12
+52079104537	Android instrumented tests (shard 0)	success	2026-12-27T08:08:40Z	48.97
+52079104537	Android instrumented tests (shard 3)	success	2026-12-27T08:08:33Z	35.35
+52079104537	Android instrumented tests (Glass rendering host)	success	2026-12-27T08:08:41Z	10.58
+52079104537	Android instrumented tests (shard 1)	success	2026-12-27T08:08:33Z	55.88
+52079104537	Android instrumented tests (External Lyrics host)	success	2026-12-27T08:08:34Z	17.97
+52079104537	Release package starts	success	2026-12-27T08:29:21Z	2.7
+52079104537	Verify and publish APK	success	2026-12-27T09:04:31Z	0.17
+52079105528	Worker check	success	2026-12-27T08:07:20Z	0.37
+52079105528	CI tooling	success	2026-12-27T08:07:30Z	1.25
+52079105528	Lint	success	2026-12-27T08:08:52Z	40.3
+52079105528	Release build	success	2026-12-27T08:08:51Z	19.55
+52079105528	Gradle tests	success	2026-12-27T08:08:51Z	18.52
+52079105528	Android compatibility (api35-tablet)	success	2026-12-27T08:08:52Z	14.05
+52079105528	Android compatibility (api34-wal)	success	2026-12-27T08:08:50Z	3.53
+52079105528	Android instrumented tests (Glass rendering host)	success	2026-12-27T08:09:02Z	10.67
+52079105528	Android instrumented tests (shard 3)	success	2026-12-27T08:12:37Z	33.5
+52079105528	Android instrumented tests (shard 1)	success	2026-12-27T08:09:01Z	36.58
+52079105528	Android instrumented tests (shard 0)	success	2026-12-27T08:11:49Z	47.98
+52079105528	Android instrumented tests (Player rotation host)	success	2026-12-27T08:11:45Z	14.02
+52079105528	Android instrumented tests (External Lyrics host)	success	2026-12-27T08:10:11Z	15.4
+52079105528	Android instrumented tests (shard 2)	success	2026-12-27T08:09:02Z	37.07
+52079105528	Release package starts	success	2026-12-27T08:28:30Z	2.77
+52079105528	Verify and publish APK	success	2026-12-27T08:59:55Z	0.17
+52079106075	Worker check	success	2026-12-27T08:07:14Z	0.32
+52079106075	CI tooling	success	2026-12-27T08:07:11Z	1.75
+52079106075	Lint	success	2026-12-27T08:10:06Z	44.9
+52079106075	Android compatibility (api35-tablet)	success	2026-12-27T08:17:30Z	13.67
+52079106075	Release build	success	2026-12-27T08:13:01Z	19.28
+52079106075	Gradle tests	success	2026-12-27T08:12:29Z	22.55
+52079106075	Android compatibility (api34-wal)	success	2026-12-27T08:18:56Z	4.2
+52079106075	Android instrumented tests (shard 3)	success	2026-12-27T08:22:13Z	32.65
+52079106075	Android instrumented tests (shard 2)	success	2026-12-27T08:22:37Z	54.32
+52079106075	Android instrumented tests (shard 1)	success	2026-12-27T08:11:21Z	51.75
+52079106075	Android instrumented tests (External Lyrics host)	success	2026-12-27T08:19:52Z	14.85
+52079106075	Android instrumented tests (Player rotation host)	success	2026-12-27T08:21:41Z	9.75
+52079106075	Android instrumented tests (shard 0)	success	2026-12-27T08:20:53Z	40.63
+52079106075	Android instrumented tests (Glass rendering host)	success	2026-12-27T08:22:05Z	9.73
+52079106075	Release package starts	success	2026-12-27T08:32:37Z	2.7
+52079106075	Verify and publish APK	success	2026-12-27T09:17:03Z	0.33
+52083081427	CI tooling	success	2026-12-27T08:43:03Z	1.23
+52083081427	Quick check	success	2026-12-27T08:43:03Z	0.25
+52083081427	Worker check	success	2026-12-27T08:43:02Z	0.23
+52083081427	Release build	success	2026-12-27T08:44:24Z	30.32
+52083081427	Android compatibility (api34-wal)	success	2026-12-27T08:44:31Z	3.82
+52083081427	Android compatibility (api35-tablet)	success	2026-12-27T08:44:22Z	9.43
+52083081427	Gradle tests	success	2026-12-27T08:44:24Z	37.07
+52083081427	Lint	success	2026-12-27T08:44:23Z	39.8
+52083081427	Android instrumented tests (shard 2)	success	2026-12-27T08:44:36Z	40.52
+52083081427	Android instrumented tests (shard 1)	success	2026-12-27T08:44:22Z	30.2
+52083081427	Android instrumented tests (Player rotation host)	success	2026-12-27T08:44:24Z	14.47
+52083081427	Android instrumented tests (shard 0)	success	2026-12-27T08:44:31Z	38.25
+52083081427	Android instrumented tests (shard 3)	success	2026-12-27T08:44:31Z	32.77
+52083081427	Android instrumented tests (External Lyrics host)	success	2026-12-27T08:44:33Z	13.75
+52083081427	Android instrumented tests (Glass rendering host)	success	2026-12-27T08:44:30Z	13.37
+52083081427	Release package starts	success	2026-12-27T09:14:49Z	4.53
+52083081427	Verify and publish APK	success	2026-12-27T09:25:14Z	0.18
+52083250238	CI tooling	success	2026-12-27T08:45:12Z	1.2
+52083250238	Quick check	success	2026-12-27T08:45:43Z	0.28
+52083250238	Worker check	success	2026-12-27T08:45:16Z	0.47
+52083250238	Old and new behavior	success	2026-12-27T08:46:12Z	0.27
+52083250238	Release build	success	2026-12-27T08:47:36Z	29.22
+52083250238	Gradle tests	success	2026-12-27T08:49:24Z	38.22
+52083250238	Android compatibility (api34-wal)	success	2026-12-27T08:46:34Z	4.18
+52083250238	Lint	success	2026-12-27T08:49:16Z	38.28
+52083250238	Android compatibility (api35-tablet)	success	2026-12-27T08:49:17Z	14.3
+52083250238	Android instrumented tests (shard 2)	success	2026-12-27T08:49:15Z	55.42
+52083250238	Android instrumented tests (shard 1)	success	2026-12-27T08:49:30Z	42.38
+52083250238	Android instrumented tests (shard 0)	success	2026-12-27T08:50:17Z	46.05
+52083250238	Android instrumented tests (Glass rendering host)	success	2026-12-27T08:48:40Z	10.73
+52083250238	Android instrumented tests (shard 3)	success	2026-12-27T08:51:08Z	32.87
+52083250238	Android instrumented tests (Player rotation host)	success	2026-12-27T08:53:39Z	14.5
+52083250238	Android instrumented tests (External Lyrics host)	success	2026-12-27T08:49:43Z	12.92
+52083250238	Release package starts	success	2026-12-27T09:16:54Z	3.95
+52083250238	Verify and publish APK	success	2026-12-27T09:44:46Z	0.3
+52091496083	Quick check	success	2026-12-27T09:58:31Z	7.53
+52091496083	CI tooling	success	2026-12-27T09:58:39Z	1.3
+52091496083	Worker check	success	2026-12-27T09:58:32Z	0.35
+52091496083	Release build	success	2026-12-27T10:00:03Z	23.7
+52091496083	Gradle tests	success	2026-12-27T10:00:03Z	24.68
+52091496083	Android compatibility (api34-wal)	success	2026-12-27T10:06:23Z	3.93
+52091496083	Old and new behavior	success	2026-12-27T10:06:08Z	5.23
+52091496083	Android compatibility (api35-tablet)	success	2026-12-27T10:06:21Z	10.6
+52091496083	Android instrumented tests (External Lyrics host)	success	2026-12-27T10:06:10Z	27.73
+52091496083	Android instrumented tests (Glass rendering host)	success	2026-12-27T10:06:09Z	12.0
+52091496083	Android instrumented tests (Player rotation host)	success	2026-12-27T10:06:10Z	15.45
+52091496083	Release package starts	success	2026-12-27T10:23:53Z	4.55
+52095613021	Quick check	success	2026-12-27T10:34:08Z	0.27
+52095613021	Worker check	success	2026-12-27T10:34:10Z	0.45
+52095613021	CI tooling	success	2026-12-27T10:34:20Z	1.33
+52095613021	Old and new behavior	success	2026-12-27T10:34:38Z	0.32
+52095613021	Release build	success	2026-12-27T10:35:46Z	31.7
+52095613021	Gradle tests	success	2026-12-27T10:35:45Z	18.25
+52095613021	Android compatibility (api34-wal)	success	2026-12-27T10:35:46Z	5.37
+52095613021	Lint	success	2026-12-27T10:35:45Z	26.32
+52095613021	Android compatibility (api35-tablet)	success	2026-12-27T10:35:45Z	11.35
+52095613021	Android instrumented tests (shard 1)	success	2026-12-27T10:35:46Z	41.73
+52095613021	Android instrumented tests (shard 2)	success	2026-12-27T10:35:57Z	41.05
+52095613021	Android instrumented tests (Player rotation host)	success	2026-12-27T10:35:46Z	12.1
+52095613021	Android instrumented tests (shard 3)	success	2026-12-27T10:35:46Z	42.23
+52095613021	Android instrumented tests (Glass rendering host)	success	2026-12-27T10:35:46Z	11.2
+52095613021	Android instrumented tests (shard 0)	success	2026-12-27T10:35:47Z	46.47
+52095613021	Android instrumented tests (External Lyrics host)	success	2026-12-27T10:35:46Z	18.18
+52095613021	Release package starts	success	2026-12-27T11:07:34Z	3.95
+52095613021	Verify and publish APK	success	2026-12-27T11:22:21Z	0.2
+52095991461	Quick check	success	2026-12-27T10:37:52Z	8.98
+52095991461	Worker check	success	2026-12-27T10:37:54Z	0.37
+52095991461	CI tooling	success	2026-12-27T10:37:54Z	1.67
+52095991461	Gradle tests	success	2026-12-27T10:39:41Z	26.58
+52095991461	Release build	success	2026-12-27T10:39:41Z	22.23
+52095991461	Android compatibility (api34-wal)	success	2026-12-27T10:46:58Z	4.62
+52095991461	Android compatibility (api35-tablet)	success	2026-12-27T10:46:57Z	14.43
+52095991461	Old and new behavior	success	2026-12-27T10:46:58Z	6.58
+52095991461	Android instrumented tests (shard 1)	success	2026-12-27T10:47:08Z	35.92
+52095991461	Android instrumented tests (shard 3)	success	2026-12-27T10:46:56Z	30.63
+52095991461	Android instrumented tests (External Lyrics host)	success	2026-12-27T10:46:58Z	31.55
+52095991461	Android instrumented tests (Glass rendering host)	success	2026-12-27T10:46:58Z	14.92
+52095991461	Android instrumented tests (Player rotation host)	success	2026-12-27T10:46:57Z	12.3
+52095991461	Release package starts	success	2026-12-27T11:02:00Z	3.9
+52098028747	CI tooling	success	2026-12-27T10:56:05Z	1.7
+52098028747	Quick check	success	2026-12-27T10:56:03Z	0.3
+52098028747	Worker check	success	2026-12-27T10:56:05Z	0.33
+52098028747	Old and new behavior	success	2026-12-27T10:56:27Z	0.28
+52098028747	Lint	success	2026-12-27T10:58:06Z	36.22
+52098028747	Android compatibility (api34-wal)	success	2026-12-27T10:57:52Z	3.85
+52098028747	Gradle tests	success	2026-12-27T10:57:54Z	23.07
+52098028747	Android compatibility (api35-tablet)	success	2026-12-27T10:58:04Z	9.83
+52098028747	Release build	success	2026-12-27T10:57:53Z	19.63
+52098028747	Android instrumented tests (shard 3)	success	2026-12-27T10:57:54Z	42.13
+52098028747	Android instrumented tests (shard 0)	success	2026-12-27T10:57:52Z	33.97
+52098028747	Android instrumented tests (shard 2)	success	2026-12-27T10:57:54Z	58.0
+52098028747	Android instrumented tests (External Lyrics host)	success	2026-12-27T10:57:53Z	15.55
+52098028747	Android instrumented tests (shard 1)	success	2026-12-27T10:57:53Z	39.63
+52098028747	Android instrumented tests (Glass rendering host)	success	2026-12-27T10:57:53Z	11.28
+52098028747	Android instrumented tests (Player rotation host)	success	2026-12-27T10:57:52Z	8.68
+52098028747	Release package starts	success	2026-12-27T11:17:37Z	3.88
+52098028747	Verify and publish APK	success	2026-12-27T11:56:01Z	0.23
+52100178629	CI tooling	success	2026-12-27T11:15:21Z	1.45
+52100178629	Worker check	success	2026-12-27T11:15:22Z	0.43
+52100178629	Quick check	success	2026-12-27T11:15:20Z	0.28
+52100178629	Old and new behavior	success	2026-12-27T11:15:58Z	0.32
+52100178629	Gradle tests	success	2026-12-27T11:16:55Z	22.47
+52100178629	Lint	success	2026-12-27T11:16:54Z	37.25
+52100178629	Android compatibility (api34-wal)	success	2026-12-27T11:16:55Z	4.82
+52100178629	Android compatibility (api35-tablet)	success	2026-12-27T11:16:55Z	12.92
+52100178629	Release build	success	2026-12-27T11:16:53Z	15.4
+52100178629	Android instrumented tests (shard 1)	success	2026-12-27T11:16:55Z	50.93
+52100178629	Android instrumented tests (Player rotation host)	success	2026-12-27T11:16:54Z	9.57
+52100178629	Android instrumented tests (shard 2)	success	2026-12-27T11:17:03Z	38.78
+52100178629	Android instrumented tests (shard 3)	success	2026-12-27T11:17:09Z	32.53
+52100178629	Android instrumented tests (External Lyrics host)	success	2026-12-27T11:17:05Z	13.6
+52100178629	Android instrumented tests (shard 0)	success	2026-12-27T11:16:54Z	40.33
+52100178629	Android instrumented tests (Glass rendering host)	success	2026-12-27T11:16:54Z	9.82
+52100178629	Release package starts	success	2026-12-27T11:32:31Z	3.92
+52100178629	Verify and publish APK	success	2026-12-27T12:08:10Z	0.38
+52101845986	Quick check	success	2026-12-27T11:30:12Z	0.23
+52101845986	CI tooling	success	2026-12-27T11:30:05Z	1.63
+52101845986	Worker check	success	2026-12-27T11:30:04Z	0.35
+52101845986	Old and new behavior	success	2026-12-27T11:30:32Z	0.27
+52101845986	Lint	success	2026-12-27T11:31:50Z	55.3
+52101845986	Gradle tests	success	2026-12-27T11:31:48Z	16.88
+52101845986	Android compatibility (api35-tablet)	success	2026-12-27T11:32:23Z	10.78
+52101845986	Android instrumented tests (shard 0)	success	2026-12-27T11:31:57Z	46.33
+52101845986	Android compatibility (api34-wal)	success	2026-12-27T11:35:34Z	4.45
+52101845986	Release build	success	2026-12-27T11:31:50Z	23.05
+52101845986	Android instrumented tests (shard 3)	success	2026-12-27T11:35:38Z	32.55
+52101845986	Android instrumented tests (External Lyrics host)	success	2026-12-27T11:32:03Z	22.35
+52101845986	Android instrumented tests (shard 1)	success	2026-12-27T11:31:49Z	49.03
+52101845986	Android instrumented tests (Glass rendering host)	success	2026-12-27T11:31:52Z	14.32
+52101845986	Android instrumented tests (shard 2)	success	2026-12-27T11:34:24Z	31.75
+52101845986	Android instrumented tests (Player rotation host)	success	2026-12-27T11:31:48Z	9.48
+52101845986	Release package starts	success	2026-12-27T11:56:02Z	4.18
+52101845986	Verify and publish APK	success	2026-12-27T12:27:15Z	0.3
+52101855515	Worker check	success	2026-12-27T11:30:09Z	0.33
+52101855515	Quick check	success	2026-12-27T11:30:11Z	9.85
+52101855515	CI tooling	success	2026-12-27T11:30:10Z	1.78
+52101855515	Release build	success	2026-12-27T11:36:20Z	14.28
+52101855515	Lint	success	2026-12-27T11:36:31Z	18.08
+52101855515	Gradle tests	success	2026-12-27T11:37:37Z	21.1
+52101855515	Android compatibility (api34-wal)	success	2026-12-27T11:40:09Z	6.42
+52101855515	Old and new behavior	success	2026-12-27T11:40:26Z	0.28
+52101855515	Android compatibility (api35-tablet)	success	2026-12-27T11:40:16Z	18.88
+52101855515	Android instrumented tests (shard 0)	success	2026-12-27T11:41:22Z	27.4
+52101855515	Android instrumented tests (shard 1)	success	2026-12-27T11:43:04Z	17.75
+52101855515	Android instrumented tests (shard 4)	success	2026-12-27T11:41:28Z	24.93
+52101855515	Android instrumented tests (shard 5)	success	2026-12-27T11:41:02Z	23.37
+52101855515	Android instrumented tests (Player rotation host)	success	2026-12-27T11:43:16Z	14.38
+52101855515	Android instrumented tests (shard 6)	success	2026-12-27T11:41:39Z	20.88
+52101855515	Android instrumented tests (External Lyrics host)	success	2026-12-27T11:46:41Z	19.07
+52101855515	Android instrumented tests (shard 2)	success	2026-12-27T11:43:24Z	26.37
+52101855515	Android instrumented tests (Glass rendering host)	success	2026-12-27T11:49:47Z	14.6
+52101855515	Release package starts	success	2026-12-27T11:50:57Z	4.2
+52101870768	Release package starts	success	2026-12-27T12:22:15Z	4.08
+52101870768	Worker check	success	2026-12-27T11:30:15Z	0.33
+52101870768	Quick check	success	2026-12-27T11:30:17Z	0.37
+52101870768	Old and new behavior	success	2026-12-27T11:30:55Z	0.28
+52101870768	Lint	success	2026-12-27T11:31:37Z	28.03
+52101870768	Android instrumented tests (Player rotation host)	success	2026-12-27T11:31:36Z	9.22
+52101870768	Android compatibility (api34-wal)	success	2026-12-27T11:31:39Z	4.6
+52101870768	Gradle tests	success	2026-12-27T11:31:38Z	23.02
+52101870768	Android compatibility (api35-tablet)	success	2026-12-27T11:31:49Z	11.18
+52101870768	Release build	success	2026-12-27T11:31:37Z	19.3
+52101870768	Android instrumented tests (shard 0)	success	2026-12-27T11:31:36Z	32.03
+52101870768	Android instrumented tests (External Lyrics host)	success	2026-12-27T11:31:38Z	19.22
+52101870768	Android instrumented tests (Glass rendering host)	success	2026-12-27T11:31:37Z	11.68
+52101870768	Android instrumented tests (shard 2)	success	2026-12-27T11:31:37Z	43.58
+52101870768	Android instrumented tests (shard 3)	success	2026-12-27T11:31:38Z	41.08
+52101870768	Android instrumented tests (shard 1)	success	2026-12-27T11:31:37Z	41.45
+52101870768	CI tooling	success	2026-12-27T11:30:16Z	1.25
+52101870768	Verify and publish APK	success	2026-12-27T12:26:26Z	0.18
+52101887361	Android instrumented tests (shard 2)	success	2026-12-27T14:35:50Z	37.28
+52101887361	Worker check	success	2026-12-27T11:30:50Z	0.33
+52101887361	Android instrumented tests (shard 3)	success	2026-12-27T11:55:09Z	33.55
+52101887361	Quick check	success	2026-12-27T11:30:50Z	10.73
+52101887361	Gradle tests	success	2026-12-27T11:40:08Z	24.5
+52101887361	Lint	success	2026-12-27T11:39:33Z	36.03
+52101887361	Android compatibility (api35-tablet)	success	2026-12-27T11:50:41Z	20.22
+52101887361	Android instrumented tests (Glass rendering host)	success	2026-12-27T11:54:15Z	15.03
+52101887361	Android compatibility (api34-wal)	success	2026-12-27T11:54:43Z	7.42
+52101887361	Release build	success	2026-12-27T11:40:09Z	26.75
+52101887361	Android instrumented tests (External Lyrics host)	success	2026-12-27T11:54:42Z	18.83
+52101887361	Release package starts	success	2026-12-27T12:07:01Z	4.38
+52101887361	Android instrumented tests (shard 1)	success	2026-12-27T11:54:30Z	52.47
+52101887361	Android instrumented tests (Player rotation host)	success	2026-12-27T11:46:17Z	14.85
+52101887361	CI tooling	success	2026-12-27T11:31:05Z	1.35
+52101887361	Android instrumented tests (shard 0)	success	2026-12-27T11:51:01Z	39.92
+52101887361	Old and new behavior	success	2026-12-27T11:50:44Z	3.87
+52101887361	Verify and publish APK	success	2026-12-27T15:18:14Z	0.33
+52106223734	Worker check	success	2026-12-27T12:08:40Z	0.45
+52106223734	CI tooling	success	2026-12-27T12:08:40Z	1.78
+52106223734	Quick check	success	2026-12-27T12:08:40Z	0.28
+52106223734	Old and new behavior	success	2026-12-27T12:09:05Z	0.37
+52106223734	Release build	success	2026-12-27T12:10:34Z	25.8
+52106223734	Android compatibility (api35-tablet)	success	2026-12-27T12:10:34Z	18.62
+52106223734	Lint	success	2026-12-27T12:10:35Z	29.88
+52106223734	Gradle tests	success	2026-12-27T12:10:34Z	21.4
+52106223734	Android compatibility (api34-wal)	success	2026-12-27T12:10:49Z	6.38
+52106223734	Android instrumented tests (shard 3)	success	2026-12-27T12:10:33Z	35.68
+52106223734	Android instrumented tests (shard 2)	success	2026-12-27T12:10:33Z	42.07
+52106223734	Android instrumented tests (shard 0)	success	2026-12-27T12:10:33Z	33.93
+52106223734	Android instrumented tests (shard 1)	success	2026-12-27T12:10:33Z	32.37
+52106223734	Android instrumented tests (Glass rendering host)	success	2026-12-27T12:10:35Z	14.05
+52106223734	Android instrumented tests (Player rotation host)	success	2026-12-27T12:10:33Z	12.17
+52106223734	Android instrumented tests (External Lyrics host)	success	2026-12-27T12:10:34Z	22.88
+52106223734	Release package starts	success	2026-12-27T12:42:53Z	4.0
+52106223734	Verify and publish APK	success	2026-12-27T12:58:14Z	0.18
+52107991526	Quick check	success	2026-12-27T12:24:09Z	6.8
+52107991526	CI tooling	success	2026-12-27T12:24:09Z	1.6
+52107991526	Worker check	success	2026-12-27T12:24:09Z	0.37
+52107991526	Lint	success	2026-12-27T12:25:52Z	13.57
+52107991526	Gradle tests	success	2026-12-27T12:25:52Z	23.92
+52107991526	Release build	success	2026-12-27T12:25:59Z	19.47
+52107991526	Android compatibility (api34-wal)	success	2026-12-27T12:31:03Z	6.97
+52107991526	Android compatibility (api35-tablet)	success	2026-12-27T12:31:03Z	14.77
+52107991526	Old and new behavior	success	2026-12-27T12:31:04Z	0.27
+52107991526	Android instrumented tests (shard 5)	success	2026-12-27T12:31:03Z	28.38
+52107991526	Android instrumented tests (shard 6)	success	2026-12-27T12:31:03Z	22.22
+52107991526	Android instrumented tests (shard 3)	success	2026-12-27T12:31:04Z	41.75
+52107991526	Android instrumented tests (Player rotation host)	success	2026-12-27T12:31:04Z	13.18
+52107991526	Android instrumented tests (shard 2)	success	2026-12-27T12:31:04Z	31.38
+52107991526	Android instrumented tests (shard 4)	success	2026-12-27T12:31:04Z	26.72
+52107991526	Android instrumented tests (shard 0)	success	2026-12-27T12:31:03Z	30.18
+52107991526	Android instrumented tests (shard 1)	success	2026-12-27T12:31:10Z	32.52
+52107991526	Android instrumented tests (External Lyrics host)	success	2026-12-27T12:31:04Z	18.7
+52107991526	Android instrumented tests (Glass rendering host)	success	2026-12-27T12:31:02Z	8.53
+52107991526	Release package starts	success	2026-12-27T12:48:42Z	4.3
+52107991526	Verify and publish APK	success	2026-12-27T13:13:24Z	0.28
+52109312304	CI tooling	success	2026-12-27T12:34:56Z	1.55
+52109312304	Worker check	success	2026-12-27T12:34:56Z	0.33
+52109312304	Quick check	success	2026-12-27T12:34:59Z	13.18
+52109312304	Release build	success	2026-12-27T12:41:40Z	28.55
+52109312304	Gradle tests	success	2026-12-27T12:41:16Z	19.3
+52109312304	Lint	success	2026-12-27T12:43:10Z	27.53
+52109312304	Old and new behavior	success	2026-12-27T12:58:27Z	6.67
+52109312304	Android compatibility (api35-tablet)	success	2026-12-27T12:58:20Z	15.0
+52109312304	Android compatibility (api34-wal)	success	2026-12-27T13:03:47Z	7.6
+52109312304	Android instrumented tests (External Lyrics host)	success	2026-12-27T13:12:53Z	13.4
+52109312304	Android instrumented tests (shard 2)	success	2026-12-27T13:23:20Z	42.78
+52109312304	Android instrumented tests (shard 0)	success	2026-12-27T13:09:00Z	51.57
+52109312304	Android instrumented tests (Glass rendering host)	success	2026-12-27T13:08:47Z	12.52
+52109312304	Android instrumented tests (shard 1)	success	2026-12-27T13:13:41Z	31.18
+52109312304	Android instrumented tests (shard 3)	success	2026-12-27T13:27:47Z	35.32
+52109312304	Android instrumented tests (Player rotation host)	success	2026-12-27T13:13:18Z	12.63
+52109312304	Release package starts	success	2026-12-27T13:30:45Z	4.28
+52109312304	Verify and publish APK	success	2026-12-27T14:11:35Z	0.3
+52109322360	Worker check	success	2026-12-27T12:35:25Z	0.45
+52109322360	Quick check	success	2026-12-27T12:35:20Z	7.33
+52109322360	CI tooling	success	2026-12-27T12:39:49Z	1.75
+52109322360	Lint	success	2026-12-27T12:42:58Z	38.82
+52109322360	Release build	success	2026-12-27T12:46:19Z	20.28
+52109322360	Gradle tests	success	2026-12-27T12:44:03Z	24.62
+52109322360	Android compatibility (api35-tablet)	success	2026-12-27T12:47:04Z	17.5
+52109322360	Android compatibility (api34-wal)	success	2026-12-27T12:46:30Z	7.2
+52109322360	Old and new behavior	success	2026-12-27T12:58:37Z	4.68
+52109322360	Android instrumented tests (External Lyrics host)	success	2026-12-27T13:06:20Z	19.97
+52109322360	Android instrumented tests (shard 3)	success	2026-12-27T13:06:38Z	42.25
+52109322360	Android instrumented tests (Player rotation host)	success	2026-12-27T13:00:39Z	12.2
+52109322360	Android instrumented tests (shard 1)	failure	2026-12-27T13:01:20Z	75.8
+52109322360	Android instrumented tests (Glass rendering host)	success	2026-12-27T13:09:05Z	12.07
+52109322360	Android instrumented tests (shard 2)	failure	2026-12-27T13:01:17Z	84.57
+52109322360	Android instrumented tests (shard 0)	success	2026-12-27T13:05:12Z	41.68
+52109322360	Release package starts	success	2026-12-27T13:14:03Z	4.42
+52109322360	Verify and publish APK	failure	2026-12-27T14:30:10Z	0.1
+52109339278	CI tooling	success	2026-12-27T12:36:34Z	1.4
+52109339278	Worker check	success	2026-12-27T12:39:26Z	0.5
+52109339278	Quick check	success	2026-12-27T12:40:00Z	9.98
+52109339278	Old and new behavior	success	2026-12-27T12:53:22Z	4.15
+52109352746	CI tooling	success	2026-12-27T12:39:32Z	1.57
+52109352746	Worker check	success	2026-12-27T12:39:53Z	0.35
+52109352746	Quick check	success	2026-12-27T12:40:17Z	10.47
+52109365116	Quick check	success	2026-12-27T12:38:08Z	9.05
+52109365116	CI tooling	success	2026-12-27T12:39:52Z	1.75
+52109365116	Worker check	success	2026-12-27T12:40:17Z	0.35
+52109379642	Worker check	success	2026-12-27T12:38:12Z	0.45
+52109379642	CI tooling	success	2026-12-27T12:39:39Z	1.2
+52109379642	Quick check	success	2026-12-27T12:39:51Z	5.22
+52109379642	Release build	success	2026-12-27T12:41:11Z	19.77
+52109379642	Lint	success	2026-12-27T12:42:53Z	21.63
+52109379642	Gradle tests	success	2026-12-27T12:45:21Z	18.37
+52109379642	Android compatibility (api35-tablet)	success	2026-12-27T12:58:10Z	11.77
+52109379642	Old and new behavior	success	2026-12-27T13:08:42Z	6.87
+52109379642	Android compatibility (api34-wal)	success	2026-12-27T12:59:34Z	7.75
+52109379642	Android instrumented tests (shard 1)	success	2026-12-27T13:04:43Z	41.55
+52109379642	Android instrumented tests (shard 0)	success	2026-12-27T13:18:42Z	33.78
+52109379642	Android instrumented tests (External Lyrics host)	success	2026-12-27T13:19:22Z	17.92
+52109379642	Android instrumented tests (shard 3)	success	2026-12-27T13:06:06Z	69.38
+52109379642	Android instrumented tests (Player rotation host)	success	2026-12-27T13:13:30Z	9.32
+52109379642	Android instrumented tests (shard 2)	success	2026-12-27T13:14:11Z	55.07
+52109379642	Android instrumented tests (Glass rendering host)	success	2026-12-27T13:09:30Z	10.55
+52109379642	Release package starts	success	2026-12-27T13:22:33Z	4.5
+52109379642	Verify and publish APK	success	2026-12-27T14:23:14Z	0.23
+52109390004	Worker check	success	2026-12-27T12:38:44Z	0.35
+52109390004	CI tooling	success	2026-12-27T12:38:48Z	1.22
+52109390004	Quick check	success	2026-12-27T12:40:19Z	11.08
+52109390004	Lint	success	2026-12-27T12:43:34Z	36.8
+52109390004	Gradle tests	failure	2026-12-27T12:44:20Z	25.92
+52109390004	Release build	success	2026-12-27T12:47:50Z	21.57
+52109390004	Old and new behavior	success	2026-12-27T12:53:07Z	7.12
+52109390004	Android compatibility (api35-tablet)	success	2026-12-27T12:52:40Z	13.55
+52109390004	Android compatibility (api34-wal)	success	2026-12-27T12:58:31Z	7.07
+52109390004	Android instrumented tests (Glass rendering host)	success	2026-12-27T13:03:49Z	14.82
+52109390004	Android instrumented tests (shard 1)	success	2026-12-27T13:17:43Z	63.1
+52109390004	Android instrumented tests (shard 0)	success	2026-12-27T13:22:56Z	51.87
+52109390004	Android instrumented tests (shard 3)	success	2026-12-27T13:09:53Z	44.75
+52109390004	Android instrumented tests (Player rotation host)	success	2026-12-27T13:22:28Z	10.77
+52109390004	Android instrumented tests (shard 2)	success	2026-12-27T13:03:54Z	48.32
+52109390004	Android instrumented tests (External Lyrics host)	success	2026-12-27T13:12:23Z	17.7
+52109390004	Release package starts	success	2026-12-27T13:26:23Z	4.45
+52109390004	Verify and publish APK	failure	2026-12-27T14:22:12Z	0.07
+52109402944	Gradle tests	success	2026-12-27T14:25:04Z	36.88
+52109402944	Android compatibility (api35-tablet)	success	2026-12-27T13:10:18Z	15.18
+52109402944	Android instrumented tests (shard 1)	success	2026-12-27T13:25:47Z	38.83
+52109402944	Android instrumented tests (shard 0)	success	2026-12-27T13:26:02Z	45.03
+52109402944	Android instrumented tests (Player rotation host)	success	2026-12-27T13:11:28Z	10.97
+52109402944	Android instrumented tests (shard 3)	success	2026-12-27T13:22:48Z	37.85
+52109402944	Android instrumented tests (External Lyrics host)	success	2026-12-27T13:27:20Z	17.05
+52109402944	CI tooling	success	2026-12-27T12:41:33Z	1.3
+52109402944	Android instrumented tests (Glass rendering host)	success	2026-12-27T13:13:07Z	12.88
+52109402944	Android instrumented tests (shard 2)	success	2026-12-27T13:10:48Z	43.22
+52109402944	Lint	success	2026-12-27T12:43:15Z	37.18
+52109402944	Old and new behavior	success	2026-12-27T13:06:41Z	9.47
+52109402944	Quick check	success	2026-12-27T12:40:34Z	11.82
+52109402944	Android compatibility (api34-wal)	success	2026-12-27T13:03:38Z	5.37
+52109402944	Worker check	success	2026-12-27T12:40:44Z	0.43
+52109402944	Release package starts	success	2026-12-27T13:30:55Z	4.13
+52109402944	Release build	success	2026-12-27T12:47:18Z	29.48
+52109402944	Verify and publish APK	success	2026-12-27T15:04:48Z	0.2
+52109414906	Quick check	success	2026-12-27T12:41:56Z	6.63
+52109414906	Worker check	success	2026-12-27T12:42:11Z	0.43
+52109414906	CI tooling	success	2026-12-27T12:44:13Z	1.18
+52109414906	Release build	success	2026-12-27T12:45:32Z	23.07
+52109414906	Lint	success	2026-12-27T12:52:42Z	27.82
+52109414906	Gradle tests	success	2026-12-27T12:53:05Z	19.67
+52109414906	Android compatibility (api35-tablet)	success	2026-12-27T12:57:08Z	15.15
+52109414906	Old and new behavior	success	2026-12-27T13:01:39Z	4.93
+52109414906	Android compatibility (api34-wal)	success	2026-12-27T12:59:47Z	6.15
+52109414906	Android instrumented tests (Player rotation host)	success	2026-12-27T12:58:31Z	10.38
+52109414906	Android instrumented tests (shard 1)	success	2026-12-27T13:21:15Z	49.02
+52109414906	Android instrumented tests (External Lyrics host)	success	2026-12-27T13:25:15Z	14.02
+52109414906	Android instrumented tests (Glass rendering host)	success	2026-12-27T13:07:32Z	13.83
+52109414906	Android instrumented tests (shard 3)	success	2026-12-27T13:09:19Z	48.65
+52109414906	Android instrumented tests (shard 0)	success	2026-12-27T13:07:53Z	36.97
+52109414906	Android instrumented tests (shard 2)	success	2026-12-27T13:13:47Z	46.28
+52109414906	Release package starts	success	2026-12-27T13:27:02Z	4.18
+52109414906	Verify and publish APK	success	2026-12-27T14:18:02Z	0.18
+52110466857	CI tooling	success	2026-12-27T12:53:59Z	1.35
+52110466857	Quick check	success	2026-12-27T12:58:03Z	9.75
+52110466857	Worker check	success	2026-12-27T13:05:41Z	0.33
+52110480201	CI tooling	success	2026-12-27T12:55:27Z	1.7
+52111967293	CI tooling	success	2026-12-27T13:02:11Z	1.27
+52111967293	Worker check	success	2026-12-27T13:06:42Z	0.4
+52111973384	Worker check	success	2026-12-27T13:06:07Z	0.4
+52111973384	Quick check	success	2026-12-27T13:20:36Z	9.43
+52111973384	CI tooling	success	2026-12-27T13:21:28Z	1.23
+52111973384	Release build	success	2026-12-27T13:31:22Z	29.62
+52111973384	Lint	success	2026-12-27T13:31:37Z	35.68
+52111973384	Gradle tests	failure	2026-12-27T13:35:09Z	36.58
+52111973384	Android compatibility (api34-wal)	success	2026-12-27T13:44:53Z	7.1
+52111973384	Android compatibility (api35-tablet)	success	2026-12-27T14:02:02Z	14.25
+52111973384	Old and new behavior	success	2026-12-27T13:40:59Z	5.0
+52111973384	Android instrumented tests (Player rotation host)	success	2026-12-27T14:00:28Z	13.88
+52111973384	Android instrumented tests (Glass rendering host)	success	2026-12-27T13:46:24Z	14.78
+52111973384	Android instrumented tests (External Lyrics host)	success	2026-12-27T14:05:19Z	15.98
+52111973384	Release package starts	success	2026-12-27T14:07:38Z	4.28
+52111976051	CI tooling	success	2026-12-27T13:00:20Z	1.63
+52111987397	CI tooling	success	2026-12-27T13:07:26Z	1.75
+52111987397	Worker check	success	2026-12-27T12:59:38Z	0.25
+52111991869	Worker check	success	2026-12-27T13:03:28Z	0.35
+52113666144	Worker check	success	2026-12-27T13:13:20Z	0.37
+52113666144	Quick check	success	2026-12-27T13:21:23Z	9.82
+52113666144	CI tooling	success	2026-12-27T13:31:19Z	1.55
+52113666144	Old and new behavior	success	2026-12-27T13:31:47Z	4.25
+52113666144	Gradle tests	success	2026-12-27T13:38:38Z	21.4
+52113666144	Release build	success	2026-12-27T13:39:22Z	26.83
+52113666144	Android compatibility (api34-wal)	success	2026-12-27T13:54:44Z	7.32
+52113666144	Android instrumented tests (shard 2)	success	2026-12-27T14:09:03Z	46.25
+52113666144	Android instrumented tests (Player rotation host)	success	2026-12-27T14:15:16Z	12.83
+52113666144	Android instrumented tests (shard 3)	success	2026-12-27T14:01:43Z	42.53
+52113666144	Android instrumented tests (External Lyrics host)	success	2026-12-27T14:13:00Z	13.67
+52113666144	Android instrumented tests (shard 0)	success	2026-12-27T14:09:49Z	33.9
+52113666144	Android compatibility (api35-tablet)	success	2026-12-27T13:49:06Z	13.85
+52113666144	Lint	success	2026-12-27T14:00:53Z	23.85
+52113666144	Android instrumented tests (Glass rendering host)	success	2026-12-27T14:11:58Z	11.97
+52113666144	Android instrumented tests (shard 1)	success	2026-12-27T14:19:59Z	41.45
+52113666144	Release package starts	success	2026-12-27T14:22:07Z	4.13
+52113666144	Verify and publish APK	success	2026-12-27T15:02:50Z	0.23
+52113793506	Quick check	success	2026-12-27T13:20:08Z	10.0
+52113793506	Worker check	success	2026-12-27T13:35:08Z	0.28
+52113793506	CI tooling	success	2026-12-27T13:21:31Z	1.72
+52113793506	Release build	success	2026-12-27T13:35:30Z	20.62
+52113793506	Gradle tests	success	2026-12-27T13:45:15Z	23.7
+52113793506	Old and new behavior	success	2026-12-27T14:03:12Z	8.28
+52113793506	Android compatibility (api35-tablet)	success	2026-12-27T14:06:17Z	15.53
+52113793506	Android compatibility (api34-wal)	success	2026-12-27T14:03:12Z	6.53
+52113793506	Android instrumented tests (External Lyrics host)	success	2026-12-27T13:52:34Z	13.28
+52113801503	Quick check	success	2026-12-27T13:15:41Z	11.78
+52113801503	CI tooling	success	2026-12-27T13:29:59Z	1.27
+52113801503	Worker check	success	2026-12-27T13:31:17Z	0.4
+52113801503	Old and new behavior	success	2026-12-27T13:33:13Z	5.42
+52113801503	Gradle tests	success	2026-12-27T13:45:04Z	26.97
+52113801503	Android compatibility (api34-wal)	success	2026-12-27T13:38:44Z	6.42
+52113801503	Release build	success	2026-12-27T13:56:13Z	21.7
+52113801503	Android compatibility (api35-tablet)	success	2026-12-27T13:41:31Z	13.43
+52113801503	Lint	success	2026-12-27T13:58:04Z	27.72
+52113801503	Android instrumented tests (shard 0)	success	2026-12-27T13:56:38Z	42.52
+52113801503	Android instrumented tests (shard 1)	success	2026-12-27T14:20:07Z	38.82
+52113801503	Android instrumented tests (Player rotation host)	success	2026-12-27T13:57:18Z	18.0
+52113801503	Android instrumented tests (shard 3)	success	2026-12-27T14:01:31Z	35.48
+52113801503	Android instrumented tests (External Lyrics host)	success	2026-12-27T14:07:55Z	22.42
+52113801503	Android instrumented tests (shard 2)	success	2026-12-27T14:17:28Z	45.25
+52113801503	Android instrumented tests (Glass rendering host)	success	2026-12-27T14:21:33Z	11.2
+52113801503	Release package starts	success	2026-12-27T14:23:34Z	4.42
+52113801503	Verify and publish APK	success	2026-12-27T15:06:36Z	0.25
+52113805582	CI tooling	success	2026-12-27T13:20:30Z	1.88
+52113805582	Quick check	success	2026-12-27T13:27:23Z	10.97
+52113805582	Worker check	success	2026-12-27T13:26:06Z	0.3
+52113805582	Lint	success	2026-12-27T13:30:08Z	25.48
+52113805582	Gradle tests	success	2026-12-27T13:37:23Z	35.58
+52113805582	Release build	success	2026-12-27T13:33:35Z	19.82
+52113805582	Android compatibility (api34-wal)	success	2026-12-27T13:54:25Z	6.13
+52113805582	Android compatibility (api35-tablet)	success	2026-12-27T14:04:43Z	15.17
+52113805582	Old and new behavior	success	2026-12-27T13:52:05Z	4.47
+52113805582	Android instrumented tests (shard 0)	success	2026-12-27T13:46:15Z	39.12
+52113805582	Android instrumented tests (shard 3)	success	2026-12-27T14:08:15Z	29.58
+52113805582	Android instrumented tests (Glass rendering host)	success	2026-12-27T14:00:17Z	12.38
+52113805582	Android instrumented tests (shard 1)	success	2026-12-27T14:13:13Z	37.35
+52113805582	Android instrumented tests (External Lyrics host)	success	2026-12-27T14:16:23Z	23.27
+52113805582	Android instrumented tests (shard 2)	success	2026-12-27T14:00:40Z	58.27
+52113805582	Android instrumented tests (Player rotation host)	success	2026-12-27T14:06:58Z	16.9
+52113805582	Release package starts	success	2026-12-27T14:18:18Z	3.82
+52113805582	Verify and publish APK	success	2026-12-27T15:06:08Z	0.18
+52113823293	Quick check	success	2026-12-27T13:26:31Z	0.28
+52115502652	Quick check	success	2026-12-27T14:00:04Z	0.3
+52115502652	CI tooling	success	2026-12-27T14:02:09Z	1.45
+52115502652	Worker check	success	2026-12-27T14:00:39Z	0.3
+52115502652	Old and new behavior	success	2026-12-27T14:07:22Z	0.28
+52115502652	Gradle tests	success	2026-12-27T14:17:13Z	17.4
+52115502652	Release build	success	2026-12-27T14:24:01Z	18.53
+52115502652	Android compatibility (api34-wal)	success	2026-12-27T14:26:36Z	6.37
+52115502652	Android instrumented tests (External Lyrics host)	success	2026-12-27T14:11:10Z	15.47
+52115502652	Android compatibility (api35-tablet)	success	2026-12-27T14:37:23Z	15.65
+52115502652	Lint	success	2026-12-27T14:26:00Z	21.72
+52115502652	Android instrumented tests (shard 2)	success	2026-12-27T14:25:03Z	35.4
+52115502652	Android instrumented tests (Player rotation host)	success	2026-12-27T14:25:00Z	10.52
+52115502652	Android instrumented tests (shard 3)	success	2026-12-27T14:24:52Z	32.6
+52115502652	Android instrumented tests (shard 0)	success	2026-12-27T14:32:47Z	45.53
+52115502652	Android instrumented tests (shard 1)	success	2026-12-27T14:26:44Z	32.38
+52115502652	Android instrumented tests (Glass rendering host)	success	2026-12-27T14:32:52Z	13.12
+52115502652	Release package starts	success	2026-12-27T14:44:56Z	4.13
+52115502652	Verify and publish APK	success	2026-12-27T15:21:05Z	0.18
+52117781071	Worker check	success	2026-12-27T14:01:14Z	0.33
+52117781071	Quick check	success	2026-12-27T14:09:21Z	10.65
+52117781071	CI tooling	success	2026-12-27T14:03:51Z	1.3
+52117781071	Gradle tests	success	2026-12-27T14:11:34Z	28.02
+52117781071	Lint	success	2026-12-27T14:13:22Z	38.37
+52117781071	Release build	success	2026-12-27T14:23:58Z	27.4
+52117781071	Old and new behavior	success	2026-12-27T14:28:32Z	0.27
+52117781071	Android compatibility (api34-wal)	success	2026-12-27T14:54:38Z	6.2
+52117781071	Android compatibility (api35-tablet)	success	2026-12-27T14:49:57Z	21.55
+52117781071	Android instrumented tests (shard 0)	failure	2026-12-27T14:28:05Z	41.57
+52117781071	Android instrumented tests (Player rotation host)	success	2026-12-27T14:42:47Z	15.87
+52117781071	Android instrumented tests (shard 3)	success	2026-12-27T14:48:09Z	40.98
+52117781071	Android instrumented tests (shard 1)	success	2026-12-27T14:39:44Z	61.2
+52117781071	Android instrumented tests (External Lyrics host)	success	2026-12-27T14:39:15Z	25.47
+52117781071	Android instrumented tests (shard 2)	success	2026-12-27T14:37:56Z	51.47
+52117781071	Android instrumented tests (Glass rendering host)	success	2026-12-27T14:57:42Z	20.43
+52117781071	Release package starts	success	2026-12-27T15:05:19Z	4.08
+52117781071	Verify and publish APK	failure	2026-12-27T15:41:02Z	0.1
+52117791301	CI tooling	success	2026-12-27T14:11:50Z	1.57
+52117791301	Worker check	success	2026-12-27T14:15:35Z	0.33
+52117791301	Quick check	success	2026-12-27T14:12:47Z	0.35
+52117791301	Old and new behavior	success	2026-12-27T14:24:40Z	0.25
+52117791301	Android compatibility (api35-tablet)	success	2026-12-27T14:24:51Z	18.58
+52117791301	Gradle tests	success	2026-12-27T14:30:22Z	37.38
+52117791301	Release build	success	2026-12-27T14:26:26Z	31.17
+52117791301	Lint	success	2026-12-27T14:51:43Z	38.37
+52117791301	Android compatibility (api34-wal)	success	2026-12-27T14:25:08Z	7.55
+52117791301	Android instrumented tests (External Lyrics host)	success	2026-12-27T14:26:47Z	23.05
+52117791301	Android instrumented tests (shard 1)	success	2026-12-27T14:29:16Z	59.73
+52117791301	Android instrumented tests (shard 0)	success	2026-12-27T14:43:24Z	56.55
+52117791301	Android instrumented tests (shard 2)	success	2026-12-27T14:34:44Z	65.38
+52117791301	Android instrumented tests (Player rotation host)	success	2026-12-27T14:33:03Z	15.0
+52117791301	Android instrumented tests (shard 3)	success	2026-12-27T14:51:50Z	49.7
+52117791301	Android instrumented tests (Glass rendering host)	success	2026-12-27T14:51:25Z	20.87
+52117791301	Release package starts	success	2026-12-27T15:06:56Z	4.47
+52117791301	Verify and publish APK	success	2026-12-27T15:41:38Z	0.17
+52122339901	Worker check	success	2026-12-27T14:24:37Z	0.35
+52122339901	CI tooling	success	2026-12-27T14:30:14Z	1.3
+52122339901	Quick check	success	2026-12-27T14:32:24Z	9.63
+52122339901	Lint	success	2026-12-27T14:35:38Z	53.1
+52122339901	Release build	success	2026-12-27T14:39:42Z	29.55
+52122339901	Gradle tests	success	2026-12-27T14:42:08Z	34.77
+52122339901	Old and new behavior	success	2026-12-27T14:49:09Z	6.95
+52122339901	Android compatibility (api34-wal)	success	2026-12-27T14:46:04Z	5.23
+52122339901	Android compatibility (api35-tablet)	success	2026-12-27T14:50:40Z	15.35
+52122339901	Android instrumented tests (External Lyrics host)	success	2026-12-27T14:55:25Z	21.87
+52122339901	Android instrumented tests (shard 3)	success	2026-12-27T14:57:12Z	47.85
+52122339901	Android instrumented tests (shard 0)	success	2026-12-27T14:58:44Z	40.6
+52122339901	Android instrumented tests (Glass rendering host)	success	2026-12-27T14:52:49Z	13.68
+52122339901	Android instrumented tests (shard 2)	success	2026-12-27T15:01:30Z	60.68
+52122339901	Android instrumented tests (shard 1)	success	2026-12-27T14:58:40Z	38.75
+52122339901	Android instrumented tests (Player rotation host)	success	2026-12-27T14:59:12Z	11.27
+52122339901	Release package starts	success	2026-12-27T15:09:29Z	4.07
+52122339901	Verify and publish APK	success	2026-12-27T16:02:18Z	0.22
+52122344305	CI tooling	success	2026-12-27T14:25:06Z	1.58
+52122344305	Worker check	success	2026-12-27T14:25:28Z	0.33
+52122344305	Quick check	success	2026-12-27T14:30:27Z	12.85
+52122344305	Gradle tests	success	2026-12-27T14:43:48Z	25.1
+52122344305	Lint	success	2026-12-27T14:52:55Z	33.1
+52122344305	Release build	success	2026-12-27T14:47:50Z	29.63
+52122344305	Old and new behavior	success	2026-12-27T14:59:03Z	5.97
+52122344305	Android compatibility (api35-tablet)	success	2026-12-27T14:59:31Z	19.25
+52122344305	Android compatibility (api34-wal)	success	2026-12-27T15:06:26Z	7.45
+52122344305	Android instrumented tests (shard 0)	success	2026-12-27T15:07:51Z	50.5
+52122344305	Android instrumented tests (Player rotation host)	success	2026-12-27T15:09:44Z	13.97
+52122344305	Android instrumented tests (External Lyrics host)	success	2026-12-27T15:10:58Z	14.22
+52122344305	Android instrumented tests (shard 2)	success	2026-12-27T15:11:37Z	56.98
+52122344305	Android instrumented tests (shard 3)	success	2026-12-27T15:10:33Z	29.92
+52122344305	Android instrumented tests (shard 1)	success	2026-12-27T15:12:22Z	41.92
+52122344305	Android instrumented tests (Glass rendering host)	success	2026-12-27T15:14:24Z	14.47
+52122344305	Release package starts	success	2026-12-27T15:17:57Z	4.17
+52122344305	Verify and publish APK	success	2026-12-27T16:08:42Z	0.32
+52122346766	CI tooling	success	2026-12-27T14:25:09Z	1.17
+52122346766	Quick check	success	2026-12-27T14:25:53Z	9.85
+52122346766	Worker check	success	2026-12-27T14:26:04Z	0.42
+52122346766	Gradle tests	success	2026-12-27T14:29:27Z	21.4
+52122346766	Release build	success	2026-12-27T14:26:36Z	30.48
+52122346766	Lint	success	2026-12-27T14:26:46Z	27.77
+52122346766	Old and new behavior	success	2026-12-27T14:44:21Z	8.35
+52122346766	Android compatibility (api34-wal)	success	2026-12-27T14:53:06Z	5.3
+52122346766	Android instrumented tests (shard 3)	success	2026-12-27T14:43:31Z	35.78
+52122346766	Android compatibility (api35-tablet)	success	2026-12-27T14:57:34Z	16.73
+52122346766	Android instrumented tests (shard 1)	success	2026-12-27T15:09:01Z	50.38
+52122346766	Android instrumented tests (Player rotation host)	success	2026-12-27T15:01:33Z	15.48
+52122346766	Android instrumented tests (Glass rendering host)	success	2026-12-27T15:05:06Z	11.77
+52122346766	Android instrumented tests (shard 0)	success	2026-12-27T15:03:10Z	49.13
+52122346766	Android instrumented tests (shard 2)	success	2026-12-27T15:00:48Z	42.65
+52122346766	Android instrumented tests (External Lyrics host)	success	2026-12-27T15:02:04Z	23.65
+52122346766	Release package starts	success	2026-12-27T15:13:57Z	3.92
+52122346766	Verify and publish APK	success	2026-12-27T15:59:30Z	0.2
+52125236960	CI tooling	success	2026-12-27T14:50:58Z	1.75
+52125236960	Quick check	success	2026-12-27T15:00:57Z	9.93
+52125236960	Worker check	success	2026-12-27T14:59:02Z	0.37
+52125236960	Gradle tests	success	2026-12-27T15:09:20Z	22.33
+52125236960	Lint	success	2026-12-27T15:11:42Z	24.72
+52125236960	Release build	success	2026-12-27T15:13:12Z	23.53
+52125236960	Android compatibility (api35-tablet)	success	2026-12-27T15:13:39Z	18.77
+52125236960	Android compatibility (api34-wal)	success	2026-12-27T15:16:59Z	5.9
+52125236960	Old and new behavior	success	2026-12-27T15:17:07Z	3.87
+52125236960	Android instrumented tests (shard 0)	success	2026-12-27T15:16:58Z	50.53
+52125236960	Android instrumented tests (External Lyrics host)	success	2026-12-27T15:18:24Z	13.73
+52125236960	Android instrumented tests (shard 1)	success	2026-12-27T15:17:23Z	39.93
+52125236960	Android instrumented tests (Player rotation host)	success	2026-12-27T15:18:52Z	15.03
+52125236960	Android instrumented tests (shard 2)	success	2026-12-27T15:17:33Z	62.15
+52125236960	Android instrumented tests (shard 3)	success	2026-12-27T15:18:40Z	56.63
+52125236960	Android instrumented tests (Glass rendering host)	success	2026-12-27T15:19:24Z	12.4
+52125236960	Release package starts	success	2026-12-27T15:36:50Z	4.37
+52125236960	Verify and publish APK	success	2026-12-27T16:19:48Z	0.3
+52152859373	Worker check	success	2026-12-27T18:31:24Z	0.42
+52152859373	CI tooling	success	2026-12-27T18:31:23Z	1.25
+52152859373	Quick check	success	2026-12-27T18:31:23Z	5.27
+52152859373	Gradle tests	success	2026-12-27T18:32:45Z	23.77
+52152859373	Lint	success	2026-12-27T18:32:44Z	9.42
+52152859373	Release build	success	2026-12-27T18:32:45Z	23.45
+52152859373	Old and new behavior	success	2026-12-27T18:36:44Z	0.28
+52152859373	Android compatibility (api35-tablet)	success	2026-12-27T18:36:45Z	19.13
+52152859373	Android compatibility (api34-wal)	success	2026-12-27T18:36:45Z	8.02
+52152859373	Android instrumented tests (shard 4)	success	2026-12-27T18:37:00Z	19.47
+52152859373	Android instrumented tests (shard 1)	success	2026-12-27T18:36:45Z	24.37
+52152859373	Android instrumented tests (shard 5)	success	2026-12-27T18:36:45Z	30.27
+52152859373	Android instrumented tests (shard 2)	success	2026-12-27T18:36:45Z	33.73
+52152859373	Android instrumented tests (shard 3)	success	2026-12-27T18:36:51Z	30.93
+52152859373	Android instrumented tests (shard 0)	success	2026-12-27T18:36:44Z	25.38
+52152859373	Android instrumented tests (Player rotation host)	success	2026-12-27T18:36:52Z	13.22
+52152859373	Android instrumented tests (External Lyrics host)	success	2026-12-27T18:36:45Z	15.7
+52152859373	Android instrumented tests (shard 6)	success	2026-12-27T18:36:46Z	53.37
+52152859373	Android instrumented tests (Glass rendering host)	success	2026-12-27T18:36:51Z	11.28
+52152859373	Release package starts	success	2026-12-27T18:56:20Z	4.37
+52152859373	Verify and publish APK	success	2026-12-27T19:30:14Z	0.25
+52153514039	CI tooling	success	2026-12-27T18:36:42Z	1.2
+52153514039	Worker check	success	2026-12-27T18:36:44Z	0.47
+52153514039	Quick check	success	2026-12-27T18:36:54Z	0.37
+52153514039	Old and new behavior	success	2026-12-27T18:37:21Z	0.28
+52153514039	Gradle tests	success	2026-12-27T18:38:02Z	23.27
+52153514039	Lint	success	2026-12-27T18:38:01Z	32.62
+52153514039	Android compatibility (api34-wal)	success	2026-12-27T18:37:59Z	5.75
+52153514039	Release build	success	2026-12-27T18:37:59Z	16.8
+52153514039	Android compatibility (api35-tablet)	success	2026-12-27T18:37:59Z	12.52
+52153514039	Android instrumented tests (shard 3)	success	2026-12-27T18:38:02Z	40.27
+52153514039	Android instrumented tests (shard 1)	success	2026-12-27T18:38:01Z	47.4
+52153514039	Android instrumented tests (External Lyrics host)	success	2026-12-27T18:38:01Z	16.32
+52153514039	Android instrumented tests (Player rotation host)	success	2026-12-27T18:38:01Z	14.65
+52153514039	Android instrumented tests (Glass rendering host)	success	2026-12-27T18:37:59Z	9.9
+52153514039	Android instrumented tests (shard 2)	success	2026-12-27T18:38:00Z	45.13
+52153514039	Android instrumented tests (shard 0)	success	2026-12-27T18:38:09Z	38.15
+52153514039	Release package starts	success	2026-12-27T18:55:47Z	4.08
+52153514039	Verify and publish APK	success	2026-12-27T19:25:32Z	0.2
+52153570601	CI tooling	success	2026-12-27T18:37:11Z	1.52
+52153570601	Worker check	success	2026-12-27T18:37:11Z	0.45
+52153570601	Quick check	success	2026-12-27T18:37:12Z	0.25
+52153570601	Old and new behavior	success	2026-12-27T18:37:33Z	0.35
+52153570601	Release build	success	2026-12-27T18:38:47Z	21.83
+52153570601	Android compatibility (api34-wal)	success	2026-12-27T18:38:47Z	5.95
+52153570601	Gradle tests	success	2026-12-27T18:38:47Z	16.78
+52153570601	Lint	success	2026-12-27T18:38:48Z	23.45
+52153570601	Android compatibility (api35-tablet)	success	2026-12-27T18:38:49Z	17.92
+52153570601	Android instrumented tests (Glass rendering host)	success	2026-12-27T18:38:56Z	10.1
+52153570601	Android instrumented tests (External Lyrics host)	success	2026-12-27T18:38:59Z	13.6
+52153570601	Android instrumented tests (Player rotation host)	success	2026-12-27T18:38:48Z	13.85
+52153570601	Android instrumented tests (shard 3)	success	2026-12-27T18:38:47Z	33.98
+52153570601	Android instrumented tests (shard 1)	success	2026-12-27T18:41:50Z	39.38
+52153570601	Android instrumented tests (shard 0)	success	2026-12-27T18:38:49Z	46.08
+52153570601	Android instrumented tests (shard 2)	success	2026-12-27T18:38:48Z	49.27
+52153570601	Release package starts	success	2026-12-27T19:00:43Z	4.37
+52153570601	Verify and publish APK	success	2026-12-27T19:28:11Z	0.3
+52155570149	Quick check	success	2026-12-27T18:53:57Z	6.88
+52155570149	Worker check	success	2026-12-27T18:54:54Z	0.38
+52155570149	CI tooling	success	2026-12-27T18:55:23Z	1.87
+52155570149	Lint	success	2026-12-27T18:57:20Z	27.4
+52155570149	Release build	success	2026-12-27T18:57:21Z	22.4
+52155570149	Gradle tests	success	2026-12-27T18:57:20Z	31.6
+52155570149	Old and new behavior	success	2026-12-27T19:01:01Z	7.67
+52155570149	Android compatibility (api34-wal)	success	2026-12-27T19:00:58Z	4.2
+52155570149	Android compatibility (api35-tablet)	success	2026-12-27T19:01:23Z	10.57
+52155570149	Android instrumented tests (External Lyrics host)	success	2026-12-27T19:00:58Z	18.62
+52155570149	Android instrumented tests (Player rotation host)	success	2026-12-27T19:00:58Z	14.8
+52155570149	Android instrumented tests (shard 3)	success	2026-12-27T19:00:56Z	39.52
+52155570149	Android instrumented tests (shard 1)	success	2026-12-27T19:01:21Z	37.55
+52155570149	Android instrumented tests (shard 0)	success	2026-12-27T19:01:14Z	47.05
+52155570149	Android instrumented tests (Glass rendering host)	success	2026-12-27T19:00:56Z	11.6
+52155570149	Release package starts	success	2026-12-27T19:21:20Z	4.28
+52157061080	Quick check	success	2026-12-27T19:06:13Z	8.32
+52157061080	Worker check	success	2026-12-27T19:06:05Z	0.32
+52157061080	CI tooling	success	2026-12-27T19:06:22Z	1.3
+52157061080	Gradle tests	success	2026-12-27T19:08:00Z	21.53
+52157061080	Release build	success	2026-12-27T19:07:53Z	23.85
+52157061080	Old and new behavior	success	2026-12-27T19:14:46Z	4.6
+52157061080	Android compatibility (api34-wal)	success	2026-12-27T19:15:59Z	3.6
+52157061080	Android compatibility (api35-tablet)	success	2026-12-27T19:16:16Z	10.63
+52157061080	Android instrumented tests (External Lyrics host)	success	2026-12-27T19:19:28Z	19.55
+52157061080	Android instrumented tests (Glass rendering host)	success	2026-12-27T19:18:24Z	14.67
+52157061080	Android instrumented tests (Player rotation host)	success	2026-12-27T19:16:25Z	15.13
+52157061080	Release package starts	success	2026-12-27T19:31:50Z	4.22
+52157151952	CI tooling	success	2026-12-27T19:06:50Z	1.47
+52157151952	Quick check	success	2026-12-27T19:07:29Z	0.23
+52157151952	Worker check	success	2026-12-27T19:07:06Z	0.28
+52157151952	Old and new behavior	success	2026-12-27T19:08:24Z	0.33
+52157151952	Gradle tests	success	2026-12-27T19:09:04Z	17.18
+52157151952	Release build	success	2026-12-27T19:11:29Z	29.55
+52157151952	Android compatibility (api35-tablet)	success	2026-12-27T19:10:34Z	10.65
+52157151952	Android compatibility (api34-wal)	success	2026-12-27T19:09:03Z	4.23
+52157151952	Android instrumented tests (shard 3)	success	2026-12-27T19:11:19Z	35.72
+52157151952	Android instrumented tests (Glass rendering host)	success	2026-12-27T19:12:38Z	11.52
+52157151952	Android instrumented tests (Player rotation host)	success	2026-12-27T19:12:44Z	13.9
+52157151952	Android instrumented tests (External Lyrics host)	success	2026-12-27T19:12:02Z	13.65
+52157151952	Release package starts	success	2026-12-27T19:41:08Z	4.42
+52160941127	CI tooling	success	2026-12-27T19:38:05Z	1.17
+52160941127	Worker check	success	2026-12-27T19:38:08Z	0.4
+52160941127	Quick check	success	2026-12-27T19:38:04Z	0.28
+52160941127	Old and new behavior	success	2026-12-27T19:38:26Z	0.23
+52160941127	Android compatibility (api34-wal)	success	2026-12-27T19:39:29Z	3.52
+52161608622	Quick check	success	2026-12-27T19:44:13Z	0.37
+52161608622	CI tooling	success	2026-12-27T19:44:13Z	1.17
+52161608622	Worker check	success	2026-12-27T19:44:14Z	0.32
+52161608622	Old and new behavior	success	2026-12-27T19:44:42Z	0.27
+52161608622	Android compatibility (api34-wal)	success	2026-12-27T19:45:33Z	3.63

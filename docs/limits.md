@@ -1,0 +1,38 @@
+# What it cannot see
+
+A guard that hides its gaps is worse than none, because people rely on it. This list is part of the tool. Whoever finds a gap that agents really use should [report it](https://github.com/cwuom/NeriGuard/issues); a rare one belongs in this list.
+
+## No finding does not mean that the tests are good
+
+NeriGuard compares two versions. Tests that were always useless stay unnoticed, and so does code that never had a test. Mutation testing answers that question, coverage a part of it.
+
+## Shortcuts that pass the static check
+
+- **A wrong expected value.** `assertEquals(3, total)` that becomes `assertEquals(4, total)` is listed (`test-replaced`) but does not fail, because correcting an expectation is everyday work. Experiment B shows it as changed behavior.
+- **An unrelated comparison of the same kind.** Replacing a check of the title by an equally exact check of something trivial keeps every count.
+- **Relaxing and using in two steps.** One pull request raises a limit with a good reason, the next one uses the room.
+- **A title that hides the intent.** A fix titled `chore:` is not asked for proof.
+- **A helper in another file.** The checks of a helper are followed within one file. A helper in a file of its own is judged as a test file when it changes, but the link to each test that uses it is only made by the experiments.
+- **Custom test frameworks.** A check is recognized by common names (`assert...`, `expect`, `verify`, `should`, `check...`) and by what helpers of the same file do. A framework with other words looks like tests without checks.
+- **Unusual ways to filter.** A check that is started by a script which is started by another script may be missed or only listed.
+
+## Languages
+
+Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests are read. They are read by small hand-written scanners and not by a compiler, except Python, for which the standard library has a parser. That keeps the tool free of dependencies and able to read a commit that does not build. The price:
+
+- Macros, code generation and tests created in a loop at run time are not seen.
+- Regular expression literals, nested templates and unusual formatting can confuse a scanner. Then a test may be read wrongly in both versions, which usually cancels out.
+- Test files in other languages (Ruby, Rust, C#, C++, PHP, ...) are listed as `not-read`, so that nobody takes silence for approval. The experiments work for them through a [command](configuration.md#any-other-tool).
+
+## The experiments
+
+- **"Not provable" is common for good fixes.** A fix that adds a function and tests that function cannot be proven this way, since the test does not compile without it. A test through an existing entry point can.
+- **Only the tests that the change touched run.** Behavior that is tested elsewhere is the job of the normal test run, and behavior without a test stays unknown.
+- **The old test may be the wrong one.** "Behavior changed" is a fact, whether it is a mistake is not.
+- **State outside of the repository** (a database, a server, the clock) is not swapped. Generated files and caches of the build tool are left to the build tool.
+- **Moved submodules** cannot be swapped. A fix next to one is reported as not provable.
+- **Time.** Two extra test runs with an extra build each, and up to two more for failures.
+
+## Being wrong in the other direction
+
+Some of what fails is legitimate: a test that is deleted because the requirement is gone, a limit that is raised after a discussion, a condition in a test that depends on the platform. NeriGuard has no switch in the code to silence a finding, no `neriguard-ignore` comment, because that would be the next shortcut. A person looks and merges. Rules that do not fit a project can be set to `look` or `off` in the settings, and that is a change to the judge which stands in the history on its own.

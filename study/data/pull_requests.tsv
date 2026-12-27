@@ -1,0 +1,612 @@
+merged	number	commit	code	jvm_tests	title
+2025-09-20T09:16:07Z	11	a2145d14241ee763e21056d000297ff6ba429b4a	1	1	Fix log directory fallback and enhance formatter tests
+2025-09-20T09:16:55Z	12	e467992862e0cb345d7fe9efa2fccee79ffd2760	1	0	Fix local playlist detail flow handling
+2025-09-20T09:31:02Z	13	bd236fc46682e99b537433e132203358f1baae84	0	0	Fallback to debug signing when release keystore missing
+2025-09-20T09:51:30Z	14	84867631d07b588228a200c278356cebce7ba9af	1	0	Fix translation display when lyrics lack translations
+2025-12-01T12:13:54Z	29	f02d6842947a199ab4ae39ac96ecd15b6e837d4e	1	0	feat: Netease Album Support
+2026-03-12T07:50:24Z	45	505ef69478a280f0eb518808462500a19c958624	0	0	fix: fetch QQ Music Lyric and translatedLyric
+2026-04-02T12:57:26Z	85	a73add6802ee50e6a4be0755b8bc0cf447c792e4	1	1	feat: add Listen Together, WebDAV backup sync, and playback/download polish
+2026-05-31T10:54:49Z	163	f2e19241cfdf48e8a3fe8a69d37e7b9c5e3d3749	1	1	fix: serialize YouTube prefetch resolution to avoid EJS lock contention
+2026-06-04T03:03:11Z	166	7052ab9e9448508dfa6f6f9ddbf1165364ff4d04	1	1	修复 YouTube Music 播放解析延迟
+2026-07-02T06:11:28Z	199	55a1fd964ea0bb48ef005f40b7a494df421c40d7	1	0	feat: Support SuperLyric API and Meizui Status Bar Lyrics
+2026-07-11T11:57:17Z	230	17162b51d2907f6aa8d1b8724fdbfc2022c6b17d	1	0	Improve media notification small icon
+2026-07-13T19:50:47Z	240	4b8520c522b98f498c55d4406c998da9fd482529	1	1	Fix/meizu21pro statusbar lyrics
+2026-07-24T13:50:19Z	269	10c2a1b9ab941fbfd50231271a3cfddc18732c4e	1	0	feat: implement music sharing functionality for Xiaomi Super Island w…
+2026-07-24T15:43:13Z	268	02699835fac125abb5d9897396916f9f8027c60b	0	0	fix: decouple Lyricon position feed from playback progress update interval
+2026-08-07T04:28:53Z	298	71d50ed0304c0bcf783455f091170956bbed4bfe	1	1	fix: sync widget progress after Bilibili skips
+2026-08-07T05:25:44Z	299	c9a08f52f8a1b9dbf80796220d68dedeb9c69e2a	0	0	ci: add CodeRabbit configuration and restrict push workflows to master
+2026-08-07T07:47:21Z	300	f26dce103bb2064343fe609a708cd6ae216475b5	1	1	fix: exclude local file references from synced cover URLs and download candidates
+2026-08-07T13:10:47Z	301	188daf8f3bd3f59f2b31d6ee7074508671b5cb8e	1	1	feat: add dynamic island lyrics support and allow forced bluetooth metadata updates
+2026-08-08T04:55:53Z	308	4e9811b3de70f8563f2847f9dd116711aeff918e	0	0	docs: refine terminology for playback candidates and fallbacks and add legal usage disclaimers
+2026-08-08T06:45:27Z	306	48199fec283daaf76a442db717a8c66641c51543	1	1	feat(ui): improve overscroll resistance
+2026-08-10T05:58:41Z	311	5bb330e736490dcf8ff6011d8acdb834fe24f51a	1	1	feat: implement backdrop fill logic for AdvancedGlassOverscroll
+2026-08-10T09:59:03Z	313	26e56674b59c7f6dab961003bb2722f76552417b	1	1	feat: enable playback fade-in and crossfade by default
+2026-08-10T12:32:38Z	315	3d1b6b06b47e275ac738f35ee94b2316bb333cc2	1	0	refactor: extract SettingsPageHost and optimize split-layout transitions for nested settings pages
+2026-08-11T01:16:04Z	316	d4e62c6dc89f0dc47467df7f7498322f8971a2ea	1	1	feat: implement legacy JSON fallback for Room persistence and add database migration tests
+2026-08-11T01:16:59Z	317	9f2854ac64fee0cf358f74654fad1229177bfcd7	1	1	fix: implement namespaced cache keys for Netease fallback and preview modes
+2026-08-11T01:17:53Z	318	6308fa6080b1e863edc5acb8de07584752cb40ab	1	1	fix: mute Listen Together listeners on audio route loss instead of pausing
+2026-08-11T02:50:18Z	314	b7e248f94249107e5f65b60cce89bfa229214c05	1	1	feat: stop playback and service on task removal and enhance audio route loss handling
+2026-08-11T04:56:05Z	324	e981b5fe82fea00c96ef3c8add0d1a8b85fd2415	1	0	fix: handle system back navigation in lyrics editor
+2026-08-11T06:29:07Z	322	57eaacd78f1a373d26aaa859c826c454d2b6fba6	1	1	feat: add NetEase playlist picker and support syncing songs to custom playlists
+2026-08-11T07:01:40Z	327	13c361453806fcb183f6d294825b10f2d9ecff09	1	1	feat: add support for unlimited media cache size
+2026-08-11T07:02:09Z	326	4cf3623614a2b3b3af1a33c8f2d12ada2b7a5a3d	1	0	fix: reset download file name template when dialog is canceled
+2026-08-11T08:17:43Z	323	4e2729ee6ba573a976463486a0b4018c00150baa	1	1	fix(library): support local translated lyric sidecar files
+2026-08-11T08:31:55Z	329	fd9d70b3795895bb31e90241be82c10528a5da34	1	1	feat: implement cross-process WebView state clearing and platform-specific logout
+2026-08-11T10:17:29Z	319	6453ed7d32a06ddd5e077c7fa67262f1f39b6aff	1	1	feat: implement expanded NetEase recommendations and radar playlists
+2026-08-11T10:40:24Z	330	89457b4817cc98b73b1c4991883bbb3aaea31a21	1	1	feat: enhance media cache integrity and playback recovery robustness
+2026-08-11T10:41:29Z	331	7dca8bc030b3d93303fb203577e12dec6703be06	1	1	"Revert ""feat: enhance media cache integrity and playback recovery robustness"""
+2026-08-11T11:27:32Z	328	3035571366c329d18461ff8d762a0ebe323674c2	1	1	feat: optimize storage analysis and refine cache details UI
+2026-08-11T13:19:17Z	334	5bba4e76efa521b24c3c6c4dd7c0e166009ee960	1	0	fix: refine PlaylistModernVisualColorsProvider layout and add verification test
+2026-08-11T23:50:30Z	333	63f8e6d560d725a3ab1742abf835589e839576e3	1	1	refactor: enhance media cache lifecycle and playback recovery logic
+2026-08-12T03:52:21Z	336	51029c6ce1009229d69d730f3317367003e22a6c	1	1	feat: remove reusable cover lookup and simplify sidecar resolution
+2026-08-12T03:52:38Z	335	368e8331a855e24047964e2f6f99f59e3e85b156	1	1	feat: enhance storage usage analysis and add downloaded covers support
+2026-08-12T08:41:13Z	337	bc4142bc9e9b0b88e27be8dbc19c85e548400709	1	1	feat: implement playback progress prediction for WaveformSlider
+2026-08-13T02:05:12Z	341	b09c0271537c693e4385172daabea223b735a657	1	1	feat: persist scroll state for YouTube Music creator detail and sections
+2026-08-13T02:45:22Z	338	59f1768e93ff6b69ac7c3d63088c987e6f6a8b63	1	1	feat(netease): fetch and apply personalized metadata for radar playlists
+2026-08-13T03:27:07Z	342	640739e62c4c665f57060bfb37d2fece267e0904	1	1	feat: implement cached playback descriptors for metadata validation and improve offline cache stall recovery
+2026-08-13T11:45:59Z	344	2ca4c8aa59c0a87ae20d14c8d73a35eb053abb29	1	1	feat: implement generic media prefetching and tune playback startup stability
+2026-08-13T12:39:12Z	343	a9f5b652229dd708cd7d8b74980606efa5d14b11	1	1	fix(library): support SAF local lyric sidecars
+2026-08-13T13:36:55Z	345	a2d54ab9747fd8eac24091f16f07d996a85a4540	1	0	fix(settings): prioritize DataStore over stale playback preference snapshots
+2026-08-14T02:04:24Z	347	20ec4cba92a7d2d22f190864207c54e04621ce74	1	1	fix: handle horizontal glyph bleed and overflow in lyrics
+2026-08-14T06:22:54Z	346	c7fded3b21f65328650c250436e519e87fb10fad	1	1	feat(youtube,lyrics): implement confidence-based ranking and improve automatic matching
+2026-08-14T10:40:19Z	350	cd7f9a8eca18fe6da0ff2954cb3fd042e0097e64	1	1	feat(playlist): implement persistent usage deletions and stabilize sync merging
+2026-08-14T12:55:42Z	349	fbbcd39ee206ba11090d30ceb36930d371053ffe	1	1	feat: implement persistent lyrics caching and optimize local lyric loading
+2026-08-15T04:01:43Z	351	acf46add84355f63802fb78130ad6b86c4eaa1a5	1	1	"fix: improve local playlist cover resolution and persistence in ""Continue"" section"
+2026-08-16T10:12:50Z	357	b691160779c8358af61a213746b2f0dedfa8c409	1	1	feat: implement auto-sizing and font-scale-aware text for MiniPlayer
+2026-08-17T09:04:17Z	359	3cfd703748bea157d24805d49c7f26f08b4994fc	1	1	feat(listen-together): enhance stream resolution, sync stability and queue management
+2026-08-17T13:11:06Z	354	1985f199f83721d422d659a361ffa444279fcafb	1	0	feat(ui): refine explore and library layout
+2026-08-18T01:29:33Z	367	5c0e26c3775322e56a41d39c885cd644ffd309d0	1	1	feat(settings): relocate lyric appearance settings to lyrics page
+2026-08-18T01:51:02Z	368	dc15d1b0442ea1207ba829fefe4cbfcc1e8a129c	1	1	fix: restrict local cover replacement to non-remote songs
+2026-08-19T07:54:45Z	369	0b0fef98d4d530e35a642f74c0f198c778efe74b	1	0	feat: add dedicated status bar lyric icon (lyri design)
+2026-08-19T10:33:24Z	371	538a8d564564bb9793f08d2c3d766e55829d300f	1	1	fix(search): preserve camel case boundaries during tokenization
+2026-08-22T09:32:20Z	380	97c8488902c392fc33675058233d154fce8c9593	1	1	fix(i18n): add Chinese localization and per-app language support
+2026-08-22T12:30:57Z	377	92c32e40c2c5948cf90ac9373b2f236e9ac1b544	1	0	feat: add lyricon icons
+2026-08-22T18:17:40Z	383	ea0caa1af50353e4e5a98245fffe7bcff71102b0	1	1	fix: optimize ExploreScreen pager and refine glass overscroll & refine Netease search availability and cookie usage
+2026-08-24T05:03:31Z	386	e53c649c02c79c1b7925aa5e71efa44cdafd9d17	1	1	fix: check USB device availability in `UsbExclusiveAudioSink`
+2026-08-25T09:12:43Z	389	ab6ba572c2feb63d540a0a871245cbb33d5b0b57	1	0	fix(ui): copy lyric share bitmaps before recycling
+2026-08-26T13:47:28Z	392	f7d33640965369bd44bfd20629812b20636c6bdf	1	1	feat(lyrics): support square-bracket word timing, trailing timestamps, and translation folding
+2026-08-27T03:43:20Z	393	692f6b353475def39c4b74540c51178d22e2ebbc	1	1	feat: apply lyric offsets to Lyricon and unify offset resolution
+2026-08-27T12:34:44Z	395	2053184dbe490135d370e75dbec6407f9129a6e9	1	1	feat: prefer FFmpeg for FLAC decoding and support Netease resumable ranges
+2026-08-27T15:20:21Z	390	52a7cef249ced27adbeb1d19babdd849806bdf50	1	1	perf: 首页板块并行加载 + 每日推荐走当日缓存 + 清理无引用垫片
+2026-08-30T04:56:26Z	401	8b5a9fcd53e9de05fdd7512664a3253dfcfe102f	1	1	fix(playback): recover silent stream stalls
+2026-09-02T09:13:24Z	408	ac7bdea460b84a25e9b6feb1c66b2592360202f1	1	1	fix: preserve null values in cached playback descriptors
+2026-09-24T22:14:34Z	396	c4a8b38bcc9c6d44c28dcb7bff95d3ed94ca8d48	1	1	feat(local-media): harden download storage, recovery, and metadata
+2026-09-25T18:34:00Z	439	6056c650fbe1f1a036229f7e8cb259741ffe97a4	0	0	test: use DocumentsContract.moveDocument in external storage delete test
+2026-09-25T19:23:16Z	427	2fe5996bc0b9d4897481a097a40a7daf2e291d82	1	1	feat: 优化歌词翻译/音译切换按钮UI布局
+2026-09-26T02:25:24Z	417	b1cc3b6e57a53a944d0d3007b6b6e4c1bbf67aa7	1	1	新功能（歌词）：添加歌词源偏好设置
+2026-09-26T03:57:20Z	440	58bc65f4d1b61098279ca7b7346d5349c4ad35a5	1	0	fix(download): skip network recovery in test runtime and throttle delete progress publishing
+2026-09-26T04:48:19Z	441	9bb65125c1a48105796e42a525f14bdc7f9676f8	0	0	test(download): allow CI scheduling headroom for provider delete timing
+2026-09-26T13:14:39Z	432	12351888e64178b145bc612b7d8e40efa7497d95	1	1	feat(comment): 新增网易云 / Bilibili 原生评论查看功能
+2026-09-27T00:15:32Z	443	e3ea90c426a1b1986384dc3069ce0f030691df6b	1	0	build: upgrade Gradle to 9.6.1 and AGP to 9.4.1
+2026-09-27T04:01:41Z	444	00fc47ee6279881110c108ca8529c37d049707a0	1	1	refactor: clean up code
+2026-09-27T11:20:36Z	446	db85bf68a42ab8907650638990f8a4c92a7be830	1	0	fix(ci): align widget tests and speed up bulk delete setup
+2026-09-28T10:24:56Z	447	336c97c9b0418e8a9c4b8284c0a6e0ac5f6dfedc	1	1	fix(ci): stabilize SAF picker and migration tests
+2026-09-28T14:19:07Z	450	34cf171951e63bde100afaff717f0da5c9339a8c	1	1	refactor: split oversized app classes and add CRAP and line-count gates
+2026-10-01T07:28:18Z	464	82bf5c780cf87ce0c9b4b3f05760304d8dceb211	1	1	refactor: modularize app
+2026-10-01T07:40:49Z	465	f6c129a5de1c16308ac891188ae429685b0f3f3f	0	0	docs: remove module and platform consolidation plans and specs
+2026-10-01T08:23:01Z	466	1fbb5b2beace6cd2570a7f652566fa3925774595	0	0	docs: add bilingual Kotlin helper guide and fix documentation
+2026-10-01T10:34:25Z	467	7dae2c82ba98c647eb9c1e19e019c34d56955c20	1	1	refactor: modularize native code and harden data recovery
+2026-10-01T11:56:56Z	470	7651ec02382ffc5e978bf2f21bb7fa31c8a05c8a	1	1	fix(local): isolate song covers and handle edit baseline failures
+2026-10-01T12:56:54Z	471	a549a6e9b554f0394bac2b8368e546fc03107313	1	1	fix(local): simplify managed baseline cover selection
+2026-10-01T13:57:19Z	469	6bf049b01885b58c3b9fa375e771d25d7c26b89f	1	1	fix(player): restore local AAC/MP3 and external import playback
+2026-10-01T14:21:12Z	468	21366d40589849593a39a377afb91bafdcdaae58	1	1	fix: distinguish WebDAV directory and authentication errors
+2026-10-01T16:18:49Z	472	86ad5f820f294349548c5389a7158177fd40d8f2	1	1	feat(widget): modernize responsive playback widgets
+2026-10-02T05:52:22Z	473	42a73eedfae8549629a8cc2064fe9b050b8acb9b	1	1	fix(download): finish directory checks after switching without migration
+2026-10-02T05:53:03Z	474	06cae09d5cdddfc8662fa7868245f83288aca0d7	1	1	feat(lyrics): adapt Meizu status bar lyrics to device support and pause
+2026-10-03T05:49:41Z	475	ce75d95c35955276b50a98b762f67865b4c031e0	1	1	feat: refactor sync with ZSTD archives and safe legacy migration
+2026-10-03T08:27:22Z	479	8e656e0800eb9ba8dcc58881365270c22a963aa7	1	1	feat(library): add creator follows and restore detail scroll
+2026-10-03T09:51:57Z	477	0a0f4787b7181f4f76cc6a8e76fab033deda61ed	1	1	fix(playback): repair background service startup and stale offload callbacks
+2026-10-03T09:59:55Z	478	0ce92b289fa47a497fc7f7dfe9f23e151492893e	1	1	feat(debug): add debug build suffix, custom icon, and startup warning prompt
+2026-10-03T10:39:40Z	481	ead1bf539dc64cccb160337c5b4d1e95e1003fe6	0	0	docs(debug): clarify Android Studio launch configuration and Gradle sync
+2026-10-03T11:00:05Z	476	7588e073345f898736db4ff0edc384fe2af2ce8e	1	1	feat(comment): 迁移评论到新模块结构并完善媒体评论、三态面板与楼中楼点赞
+2026-10-03T11:32:41Z	480	212f93cb497259bfaea1e25dfeb9cfd5a63b6109	1	1	fix(sync): refresh last sync time during playback
+2026-10-03T13:35:51Z	483	86f16f00a628446ff8f9a9df9fd59ac22c415124	1	1	fix(lyrics): fall back to NetEase for missing romanization
+2026-10-03T14:08:29Z	482	aecd04c0287c04d6935aeab68aee39a6a7847149	1	1	feat(playlist): improve drag reordering and insertion previews
+2026-10-04T05:36:32Z	484	9cd150d1d68c6fafd9d3450089e49b3f8a1ff8e9	1	1	fix(download): 恢复旧版下载升级等待状态与目录索引
+2026-10-04T07:10:19Z	487	2c68dbbbee5eb0b8f45e4d2937e7a313bbd97037	1	1	fix(comment): stop Bilibili pagination when all comments are loaded
+2026-10-04T08:59:42Z	488	534d6658a5b8614d3e897b0651df4ff5482ef4f6	1	1	feat(car): add Bluetooth metadata and Android Auto media browsing
+2026-10-04T12:54:32Z	491	f60f4c55720bdc1541ec071e5577093688c33126	1	1	fix(sync): 修复 WebDAV LOCK 201 锁清理与升级失败提示
+2026-10-04T15:55:40Z	434	d43ee119525a62bc69ef4306911b301972cbb868	1	1	feat(lyrics): add Xiaomi Super Island live lyrics
+2026-10-05T12:18:55Z	493	2cec54001851445324bce45c6f976c41a51a555d	1	1	feat: improve adaptive tablet playback, navigation, and account settings
+2026-10-05T13:31:33Z	495	3e1abcb704a76a3cd211878c7303d4058866c4d4	1	1	fix(sync): restore WebDAV lease compatibility and safe publication
+2026-10-07T13:28:56Z	499	3584f4ee6afc9191b0a5e2685090040e1054ad0c	1	1	fix: stabilize legacy upgrades, downloads, playback, and CI
+2026-10-08T08:49:33Z	501	60f648304d84f40095a31d117e123a91614cc171	0	0	feat(site): add official website with GitHub Pages deployment
+2026-10-08T14:33:07Z	502	285beb6b25a2e7a457c0dc909a19bee60d8cff0b	1	1	feat: add native DSP audio effects and harden USB exclusive output
+2026-10-10T14:59:45Z	506	400e278f9990ed30c5020800c732e90f99dba4ad	1	1	feat: stability, predictive back, tablet polish and maintainability pass
+2026-10-11T04:24:03Z	510	b2eeff1d47a7013d8635ea5a46fab20cb5476756	1	1	feat: add optional floating lyric previews and wrapping
+2026-10-12T12:44:24Z	508	e127b08b5a2f848b3dccc8e11bc72c0da684e928	1	1	fix(download): resume legacy HLS checkpoints without operationId
+2026-10-12T13:34:20Z	516	c7efc61aa5368c940a565a19e6f6a377a8d163ec	1	1	perf(sync): accelerate synchronization and fix startup loading
+2026-10-13T08:58:28Z	507	c536c0d8f5ae201c4b0cbaccf93fe5a06ae9d998	1	1	fix(lyrics): honor translation matching tolerance
+2026-10-13T12:11:44Z	519	c54884d3600368227f4d6ba86396df5556094199	1	1	fix(playback): prevent silent transitions and stale recovery
+2026-10-14T10:27:43Z	522	2aa95880e360b69cb60063644e23ad71d80220ed	1	1	fix(lyrics): keep loaded lyrics when reopening now playing
+2026-10-14T11:40:17Z	523	bf8bfe9ec093a745d8f1c6d82bd573acadfe7e8b	1	1	fix(playback,sync): keep Bluetooth disconnects silent and sync with Nutstore
+2026-10-14T22:23:22Z	524	0a7731151d3235d4be0a4214fefc0628a46531ab	1	1	fix(sync): sync with WebDAV servers that lack strong ETags (Nutstore)
+2026-10-14T22:38:33Z	526	5c6aca42dc5be98ba5eb22b5386aa93aafa6716e	0	0	feat(site): add DSP and desktop stations, refresh fonts and translations
+2026-10-15T00:27:38Z	528	cdba30d22033f89c27bd7ec7723427cff7f03421	1	1	fix(audio): keep speaker optimization behind the effects master switch
+2026-10-15T03:38:42Z	529	3354ae51b7c1b14f03319524895630b21250cf8e	0	0	feat(site): restore desktop pages and settings, add speaker optimization
+2026-10-15T03:58:04Z	530	6d5e43817c09d6756202a40aba12f2e3532db649	0	0	fix(site): phone screenshots on mobile, app-faithful theme switching, pro audio mode
+2026-10-15T04:22:00Z	531	df413c230fc1ed145e7232d582e079ee9a6cfc36	0	0	fix(site): smooth desktop sim on phones and flicker-free theme switching
+2026-10-15T05:34:50Z	527	f7a62331ddc843e944849b0bc342813ecf8891f5	1	1	feat(local): match and embed lyrics and artwork for local songs in batches
+2026-10-15T07:50:31Z	532	0dfa1d90eff4aa53141e260f056ce999dc573b4d	1	1	fix(local): finish curation review fixes, keep sheet actions visible and restore predictive back
+2026-10-15T12:58:28Z	533	d61c977cad9c4eae79f78021cf717bb0f018221b	1	1	fix(playback,audio): survive network loss, keep USB alive in background, punchier bass, align Now Playing frames
+2026-10-18T05:12:12Z	538	02611a5cdd3cfb56a9ee9d4a36152f1677829eaf	1	1	feat(ui): add Clean preview theme and refresh app interactions
+2026-10-18T10:18:44Z	543	30e142447351c8e334633b0dce87b3899e1ea047	0	0	test(ui): stabilize preview theme prompt back dismissal
+2026-10-18T10:19:18Z	542	b0da29cff271a9646f13230db8ae440678f4f4bc	1	1	fix(ui): stabilize playlist reordering and selection actions
+2026-10-19T13:09:08Z	545	113699bb7b81e92b7947c43d2079096f70756f90	1	1	fix(local): repair metadata decoding and song restoration
+2026-10-20T12:57:31Z	549	b9b6caf39bc65ca252f1c6a632ec24320cec68bb	1	0	fix(ui): show mobile download confirmation above the player
+2026-10-21T04:24:47Z	541	e694ffbdd6397d3488d5e109f2085a212dbbb8f6	1	1	feat(encyclopedia): 新增歌曲百科并适配上游 Clean 双主题
+2026-10-21T06:25:08Z	552	f146a1fc65b1427a9950b9db95b2d1f1da536421	0	0	docs: refresh project documentation and native license scope
+2026-10-21T15:33:16Z	551	a029975dca0cd4471fa604149c703896d5157da9	1	1	fix(local): restore scanned audio playback and metadata writes
+2026-10-21T18:35:22Z	553	29425110106d76358c0edb1464d4a546515f3b43	1	1	fix(lyrics): apply translation mode before publishing songs
+2026-10-22T04:36:44Z	554	c8bae7b506fb430702b2d6ce975305fcb6faf447	1	1	fix(auth): persist accounts when Android Keystore is unavailable
+2026-10-22T12:30:05Z	556	8c0bea48351e1f81ea5185f86fda65a0bccbc601	1	1	perf(ui): defer expensive UI work and complete Clean theme styling
+2026-10-22T15:39:11Z	557	fa15588824fbd916d9ed08aadae65c09334c4a5b	1	1	feat(backup): protect configuration exports and warn on HTTP WebDAV
+2026-10-22T17:37:32Z	559	cd5014980ce7bb3da690a9a1915dadabc6a780e2	1	1	fix(netease): isolate rejected songs during playlist sync
+2026-10-23T00:29:44Z	561	7dc9b43bd8b790d265d175a530eabf3e540b6c42	1	1	fix(ui): stabilize cover morphs and improve Clean switch contrast
+2026-10-23T00:42:53Z	560	02a01db45f3cf39bab41fdfed7523141de2740a9	1	1	fix(lyrics): preserve Bluetooth lyrics in display metadata
+2026-10-23T04:45:16Z	563	1619991c3acf163057c2205ee1c5c7cd0412be4e	1	1	feat(lyrics): add ColorOS 16/17 lockscreen lyrics with Root and Shizuku
+2026-10-23T05:44:05Z	562	224df24796699d353c8360738134586e678bb673	1	1	fix(nowplaying): sync matched favorites and refine song sheets
+2026-10-24T00:44:10Z	566	b14153f727f4c297e8a31bf0c8ea82cd44c13e73	1	1	fix(download): prevent cancelled mobile batches from restoring
+2026-10-25T03:06:03Z	570	83ae03aeb36d272034b1c912e993dacebb4f4c9b	1	1	fix(ui): preserve page state and back navigation across rotation
+2026-10-25T04:32:24Z	571	c362c9ac08d16ecac7434fcfae838a7d09c3d259	1	1	fix(storage): improve cache cleanup and retain recent songs
+2026-10-25T07:29:17Z	574	a62e9c6a94e8eee939882a83b2388b156b25f010	1	1	fix(playback): prevent ANR when removing large queue selections
+2026-10-25T13:03:53Z	579	2c3a2474d06ef339a745d8bb07455a85c99e4ddd	0	1	ci: optimize workflows, issue triage, and release build metadata
+2026-10-25T14:33:06Z	581	ba32a23aa8e7f33cc6c60327ab0875c54c4e4bd8	1	1	fix(ui): center tablet mini player progress thumb
+2026-10-25T14:34:39Z	576	4b2ad7bf4b724aa43e78895deba99b8e9a9a7d3c	1	1	fix(ui): stabilize player motion and reduce redundant screen work
+2026-10-26T09:06:28Z	580	6b3213b7d80a9f99911719d1fcdf2afec0b89bd8	1	1	fix(ui): restore tablet back and honor predictive preview settings
+2026-10-26T10:31:40Z	584	605aa6f7e843effc7cfaf19f92f1e28b7d3cc035	0	0	docs(readme): 更新圆角头图并优化文字轮廓
+2026-10-26T11:51:22Z	585	fd087c2490a5f36d1ab3acfd7ce12a115bc807bf	0	0	ci: stabilize instrumented tests and report APK build UUID
+2026-10-26T12:58:38Z	586	c5e35add3e8b244465b3075c8035a99aac704bb5	1	1	fix(ui): make predictive back preview opt-in on all ROMs
+2026-10-26T13:37:31Z	588	0d9ce69fae19c371ec2e23d0dd6fc86b5a2b589b	0	0	fix(issues): simplify feature request form
+2026-10-27T09:31:33Z	589	b0d98c285f05abda02bff025f5347a40e24b3f7c	1	1	fix(i18n): preserve live language switching and complete English UI
+2026-10-27T09:31:53Z	587	6ed55e18181111574aaafdf61b183cc47da85d24	1	1	feat(settings): enable preempt audio focus by default
+2026-10-27T10:18:51Z	590	35b35a02222c420c047b51d880c379e28a808ae4	0	0	docs(readme): switch star history to timeline charts
+2026-10-27T13:22:35Z	591	ba5901834600be9bed64fe56f1a70d3f133fd18c	1	1	fix(home): hide Bilibili sections in international mode
+2026-10-27T14:02:37Z	592	8eee851c7c8e54562ed9f51a4862d5ad61308502	1	1	fix(player): prepare full-size artwork before expanding MiniPlayer
+2026-10-28T02:11:40Z	593	4cd75c636c0c9b88899b0eb355a8af11b8a7ff78	1	1	fix(playback): skip idle focus preemption during other playback
+2026-10-28T02:29:28Z	594	e7073429e46cefb4ae13d820ef3eaa9128eb1be0	1	0	docs(settings): clarify blur quality processor recommendations
+2026-10-28T02:32:11Z	595	c442fe7928b902da94ca5c143d58faaa7dc3598a	1	0	fix(storage): simplify cache cleanup text
+2026-10-28T05:44:16Z	599	29c1494340996b98585d354bee4de5334c5e978c	0	1	fix(test): synchronize MiniPlayer artwork polling with UI idle
+2026-10-28T06:40:54Z	598	c1f7219dc69901e32f1275c935b5fb0f0d656b34	1	1	fix(playback): promote service before restoring player runtime
+2026-10-28T07:46:25Z	596	212eaf8de08bb3f44d6ae9497d0182043f35feca	1	0	feat(queue): 批量移除播放列表歌曲前增加二次确认
+2026-10-28T08:21:28Z	600	208c409c555965ac4efeee10678cc8d1499c5786	1	1	fix(ui): ease lyrics edge-back return animation
+2026-10-28T09:42:39Z	575	6051379f3d5984fd4703b246b3bb5e5f2a4e9f5a	1	1	feat(lyrics): add Bilibili CC subtitle lyrics with track selection
+2026-10-28T09:55:17Z	601	bf2e1f86edc9ddded8cd4df606e6b28da8885904	1	1	fix(player): keep artwork size stable during track changes
+2026-10-28T11:45:19Z	603	e88bdbe2ea1491628e5bdf0d5d9e552f0f566c19	1	0	test(player): measure progress spacing from the fixed info row
+2026-10-28T11:46:32Z	604	15fb25d86f92d8d75c2f861dc7bba845502893d8	1	1	fix(player): preserve easing after interrupted lyrics previews
+2026-10-29T09:44:31Z	605	6a98482bcd3f92f97d3db6545e8aa94e787cf73c	0	0	test(ci): synchronize emulator frame and inset checks
+2026-10-29T10:25:15Z	608	964c722b9a3ea0b2604a627cd7a91d8aea7647ed	1	1	fix(cover): prefer downloaded covers for playlist songs
+2026-10-29T13:40:58Z	607	a30c711fef4f9dd0c274f02dc8871f2b229f24d0	0	0	docs: slim down README and split implementation notes into docs/
+2026-10-29T14:56:32Z	610	1e46bf8e16733610a9a88d6bd0275f41e1d3827a	1	1	fix(player): restore spring motion for lyrics edge-back
+2026-10-29T23:13:52Z	611	45efcabcffb8a8fe27c0878bf8b4eafafcc26755	1	1	fix(netease): verify playlist sync writes before splitting
+2026-10-30T10:32:55Z	613	9fd70d70044c5c7461285909e350cbcec4c8779d	1	1	fix(lyrics): synchronize and split bilingual LRC lines
+2026-10-30T10:44:57Z	511	d7076909d2a4954a47aeae96ebba554de68dae65	1	1	feat(subsonic): add Navidrome browsing and offline downloads
+2026-10-30T10:46:05Z	615	32f684173b8eb4884b3e164f5acfc0dcd234f107	1	1	fix(sharing): prevent crashes from non-activity contexts
+2026-10-30T11:39:39Z	616	44d00ec733ddc4357a75aa5b1a2b9c0978319ef1	0	0	docs(project): refresh guides and clarify preview support
+2026-10-30T12:37:29Z	619	140dc4df4a4c9b56857928a4b4380111e942209d	0	0	chore(site): move website to standalone repository
+2026-10-30T15:41:44Z	620	b7fad04af69ddf6688f1564ff50c38097f85b0cc	1	1	fix(lyrics): preserve share action icons on short screens
+2026-10-30T17:26:36Z	621	c7afb31cdc8253d7d53fc65e9a926b85ac255eaa	1	1	fix(local): reclaim unreferenced imported covers
+2026-10-31T00:49:38Z	617	97e0b66a3ed9a530f2dec15badb305cd6b63157f	1	1	fix(sync): recover credentials after secure storage failures
+2026-10-31T01:58:14Z	624	52aeff88e4eeac087b9db81b4befd85feb05e1a3	1	0	fix(explore): remove music server shortcut and stabilize emulator CI
+2026-10-31T06:38:29Z	625	11730584a450d2d6e044f3e3c850429a3bc2a6ec	1	1	fix: harden recovery, auth sessions, and media handling
+2026-10-31T07:46:23Z	626	da4d394f40d771294075badc87df60c0001b7b42	1	0	feat(settings): refine lyric offset controls
+2026-10-31T12:17:12Z	628	af83d204307d2e67710fc53c4f9780181a46677c	1	1	fix(artwork): restore offline covers for downloaded tracks
+2026-10-31T12:29:30Z	630	51f0100c4ae2982a43f5a1ca3d64399dae02384c	1	1	fix(local): stabilize metadata editing and playback refresh
+2026-11-01T11:32:55Z	633	a7debf9a15043fb72073cf137fe5c6b7bab72a53	1	1	feat(settings): 为主题色选择器添加 RGB 模式与 HEX 直接输入
+2026-11-04T09:49:52Z	636	8397055124a91f1db0adfcf88b71506b1534b4f4	1	1	perf(stats): use row-value comparison for keyset pagination
+2026-11-05T12:28:03Z	640	bb5df863d54a665b97cc6943247a5bbee001a1d3	1	1	perf(android): streamline startup and preserve theme rendering
+2026-11-06T08:54:52Z	641	1ce32a4b368296014ab7c7758d3d898f33c3275c	1	1	fix(settings): 修复设置默认启动页后启动应用时需要从首页跳转到启动页
+2026-11-07T04:21:39Z	642	a4c471ee53b524cdeaa201675ae4d90bcafaca2c	1	1	fix(download): repair Hi-Res finalization and retry progress
+2026-11-07T09:39:35Z	645	7e1b65715f6ba8bfd2290439b613a9ba122831ec	1	1	fix(backup): remove aggregate metadata size limit
+2026-11-07T13:29:58Z	649	e68362561701489522861ce1ae720cc827861df6	1	1	fix(sync): preserve GitHub repository creation fields
+2026-11-07T14:31:38Z	650	3df9ee49de5ef8e4e45563c5461bc77f645ae2e3	1	1	fix(webdav): accept legacy OpenList lock roots
+2026-11-07T17:57:26Z	648	e7210eaa5ae1f78fc4fdcaa5e2d18a0a41969bd9	1	1	fix(library): reduce playlist cover work on the main thread
+2026-11-09T01:47:58Z	647	ebaecd6b70bbe0d7d6a5d24df93c3e23f6e8df2d	1	1	feat(player): 支持从播放页收藏到网易云歌单
+2026-11-10T08:44:27Z	653	dcc3edebfa668c7775334acfbdcc9a586dd98229	0	1	fix(youtube): avoid startup crash on legacy WebView
+2026-11-12T10:10:06Z	656	38fa735b1f0a055821434dbfda6833f4033d6a7a	1	1	fix(playback): mitigate high-rate PCM underruns
+2026-11-13T16:44:41Z	654	bcc057a15ee6d8ff1f4c3c6de7115a177756b91c	1	0	fix(icon): ship a real adaptive launcher icon with a monochrome layer for themed icons
+2026-11-15T04:37:24Z	655	bb93fa4ae4ace71c377fda8f0ee45161f64dda4a	1	1	feat(netease): 支持云盘歌曲浏览与播放
+2026-11-16T07:01:23Z	667	4bb75b7d009cbd359851215b56c395a6e50a12a5	1	1	fix(download): stream startup library snapshots and catalog backups
+2026-11-16T13:31:12Z	668	f85f45193ad6f002e6d0cfead612d91b49ae81b0	1	1	fix(playback): restore overseas Bilibili CDN playback
+2026-11-16T13:32:17Z	669	59e21ed81aee6e5147703dd4d6488218f154b8e3	1	1	fix(local): restore metadata matching for read-only audio folders
+2026-11-17T05:11:18Z	670	c9e98d1901356891f6c06b17031c103d654edfc5	1	1	fix(playback): reduce USB exclusive CPU overhead
+2026-11-17T09:15:03Z	673	e83a80828a045803cf04c88ae9d8baf2d537228c	1	1	fix(local): authorize metadata edits for legacy audio paths
+2026-11-17T10:22:40Z	674	09526815303d2326a9abe1ac92452928a4ce984b	1	1	fix(playback): keep playback running after task removal
+2026-11-17T23:32:42Z	675	1df9a8fa2df675d3a33f847a0f76cb8328043b81	1	1	fix(bilibili): support desktop-synced multipart favorites
+2026-11-18T06:51:45Z	676	20df990980b2a2af0c4e14ca1562865ed18ce84f	1	1	fix(bilibili): restore multipart fallback and pass dependency checks
+2026-11-18T07:05:42Z	678	7b4a47cb2ea76866968c6f6e7743d008cdbb7b9e	0	0	docs: rewrite wording and layout across all owned documentation
+2026-11-19T09:24:32Z	680	22f7d8fc8da2a6ef3722aa547aac734e2201741e	1	1	feat(ui): add enhanced visual effects for the clean style
+2026-11-20T08:59:11Z	684	a679dd63161f4426328ee4e425a55a9fd747b50c	1	1	fix(listen-together): resolve host activity behind localized sheet context
+2026-11-20T10:52:41Z	686	9b9869f5b5b45811ff97e094779d993542a6a7d9	1	1	feat(playback): turn the Android 16 Live Update into a now-playing island
+2026-11-21T04:47:16Z	690	ae907e8214bb39f4ea626b82c55512a5cd1b2064	0	0	ci(android): tolerate emulator flakes without hiding real failures
+2026-11-21T05:42:54Z	691	8c31890bb7a5c2191f6768005542ae2886edde14	1	1	fix(playlist): prevent the Bilibili part picker from flashing
+2026-11-21T11:10:05Z	632	be41e3fe1c8dc4cc4a6fd80be60b46530fdf1ff8	1	1	feat(lan): 局域网一起听（BeatSync 同步调度 + 本地文件共享）
+2026-11-21T11:16:20Z	695	fc259c33b043dfbbeb88262fe4b9f96d59679749	1	0	fix(ui): blur both windows behind stacked dialogs
+2026-11-21T13:13:42Z	689	5cdb585f584548b1b53c95d36d91e70c3bd76a3a	1	1	feat(home): 支持首页模块排序、可见性配置与榜单卡片样式
+2026-11-21T16:20:04Z	698	69f9773e9e23781872eac822667f06003d003936	1	1	fix(playback): reduce underruns with larger audio buffers
+2026-11-22T02:33:35Z	700	496d2dcfaf191fe6df3f87028729207b05641c06	1	1	fix(car): 修复蓝牙歌词在车机上丢行与翻译开关失效
+2026-11-22T02:59:39Z	699	f2a3cc19433acc7c32edc0b80e5f818ff7acbd33	1	1	feat(onboarding): redesign first-run onboarding with a live Now Playing preview
+2026-11-22T05:24:24Z	702	47dcfbea6a0de1f95224a1d7181dcfbf06e7e894	1	1	fix(onboarding): sync step glass opacity and drop size transform on step switch
+2026-11-22T05:34:27Z	703	c8ecee1af8c65678ec44a7038eab968da15b28d0	1	1	fix(playback): remove duplicate icons from Live Update controls
+2026-11-22T08:24:24Z	696	5cd2556950a7565bdb6b0c8f99002b9c582891e9	1	1	feat(comment): 评论区时间坐标自动识别并点击跳转播放
+2026-11-22T10:24:42Z	704	74a8aa3cf22378c436992431389dd87e30596508	1	1	feat(lan): synchronize playback with AudioTrack timestamps
+2026-11-22T10:25:14Z	705	b8065d1ad1ce40cc2c4f4c9f48a606c664df2e93	1	1	feat(onboarding): adapt tablet onboarding and immersive now playing to orientation
+2026-11-22T10:39:00Z	694	3ba04f744f1bc0aef695d1975f819b97f4332da7	1	1	perf(ui): fix Clean style scroll jank across Home, Explore, Library, and Settings
+2026-11-22T15:33:44Z	706	e12da1051e6322fc37a7c7ea1f99559b828899d4	1	1	feat(explore): add Bilibili song, video, and creator search
+2026-11-23T00:04:31Z	707	c396c02258b4b565c5727a3ec83dcffa7f436446	1	1	fix(playback): prevent proxy-induced underruns and shorten source fallback startup
+2026-11-23T00:10:35Z	708	cfef08dd3f0c7bf797df57a0fbd59a97b26229e3	0	0	docs(readme): credit HyperCeiler for the original fluid background shader
+2026-11-23T08:42:10Z	711	82a57aadba473d49cb34876573efac1fecfe3393	1	1	fix(onboarding): prevent tablet playback setup from crashing
+2026-11-23T09:31:48Z	710	a8eba56f0818706f078e77665d6ca7f8f449ef96	1	1	feat(ui): redesign Material You and Clean screens across the app
+2026-11-24T08:56:25Z	715	185817a5827cd946b3c67bcec1b2e14b5c28b292	1	0	fix(nowplaying): keep the toolbar visible on short portrait screens
+2026-11-24T09:07:35Z	714	1fb79f60cb235b1286a1c46f423c83821acf1f6f	1	1	perf: cut GPU, CPU and background memory cost on low-end and Dimensity devices
+2026-11-24T13:09:57Z	712	88cf00cbcfc9205e14c5eb5c39f6c79ed4a3155d	1	1	feat(app): expand international discovery, network settings, and listening stats
+2026-11-24T14:46:17Z	716	2def0c954229fe4c2e34b097c72f8ff18976a211	1	1	fix(ui): keep dialogs usable across themes and compact screens
+2026-11-25T05:27:29Z	719	59923e78790ac9a3e28ba70613f4aea52cd0f93a	1	1	fix(sync): synchronize hourly listening totals across devices
+2026-11-25T05:49:12Z	681	6257b987119392da12b74287a5c994e5fec1694a	1	1	feat(netease): 云盘页对齐歌单详情的播放/搜索/多选交互
+2026-11-25T06:08:48Z	721	4fc637d4570b7377e288cfb41eeffeb2053b948e	0	0	ci(release): publish signed nightly APKs
+2026-11-26T02:54:00Z	724	f55f95bc652a65e36745305da4ec4db9b732c5d8	1	1	fix(ui): stabilize dialog sizing and emphasize Material actions
+2026-11-26T11:17:38Z	731	10f63a7ac516773429e870e89c8e17925c880e5c	1	1	chore(playlist): remove YouTube Music similar-song suggestions
+2026-11-26T11:17:53Z	730	9f788ed15f7b893fc98cc7484607a9cc6793adb7	1	1	feat(ui): return to tab root or top on reselect and title bar tap
+2026-11-26T12:15:49Z	733	f0411c54b2b8f8346f5cd545b67340ae93b39165	1	1	fix(auth): prevent QR login crashes during animator inflation
+2026-11-26T12:16:51Z	732	693842c8d79e52215f0dd53d2f17fa01b66d8971	1	1	feat(playback): sync listening history to NetEase and Bilibili
+2026-11-27T05:37:35Z	736	5de117ca4ddf42c8d1f8c473c3f0c3ad5c08e071	1	1	fix(nowplaying): raise horizontal page swipe threshold to avoid mis-touches
+2026-11-27T05:46:59Z	735	6db5ef5944d277f56ed4355931db572cb0387577	1	1	fix(settings): stop advertising storage options in download subtitle
+2026-11-27T05:54:27Z	739	7fd37fffbe718262b98fbc58eb0766b8c13f1e97	0	0	docs: update README with Trendshift badges
+2026-11-27T05:55:43Z	734	88f739a55df3b7a252c83b57472c226a3ba8ae22	1	1	fix(playback): align media notification action order with MediaSession
+2026-11-27T07:44:05Z	740	87b1117a77ffe6d45f16267fd48ad2ba001d747e	0	0	ci(release): keep only the latest nightly release
+2026-11-27T16:06:01Z	742	771b6b008b6330ccee691e4be42914200044be84	1	1	fix: avoid crashes when no document picker is available
+2026-11-28T03:08:03Z	688	7b0aec9e0ab5309b20a5864de074bab826b1b89e	1	1	feat(playback): add native adaptive and lossless DLNA/UPnP casting
+2026-11-28T04:49:06Z	558	7dfb558a45f9757b89c875ad46b7b4422d5c233e	1	1	feat: 新增网易云心动模式
+2026-11-28T06:28:45Z	747	692fccc48f6d2f1664f3173a7a9373643addd053	1	1	fix(home): dedupe NetEase home playlists by id
+2026-11-28T06:29:29Z	743	f18aa14e53d999a1f000695e0e76ab75c8d37398	1	1	fix(youtube): keep falling back when WEB_REMIX only misses the PO token
+2026-11-28T06:30:06Z	746	91b1379e6f9414f8d39439f8b224f426384eed73	1	1	fix(download): keep UIDT job callbacks off the main thread
+2026-11-28T12:00:19Z	756	2392511598255bc4a4122dffd82404ca0395abe0	1	1	fix(playback): fall back and prompt re-authorization when SAF grants are lost
+2026-11-28T12:02:05Z	754	6f77ad2928de5bd99a57ae9f357d183cdbf3d8a3	0	0	perf(startup): add baseline and startup profiles for release
+2026-11-28T12:23:15Z	752	5537d0e3caea6b1800fa661af08ae8f9ce71f2ec	1	1	fix(playback): re-send Live Update posts the system dropped
+2026-11-28T14:19:05Z	749	f9b54b10a7a8ad5e102a507dfb7e3d7d79ad76f7	1	1	fix(playlist): stop the IME from panning the two-pane playlist page
+2026-11-28T14:21:48Z	758	9c28e7f3c9568b1e5e26cb536c74c2c225f939fb	0	0	docs: add Turkish README translation (README_TR.md)
+2026-11-28T14:25:41Z	757	798d93239ceda91544c8924f739d0cd2280ba882	1	1	fix(player): show NetEase stream bit depth and sample rate above the progress bar
+2026-11-28T15:31:37Z	762	6bd1648b88b956673aaf9c7e5fd1e139a9c4fa70	1	1	fix(player): merge the audio spec row into the info row below the progress bar
+2026-11-28T15:31:58Z	761	edb9f51ec9b7d9cac99d3a45864fab4bf0e1d019	1	1	fix(nowplaying): keep cover corners round while pressed in Clean style
+2026-11-28T15:32:35Z	760	2986103fb31267993762faa905f5747931447bb0	1	1	fix(lyrics): stop mixed timestamp markers from eating lyric text
+2026-11-29T05:40:10Z	763	8b19326fc4f4fc73912938a59b7551b2ec53b41c	1	1	perf(playlist): reduce frame stalls when opening and scrolling song lists
+2026-11-29T05:41:01Z	767	571eb8050d0bea215bc18fc7c9f20374e897d4cf	1	1	feat(lyrics): drop platform promo notices and Bilibili AI subtitle music notes
+2026-11-29T05:53:09Z	764	1ceb4af015e7326e430eaa44254da4ee5642c55b	1	1	perf(playlist): defer favorite lookup until the song menu opens
+2026-11-29T07:15:46Z	768	dbabc311f3bc56f2e94597ecb25495cb12e4aa78	0	0	docs(github): add AI assistance disclosure to PR template
+2026-11-29T07:54:13Z	766	2fd407855d9d31533db87f749159e2d3443c033e	1	1	feat(update): add opt-in in-app updates with delta packages and redesign About
+2026-11-29T07:55:15Z	759	651199d5e2702ec359e887f89f5e30612a282881	1	1	fix(sleep-timer): carry rounded minutes into hours in notification countdown
+2026-11-29T11:06:30Z	769	1570292fa09b08d2e548e4f78c0c97c3adb1d39c	1	1	fix(update): stop the install confirmation crash and fix delta and settings exit regressions
+2026-11-29T13:16:58Z	770	76a855165b331b2573af7104315b6e0a1b7ed50e	1	1	feat(playback): remember per-track loudness and add boost limit and per-source offsets
+2026-11-30T06:45:43Z	772	f1c20aae1025bd12ac51ecf884846a6621c70710	1	1	fix(ui): keep Clean press highlights within surface outlines
+2026-11-30T10:57:06Z	771	2cd8dd840ad795dab9b421d8a435badf8d8c7bff	1	1	feat(playlist): add sorting and undoable activity history to local playlists
+2026-11-30T12:24:56Z	773	d811add2cf89e60b0fe9cd7246bcede0a6d6d457	1	1	fix: harden persistence, playback, and verification gates
+2026-11-30T14:39:32Z	774	f137f1307eb584607991063ca42af45059b6a26d	1	1	fix(playback): preserve streamed audio and improve cache reuse
+2026-12-01T08:15:32Z	779	7b0c42576025d5e2e28c4e0d2d8e5d3889d912cc	1	1	feat(bilibili): add Watch Later entry to the library tab
+2026-12-01T08:27:38Z	778	512cfa518fa5dfdf11186b8bcf9dbe0f069c2e53	1	1	fix(theme): read the system night mode first when it is on a schedule
+2026-12-01T12:55:47Z	781	e8cf59d63d6a07560f2c714f9ca0be2a36f37a43	1	1	fix(lan): stabilize synchronized playback and shared queues
+2026-12-01T13:10:39Z	782	b8855dfd34818e2af21cc8041e4e19dea8eb0182	1	1	fix(widget): improve sizing and add transparent player styles
+2026-12-02T04:17:17Z	797	d6b66bd243a58f7592f16202f5cc54e39e15b660	1	1	fix(download): release a finished full-delete fence without a restart
+2026-12-02T05:49:57Z	795	47b294e6aee2b419a63654d756091db036cb40bb	1	1	refactor: improve maintainability across playback, native, downloads and quality gates
+2026-12-02T12:20:05Z	799	c04699b1e80a5e92905250a3d511ac32cfc2d9de	1	1	fix(nowplaying): keep monochrome ink for progress bar and active controls
+2026-12-02T13:02:01Z	798	7dde992cf1bfa3b928c152f0c8ff256265e631ee	1	1	feat(stats): read calendar listening reports from a single snapshot
+2026-12-02T13:02:50Z	800	acd01c12f74dca649234e9e29d4914838a311d48	1	1	fix: make advanced lyrics and immersive mode toggles work in tablet landscape
+2026-12-03T05:07:18Z	804	9799a4f0cc070d54573e341059daff5d6b25a25c	1	1	refactor(playback): split PlayerManager into owners and add a god object budget
+2026-12-03T05:14:05Z	802	2690ed4e898232ab017c477e1c081870283dcf9f	1	1	fix(download): stop batch progress from sticking after failed members
+2026-12-03T08:29:00Z	807	57a498b10fe61080488af9a582860e5216fc6946	0	0	ci: retry infrastructure flakes so correct changes pass on the first run
+2026-12-03T08:34:14Z	808	1715a8b0efcf464748825c74873eb10314c2de32	1	1	refactor(download): move stalled batch settlement into an owner
+2026-12-03T09:59:50Z	805	3b612fce6a8e400542bcbf186567bbfb294f12d8	1	0	fix(lyrics): center header cover on the title block
+2026-12-03T10:00:06Z	803	362fb1ce6717e29b0c5c456ef0b6de29fc1dc86a	1	1	feat(lyrics): rework floating lyrics settings with an on-screen position editor
+2026-12-03T10:21:14Z	776	cc5accdff8e664e0f5f9b348672a99c5bf37cf25	1	1	feat(subsonic): add online lyric fallback for music server tracks
+2026-12-04T10:40:06Z	810	4f6b1aac2d9a7f32c60aeb3d8cff897c9a870227	1	1	refactor(test): replace reflective host swaps with replaceForTest hooks and cap test reflection
+2026-12-04T10:40:08Z	811	1de4eed5977f84f961180545a362e7f46bbb3faa	1	1	refactor(test): pass sync storage and repository scopes through test seams instead of reflection
+2026-12-04T10:40:09Z	812	fa38bca1f4dfb77cdfa2f62ff31751622a0b6209	0	0	build(quality): score maintainability and register every god object
+2026-12-04T10:40:11Z	813	74335eaf44f82e556ea61fe004cc9c5a4ecd1ea5	1	1	refactor(download): move GlobalDownloadManager state into owner classes
+2026-12-04T10:40:12Z	814	d95f1d7adbdefb6e080979b81a87dde3c96f94da	1	1	refactor(local): dissolve LocalAudioImportManager into stateless import helpers
+2026-12-04T10:40:14Z	816	ac56d9c451949d86bfeb0b20c8ce0cebfd8e6dbb	1	1	refactor(download): dissolve AudioDownloadManager into owners with constructor dependencies
+2026-12-04T10:40:16Z	817	a78f1d7c2332dd956c7f329d3a55ba84b5b62442	1	1	refactor(local): dissolve LocalMediaSupport into cache owners and media collaborators
+2026-12-04T10:40:17Z	818	de5dcf9a6a4a2d91a0abff01eb3dad7dd6248284	1	1	refactor(app): split 23 oversized UI files by moving whole declarations
+2026-12-04T10:40:19Z	819	ac8dbc4a6979455ab12eb035210234f4e574ef0c	1	1	refactor(player): move singleton state into controllers and split DLNA casting
+2026-12-04T10:40:20Z	820	73df4a2419eef24b6b109c5537a4f54179123479	1	1	refactor(local): dissolve LocalPlaylistRepository into state, persistence and editing collaborators
+2026-12-04T10:40:22Z	821	f7fc88221adfdd43dce564c27b33310df18ef757	1	1	refactor(player): move PlayerManager leaf features into classes
+2026-12-04T10:40:23Z	822	b29f038364784958936c8c6cefb64abed3030761	1	1	refactor(download): move ManagedDownloadStorage nested types to the top level
+2026-12-04T10:40:25Z	824	58ae566853dcfb1bccc0bf68863a9ddc66cdee8c	1	1	refactor(download): dissolve ManagedDownloadStorage into storage collaborators
+2026-12-04T10:40:27Z	825	b0a8ce558bc0bcb0ed8c7eb7cd858dfd0e77b39e	1	1	refactor(download): split the download execution store and host into collaborators
+2026-12-04T10:40:28Z	826	a055292f54f290550c89f2e43d4ce646f3ed8223	1	1	refactor(player): move PlayerManager persistence, queue and metadata features into classes
+2026-12-04T10:40:30Z	827	f616b8ce967fb73197c99dfe935fc62f5e26687a	1	1	refactor(download): turn the GlobalDownloadManager admission and batch hubs into classes
+2026-12-04T10:40:31Z	828	70c9fe80ce54c55ba0cca9e36ab8a0400a0ed49e	1	1	refactor(player): move PlayerManager URL resolution and engine callbacks into classes
+2026-12-04T10:40:33Z	829	c74ab19e9fce20a2b7bcd065d0110bf984aca2fa	1	1	test: replace reflective field access in unit tests with compile-checked seams
+2026-12-04T10:40:34Z	830	f33d115f494dbbda498407469b8c7293d0b43991	1	1	refactor(player): move PlayerManager playback and queue navigation into classes
+2026-12-04T10:40:36Z	831	782ce769cb6b40a346f86f553b02291120f37544	1	1	refactor(download): turn the GlobalDownloadManager clear, catalog and commit families into classes
+2026-12-04T10:40:37Z	832	2e74a0d27fe588901e95bfd111b0e5e2a18d1023	1	1	refactor(player): move PlayerManager initialization, release and USB control into classes
+2026-12-04T10:40:39Z	833	5b9d07d54e10103b18cf7d88be0f2ba9abbf58b4	1	1	refactor(player): let playback features depend on small host interfaces instead of PlayerManager internals
+2026-12-04T10:40:40Z	834	93dcd7d2fa2d75dae54de06e40d8639e7f879982	1	1	refactor(download): move the last GlobalDownloadManager extensions into classes
+2026-12-04T10:40:42Z	835	fd849553881fd2911722c3c290736bda9b05603a	0	0	perf(startup): regenerate the release baseline and startup profiles
+2026-12-04T10:40:43Z	839	b867e7a30bce830a6aedfcf2dff98004745dda69	0	0	fix(quality): close parser and ratchet gaps found in review
+2026-12-04T16:16:00Z	844	a0f83c67d939067785f1b277b7bf77f5d6d269ee	1	1	fix(youtube): stop background WebView renderer exits and cache read errors from crashing the app
+2026-12-04T16:16:29Z	845	d29db07b079a2584c968392e5697fa9285815e8d	1	1	fix(webview): handle renderer exits in NetEase token and web login pages
+2026-12-04T16:16:46Z	842	245f03eeacc27dada3cf40c82b1e1a3f29657f20	1	1	fix(youtube): prefer album cover for album tracks without artwork
+2026-12-05T02:36:14Z	843	7f188a1dfaf15ec383b8e23a985ba34fd6d3765c	1	1	feat(library): let users reorder library tabs and open the first one
+2026-12-05T05:05:58Z	853	bcb1e6636a1e6f23e34eaed3f5d00866656d8851	1	1	fix(ui): extend page viewports under the gesture bar
+2026-12-05T05:06:32Z	850	93470a94a201e73f7a28236c6710d5a933f4536d	1	1	fix(update): summarize GitHub-generated release notes and theme the startup prompt
+2026-12-05T06:41:41Z	847	45542ccae910214709e8caead38312a305a0aba9	1	1	fix(netease): decrypt overseas search results and report risk control
+2026-12-05T06:41:42Z	848	5397a317bb6b19b9791686c95714c03ec51a0075	1	1	fix(qqmusic): search through the web musicu identity with legacy fallback
+2026-12-05T06:41:43Z	849	4c0ed5a999d5004f751dca2f14129d726bc1c367	1	1	feat(netease): add phone number login via the web endpoints
+2026-12-05T06:41:45Z	854	05d83c2217de82bcadeb9629454f502b405a3493	1	1	fix(home): hide NetEase sections blocked by risk control while signed out
+2026-12-05T06:42:55Z	856	604ddb79c7191ba0d2addee0c4d218153fd708ed	1	1	fix(widget): fall back to a single legacy RemoteViews on Honor launchers
+2026-12-05T08:44:54Z	862	821da464767600f6e01882084bf0a493693e3e01	1	1	fix(download): keep transfers working after a staging directory is removed
+2026-12-05T08:49:04Z	855	db567029135258e9f1d611bb5dcb26aef9eba84f	1	1	fix(youtube): validate GVS tokens and reroute rejected streams
+2026-12-05T08:49:06Z	859	cb793ec098515a008b2143c0fa6ab697c0c0b797	1	1	fix(youtube): keep the saved session renewing instead of forking it
+2026-12-05T08:50:19Z	755	61f0edd83f373cf87f99b11b495e6212ce0687c6	1	1	feat(playlist): 从 txt / csv 导入自定义顺序
+2026-12-05T10:12:19Z	861	6e74f6575474ebf885a41da81ef4278705c7ebf2	1	1	fix(playback): let manual next wrap at the end of the queue in repeat-one
+2026-12-05T12:33:08Z	865	1f898b6d06ebe4125176bc5804d168fd22e6704b	1	1	"fix(netease): report listens under the phone's name instead of ""unknown"""
+2026-12-05T14:38:43Z	870	cfb4b77a84dad5815ec47a46a7394699b78b8193	1	1	fix(usb): keep real sub-kHz precision in sample rate labels
+2026-12-05T14:39:43Z	866	46332515b723f4aef4a4d27cc1c352c59a42e539	1	1	fix(youtube): keep the account card stable across renewals and stop login copies of the session
+2026-12-05T23:37:29Z	871	0946285b19f50aedcb2078371e894a62bf1336c1	1	1	perf(youtube): cut first-play latency when GVS tokens are unavailable
+2026-12-05T23:37:30Z	872	3cc8fd5040a93d14f75da366657490bec1fe7e2b	1	1	perf(network): reuse googlevideo redirect targets for range requests
+2026-12-05T23:37:31Z	873	13a2b4b05d67bd6d49e241db98cfb8b295c4d35a	1	1	perf(download): fetch signed googlevideo ranges in parallel
+2026-12-07T06:39:39Z	891	5a5f75752a9c06b1cb191f1e491559b778555509	0	0	fix(ci): wait for the build's Gradle daemon before installing the emulator
+2026-12-07T09:45:06Z	879	de3ff1d7b093a1a637e2a85939504ab09e3fdb58	0	0	test(benchmark): add an open-song macrobenchmark and profile journey
+2026-12-07T09:45:07Z	880	14ab6d516d0d24c93d2d95985a25115de03c03cd	1	1	perf(app): stop per-tap binder calls for app locales and widget ids
+2026-12-07T09:45:08Z	881	99dd401fa97444a0268bfef8619c5427034a6e44	1	1	fix(playback): stop retrying definitive NetEase refusals; prefetch under shuffle
+2026-12-07T09:45:09Z	882	e2aa350656878914f43bd8063c045f5675e27cd3	1	1	perf(playback): overlap Bilibili playurl with view, cache DoH, fade in once playing
+2026-12-07T09:45:10Z	883	54e28986408fda62e4990882c427749b7ed576eb	1	1	perf(ui): keep the theme seed steady and drop per-row favourite scans
+2026-12-07T09:45:11Z	884	5557568b26556a3b2c03b81afecdfb8f9216b65c	1	1	perf(nowplaying): decode a sharp cover off the main thread; share remote image caches
+2026-12-07T09:45:12Z	887	c71482f11b77c3e34c9a74d6237d486dea174bcf	1	1	fix(home): size Continue cards like radar cards on every density
+2026-12-07T09:45:13Z	885	bb6ccbf1d0f6d5a3474530cb8ad4a2682254f1b3	1	1	fix(ui): keep the buffering circle at its size; stop Explore notice jumps
+2026-12-07T09:45:14Z	886	1b652516da7bd1418961ebab4cab1c1c8879bb6d	0	0	perf(profile): regenerate baseline and startup profiles with the open-song journey
+2026-12-07T10:10:54Z	889	c78301de04e4c20c767e3c8eb91b3d37cad88e38	1	1	fix(lyrics): persist the latest dragged offset when the panel closes
+2026-12-07T10:11:44Z	878	13c28999739ade96aac4918bbb74b79e3888bcac	1	1	fix(download): send open-ended range so overseas Bilibili downloads stop retrying
+2026-12-09T02:08:07Z	877	c0eb807c9c90b7836c31f97bd653a677f2039bae	1	1	fix(update): render the full release notes as Markdown
+2026-12-09T07:24:53Z	860	05b0f85e4a9cfbe5c27f381fe37f52bad9d3b2a4	1	1	feat(audio): 按蓝牙、USB 和 HDMI 设备名称切换音效
+2026-12-09T18:31:12Z	903	f1866fa646ac211972e24e37fcefbd3007047bf0	1	1	fix(download): tell VIP-only NetEase refusals apart from missing licences
+2026-12-10T09:26:52Z	902	e0425971e93552b31f203d30db8324e02acdc731	1	1	fix(audio): keep the speaker detected when an FM output is listed
+2026-12-12T08:29:42Z	909	52129e14bbf0eb5fd12522709a781d7bcb7e118c	1	1	fix(playback): handle headset multi-click and wake playback from media buttons
+2026-12-13T05:39:57Z	917	fc9ae2559ad10c383b7dc4a1067e983f7f33fb93	1	1	feat(home): fit more recent playlists and limit swipes to one column
+2026-12-13T07:30:58Z	890	9c0cc6fdb219fe0e9917c6846b2b4eb10bd83db4	1	1	[Feature] 心动模式「不喜欢」名单管理：三档策略、五分类界面、失效清理与同步/导出
+2026-12-13T07:51:27Z	915	834af7376ea568acd77ba420b21b3325a6fc8ff6	1	1	fix(playback): stabilize Bluetooth audio after screen off
+2026-12-13T10:43:04Z	869	7ebf47b23c6f7c2be916e81dd65611ef38f884f7	1	1	fix(download): stop trusting stale child-name snapshots
+2026-12-13T10:43:38Z	894	ea852707ab8d5a3fbfe8e71efcc834e2efff8692	1	1	fix(playback): continue heartbeat recommendations past repeated songs
+2026-12-14T16:55:25Z	933	6c20b832bc39c13e506cff588e76a11b4ad19003	1	1	fix(playback): restore mixed audio output when no USB DAC is connected
+2026-12-14T23:02:40Z	935	1a2b3e1e0b5ecb904381a0913de9cecb7c658bbe	1	1	fix(ui): release the phone portrait lock when a foldable unfolds
+2026-12-14T23:05:14Z	893	8cc96c149bfe2f1a92807c3956fbcf03ae1c6299	1	1	feat: sync player favorites with NetEase Cloud Music
+2026-12-15T04:39:43Z	936	5ca3a1bc68da20a6c0c64b355b51f26f0547150f	1	1	fix(usb): play through a permitted DAC when Android USB audio routing is disabled
+2026-12-15T04:39:43Z	937	dbf9a45d81323efe7cf077b5a9d8ffc1631c1d2b	1	1	"fix(usb): stop showing ""waiting for USB"" for expired cooldowns and failed opens"
+2026-12-15T04:39:44Z	938	876c8780b530d697780289feade0180a756ea9b8	1	1	fix(usb): apply channel balance in the native USB exclusive pipeline
+2026-12-15T04:39:45Z	939	3796f0ff50d3c1c7403644ee551bb8cbff8a8a38	0	0	fix(usb): infer the bus speed when old kernels hide it from libusb
+2026-12-15T04:39:46Z	940	36140d980909a71440d8f5a0a018fb5a12b5ff21	0	0	fix(native): harden USB stream teardown and armv7 DSP after review
+2026-12-15T04:39:47Z	941	eb3dfd0a1f3a9fe47b29094c7c5ae62761cf2d5b	1	1	refactor(test): replace reflective test lookups with typed seams
+2026-12-15T04:39:48Z	942	4522dce989141cfc4166b61e831cb9b39f41a682	1	1	perf: drop per-buffer and per-tick work from audio and lyric hot paths
+2026-12-15T04:39:49Z	943	86e7463b27ffb36afac404f79f04475f857d2e02	1	1	fix(metadata): let Get Song Info apply lyrics without replacing title, artist and cover
+2026-12-15T04:39:49Z	945	f566bcf3fa09780762e6b1e29a565184078a2eed	1	1	refactor(usb): move Media3 sink settings and restart limits out of UsbExclusiveAudioSink
+2026-12-15T04:39:50Z	946	9eba48661e1f63c62cbd0abf55e5de590d4d88bc	1	1	fix(lyrics): apply saved lyric edits when a new queue starts
+2026-12-15T04:39:51Z	947	5eec6ee8417ebe2826565a14e00f0736d8988ca2	1	1	test(service): reach AudioPlayerService state through typed test access instead of reflection
+2026-12-15T04:39:53Z	948	c2e7e4a061bd09d633a38ad8be983f949d23df60	1	1	fix(playback): remove freeze and crash risks found in the playback audit
+2026-12-15T04:39:55Z	949	6eb9ed1c673f69536d03fdca32dfadbe6b57dd14	1	1	fix(usb): stop stale PCM state writes, stale focus mutes and main-thread native waits
+2026-12-15T09:52:05Z	918	8c25741b75b12244c1b56dc2fac65b66f0fb1d25	1	1	perf(player): isolate tablet mini player position updates
+2026-12-15T09:54:27Z	851	ac4bd04d96b17ac92c3bf07ac6ef5f491729a5d9	1	1	feat(server): add Subsonic play history scrobbling
+2026-12-15T09:55:15Z	801	14a2dc9e146d79da1a3404947a88d34def3bb888	1	1	feat(stats): preview and export reports for any listening period
+2026-12-15T12:51:41Z	777	a739a8c97f958e9fb6c473b4031fafbd14c4222c	1	1	feat(server): add cross-server explore search and album discovery
+2026-12-16T01:01:39Z	952	31c99606f93665d218e368b36abe5efc19b430aa	1	1	fix(explore): keep server paging alive while a page loads and after leaving the tab
+2026-12-16T01:01:57Z	951	d925b2021333aca82407e25a635055142358e3bf	1	1	feat(playback): play NetEase songs from matching local library files and scrobble them
+2026-12-16T01:02:26Z	950	be021a1ad9ea5bc5e34f0824d7c1dd37eba6dcdf	1	1	feat(explore): unify search type tab order across platforms and rename 创作者 to 作者
+2026-12-16T05:40:24Z	955	390411ad8f7d3762d074754f76e601c45f27b19b	1	1	fix(lyrics,service): fix regressions and gaps left by the quality stack
+2026-12-16T05:54:50Z	954	04209bae75843ef4f8feb574f84ddf106dfdee17	1	1	fix(usb,metadata): address open review findings from the quality stack
+2026-12-16T07:26:11Z	958	8264dd3f0d77d2608c92a1eef5358db8e0a89607	1	1	feat(car): support car-link host media cards with favorite, cover and session entry
+2026-12-16T09:11:55Z	961	bf50f30e1f80b3f440013ba6baf7e8ccff1e04b5	1	1	feat(home): add NetEase daily picks card, history picks and private radio scenes
+2026-12-16T09:12:08Z	962	5b63bd755566d706f5e754b538402d2a6111750a	1	1	fix(netease): make QR login survive network glitches, expiry and page recreation
+2026-12-16T11:29:24Z	963	bd65d2f93b0a459208d38f7d6ee3f7b38fef7bd9	1	1	fix(car): honour the car stop key and tighten favorite and cover access
+2026-12-16T15:14:04Z	968	618c0da05845750cd14735b7c7e046962a86aa5b	1	1	feat(logging): record system logs, process state and HTTP diagnostics in debug mode
+2026-12-16T15:14:39Z	964	cc29cbf494e5e09297151f22cc89705266a43415	1	1	feat(car): let cars read and set shuffle and repeat over Bluetooth
+2026-12-16T15:15:10Z	806	39d21fb0b7da15c29f6ac5025d673e0ebf9889ea	1	1	feat(stats): share listening statistics via LAN MCP
+2026-12-16T19:30:44Z	959	03e5a27022e80c157551b50dd75d89cd8854ecb0	1	1	feat(library): browse local music by album and folder, sort playlists by track number
+2026-12-16T20:26:34Z	969	f508c6a0155a179453c75f62cc616261b4d277d0	1	1	feat(logging): record failures, decisions and state changes across key flows
+2026-12-16T20:38:40Z	966	938bb5725bd9400f4f284de9908d97f5636e79b6	1	1	feat(local): refresh the local music library automatically
+2026-12-16T20:40:24Z	972	86c188d6cbc03dc300e02a6653ad772b8364d265	0	0	docs(readme): complete and regroup the acknowledgements
+2026-12-16T21:12:50Z	960	c753bb1dc8aff132b3267cbe01ac16d7a568bf00	1	1	feat(playlist): import playlists from clipboard text and share links
+2026-12-16T21:47:45Z	967	46ef9dcb90a00051c3075a7005b350728cb1a5fe	1	1	fix(favorites): keep NetEase favorites sync going when songs are rejected
+2026-12-16T22:37:45Z	965	62c7082f7f9150b118108817b83ca6ff5d4038e5	1	1	fix(navigation,player): keep the tab highlight in sync and adapt Now Playing on foldables
+2026-12-16T22:53:00Z	974	e176d3018dfda57f5010e6556fd210e3ffba5a02	0	0	ci: fetch Gradle plugin dependencies from the Maven Central mirror
+2026-12-16T23:47:35Z	971	768954b0da1b5591b429f912fb0f9d5e17db2ba7	1	1	feat(player): mark song high points and recognise music moods
+2026-12-17T04:36:54Z	976	ac45ea1cc1c2c29072f9ecd63e4ea4d4bd6fefdc	1	1	feat(settings): choose the app icon or use your own picture
+2026-12-17T05:05:09Z	977	2356a1beb9809e05f41d12da0f275e089213d48e	1	1	feat(stats): list more moods and tags in the music moods card
+2026-12-17T05:38:36Z	973	f1d501204729daf8733f9c2ddf231e349a229ee2	1	1	feat(player): add karaoke mode with on-device vocal separation
+2026-12-17T11:31:15Z	978	75e40d9591f5f2dea88f5e24a88d498ec8650c75	1	1	feat(player): add an Ultra karaoke model and clean up 48 kHz accompaniment
+2026-12-17T18:19:35Z	984	87f0aff7e2249f6fa6f9544c610df88648d20a74	1	1	fix(playback): keep the chosen karaoke volume when vocals are not ready
+2026-12-17T18:24:19Z	980	24d3f1e544d89b202a93f43c8bc38ef66f681eb5	1	1	fix(download): verify Bilibili Hi-Res when the platform cannot parse it
+2026-12-17T19:08:24Z	1024	7b4e54ac2562941acee336687aad2f80af9fdc8c	1	1	fix(youtube): restore search when the music page loops or hides songs
+2026-12-18T00:01:27Z	981	ced1611659e613fb736a49994dccc126a912ccd9	1	1	fix(sync): preserve offline playlist additions across checkpoints
+2026-12-18T00:01:28Z	982	065b35b66c50c605075aa39ec15d5554934ee8fd	1	1	fix(sync): keep conflicting playlist names pending until a rename
+2026-12-18T00:01:29Z	983	cf1bb955f65c04b7a943361b0e8aa83c303f5b39	0	0	fix(dsp): advance effect smoothing by rendered frames
+2026-12-18T00:01:31Z	985	08a389bc9c6d0b59a81345d645da587cd6124d83	1	1	fix(audio): bypass failed DSP stages and recover on reconfiguration
+2026-12-18T00:01:33Z	986	1611451f59a555e42be1b04c3b1ca9ab271dc7d5	1	1	fix(usb): mute incomplete DAC writes and protect volume handoffs
+2026-12-18T00:01:34Z	988	5f39c79342ee6933b8d07300e08f43fd35138747	1	1	fix(usb): reject persistent clock mismatches and qualify PCM status
+2026-12-18T00:01:35Z	989	9c78d156f5fe49e93e76affa5191c68fe9cfa0f4	0	1	fix(usb): reserve bounded drain capacity before opening a device
+2026-12-18T00:01:36Z	990	e1fb52b4ee18f20c60f1c9a4020c09651b2dbd60	1	1	fix(karaoke): apply matching levels without waiting for separation
+2026-12-18T00:01:37Z	991	bcb8bf634574234d77243e139e6bf35ffb370353	1	1	fix(insight): exclude negated lyric matches from mood evidence
+2026-12-18T00:01:38Z	992	6c8d2ea6b9a2c64db9eae7e8f0bdbc265a245d0a	1	1	fix(insight): withhold mood and tempo for uninformative audio
+2026-12-18T00:01:39Z	993	1310cb0021d85716a8263ed35801d8d10ddd5a46	1	1	fix(insight): use relative acoustic cues for mood and tempo
+2026-12-18T00:01:40Z	994	2d9c4e3a271a13bb41a66d4d4ac1d20a26f7b383	1	1	fix(insight): refresh old moods without discarding chorus results
+2026-12-18T00:01:40Z	995	acc4f0bf6ed1f5adc585d434af9f988e7cdc174b	1	1	fix(karaoke): deliver vocals before cache writes and interrupt stale waits
+2026-12-18T00:01:41Z	996	aab4d69021d0699e70f2cecf2aa06b84c02b24c9	1	1	fix(karaoke): bound and validate cached separation windows
+2026-12-18T00:01:42Z	997	e4ca90be26c1cf85e313ceaf3ef10bb8e00deeda	1	1	fix(karaoke): enforce automatic thermal and battery limits
+2026-12-18T00:01:43Z	998	98dabc1e60d25750f441a06ff9da5b9afe54661c	1	1	fix(karaoke): isolate Android power and memory service failures
+2026-12-18T00:01:44Z	999	e5bd08f3847c5940c552866215977867266c99c9	1	1	fix(karaoke): size automatic model advice from the catalog
+2026-12-18T00:01:45Z	1000	4d8e32dbf8678d14a7ee437f4956d1c3a68f0eab	1	1	fix(karaoke): drain buffered audio across format and mix changes
+2026-12-18T00:01:46Z	1001	db1d1db88cc24f6cbcfb4a58187a42d56f7253e9	1	1	fix(insights): retain the timing reference for cached choruses
+2026-12-18T00:01:47Z	1002	5c50be6839a1dd29c52202495faafd16ae75b456	1	1	fix(playback): allow guarded AAC and MP3 system offload
+2026-12-18T00:01:48Z	1003	8303a8bb05e2ca68466922cc43a1cd33d9cf9af5	1	1	fix(playback): check actual offload before recovering a stalled start
+2026-12-18T00:01:49Z	1005	b318995d7d4136c80b161c0585213b49645e8651	1	1	fix(playback): use the active media route for disconnect protection
+2026-12-18T00:01:50Z	1006	f81b3b704e9caed568ea75b865a74f925b22fa05	1	1	fix(karaoke): contain separator cleanup failures on the inference thread
+2026-12-18T00:01:51Z	1007	7f9b530e668fc0d6281bb30004a47399fbbb9f2f	1	1	perf(karaoke): release idle window buffers and wait for audio signals
+2026-12-18T00:01:52Z	1008	516fa03346bc4cd628f7c1ef7892943ee157799b	1	1	fix(lyrics): align floating and status bar updates with line boundaries
+2026-12-18T00:01:53Z	1009	eeeccd54a1af98e9310e1e3adb3418b748057d7d	1	1	fix(playback): sample progress once and stop polling detached players
+2026-12-18T00:01:54Z	1010	60e38cb6f05316810a065950cd8cce36de4f0023	1	1	fix(playback): keep repeated offload failures local to the affected output
+2026-12-18T00:01:55Z	1011	d6f75087cc2e0998d13e796a5f8b26610d4e6ee8	1	1	perf(playback): adapt progress sampling to background playback and wake on changes
+2026-12-18T00:01:56Z	1012	c6b6dedc82063643e4b7114d120659ad85614538	1	1	fix(karaoke): preserve inference timing and thermal limits across input changes
+2026-12-18T00:01:56Z	1013	45d589da178f14f89cff6aaa98de6430b18426c4	1	1	fix(playback): distinguish external media routes from USB preference and speakers
+2026-12-18T00:01:57Z	1014	cd6bd5aeb86f393261753386f27980eba1b9ffcf	1	1	fix(playback): pair headset removals with listener route changes in either order
+2026-12-18T00:01:58Z	1015	e04552cb8d6340333e3a6ac74cb5c70cca50bc1a	1	1	fix(playback): honor car translation settings when audio moves to another output
+2026-12-18T00:01:59Z	1017	54ec35a711554e197f4ed7d8311e27509dfa7328	1	1	fix(playback): refresh offload decisions and handle detached audio outputs
+2026-12-18T00:02:00Z	1020	29bb866670918251056764223cb65eb30ff76ee3	1	1	fix(usb): close unclaimed connections on permission or identity loss
+2026-12-18T00:02:01Z	1021	3ecc58c4dc3f1f7276f4f6e5dd27af9c529d1dac	1	1	fix(usb): keep ambiguous output capabilities separate across DACs
+2026-12-18T00:02:02Z	1022	fa1dcda8c77f6b515ca5032139d970332669d97f	1	1	fix(usb): bind permission requests and settings to the selected DAC
+2026-12-18T00:02:03Z	1023	b2f7beca12d60a9f38557ecf2a373be8b0496983	1	1	fix(playback): guard USB volume setup and stop stale background audio
+2026-12-18T00:37:29Z	1029	d576f16599171e907c79602214abed55c785af0f	0	0	docs(native): add vocalsep to the native source license scope
+2026-12-18T00:39:12Z	1026	aae51ff5dea942f677867a068f6196302b76f08b	1	1	feat(karaoke): switch models without waiting for the buffer
+2026-12-18T00:39:13Z	1027	e597bef67d7f7a88b8abfbaec2a57debde95fce6	1	1	feat(karaoke): run the separation model on the NPU
+2026-12-18T00:39:29Z	1025	5e975504f97e008417a6628a7fd1b8db4a72e24a	1	1	fix(player): stop the bottom toolbar from flashing
+2026-12-18T00:40:27Z	975	3cf8a61be4fe1be39e50b10e80a8d4a5ecee2758	1	1	feat(library): manage imported music in Folders and keep only downloads in Local Files
+2026-12-18T07:51:45Z	1030	993490f5d7989d0af4bb044a46dd42ffc31d44f4	1	1	fix(ci): clear the CRAP and lint failures left by #975
+2026-12-18T10:10:33Z	1031	29bc2168bc0b5e6bdf20792fce40419e02cf61d9	1	1	fix(usb): match system outputs named with the ALSA driver prefix
+2026-12-18T17:18:41Z	1032	9948ea76422ec1df52d088ffb128cd2785651ccc	1	1	fix(lyrics): keep closing translations from covering the next line
+2026-12-20T09:53:19Z	1040	28bf8c0f03d3d819a87886ad203e816d8c67bca9	1	1	feat(insight): expand mood keywords and balance audio and lyric cues
+2026-12-20T09:56:48Z	1041	4b89c317c7f237d76abb566c4e06015b368561fe	1	1	feat(sync): keep large libraries in sync and upload only what changed
+2026-12-20T11:42:39Z	1038	c20c97121121332aa701d8336785e6403120d3f9	1	1	feat(lyrics): generate word-timed lyrics on the device
+2026-12-20T17:27:45Z	1045	3df9f6b0dc9b9895f40670e59cf82ace65415f89	1	1	fix(player): keep the chorus waveform continuous and reduce transition redraws
+2026-12-20T17:28:05Z	1051	a22a0b245b92d8b9695fa4896b50827aa36ad2b9	1	0	feat(lyrics): download the v3 lyric alignment models
+2026-12-20T17:28:16Z	1044	72c32d51eb9e70e01bb82f896aa99626f84bd336	1	1	fix(update): open the verified APK when retrying an aborted install
+2026-12-20T17:28:35Z	1039	569c649ed37c62cc0b91a6f31c11bebd94bce05f	1	1	feat(karaoke): download the CPU model only when it is needed
+2026-12-20T18:24:39Z	1052	3a1efb04890fa0fde2d30f26d5d9f471dfc9a9b8	1	1	fix(karaoke): use a compatible ExecuTorch runtime on ARM64 without LSE
+2026-12-20T22:19:55Z	1053	24621b0b386649e1707637d378bcddeb1df402b7	1	0	fix(comments): prevent overlapping rows when switching sort order
+2026-12-20T23:11:34Z	1055	d59d3a8fd8ae8de2c6c33e9a4fafe4962273c867	0	0	docs: add research documents, benchmark summary and citation file
+2026-12-21T00:15:26Z	1054	b4851dfc452601a840b37b16206b86bc0a9151eb	1	1	feat(audio): 支持在线查询并导入 AutoEq 耳机校正参数
+2026-12-21T15:18:17Z	1065	d7790343b0eed1a84d9d3805c05871557eb38429	1	1	fix(ui): keep system navigation visible by default in landscape
+2026-12-21T16:05:49Z	1068	3a24cbc199b6b956901a678c3a7beb64f31fe1d0	1	1	perf(player): reduce transition delays and center playlist covers
+2026-12-21T18:03:50Z	1064	bb51955404274feb98ebdfc18010dd972c46733b	1	1	fix(library): group imported tracks by album title without source prefixes
+2026-12-21T21:01:45Z	1070	ac7cb4a85d6059162d92f1be33a5c52efb06b4f3	1	1	fix(lyrics): keep embedded translations when generating word timings
+2026-12-21T21:02:18Z	1066	4acc033cb1229fad55f78ec48959c1c7e11dea1c	1	1	feat(netease): sync playlist favorites with the signed-in account
+2026-12-21T23:35:06Z	1073	dfda6c01d3f49cb5a9f35dd55e332d3ac5ee3e8b	0	0	docs(research): add article on downloads, library scanning and folder migration
+2026-12-22T00:08:01Z	1072	0128315ea51eb6420e141040e2be23e1d68da172	1	1	perf(download): make directory migration faster and resumable after a kill
+2026-12-22T00:26:06Z	1075	b6f2d24852a8d5b3c851e0282a704076167d74bb	0	0	docs(research): cover the nvs-p-v5 separation model and its public code
+2026-12-22T00:34:58Z	1076	14bc57ab7b90770d8f8aaab5cdac21bf754243cb	0	0	docs(research): fix formulas that GitHub renders wrongly
+2026-12-22T00:48:37Z	1059	034925cdd8480f139c30f8645ad00982687293a3	1	1	fix(dlna): 修复小爱/小米渲染器播完仍报 PLAYING 导致不自动切歌
+2026-12-22T01:59:53Z	1071	50c675114eacc22e6093513eedd16c39e04d8da5	1	1	feat(karaoke): use the v4 separation models and a faster runtime on SME phones
+2026-12-22T02:04:35Z	1069	17c79fdf6113c2b5eb356729707e700a9163440a	1	1	fix(player): request write access and preserve saved local song edits
+2026-12-22T04:31:34Z	1080	d87c462b23c78451971c68aaa178759a43ba2599	0	0	docs: rewrite the README for everyday users and keep research prominent
+2026-12-22T05:19:32Z	1085	0f95175875f5b14529ee0cc1d3f28b65952490fe	0	0	docs: show the lyrics page, listening together and sync in the README
+2026-12-22T06:29:24Z	1084	bc4d8625f5d92ca37f001d9d573b494541f4191b	1	1	fix(player): keep queue exports alive after the queue sheet closes
+2026-12-22T06:29:48Z	1083	24c410d1e54db89acfa5cf4018838ef1f417f8ae	1	1	fix(player): leave heartbeat mode when another playlist starts
+2026-12-22T06:30:10Z	1074	495b7521c9bee8aed955de2e210198471084e253	1	1	fix(download): confirm the migrated copy before deleting each batch of originals
+2026-12-22T06:49:12Z	1079	c2837ab3ee21563bb5b484df742d9d25d16af584	1	1	feat(player): customize the Now Playing and Lyrics toolbar
+2026-12-22T06:49:14Z	1057	c2837ab3ee21563bb5b484df742d9d25d16af584	1	1	feat(player): 自定义播放页与歌词页底部工具栏
+2026-12-22T12:12:58Z	1089	9400573da305e0f96bf98f4a02c3a54099d9ed20	0	0	docs: move the research section to the front of the README
+2026-12-22T13:48:21Z	1090	c14d8907a16a8bce12872bae926692d04191263f	0	0	docs: show the redesigned desktop app in the README
+2026-12-22T21:05:02Z	1077	7aef1a4fa721c29a72d4c892d1d94c0b3eff53f2	1	1	feat(ui): separate the Clean and Material You styles, keep tabs and player ready, and localize failures
+2026-12-22T21:05:24Z	1086	d9e5902a7be62dd144e6bb8db56301c5e344c60d	1	1	feat(settings): regroup settings, rebuild onboarding with an AI step, and download models in the background
+2026-12-22T22:34:04Z	1093	53e196777b69edf8ead21950ac4e575e8cbba753	1	1	feat(download): 新增「自动下载喜欢的音乐」开关
+2026-12-23T05:25:19Z	1111	0db513d7def9d53116293156070948bf708a6290	1	1	fix(settings): go back from AI to the page it was opened from
+2026-12-23T11:19:45Z	1099	47d55c69fa791a9e2562dee5cc0aa3c2439b7180	1	1	feat(i18n): support 15 languages and an international region
+2026-12-23T11:25:07Z	1100	476f2eb27dfa5514e934720db4f6d6bce6b922e1	1	1	fix(download): 等 WIFI 的自动下载不再挡住手动下载
+2026-12-23T13:57:56Z	1087	12a9c0a8a2dce5d40468652d2d7b80ce40ff975a	1	1	feat(mod): add sandboxed mods with LX Music source support
+2026-12-23T13:58:44Z	1091	ace0719ffd1864d9dc4306e8d6d477296e29eccf	1	1	feat(mod): write mods on the phone, with an API reference and AI tools
+2026-12-23T14:13:26Z	1098	f5500da1183dc535accaad895f6897f0dfc95969	1	1	feat(usb): offer to turn off exclusive mode and keep playing when it cannot open
+2026-12-23T14:17:32Z	1095	649225900b4dd77ff35be85ee15f8c988634954f	1	1	feat(mod): let mods take part in playback, lists, song details and downloads
+2026-12-23T15:25:58Z	1102	39ec832d0a8837d67180ef0be32004f514e6923a	1	1	fix(usb): pause exclusive playback when another app takes audio focus
+2026-12-23T15:45:46Z	1103	70e770586099a3fb6fa36fe189fb88a1d570a20e	1	1	feat(mod): let mods sign in, keep playlists in step and open a port
+2026-12-23T16:01:26Z	1115	6d30bb2a00c080b417674b7cd8ec1050d5c23fea	1	1	fix(server): read playlists and favorites from Navidrome / OpenSubsonic servers
+2026-12-23T16:59:37Z	1122	4d27e34412a873068b7d88467796963ea777c7d1	1	1	fix(onboarding): make every button of the demo player respond to taps
+2026-12-23T17:09:00Z	1078	408115c7487ff243589700ca9d21301eca414b20	1	1	feat(playlist): complete songs in batches and always calibrate word timing
+2026-12-23T17:30:52Z	1107	8149c422feaec4d6553e289d0515c6e1005fead7	1	1	feat(lyrics): 悬浮歌词新增竖排小岛
+2026-12-23T17:55:16Z	1124	8b791118f304325cf90a1c073e314b5cbe4240bb	0	0	docs: calmer pictures of the mods in the README
+2026-12-23T18:21:43Z	1108	6f720f7935be58088497f1a1525ac13e9a29ae20	1	1	fix: prevent crashes and support older Android versions and small windows
+2026-12-23T19:05:19Z	1104	1f978f273e6db25f0bc35c2a1c5ab179ae8ce63f	1	1	feat(mod): let mods add sound effects and draw with the live sound
+2026-12-23T19:08:36Z	1097	9ee0bab671c75db8ca2510d9014e4afd192aee47	1	1	feat(lyrics): 支持统一调整歌词行间距
+2026-12-23T21:03:59Z	1106	6edb1e7e6402e8c894bb3827c0d2bdcb5275f398	1	1	feat(mod): let mods add pages, richer dialogs, gestures and more hooks
+2026-12-23T22:31:00Z	1109	26ca18a04ecc6f61d4f9300d262205b2abb6c063	1	1	perf: make the audio cache hit reliably and cut repeated work, disk writes and stale files
+2026-12-23T23:48:57Z	1110	fd1ca2a1cc6da6b596811477c196f8535ecdb838	1	1	refactor: remove unused code and split the largest mixed files
+2026-12-24T01:25:35Z	1125	46cf234dc53bba68c965af9107c7066b7e3ba694	1	1	feat(mod): let mods add platforms and pages that feel native
+2026-12-24T03:04:18Z	1132	5de5c278304b7e00167002191a32c0083a188e9b	1	1	feat(mod): ZIP packages with several files for mods
+2026-12-24T03:04:35Z	1116	e4e4986f965bb76ef2f2314101e41c9b4911c214	1	1	feat(server): edit playlists and ratings on music servers
+2026-12-24T03:12:29Z	1118	e92cf125d608852eff60402a52edaff96221cc2b	1	1	feat(server): genres, similar songs, artist pages and starred albums
+2026-12-24T03:12:52Z	1119	c6266eba33b14ccbbd71dc053cce0959f69a6a0a	1	1	feat(server): word-timed lyrics, queue across devices, public links
+2026-12-24T03:14:21Z	1121	6404e96ff6d66ca58df039bbb414ef274380032c	1	1	feat(server): play the internet radio stations of a music server
+2026-12-24T03:14:53Z	1120	2ba0fde65ecd83e83d8c4f9da92a38fd5003197a	1	1	feat(server): keep favorites in sync with music servers
+2026-12-24T04:38:21Z	1135	efe00d83c53edd8b6ae3b39e6fee57cf04131dda	0	1	test(crash): clear the failure a crash test leaves behind
+2026-12-24T05:28:12Z	1134	cca46ca632181f23e3b260b5e77a3c3860e50fcd	1	1	feat(mod): turn off a mod that crashes the app and say which one it was
+2026-12-24T07:57:13Z	1127	13d8e3b585a5172d0c558f93b4859471de4998ac	1	1	fix(library): open the tapped tab instead of one on the way
+2026-12-24T08:32:22Z	1136	b0dcfc4d6e482552a84aeadb43caa1cacf128e67	1	1	feat(mod): let pages of mods look and work like the built-in ones
+2026-12-24T10:02:14Z	1137	02bfa67da3fbbba249181661ad04337afc1e51f1	1	1	feat(mod): give sources of mods the same icons and playlist window as the built-in platforms
+2026-12-24T10:03:19Z	1140	edfb0fee7442f0150169fca630741099e40555c0	0	0	docs: explain mods in the README, the user guide and the developer docs
+2026-12-24T11:28:42Z	1141	acb6433132bf74ad185af7c05d54bd774c27b7f5	1	1	feat(mod): choose songs with a button and read descriptions in a sheet
+2026-12-24T13:07:22Z	1138	c8841a76be3f274c6cdd2c0a0480ce453b5db0c6	1	1	fix(download): handle lost metadata access during startup recovery
+2026-12-24T13:10:44Z	1139	0aaa604187679ebc1300c9bcfea17cab226eab18	1	1	fix(backup): keep restored play history after the next sync
+2026-12-24T13:16:57Z	1142	18df0ac1066ac5016c1b4ae777ed3963bb269945	0	0	docs: update the download size in the README to 23 MB
+2026-12-24T13:22:01Z	1128	2f8d56dbc5fe766039edf66ef6cf431868b5c463	1	1	feat(player): 在播放页和歌词页工具栏快捷调节倍速与音效
+2026-12-24T13:29:27Z	1133	dccdb47ec1e955d27dc8a33c67c746f6ce025b3b	1	1	feat(sync): carry song moods with playback statistics
+2026-12-24T13:29:46Z	1131	c3dcf8f02165645a5caad64c0782e0d21baf3ee6	1	1	feat(ios): add the iOS app
+2026-12-24T14:46:16Z	1143	c9c15be21c42144adb19019bd9afa3f05d143a5b	1	1	fix(playback): stop next to other apps when ColorOS hides focus loss
+2026-12-24T14:46:31Z	1096	5aefd7b2092133cb2b3c10baf614103db82c44d4	0	0	ci: mark issues as merged when a pull request closes them
+2026-12-24T15:01:16Z	1144	1b084e60a6bfd175a6d449def29b4612a46a6286	0	0	docs: show the home page in the README
+2026-12-24T15:48:12Z	1146	64ac2eb1878bd2e760e02e860f03684e31832c23	1	0	fix(mod): describe LX Music sources without naming a platform
+2026-12-24T18:03:47Z	1147	6b7718877d82fb833ea184f6d75df5c979ef000f	1	0	fix(lint): add @OptIn(UnstableApi) for playbackLooper access
+2026-12-24T23:00:31Z	1130	f6953c5f4048c28bf5f5d3128d21bfd950a4e589	1	1	feat(lyrics): 歌词按系统语言自动转换简繁
+2026-12-24T23:11:31Z	1149	4f18bbfde0dc071478db8cdb7110ab26f4a56b20	1	1	fix(local): keep title and artist the right way round in large scans
+2026-12-25T04:27:23Z	1114	6e5341a21f8c33c687843341dc86d505b89f8e8e	1	1	feat(explore): redesign Bilibili search result rows with 16:9 cards
+2026-12-25T07:35:30Z	1151	05fa8c86c047dc9b2f3f8be9ecff607e9a03a7a4	1	1	fix(home): hide the Bilibili music sections in offline mode
+2026-12-25T08:07:59Z	1150	a4eb18e9f058669d31d5418881a77405f6302d3a	1	1	fix(netease): like songs that need web verification from the player
+2026-12-25T08:20:13Z	1113	cf22932e2715748b6c4801815f470ff5f99972a3	1	1	feat: add NetEase podcast discovery and playback
+2026-12-25T08:45:22Z	1152	7c213f716b0857a88dfd1499a1879d56e88f6e61	1	1	fix(player): react to the first tap after flinging a sheet to its end
+2026-12-25T14:36:18Z	1159	8b4aa6142932db244994f499906d071bfa6574c9	1	1	fix(player): decode in the app on vivo and iQOO phones instead of the audio chip
+2026-12-25T16:26:59Z	1162	94f7b1903aaaf319f91e602d21f5747c9f46d4cc	1	1	feat(player): offer compatible playback when a song is silent
+2026-12-25T17:01:21Z	1158	6fb51caf42b2f3d11e7dda422d92b8df6d28b2b4	1	1	fix(netease): send likes as the desktop client
+2026-12-25T17:08:40Z	1160	ddad7abf9653e9f429b97356bdaa82fdcd96e925	1	1	feat(download): save the matched Bilibili source when NetEase refuses a song
+2026-12-25T17:52:45Z	1161	977244c89a973ee1f23be994fbe695899790db91	1	1	feat(player): play Monkey's Audio (.ape) files
+2026-12-25T19:26:26Z	1155	d6388987a432115cd7d69683f21eb3b26ddce716	1	1	feat(ui): add separate TV and car interfaces
+2026-12-26T01:40:03Z	1165	917c9bd120c9cea49b74d8b9d663c46418dca009	1	1	perf: keep song changes and cold start smooth on slower phones
+2026-12-26T03:55:49Z	1168	53862bb4db04493bf60c70e3fef67e950df42e46	1	1	fix(ui): keep the open player through folding and fit tablets better
+2026-12-26T03:55:58Z	1169	1b2e3db3de90acbb0479aed7e3639419ce2d8efc	1	1	perf(startup): load WebView and warm YouTube up only when they are needed
+2026-12-26T03:56:09Z	1170	3c3011cfc23abc82c44e6f503b0ed7d57f7724a5	1	1	feat(settings): add a mode that only plays local music
+2026-12-26T04:14:13Z	1166	ec0637808ac942ac1daf4856d6eab82c627d8e1b	1	1	fix(player): survive an ejected SD card or USB drive and continue when it returns
+2026-12-26T04:52:55Z	1167	cf411c4e30fa29e7999e56e32c306409c7429240	1	1	fix(usb): keep playing when a DAC lacks the song's format and tolerate short packet loss
+2026-12-26T11:06:13Z	1185	2baaf300a851f8c0b771f6155fb29e1e83a2c986	1	1	fix(download): accept renames that Android 9 finishes but reports as failed
+2026-12-26T11:06:38Z	1186	00c5ff73a877bc55b055fcfaf47bf98cb4192abb	1	1	fix(download): stop losing the first song of a playlist download
+2026-12-26T11:18:59Z	1178	4732db783d7b8948b9a1154e035176a8b8ba3ee5	1	1	fix(playback): switch to the bundled decoder when the platform decoder falls behind
+2026-12-26T11:19:19Z	1179	7bd0f36c3cbf73e3e859c5952858565107f9ccb9	1	1	fix(netease): save playlists to NetEase again and light the song heart at once
+2026-12-26T12:08:49Z	1163	3e148cc852606b69fb7b3826613c561475ee7bb5	1	1	fix(download): stop cold starts from running out of memory with a large library
+2026-12-26T12:09:00Z	1164	4c3756dd80223b08a156e87f6a14d318ec2160b8	1	1	perf(download): only build the visible rows of the failed downloads list
+2026-12-26T16:46:40Z	1184	05b15d2668210f15b810d25beb34223564af7e44	1	1	feat: optional GitHub proxy for app updates and model downloads, and name the real reason when GitHub can't be reached
+2026-12-26T16:46:48Z	1174	6837d3e825285f58c012eefb7f2304ca26f7bbfe	1	1	fix(lyrics): show romanization saved without timestamps
+2026-12-26T16:48:54Z	1190	1dec2298c23cb76bd9a8ff97edbe97dac88c5f12	1	1	perf(download): stop reading the whole download library again at every cold start
+2026-12-26T16:56:11Z	1189	0580ff890b39858c7df25b7232a67e2df09bc263	1	1	feat(library): find songs by their lyrics
+2026-12-26T17:03:15Z	1180	ed45b10cce1ecfefd16cf763a43808f70d4d0a93	1	1	fix(sync): make every device settle on the same playlist order
+2026-12-26T17:03:37Z	1181	ece04ef80541d45f4bde88c8f9f322b95fd5e1de	0	0	test: add weekly mutation testing for the pure logic modules
+2026-12-26T17:26:26Z	1177	4cef6e5543dcd4da0fd198606cc612cdf7e991e1	1	1	fix(podcast): load the popular list when no category is chosen
+2026-12-26T17:35:03Z	1204	1ac527d7d0801fd0212eb53c206eb7446dd9370f	0	0	fix(ios): stop room jobs before the test resets the main dispatcher
+2026-12-26T17:35:19Z	1173	2a8ddebf7519e934974ee90d7a8860e8db39769f	1	1	feat(debug): switch between phone, TV and car interfaces from debug mode
+2026-12-26T19:33:47Z	1182	e9689887418a2a393dad027f11c49d5221c84b63	1	0	refactor: expose read-only flows through explicit backing fields
+2026-12-26T19:34:01Z	1183	4fba5705d6f835e8667c7f25c85381166277560a	0	0	ci: run lint on its own, stream logs and start the shrunk release
+2026-12-26T19:38:05Z	1176	674c1d4b5e6c489943eca91d24f63e3492f657dd	1	1	feat(tv): 重做电视播放页，电视和车机支持模组与 GitHub 同步，修复打开歌单跳回首页
+2026-12-26T20:05:55Z	1187	7f73bee2879adf0b59310ee02ec7a4f24072b8ee	1	1	feat(debug): keep what the system records about hangs and memory shortages
+2026-12-26T20:06:11Z	1188	1e274be096fc78229ba472c580e3c4771914fd79	1	0	build: fail when a result of the sync or database module is ignored
+2026-12-26T20:06:27Z	1191	0daf2fa17d78fbbf3e0cd2408351cba493780bd9	1	1	fix(settings): show long texts in full on narrow phones
+2026-12-26T20:06:47Z	1192	252e6ae5334202204fca751d0343746e0f7c220a	1	1	refactor(settings): let the generator hand plain settings to SettingsRepository
+2026-12-26T20:07:03Z	1193	ba8c6b7ee116693f14b648e45c31a77e922b2957	0	0	build: keep the identity of local debug builds for one hour
+2026-12-26T20:08:19Z	1194	c6eda819c01621d99424cddc15d3196bf4d58597	0	1	ci: show reviewers which pages look different
+2026-12-26T20:24:01Z	1217	5ddd83025158e47951ed19c82470a35e50fd6cc6	0	0	docs: 重拍 README 里的电视首页和车机图
+2026-12-26T21:03:52Z	1203	ee57998be3cfe9b05e39d49c553fc5214da6662a	1	1	"fix(player): keep ""Add to NetEase playlist"" when a song plays from another source"
+2026-12-26T21:29:24Z	1196	e005a5cb2e594b6fca25319f0342ee987b7a1c95	1	1	fix(download): finish left over downloads when the startup scan is late
+2026-12-26T21:38:47Z	1205	08ddfdd548d3bb4ad4faa0859b419a4453cfbdcc	1	1	fix(ios): show romanization saved without timestamps
+2026-12-26T21:48:22Z	1207	c2d8f046f0cd2e7ea6a7cb979df60c4f032253c4	0	0	ci: do not report a cancelled run as a failure
+2026-12-26T21:49:38Z	1209	b0aab4ad7deaf6632575d4bd69f742ae2e170dfe	1	1	refactor: use NeriPlayer-Core for the code shared with the desktop app
+2026-12-26T23:02:06Z	1216	21bb8a517eeb37f59a5fce829f3fb4b6b0d3ccee	0	1	test(download): stop two download tests from failing on a busy machine
+2026-12-26T23:04:56Z	1212	6d6f88be10d7ff2360b49dbdd05e2987a037a618	1	1	fix(player): stop speed and pitch changes from freezing playback
+2026-12-26T23:05:12Z	1215	b27a2af343d870e1e08bba83363995f5f301399c	0	0	build: propose dependency updates with Renovate
+2026-12-26T23:05:23Z	1211	cc1ae6b38e52853136579793f0606a11491f5d7c	1	1	fix(settings): keep the lyric sync row still while its model downloads
+2026-12-26T23:05:42Z	1175	4b2ea4fd4c470704026c7ab99f5c7c20df7dad10	0	0	feat(ios): rebuild the Home page, add podcasts, fix a crash
+2026-12-26T23:06:12Z	1154	2ce2c21e9f82bd11811840ee230b128b1a8c0838	1	1	fix(podcast): let a song picked from the queue call off a waiting play-all
+2026-12-26T23:14:41Z	1218	928dd68c571c15828ba9aaecb8ab44dc627fc145	1	1	fix(download): do not mix up or empty the download list when the folder changes or cannot be read
+2026-12-27T00:21:01Z	1210	282784d53166940130bb64bec9cc408c54277bfe	1	1	fix(sync): let the V5 upgrade finish while music plays or another sync runs
+2026-12-27T01:05:00Z	1219	7f776f1475aeb0798760d6eaf5ee6252f8431876	1	1	fix(download): close three gaps when only the download folder is changed
+2026-12-27T03:34:59Z	1222	a6755b8a2a7d68efb32cec619496ce3ecf9621a0	1	1	feat(car): add a driving mode with a few large buttons
+2026-12-27T03:36:37Z	1223	224332c701a02ef32d80666e2e42c657856ec807	0	0	fix(ios): keep the Home page still while it opens
+2026-12-27T06:57:00Z	1220	fa3733734ea36c38774ff4f01388a6a86e47c5aa	1	1	fix(sync): keep a song's custom title and cover when another device drags playlists
+2026-12-27T08:40:26Z	1225	fd5083881fdf3f7daf549a868d4552fe647e74b4	0	0	ci(release): update the last release before shipping and list what needs a real phone
+2026-12-27T08:42:35Z	1224	e67984088030698a71aaa5f6af58a97b32550b72	0	0	ci(quality): stop edits that make checks pass without making the code better
+2026-12-27T08:44:23Z	1226	ded660f58b7c45cc9807d56e4d69ff3371ea9b07	0	0	ci: answer within minutes and list every failure at once
+2026-12-27T08:44:59Z	1227	7109937976b9473eb26dd61d13a56a86b119c0b1	0	0	ci: run the changed tests against the other version of the code
+2026-12-27T08:47:57Z	1208	ecdabe0086491e11e6a8b1d59917f3621d28baae	1	1	feat(podcast): episode comments, podcast categories on the home page
+2026-12-27T08:48:36Z	1213	6a810de1f019f629c92defd13a1f2e0cb994342e	0	0	fix(ios): show the comments of podcast episodes
+2026-12-27T18:42:12Z	1231	54175b8e0e6c8eefe727efdab128217dfe48cd62	0	0	fix(ios): remove the vocals at the right place in lossless songs that are still loading
+2026-12-27T18:42:21Z	1230	cb66db6ec8ef29b9ab8363fc36b0e4563b999b18	0	0	perf(ios): stop sync, long song lists and the cover tap from making the app lag
+2026-12-27T18:42:30Z	1232	9fbf57b32ee52f476892ee1212135f37220d1dd9	0	0	fix(ios): fill the widgets without an App Group, add buttons to the lyric island
+2026-12-27T18:42:39Z	1233	6c6cf9514d6a3e830e0925024dc2860f00b4ab90	0	0	fix(ios): let the flowing player background be chosen again

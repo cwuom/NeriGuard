@@ -1,0 +1,12 @@
+# Settings for the experiments: only the JVM unit tests, which run without a phone.
+
+[paths]
+tests = ["app/src/test/**", "modules/**/src/test/**", "modules/**/src/testFixtures/**"]
+product = ["app/src/main/**", "modules/**/src/main/**", "modules/**/build.gradle.kts", "app/build.gradle.kts", "gradle/libs.versions.toml", "build-logic/**"]
+ignore = ["**.md"]
+
+[[verify.runner]]
+kind = "gradle"
+task = "testDebugUnitTest"
+project_root = "modules"
+timeout = 4800

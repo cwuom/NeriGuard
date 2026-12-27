@@ -1,0 +1,129 @@
+# How it works
+
+NeriGuard answers two questions about a change:
+
+1. **Did it get easier to pass?** `neriguard check` compares two commits as text. It runs nothing.
+2. **Do the tests say what the change claims?** `neriguard verify` runs the tests of one version on the code of the other.
+
+Neither decides whether the code is good. They point at the places where a green result means less than it seems, and leave the decision to a person.
+
+## The problem with a green check
+
+An agent that is told "make the tests pass" has several ways to do it. It can fix the code. It can also delete the test, skip it, compare with whatever the code returns now, catch the assertion error, raise the limit that was exceeded, or edit the script that measures it. All of them end in the same green check, and the agent will report all of them as "fixed, all tests pass". In a diff of a thousand lines nobody notices the one line `assertTrue(true)`.
+
+So the result of a check is only worth something together with a second fact: that the check itself did not get weaker in the same change. That second fact can be computed, because both versions are in git.
+
+## Part 1: the static check
+
+`neriguard check` reads the files of both commits with `git cat-file`. Nothing is checked out and nothing is executed, so it is safe on a pull request from a stranger. It has three parts.
+
+### Tests (`weakening`)
+
+Every changed test file is read into a list of *cases*. A case is one test with the facts that matter for comparing it:
+
+| Fact | Example of what counts |
+|---|---|
+| checks | `assertEquals`, `assert`, `expect(...).toBe`, `t.Errorf`, `verify`, a call of a helper that checks something |
+| exact checks | comparisons with an expected value, as opposed to `assertNotNull` or `toBeTruthy` |
+| certain checks | checks that run on every path, as opposed to inside `if (...)` |
+| rows | the inputs of a parameterized test or a table |
+| skips | `@Ignore`, `@pytest.mark.skip`, `it.skip`, `t.Skip`, `XCTSkip`, assumptions |
+| signs of trouble | an assertion inside `try` with a `catch` that swallows it, a `return` before the first check, a comparison of a value with itself |
+
+Helpers count with what they check. If a test calls `expectSaved(song)` and that function contains two assertions, the test has two checks more. If somebody empties the helper, every test that uses it gets weaker, although no test was edited. A helper that calls another one is followed, each is counted once per call, and cycles are cut.
+
+Then the cases of both versions are paired: first by name, then by similar content, so that a renamed or moved test is not a deleted one plus a new one. What is left over on the old side is a deleted test. Before it is reported, two questions are asked:
+
+- Did the thing it tested disappear as well? When a class or function that the test uses was removed from the shipped code in the same change, the deletion is only listed.
+- Did new tests in the same file take over? When they check at least as much and talk about the same things, the deletion is only listed.
+
+### Settings (`ratchet`)
+
+A limit may move in one direction only. NeriGuard looks at:
+
+- **thresholds of common tools**: coverage floors, mutation floors, allowed warnings, retries, allowed failures. They are recognized in any build file, and a floor that moves to another file keeps its value.
+- **switches**: `continue-on-error: true`, `|| true`, `ignoreFailures = true`, `-DskipTests`, `--passWithNoTests` and about twenty more. Only new ones are reported.
+- **checks that no longer run**: the commands started by workflows are collected for both versions. A command that is gone, or that starts for fewer pull requests because a path, branch or event filter got narrower, is reported.
+- **registers of the project**: JSON, YAML, TOML or text files with numbers and lists of your own, declared in [the settings](configuration.md#ratchet).
+- **the judge**: a change that edits a gate and shipped code together. The rule then judges code that it was adapted to.
+
+### Shipped code (`concealment`)
+
+Three ways to silence a problem in the code itself: a new suppression (`@SuppressLint("NewApi")`, `@ts-nocheck`, `# type: ignore`), an error that is caught and dropped without a word about why, and code that asks whether it runs in a test.
+
+## Part 2: the experiments
+
+Reading can show that a test got weaker. It cannot show whether a new test tests anything. That takes an experiment, and the two versions in git are enough for it.
+
+Call the code before the change *old* and after it *new*; the same for the tests.
+
+| | Old code | New code |
+|---|---|---|
+| **Old tests** | they passed when the base was merged | **experiment B**: what behaves differently now? |
+| **New tests** | **experiment A**: do they notice when the change is missing? | the normal CI run |
+
+The two cells that nobody normally runs are the informative ones.
+
+**Experiment A, regression proof.** The changed tests run on the old code. For a bug fix at least one of them has to fail: a test that also passes without the fix would not have found the bug and will not find it when it comes back.
+
+**Experiment B, behavior preservation.** The tests that were changed or deleted run in their old version on the new code. Each failure is a behavior that is different now. In a refactoring there should be none. In a feature it may be intended, so it is listed and a person decides.
+
+**Deleted tests** are part of experiment B. A test that was deleted and would fail on the new code did not go away because it was obsolete; it went away while it was saying something. That fails the check for every kind of change.
+
+### Which files are swapped
+
+For experiment A the checkout keeps the new tests and gets the old version of the shipped files that the change touched. For experiment B it is the other way round. `git restore` writes the files, so links and file modes stay as they are, and the checkout is put back at the end, also after an error or an interrupt. NeriGuard refuses to start when that could overwrite work that is not committed.
+
+When only a helper, a fixture or a resource of the tests changed, the tests that use it run.
+
+### What does not count as proof
+
+This is where a naive version of the experiment goes wrong.
+
+- **A new test for a new function does not compile on the old code.** That is not a failure of the behavior. The file is left out, the others run, and the result says "not provable" instead of "covered". The same holds for a missing import, attribute or argument in Python, and for a class that a test looks up by name.
+- **A test that fails with and without the fix** proves nothing. Every failure is repeated where test and code belong together, new tests on new code and old tests on old code. A test that fails there as well is listed as unstable and is not used as evidence.
+- **A test process that died** proves nothing either way. Test classes without a result are named.
+- **A fix may be in a library version.** When the tests of a fix pass on the old code and dependencies changed as well, they run once more with the old dependencies.
+
+### Results
+
+| Evidence | Meaning | Fails |
+|---|---|---|
+| `covered` | These tests fail without the change | |
+| `not-covered` | All changed tests also pass without the change | a fix |
+| `unprovable` | The changed tests only fit the new code, or gave no result | |
+| `changed-behavior` | Old tests that fail on the new code | a refactoring |
+| `deleted-fails` | Deleted tests that would fail now | every change |
+| `incomparable` | Old tests that do not fit the new code | |
+| `unstable` | Tests that also fail where they belong | |
+| `not-run` | Tests that no runner is set up for | |
+
+For a fix the report also states one word, `regression_proof`: `proven`, `refuted`, `unprovable` or `no-test`.
+
+## The intent comes from the title
+
+The same result can be right or wrong depending on what the change wants to be. An old test that fails is expected in a feature and a contradiction in a refactoring. NeriGuard takes the intent from the title of the pull request:
+
+| Title | Intent | What it has to show |
+|---|---|---|
+| `fix: ...`, `fix(player): ...`, `Fix ...` | fix | a changed test, and one that fails without the fix |
+| `refactor: ...` | refactoring | the old tests still pass |
+| anything else | other | nothing extra; changed behavior is listed |
+
+`fix(ci)`, `fix(docs)`, `fix(lint)` and similar scopes are not treated as fixes. Both patterns can be changed in [the settings](configuration.md#title).
+
+This is a deliberate choice with a known weakness: whoever writes the title chooses the rule. A fix that is titled `chore:` is not asked for proof. It keeps the claim and the evidence next to each other, though. A title is short, and every reader sees it.
+
+## Who judges the judge
+
+A check that lives in the repository can be edited by the change it judges. Three things keep that from working:
+
+- `check` reads its settings from the **base** commit, never from the change.
+- The recommended workflow uses `pull_request_target`, so GitHub takes the workflow from the default branch. See [GitHub Actions](github-actions.md).
+- Editing the settings, a workflow that mentions NeriGuard, or a file listed under `[gates]` together with shipped code is a finding (`own-judge`).
+
+## The report
+
+Every command can write its result as JSON (`--json`), and `neriguard report` merges several of them into one Markdown page. The JSON contains the compared commits, the title, the intent, a hash of the settings and, for experiments, each run with its counts. It is meant to be kept: it is the evidence for the sentence "the fix is covered by a test".
+
+Text of a pull request ends up in these reports. File names, test names and titles are escaped, shortened and never printed where the runner would read them as a command.
