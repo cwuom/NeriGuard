@@ -277,6 +277,16 @@ class SettingsTest(unittest.TestCase):
         self.addCleanup(repo.directory.cleanup)
         self.assertEqual([], repo.judge("delete"))
 
+    def test_a_finding_points_at_the_new_place_and_not_at_an_old_one(self):
+        def code(*steps):
+            return "class Store {\n" + "".join(f"    fun {step}() {{\n        try {{\n            {step}Now()\n        }} catch (e: Exception) {{\n        }}\n    }}\n" for step in steps) + "}\n"
+
+        path, other = "app/src/main/java/a/Store.kt", "app/src/main/java/a/Zoo.kt"
+        repo = Repo({path: code("load", "save"), other: code("feed")},
+                    {"in front": {path: code("clear", "load", "save"), other: code("feed") + "// touched\n"}})
+        self.addCleanup(repo.directory.cleanup)
+        self.assertEqual([("swallowed", path, 5)], [(one.rule, one.path, one.line) for one in repo.judge("in front")])
+
     def test_mistakes_in_the_settings_are_errors(self):
         for text in ("a = ", "[path]\n", '[paths]\ntest = ["a"]\n', '[paths]\ntests = "a"\n', '[rules]\ntest-of = "off"\n', '[rules]\ntest-off = "never"\n', '[title]\nfix = "("\n',
                      '[[ratchet.limits]]\nlooser = "higher"\n', '[[ratchet.limits]]\nfile = "a"\nlooser = "more"\n', "[[ratchet.limits]]\nfile = 'a'\nlooser = 'lower'\npattern = 'a'\n",

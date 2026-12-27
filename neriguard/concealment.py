@@ -146,7 +146,7 @@ def in_comment(path, text, masked, offset):
 
 def concealed(repository, config):
     """Return the findings about shipped code between the base and the head of a repository."""
-    before, after, where = Counter(), Counter(), {}
+    before, after, where, known = Counter(), Counter(), {}, Counter()
     dangerous = DANGEROUS | set(config.dangerous)
     certain = set()
     for old, new in repository.changes:
@@ -155,11 +155,16 @@ def concealed(repository, config):
             if not path or not (config.is_product(path) and CODE.search(path) or ending == ".xml" and "/src/" in path and not config.is_test(path)):
                 continue
             text = repository.read(commit, path) or ""
+            lines = text.splitlines()
 
             def note(key, line):
                 counter[key] += 1
+                # The code around it tells a new place from an old one
+                around = (key, *(one.strip() for one in lines[max(0, line - 4):line + 1]))
                 if commit == repository.head:
-                    where.setdefault(key, []).append((path, line))
+                    where.setdefault(key, []).append((path, line, around))
+                else:
+                    known[around] += 1
 
             for name, line, wide in suppressions(path, text, dangerous):
                 note(("suppressed", name), line)
@@ -180,5 +185,9 @@ def concealed(repository, config):
     for key, count in (after - before).items():
         rule, name = key
         decide = key in certain if rule == "swallowed" else rule != "suppressed" or name in dangerous or name.endswith(" for a whole class")
-        found += [Finding(rule, path, line, name, decide) for path, line in where[key][-count:]]
+        fresh, seen = [], known.copy()
+        for path, line, around in where[key]:
+            fresh.append((seen[around] > 0, path, line))
+            seen[around] -= 1
+        found += [Finding(rule, path, line, name, decide) for _, path, line in sorted(fresh, key=lambda one: one[0])[:count]]
     return found
