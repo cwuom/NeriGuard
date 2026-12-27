@@ -5,7 +5,7 @@ from dataclasses import replace
 from .concealment import concealed
 from .config import NAME, Config, matches, parse
 from .findings import RULES
-from .gitrepo import GitError, Repository, run_git
+from .gitrepo import Repository, run_git
 from .ratchet import settings, together
 from .weakening import weakened
 
@@ -15,11 +15,10 @@ PARTS = {"weakening": weakened, "ratchet": settings, "concealment": concealed}
 
 def settings_at(root, commit):
     """Return the settings as they stand in a commit; a project without neriguard.toml gets the defaults."""
-    try:
-        text = run_git(root, "show", f"{commit}:{NAME}")
-    except GitError:
+    # Only a missing file means defaults; when git cannot read it, nobody knows the settings
+    if not run_git(root, "ls-tree", "--full-tree", commit, "--", NAME):
         return Config()
-    return parse(text, f"{NAME} at {commit[:12]}", RULES)
+    return parse(run_git(root, "show", f"{commit}:{NAME}"), f"{NAME} at {commit[:12]}", RULES)
 
 
 def compare(root, base, head, title="", config=None, parts=tuple(PARTS)):

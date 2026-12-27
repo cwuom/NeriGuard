@@ -1,7 +1,7 @@
 """Read the tests of Python sources, for unittest and pytest. The text is parsed, never executed."""
 
 import ast
-from collections import Counter
+from collections import Counter, defaultdict
 import re
 
 from .case import Case, reached, through_helpers
@@ -22,16 +22,30 @@ def declared_names(text):
 
 
 def uses_pytest(path, tree):
-    """Whether pytest collects this file: it imports pytest, or it has top-level tests and no unittest class."""
+    """Whether pytest collects this file: it imports pytest, or it has no unittest class. unittest.mock is used with both."""
     if path.rsplit("/", 1)[-1] == "conftest.py":
         return True
-    imported = {name.split(".")[0] for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))
+    nodes = list(ast.walk(tree))
+    imported = {name.split(".")[0] for node in nodes if isinstance(node, (ast.Import, ast.ImportFrom))
                 for name in ([alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module or ""])}
-    return "pytest" in imported or "unittest" not in imported
+    return "pytest" in imported or not any(name_of(base).endswith("TestCase") for node in nodes if isinstance(node, ast.ClassDef) for base in node.bases)
+
+
+def mark_in(expression):
+    """Return the marker that keeps a test from running, or "". Only names count: "skip" may well be a value that is tested."""
+    waiting = [expression]
+    while waiting:
+        node = waiting.pop()
+        match = SWITCHED_OFF.fullmatch(name_of(node))
+        if match:
+            return match[1]
+        waiting += node.elts if isinstance(node, (ast.List, ast.Tuple, ast.Set)) else \
+            [node.func] if isinstance(node, ast.Call) else [node.value] if isinstance(node, ast.Attribute) else []
+    return ""
 
 
 def decorated_off(node):
-    return next((match[1] for decorator in node.decorator_list if (match := SWITCHED_OFF.search(ast.unparse(decorator)))), "")
+    return next(filter(None, map(mark_in, node.decorator_list)), "")
 
 
 def name_of(node):
@@ -56,11 +70,18 @@ def skips_itself(node):
         or any(skips_itself(child) for child in ast.iter_child_nodes(node))
 
 
+def always_skips(statements):
+    """Whether these statements skip the test before any condition is asked; importorskip only skips when something is not installed."""
+    return any(always_skips(node.body) if isinstance(node, (ast.With, ast.AsyncWith)) else
+               isinstance(node, (ast.Expr, ast.Raise)) and skips_itself(node) and not of_pytest(getattr(node, "value", None), "importorskip") for node in statements)
+
+
 class PythonNames:
     """Functions and classes of a Python file, keyed by where they stand: (class, method) or (function, inner function)."""
 
     def __init__(self, tree):
         self.functions, self.classes = {}, {}
+        self.collected = None
         waiting = [((), tree)]
         while waiting:
             place, node = waiting.pop()
@@ -88,18 +109,24 @@ class PythonNames:
 
         A base class from elsewhere may well be a test case.
         """
-        def family(key, seen=()):
-            """Return (a class and those of this file that it extends, whether one of them extends something from elsewhere)."""
-            keys, outside = {key}, False
-            for base in self.classes[key].bases:
-                known = [other for other in self.classes if other[-1] == name_of(base) and other not in (*seen, key)]
-                outside |= not known and name_of(base) != "object"
-                for other in known:
-                    more, further = family(other, (*seen, key))
-                    keys, outside = keys | more, outside or further
-            return keys, outside
+        if self.collected is None:
+            named = defaultdict(list)
+            for key in self.classes:
+                named[key[-1]].append(key)
 
-        return any(owner in keys and outside for keys, outside in (family(key) for key in self.classes if len(key) == 1))
+            def family(key):
+                """Return (a class and those of this file that it extends, whether one of them extends something from elsewhere)."""
+                keys, outside, waiting = {key}, False, [key]
+                while waiting:
+                    for base in self.classes[waiting.pop()].bases:
+                        outside |= name_of(base) not in named and name_of(base) != "object"
+                        new = [other for other in named.get(name_of(base), ()) if other not in keys]
+                        keys.update(new)
+                        waiting += new
+                return keys, outside
+
+            self.collected = set().union(*(keys for keys, outside in (family(key) for key in self.classes if len(key) == 1) if outside))
+        return owner in self.collected
 
     def only_declared(self, place):
         """Return the ids of the inner code that a function declares but does not run where it stands.
@@ -278,22 +305,22 @@ def marked_off(statements):
     for node in statements:
         if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            match = SWITCHED_OFF.search(ast.unparse(node.value)) if any(name_of(target) == "pytestmark" for target in targets) else None
-            if match:
-                return match[1]
+            marker = mark_in(node.value) if any(name_of(target) == "pytestmark" for target in targets) else ""
+            if marker:
+                return marker
     return ""
 
 
 def rows_of(node):
-    """Count the rows that pytest.mark.parametrize writes out; stacked markers multiply. 0 when they cannot be counted."""
-    total = 0
+    """Count the rows that pytest.mark.parametrize writes out; stacked markers multiply. None when they cannot be counted."""
+    total = None
     for decorator in node.decorator_list:
         if isinstance(decorator, ast.Call) and name_of(decorator.func) == "parametrize":
             values = decorator.args[1] if len(decorator.args) > 1 else next(
                 (word.value for word in decorator.keywords if word.arg == "argvalues"), None)
             if not isinstance(values, (ast.List, ast.Tuple, ast.Set)) or any(isinstance(row, ast.Starred) for row in values.elts):
-                return 0
-            total = max(1, total) * len(values.elts)
+                return None
+            total = (1 if total is None else total) * len(values.elts)
     return total
 
 
@@ -304,8 +331,12 @@ def python_cases(path, text):
         names = PythonNames(tree)
         counts, calls, signs = counts_of(names)
         # The whole file is skipped while it is imported, in setUpModule or by a module-level marker
-        file_off = marked_off(tree.body) or ("SkipTest" if any(
-            skips_itself(node) for node in tree.body if not isinstance(node, (ast.ClassDef, *FUNCTION)) or getattr(node, "name", "") == "setUpModule") else "")
+        outside = [node for node in tree.body if not isinstance(node, (ast.ClassDef, *FUNCTION))]
+        module = [statement for node in tree.body if getattr(node, "name", "") == "setUpModule" for statement in node.body]
+        file_off = marked_off(tree.body) or ("SkipTest" if always_skips(outside) or always_skips(module) else "")
+        # A condition that can skip the whole file
+        file_skips = not file_off and any(map(skips_itself, (*outside, *module)))
+        skipping = {place for place, node in names.functions.items() if skips_itself(node)}
         pytest = uses_pytest(path, tree)
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return []
@@ -319,18 +350,20 @@ def python_cases(path, text):
             continue
         if any(name_of(decorator.func if isinstance(decorator, ast.Call) else decorator) == "fixture" for decorator in node.decorator_list):
             continue
-        setup = owner is not None and any(
-            isinstance(other, FUNCTION) and other.name in ("setUp", "setUpClass", "asyncSetUp", "setup_method", "setup_class") and skips_itself(other)
-            for other in owner.body)
+        setup = [other for other in (owner.body if owner is not None else ()) if isinstance(other, FUNCTION)
+                 and other.name in ("setUp", "setUpClass", "asyncSetUp", "setup_method", "setup_class") and skips_itself(other)]
         loaded = owner is None or names.loaded(place[:-1]) or pytest and all(part.startswith("Test") for part in place[:-1])
         if not loaded and not counts[place]["checks"]:
             # Stand-ins may have methods whose name starts with test too
             continue
         off = "" if loaded else "is in a class that no test runner collects"
-        off = off or decorated_off(node) or ("skipTest" if skips_itself(node) else "")
+        off = off or decorated_off(node) or ("skipTest" if always_skips(node.body) else "")
         if owner is not None:
-            off = off or decorated_off(owner) or marked_off(owner.body) or ("skipTest" if setup else "")
+            off = off or decorated_off(owner) or marked_off(owner.body) or ("skipTest" if any(always_skips(other.body) for other in setup) else "")
+        helpers = [other for other in reached(calls[place], calls) if other != place]
+        # def test_a(): assert f() == 1 stands on the line of its name
+        body = "".join(lines[node.lineno:node.end_lineno]) if node.body[0].lineno > node.lineno else lines[node.lineno - 1][node.body[0].col_offset:]
         found.append(Case(name=node.name, path=path, line=node.lineno, **counts[place], checked=bool(counts[place]["checks"]), off=off or file_off,
-                          rows=rows_of(node), body="".join(lines[node.lineno:node.end_lineno]), signs=signs[place], file=file,
-                          helpers=frozenset(".".join(other) for other in reached(calls[place], calls) if other != place)))
+                          assumptions=file_skips + (place in skipping) + len(setup) + sum(other in skipping for other in helpers), scope=".".join(place[:-1]),
+                          rows=rows_of(node), body=body, signs=signs[place], file=file, helpers=frozenset(".".join(other) for other in helpers)))
     return found

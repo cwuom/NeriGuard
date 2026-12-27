@@ -77,7 +77,8 @@ class Repository:
                     position += int(header[-1]) + 1
                 continue
             size = int(header[-1])
-            self.cache[key] = output[position:position + size].decode("utf-8", "replace") if size <= LARGEST else None
+            # Some editors put a byte order mark in front, which no parser wants to see
+            self.cache[key] = output[position:position + size].decode("utf-8", "replace").removeprefix("\ufeff") if size <= LARGEST else None
             position += size + 1
 
     def read(self, commit, path):
@@ -96,7 +97,7 @@ class Repository:
     def tree(self, commit):
         """Return the names of all files of a commit."""
         if commit not in self.trees:
-            self.trees[commit] = [name for name in self.git("ls-tree", "-r", "--name-only", "-z", commit).split("\0") if name]
+            self.trees[commit] = [name for name in self.git("ls-tree", "-r", "--full-tree", "--name-only", "-z", commit).split("\0") if name]
         return self.trees[commit]
 
     def matching(self, commit, wanted):

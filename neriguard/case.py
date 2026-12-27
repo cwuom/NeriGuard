@@ -1,11 +1,18 @@
 """What NeriGuard knows about one test, and how the tests of two commits are matched."""
 
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 import re
 
 
 SAME_TEST = 0.6
+# Two short tests of different things already share "assert" and the name of what they call
+SHORT, SAME_SHORT_TEST = 10, 0.75
+# Comparing the order of the words takes minutes in a long text that repeats itself, so there the words themselves have to do
+LONG, SAME_LONG_TEST = 400, 0.8
+# So many combinations are only compared within one file
+MANY = 250_000
 # What makes assertions void, counted in the test itself and in the helpers of the same file that it uses
 SIGNS = {"caught": "now catches its own failures", "leaves": "may now end before its checks", "always_true": "compares a value with itself"}
 
@@ -27,8 +34,10 @@ class Case:
     exact: int = 0
     assumptions: int = 0
     throws: bool = False
-    # Rows of a parameterized test that are written out in the source; 0 when there are none or they cannot be counted
-    rows: int = 0
+    # Rows of a parameterized test that are written out in the source; None when there are none or they cannot be counted
+    rows: int | None = None
+    # The classes around the test, from the outside in
+    scope: str = ""
     signs: dict = field(default_factory=dict)
     helpers: frozenset = frozenset()
     # The signs of every function in the file
@@ -78,8 +87,14 @@ def words(body):
 
 
 def alike(left, right):
-    matcher = SequenceMatcher(None, left, right, autojunk=False)
-    return matcher.real_quick_ratio() >= SAME_TEST and matcher.quick_ratio() >= SAME_TEST and matcher.ratio() >= SAME_TEST
+    """Whether two tests, given as words, are the same one with another name."""
+    if not left or not right:
+        return False
+    total, shorter = len(left) + len(right), min(len(left), len(right))
+    needed = SAME_SHORT_TEST if shorter < SHORT else SAME_LONG_TEST if total > 2 * LONG else SAME_TEST
+    if 2 * shorter < needed * total or 2 * sum((Counter(left) & Counter(right)).values()) < needed * total:
+        return False
+    return total > 2 * LONG or SequenceMatcher(None, left, right, autojunk=False).ratio() >= needed
 
 
 def pair(before, after):
@@ -87,26 +102,33 @@ def pair(before, after):
     pairs, left, right = [], list(before), list(after)
 
     def take(key):
-        index = {}
+        nonlocal left, right
+        index, rest, used = defaultdict(list), [], set()
         for case in right:
-            index.setdefault(key(case), []).append(case)
-        for case in list(left):
-            candidates = index.get(key(case))
-            if candidates:
-                other = candidates.pop(0)
+            index[key(case)].append(case)
+        for case in left:
+            if index[key(case)]:
+                other = index[key(case)].pop(0)
                 pairs.append((case, other))
-                left.remove(case)
-                right.remove(other)
+                used.add(id(other))
+            else:
+                rest.append(case)
+        left, right = rest, [case for case in right if id(case) not in used]
 
+    take(lambda case: (case.path, case.scope, case.name))
     take(lambda case: (case.path, case.name))
+    take(lambda case: (case.path.rsplit("/", 1)[-1], case.scope, case.name))
     take(lambda case: (case.path.rsplit("/", 1)[-1], case.name))
     take(lambda case: case.name)
-    for case in list(left):
+    everywhere, waiting, rest = len(left) * len(right) <= MANY, [(case, words(case.body)) for case in right], []
+    for case in left:
         tokens = words(case.body)
-        near = sorted(right, key=lambda other: other.path != case.path)
-        match = next((other for other in near if alike(tokens, words(other.body))), None)
+        near = [one for one in waiting if one[0].path == case.path]
+        near += [one for one in waiting if one[0].path != case.path] if everywhere else []
+        match = next((one for one in near if alike(tokens, one[1])), None)
         if match:
-            pairs.append((case, match))
-            left.remove(case)
-            right.remove(match)
-    return pairs, left, right
+            pairs.append((case, match[0]))
+            waiting = [one for one in waiting if one is not match]
+        else:
+            rest.append(case)
+    return pairs, rest, [case for case, _ in waiting]

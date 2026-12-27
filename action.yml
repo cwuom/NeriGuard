@@ -56,33 +56,44 @@ runs:
         NERIGUARD_TITLE: ${{ inputs.title }}
         GH_TOKEN: ${{ github.token }}
         REPOSITORY: ${{ github.repository }}
+        SERVER: ${{ github.server_url }}
       run: |
         set -euo pipefail
         if [ -z "$GUARD_BASE" ]; then
           echo "::error title=NeriGuard::there is no pull request here; set the base input" >&2
           exit 2
         fi
-        arguments=("$GUARD_COMMAND" "--json=$GUARD_JSON")
-        # The common ancestor comes from the API, so a shallow checkout is enough
-        merge_base="$(git merge-base "$GUARD_BASE" "${GUARD_HEAD:-HEAD}" 2>/dev/null)" \
-          || merge_base="$(gh api "repos/$REPOSITORY/compare/$GUARD_BASE...${GUARD_HEAD:-$GITHUB_SHA}?per_page=1" --jq .merge_base_commit.sha)"
-        wanted=("$merge_base")
+        merge_base=""
         case "$GUARD_COMMAND" in
-          check)
-            head="${GUARD_HEAD:-HEAD}"
-            [ "$head" = HEAD ] || wanted+=("$head")
-            arguments+=("--base=$merge_base" --exact-base "--head=$head") ;;
+          check) head="${GUARD_HEAD:-HEAD}" ;;
           verify)
-            arguments+=("--base=$merge_base" --exact-base) ;;
+            # The tests run on whatever is checked out. By default that is the pull request merged into its base,
+            # and then the first parent is the version without the change
+            head="$(git rev-parse HEAD)"
+            parents="$(git cat-file commit HEAD | sed -n -e '/^$/q' -e 's/^parent //p' | tr '\n' ' ')"
+            read -r first second _ <<< "$parents" || true
+            [ -z "$GUARD_HEAD" ] || [ "${second:-}" != "$GUARD_HEAD" ] || merge_base="$first" ;;
           *)
             echo "::error title=NeriGuard::the command input has to be check or verify" >&2
             exit 2 ;;
         esac
-        for commit in "${wanted[@]}"; do
-          git cat-file -e "$commit^{commit}" 2>/dev/null || git fetch --quiet --no-tags --depth=1 origin "$commit"
+        # Without the history of both sides the common ancestor comes from the API, so a shallow checkout is enough
+        [ -n "$merge_base" ] || merge_base="$(git merge-base "$GUARD_BASE" "$head" 2>/dev/null)" \
+          || merge_base="$(gh api "repos/$REPOSITORY/compare/$GUARD_BASE...$(git rev-parse --verify --quiet "$head^{commit}" || echo "$head")?per_page=1" --jq .merge_base_commit.sha)"
+        arguments=("$GUARD_COMMAND" "--json=$GUARD_JSON" "--base=$merge_base" --exact-base)
+        [ "$GUARD_COMMAND" = verify ] || arguments+=("--head=$head")
+        get() {
+          # A checkout that does not keep its token can still read a private repository with the one of this step
+          git fetch --quiet --no-tags --depth=1 origin "$1" 2>/dev/null || GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="http.$SERVER/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            git fetch --quiet --no-tags --depth=1 origin "$1"
+        }
+        for commit in "$merge_base" "$head"; do
+          git cat-file -e "$commit^{commit}" 2>/dev/null || get "$commit"
         done
         [ -z "$GUARD_CONFIG" ] || arguments+=("--config=$GUARD_CONFIG")
         [ "$GUARD_FAIL" != false ] || arguments+=(--no-fail)
         echo "json=$GUARD_JSON" >> "$GITHUB_OUTPUT"
-        # -P keeps Python from importing a module that the checkout happens to have under the same name
-        PYTHONPATH="$GUARD_PATH" PYTHONDONTWRITEBYTECODE=1 "$GUARD_PYTHON" -P -m neriguard "${arguments[@]}"
+        # -P keeps Python from importing a module that the checkout happens to have under the same name. The path is no variable of the
+        # environment, or the tests that verify starts would find the modules of NeriGuard as well
+        "$GUARD_PYTHON" -B -P -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from neriguard.cli import main; sys.exit(main())' "$GUARD_PATH" "${arguments[@]}"

@@ -253,7 +253,8 @@ def declaration(masked, start, pairs):
         if end is None:
             return None
     elif kind == "expression":
-        end = expression_end(masked, body + 1)
+        # Like the closing brace of a block, the end is the first character that no longer belongs to the body
+        end = min(expression_end(masked, body + 1) + 1, len(masked))
     else:
         return None
     return name, body, end

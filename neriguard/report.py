@@ -86,7 +86,7 @@ def static_part(report):
 
 PROOF = {
     "proven": "a test fails without the fix and passes with it", "refuted": "the tests of this fix also pass without it",
-    "unprovable": "not provable with these tests", "no-test": "there is no test to try without the fix"}
+    "unprovable": "not provable with these tests", "unconfirmed": "a test fails without the fix; nobody checked that it passes with it", "no-test": "there is no test to try without the fix"}
 
 
 def dynamic_part(report):
@@ -100,7 +100,7 @@ def dynamic_part(report):
     deleted = report.get("deleted_tests", {})
     if deleted.get("tests"):
         lines += [f"Deleted tests: {deleted['tests']}; replayed on the new code, {deleted['passed']} pass, {len(deleted['failed'])} fail, "
-                  f"{deleted['not_run']} could not run.", ""]
+                  f"{deleted['unclear']} gave no clear result.", ""]
     if report.get("runs"):
         lines += ["| Experiment | Tool | Passed | Failed | Only fit the other version | Seconds |", "|---|---|---:|---:|---:|---:|"]
         lines += [f"| {one['experiment']} | {plain(one['tool'])} | {one['passed']} | {one['failed']} | {one['unusable'] + len(one['not_compiling'])} | {one['seconds']:.0f} |"

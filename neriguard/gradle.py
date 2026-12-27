@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 from .jvm import TEST, readable
-from .runners import HELPER_LIMIT, Run, Tool, execute, read_results, remove, suites
+from .runners import HELPER_LIMIT, STOPPED, Run, Tool, execute, read_results, suites
 from .source import IDENTIFIER, SCOPE, find_body, match_braces
 
 
@@ -69,7 +69,7 @@ class Gradle(Tool):
             inside = self.inside(folder)
             if name in ("build.gradle.kts", "build.gradle") and inside is not None:
                 own = self.settings.project_root.strip("/")
-                short = inside[len(own) + 1:] if own and inside.startswith(own + "/") else inside
+                short = "" if inside == own else inside[len(own) + 1:] if own and inside.startswith(own + "/") else inside
                 self.modules[":" + short.replace("/", ":") if short else ""] = folder
 
     def default(self, path):
@@ -80,8 +80,7 @@ class Gradle(Tool):
         return max(found)[1] if found else None
 
     def reports(self, module):
-        folder = self.root / self.modules[module] / (self.settings.results or f"build/test-results/{self.settings.task}")
-        return folder, sorted(folder.glob("TEST-*.xml"))
+        return sorted((self.root / self.modules[module] / (self.settings.results or f"build/test-results/{self.settings.task}")).glob("TEST-*.xml"))
 
     def users_in(self, module, changed):
         """Return the test files of a module that use these changed helpers, test fixtures or resources, also through each other."""
@@ -155,12 +154,14 @@ class Gradle(Tool):
             command.append(f"{module}:{self.settings.task}")
             for name in classes:
                 command += ["--tests", name]
-            remove(self.reports(module)[0])
+            # Without its reports Gradle does not take the task for up to date, and no old result can be mistaken for a new one
+            for report in self.reports(module):
+                report.unlink(missing_ok=True)
         log = self.next_log()
         code, output, seconds = self.start(command, folder, log)
         run = Run(command, code, seconds, str(log), broken=self.uncompiled(output) if code else set())
         for module in chosen:
-            run.results += read_results(self.reports(module)[1], lambda text, case: case.get("name") == "initializationError" or looked_up_by_the_test(text, test_files),
+            run.results += read_results(self.reports(module), lambda text, case: case.get("name") == "initializationError" or looked_up_by_the_test(text, test_files),
                                         place=module)
         if code and not run.broken:
             missing = self.silent(chosen)
@@ -168,6 +169,8 @@ class Gradle(Tool):
                 run.problem = "Gradle failed before any test ran\n" + "\n".join(output.splitlines()[-30:])
             elif missing:
                 run.problem = f"{len(missing)} test classes gave no result, for example {missing[0]}"
+            elif code == STOPPED:
+                run.problem = f"Gradle was stopped after {self.settings.timeout} seconds"
         return run
 
     def silent(self, chosen):
@@ -176,7 +179,7 @@ class Gradle(Tool):
         for module, classes in chosen.items():
             # Gradle shortens long file names, so go by the name inside the report
             reported = set()
-            for suite in suites(self.reports(module)[1]):
+            for suite in suites(self.reports(module)):
                 reported |= {(name or "").split("$")[0] for name in (suite.get("name"), *(case.get("classname") for case in suite.iter("testcase")))}
             missing += [name for name in classes if name not in reported]
         return missing

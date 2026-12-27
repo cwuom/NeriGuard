@@ -6,7 +6,7 @@ from itertools import takewhile
 import re
 
 from .case import Case, reached, through_helpers
-from .source import FUN, declaration, mask, match_braces
+from .source import FUN, IDENTIFIER, SCOPE, declaration, find_body, mask, match_braces
 
 
 TEST = re.compile(r'@(?:org\.junit\.(?:jupiter\.api\.)?)?(?:Test|ParameterizedTest|RepeatedTest|TestFactory)\b')
@@ -32,8 +32,11 @@ EXACT = re.compile(r'\bassert(?:Equals|Same|ArrayEquals|ContentEquals|Throws\w*|
                    r'\)\s*\.(?:isEqualTo|isSameAs|isSameInstanceAs|containsExactly\w*|isNull)\s*\(|(?<=[\w)\]}"] )should(?:Be|Throw)\b')
 # A test that also catches the failed assertion is always green
 FAILURES = r'(?:[\w.]*\.)?(?:AssertionError|AssertionFailedError|Throwable|Error)'
-CAUGHT = re.compile(rf'\bcatch\s*\([^)]*:\s*{FAILURES}\s*\)|\bcatch\s*\(\s*(?:final\s+)?(?:[\w.]+\s*\|\s*)*{FAILURES}\s*(?:\|\s*[\w.]+\s*)*\s\w+\s*\)|'
-                    r'\brunCatching\s*\{[^{}]*\bassert')
+CAUGHT = re.compile(rf'\bcatch\s*\([^)]*?(\w+)\s*:\s*{FAILURES}\s*\)|\bcatch\s*\(\s*(?:final\s+)?(?:[\w.]+\s*\|\s*)*{FAILURES}\s*(?:\|\s*[\w.]+\s*)*\s(\w+)\s*\)')
+RUN_CATCHING = re.compile(r'\brunCatching\s*(?=\{)')
+# What happens to the result of runCatching: here the failure comes out again, or somebody looks at it
+LOOKED_AT = re.compile(r'\s*\.\s*(?:getOrThrow|exceptionOrNull|isFailure|isSuccess|fold|also|let|onFailure\s*\{[^{}]*\b(?:throw|fail)\b)')
+KEPT_RESULT = re.compile(r'\bva[lr]\s+(\w+)\s*(?::[^=\n]+)?=\s*$|(?:\breturn|=|\()\s*$')
 # When the condition does not hold, the assertion never runs
 CONDITION = re.compile(r'\bif\s*(?=\()|\?\.(?:let|also|run|apply)\s*(?=\{)')
 ELSE = re.compile(r'\s*\belse\b\s*')
@@ -74,18 +77,78 @@ def readable(path, text):
 
 
 def rows_of(header_text):
-    """Count the rows that parameter annotations write out; 0 when there are none."""
-    total, masked = 0, mask(header_text, templates=False)
+    """Count the rows that parameter annotations write out; None when there are none or they cannot be counted."""
+    total, masked = None, mask(header_text, templates=False)
     for match in ROWS.finditer(masked):
-        inside = header_text[match.end():closing(masked, match.end() - 1) - 1]
-        strings = len(re.findall(r'"(?:[^"\\]|\\.)*"', inside))
-        numbers = len(re.findall(r'(?<![\w.])-?\d[\w.]*', re.sub(r'"(?:[^"\\]|\\.)*"', "", inside)))
-        total += strings or numbers
+        first, last = match.end(), closing(masked, match.end() - 1) - 1
+        # A row in a comment is none
+        inside = "".join(" " if shown == " " else character for character, shown in zip(header_text[first:last], masked[first:last]))
+        block = re.search(r'"""(.*?)"""', inside, re.DOTALL)
+        if block:
+            count = sum(bool(line.strip()) and not line.lstrip().startswith("#") for line in block[1].splitlines())
+        else:
+            count = len(re.findall(r'"(?:[^"\\]|\\.)*"', inside)) or len(re.findall(r'(?<![\w.])-?\d[\w.]*', inside))
+        if not count and not re.search(r'(?:^|[=(])\s*(?:arrayOf\s*\(\s*\)|\[\s*\]|\{\s*\})?\s*$', inside):
+            return None
+        total = (total or 0) + count
     return total
 
 
 def declared_names(text, path=".kt"):
-    return set(DECLARED.findall(readable(path, text)))
+    """Return the names that a source declares, without those inside functions: a local variable is no subject of a test."""
+    masked = readable(path, text)
+    local = bytearray(len(masked) + 1)
+    for _, _, body, end in functions(masked, match_braces(masked)):
+        local[body:end] = b"\1" * (end - body)
+    return {match[1] for match in DECLARED.finditer(masked) if not local[match.start(1)]}
+
+
+def classes(masked, pairs):
+    """Return [(start of the body, end, name)] for the classes of a source, from the outside in."""
+    found = []
+    for match in SCOPE.finditer(masked):
+        name = IDENTIFIER.match(masked, match.end())
+        kind, body = find_body(masked, name.end(), expression=False) if name else (None, 0)
+        if kind == "block" and body in pairs:
+            found.append((body, pairs[body], name[1].strip("`")))
+    return found
+
+
+def swallowing(masked, span, asserting, pairs, runs_code):
+    """Count the places that catch a failed assertion and carry on. One that throws again, checks something or keeps the failure for later does not.
+
+    asserting holds the offsets of assertions and of helpers with some. In a helper that runs code for others (runs_code) any code may assert.
+    """
+    body, end = span
+    opens = {last: first for first, last in pairs.items()}
+
+    def asserts(first, last):
+        return any(first < offset < last for offset in asserting)
+
+    def tried(at):
+        """Return the span of the try block that a catch belongs to; another catch may stand between them."""
+        while True:
+            last = len(masked[:at].rstrip()) - 1
+            first = opens.get(last)
+            if first is None:
+                return body, end
+            handler = re.search(r'\bcatch\s*\([^()]*\)\s*$', masked[max(body, first - 300):first])
+            if not handler:
+                return first, last
+            at = max(body, first - 300) + handler.start()
+
+    count = 0
+    for match in CAUGHT.finditer(masked, body, end):
+        opening = masked.find("{", match.end())
+        stop, name = closing(masked, opening), match[1] or match[2]
+        kept = re.search(rf'\bthrow\b|=\s*{name}\b|\badd\w*\s*\(\s*{name}\b', masked[opening:stop]) or asserts(opening, stop)
+        count += not kept and (runs_code or asserts(*tried(match.start())))
+    for match in RUN_CATCHING.finditer(masked, body, end):
+        stop = closing(masked, match.end())
+        kept = KEPT_RESULT.search(masked[max(body, match.start() - 200):match.start()])
+        looked_at = LOOKED_AT.match(masked, stop) or kept and (not kept[1] or re.search(rf'\b{kept[1]}\b', masked[stop:end]))
+        count += asserts(match.end(), stop) and not looked_at
+    return count
 
 
 def line_of(starts, offset):
@@ -271,15 +334,22 @@ def jvm_cases(path, text, switched_off=()):
     # Moving assertions into a helper of the same file is no loss, so the real number of assertions in the helper counts
     helpers = {kind: through_helpers({name: counts[name] for name in calls}, always if kind == "sure" else calls) for kind, counts in own.items()}
     checking = {name for name, count in helpers["checks"].items() if count}
+    asserting = {name for name, count in helpers["asserts"].items() if count}
     signs = {name: Counter() for name in calls}
+
+    def swallowed(view, name, span):
+        offsets = [match.start() for match in written(CHECK, view, *span, known) if not match[0].startswith(("require", "check"))]
+        offsets += [match.start() for match in CALL.finditer(view, *span) if match[1] in asserting]
+        return swallowing(view, span, offsets, pairs, name in takes_code)
     for start, name, body, end in bodies:
         view = views[start][0]
         source = view[body:end]
         # Catching errors only matters in a helper that checks something itself or runs code for others
-        signs[name].update(caught=len(CAUGHT.findall(source)) if name in checking | takes_code else 0,
+        signs[name].update(caught=swallowed(view, name, (body, end)) if name in checking | takes_code else 0,
                            leaves=early_leaves(view, (body, end), pairs, inner[start], to_check(view, (body, end), skipped, known, checking)),
                            always_true=len(ALWAYS_TRUE.findall(source)))
     found = []
+    around = classes(masked, pairs)
     class_off = {}
     for match in off_marks.finditer(masked):
         after = re.compile(r'\b(class|fun)\b').search(masked, match.end())
@@ -303,11 +373,11 @@ def jvm_cases(path, text, switched_off=()):
         quoted = WRITTEN_NAME.match(text, start)
         found.append(Case(
             name=quoted[1] if quoted else name, path=path, line=line_of(starts, start), **counts,
-            rows=rows_of(text[start - len(header):start]),
+            rows=rows_of(text[start - len(header):start]), scope=".".join(other for first, last, other in around if first < start < last),
             checked=bool(counts["checks"] or written(WAIT, view, body, end, known) or waits & reached(called, calls) or EXPECTED.search(header)),
             assumptions=len(ASSUME.findall(source)) + sum(assumed[other] for other in run_by_it),
             throws=bool(EXPECTED.search(header)), helpers=run_by_it, file=signs,
-            signs={"caught": len(CAUGHT.findall(source)), "always_true": len(ALWAYS_TRUE.findall(source)), "leaves": early_leaves(
+            signs={"caught": swallowed(view, name, (body, end)), "always_true": len(ALWAYS_TRUE.findall(source)), "leaves": early_leaves(
                 view, (body, end), pairs, inner[start], to_check(view, (body, end), skipped, known, checking, waits=True))},
             off=next(filter(None, off.groups())) if off else enclosing[0] if enclosing else "", body=text[body:end],
         ))

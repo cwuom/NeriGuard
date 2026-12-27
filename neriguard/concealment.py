@@ -89,8 +89,13 @@ def suppressions(path, text, dangerous):
     return found
 
 
+# A name that says "I do not need this" is no reason, but somebody did think about it
+UNNEEDED = " (named as not needed)"
+UNNEEDED_NAME = re.compile(r'\bignored?\b|\b_\w*')
+
+
 def swallowed(path, text):
-    """Return [(what is caught, line, whether it is certainly too broad)] of the handlers that do nothing and do not say why."""
+    """Return [(what is caught, line, whether it needs a decision)] of the handlers that do nothing and do not say why."""
     ending = suffix(path)
     if ending == ".py":
         return python_swallowed(text)
@@ -98,15 +103,16 @@ def swallowed(path, text):
     if ending in JVM:
         for match in EMPTY_CATCH.finditer(masked):
             block = text[masked.index("{", match.start() + len("catch")):match.end()]
-            if not re.search(r'//|/\*', block) and not re.search(r'\bignored\b|\b_\s*:', match[1]):
-                caught = match[1].split(":")[-1] if ending == ".kt" else match[1].rpartition(" ")[0]
-                found.append((re.sub(r'\s+', " ", caught).strip(), line_at(text, match.start()), True))
+            if not re.search(r'//|/\*', block):
+                caught, unneeded = match[1].split(":")[-1] if ending == ".kt" else match[1].rpartition(" ")[0], UNNEEDED_NAME.search(match[1]) is not None
+                found.append((re.sub(r'\s+', " ", caught).strip() + UNNEEDED * unneeded, line_at(text, match.start()), not unneeded))
     elif ending in (*SCRIPT, ".swift"):
         for match in EMPTY_BLOCK.finditer(masked):
             # A promise: .catch(() => {}) is a call and not matched here
             block = text[masked.index("{", match.start() + len("catch")):match.end()]
-            if not re.search(r'//|/\*', block) and not re.search(r'\b_|ignored', match[1] or match[2] or ""):
-                found.append(("any error", line_at(text, match.start()), True))
+            if not re.search(r'//|/\*', block):
+                unneeded = UNNEEDED_NAME.search(match[1] or match[2] or "") is not None
+                found.append(("any error" + UNNEEDED * unneeded, line_at(text, match.start()), not unneeded))
     return found
 
 

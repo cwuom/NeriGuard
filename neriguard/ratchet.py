@@ -1,7 +1,6 @@
 """Find quality settings that a change relaxed: in build scripts, workflows and tool settings, and in the registers of the project."""
 
-from collections import Counter
-from itertools import takewhile
+from collections import Counter, defaultdict
 import json
 import re
 import tomllib
@@ -9,7 +8,7 @@ import tomllib
 from .config import CODE, key_matches, matches
 from .findings import Finding
 from .source import mask
-from .workflows import LEFT_OUT, checks_run, excludes_pull_requests, lost_checks
+from .workflows import INSTALLED, LEFT_OUT, checks_run, excludes_pull_requests, lost_checks, unwrapped
 
 
 GRADLE = re.compile(r'\.gradle(?:\.kts)?$|(?:^|/)(?:build-logic|buildSrc)/.*\.kts?$')
@@ -22,7 +21,9 @@ BUILD_FILES = re.compile(
     r'(?:^|/)(?:package\.json|pyproject\.toml|setup\.cfg|setup\.py|tox\.ini|pytest\.ini|noxfile\.py|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|Cargo\.toml|\.?config/nextest\.toml)$|'
     r'(?:^|/)(?:GNUm|M|m)akefile$|(?:^|/)[Jj]ustfile$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|karma|eslint)\.[\w.]*(?:config|conf|workspace)[\w.]*$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|eslint)\.config\.\w+$|'
     r'(?:^|/)\.(?:eslintrc|mocharc|nycrc|c8rc|stryker\.conf)[\w.]*$|(?:^|/)tsconfig[\w.-]*\.json$|^(?:ci|scripts?|\.github/scripts|\.circleci|\.buildkite)/[\w./-]*\.(?:sh|bash|py|ya?ml)$|(?:^|/)Jenkinsfile$')
-SCRIPTS = re.compile(r'\.(?:sh|bash|py|js|mjs|cjs|ts)$')
+# Settings that a tool reads by itself as soon as they are there
+FOUND_BY_TOOLS = re.compile(r'(?:^|/)(?:pytest\.ini|tox\.ini|setup\.cfg|pyproject\.toml|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|lint[\w-]*\.xml|tsconfig[\w.-]*\.json|'
+                            r'\.(?:eslintrc|mocharc|nycrc|c8rc)[\w.]*|(?:jest|vitest|vite|playwright|cypress|karma|eslint)\.(?:config|conf|workspace)\.\w+)$')
 # (what it looks like, what it does, where it means that; None is everywhere)
 RELAXING = (
     (re.compile(r'\bcontinue-on-error:\s*(?:true|\$\{\{)'), "lets a failing step pass", YAML),
@@ -63,8 +64,9 @@ THRESHOLDS = (
 COVERAGE_BLOCK = re.compile(r'\b(?:coverageThreshold|thresholds?)["\']?\s*[:=]\s*\{')
 COVERAGE_KIND = re.compile(r'\b(branches|functions|lines|statements)["\']?\s*:\s*(-?\d+(?:\.\d+)?)')
 CONDITION = re.compile(r'^(\s*(?:- )?)if:\s*(.*)')
-# A job without a name is told apart by its key
-STEP = re.compile(r'^(?:\s*-?\s*name:\s*|  (?=[\w-]+:\s*$))(.+?):?\s*$', re.MULTILINE)
+KEY = re.compile(r'(\s*)([\w.-]+):(?:\s|$)')
+STEP_NAME = re.compile(r'\s*(?:-\s+)?name:\s*(.+?)\s*$')
+PROSE = re.compile(r'(?:^|/)(?:README|CHANGELOG|LICENSE)[^/]*$|\.(?:md|rst|adoc)$')
 NUMBER = re.compile(r'\d+(?:\.\d+)?')
 # Statements of a build script that decide how a check runs and when it fails
 GATE_LINE = re.compile(r'minimumDetected|(?:commandLine|dependsOn|finalizedBy)\(.*(?:verify|crap|mutation|coverage)|'
@@ -148,6 +150,8 @@ def rewired(before, after):
 
 def thresholds(text):
     """Return {name: sorted numbers} of the limits that a settings file sets."""
+    # A limit in a comment limits nothing, and --retries of an installer is about the network
+    text = INSTALLED.sub("", re.sub(r'^\s*#.*$', "", text, flags=re.MULTILINE))
     found = {}
     for name, pattern, _, _ in THRESHOLDS:
         numbers = [float(next(filter(None, match.groups()))) for match in pattern.finditer(text)]
@@ -167,53 +171,80 @@ def shown(number):
     return str(int(number)) if number == int(number) else str(number)
 
 
-def loosened(before, after, elsewhere):
+def looser(was, now, higher):
+    """Return [(old, new)] of the numbers that moved in the lenient direction; higher says which one that is."""
+    if len(was) != len(now):
+        weakest = max if higher else min
+        was, now = [weakest(was)], [weakest(now)]
+    return [(first, second) for first, second in zip(sorted(was), sorted(now)) if (second > first if higher else second < first)]
+
+
+def loosened(before, after, arrived, departed):
     """Return the limits of a settings file that moved in the lenient direction or went away.
 
-    elsewhere holds the limits of the other changed files: one that only moved there is not lost.
+    arrived and departed hold the limits that are new in other changed files, and those that went away there: a limit that only
+    moved is neither lost nor new, but it may have changed on the way.
     """
     looser_when_higher = {name for name, _, higher, _ in THRESHOLDS if higher}
     missing_is_zero = {name for name, _, _, zero in THRESHOLDS if zero}
     problems = []
     for name in sorted({**before, **after}):
         higher = name in looser_when_higher
-        was, now = before.get(name, []), after.get(name, [])
+        was, now, moved = before.get(name, []), after.get(name, []), arrived.get(name, [])
         if not was or not now:
             if name in missing_is_zero:
-                if now and max(now) > max(elsewhere.get(name, [0])):
-                    problems.append(f"{name} went from 0 to {shown(max(now))}")
-            elif was and name not in elsewhere:
+                allowed = max(departed.get(name, []), default=0)
+                if now and max(now) > allowed:
+                    problems.append(f"{name} went from {shown(allowed)} to {shown(max(now))}")
+            elif was and moved:
+                # The strictest of the new ones takes over
+                problems += [f"{name} went from {shown(first)} to {shown(second)} in another file" for first, second in looser(
+                    [(max if higher else min)(was)], [(min if higher else max)(moved)], higher)]
+            elif was:
                 problems.append(f"{name} of {shown(max(was) if higher else min(was))} was removed")
             continue
-        if len(was) != len(now):
-            weakest = max if higher else min
-            was, now = [weakest(was)], [weakest(now)]
-        problems += [f"{name} went from {shown(first)} to {shown(second)}" for first, second in zip(was, now)
-                     if (second > first if higher else second < first)]
+        problems += [f"{name} went from {shown(first)} to {shown(second)}" for first, second in looser(was, now, higher)]
     return problems
 
 
-def steps(text):
-    """Return [(name, body)] of the named steps and jobs of a workflow; a body ends where the indentation does."""
-    found, lines = [], text.splitlines()
-    for index, line in enumerate(lines):
-        named = STEP.match(line)
-        if named:
-            indent = len(line) - len(line.lstrip())
-            body = takewhile(lambda later: not later.strip() or len(later) - len(later.lstrip()) > indent or not line.lstrip().startswith("-")
-                             and len(later) - len(later.lstrip()) == indent, lines[index + 1:])
-            found.append((named[1], "\n".join(body)))
+def sections(text):
+    """Return [(name, line numbers, whether it is a step)] for the steps and jobs of a workflow, each line in the innermost one.
+
+    A step without a name is called by its first line, a job without one by its key.
+    """
+    lines, found, titled = text.splitlines(), [("", [], False)], False
+    # Indentation of the key `steps:`, and of the dash in front of each step below it
+    steps, dash = None, None
+    for number, line in enumerate(lines):
+        indent = len(line) - len(line.lstrip())
+        if line.strip() and not line.lstrip().startswith("#"):
+            key, item = KEY.match(line), line.lstrip().startswith("- ")
+            if steps is not None and (indent < steps or indent == steps and not item):
+                steps = dash = None
+            if steps is not None and item and dash in (None, indent):
+                dash, titled = indent, False
+                found.append((" ".join(line.split()).removeprefix("- "), [], True))
+            elif steps is None and key and key[2] == "steps":
+                steps = indent
+            elif steps is None and key and indent == 2 and not line[key.end():].strip():
+                titled = False
+                found.append((key[2], [], False))
+            named = STEP_NAME.match(line)
+            if named and dash is None and item:
+                # A list of named things outside of a workflow
+                found.append((named[1], [], True))
+            elif named and not titled and (dash is None or indent == dash + 2 * (not item)):
+                # The name of the step itself, not one of its inputs
+                found[-1], titled = (named[1], *found[-1][1:]), True
+        found[-1][1].append(number)
     return found
 
 
 def placed(text, stepped):
     """Return [(line number, step it belongs to, line with single spaces)]."""
-    found, step = [], ""
-    for number, line in enumerate((text or "").splitlines(), 1):
-        named = STEP.match(line) if stepped else None
-        step = named[1] if named else step
-        found.append((number, step, " ".join(line.split())))
-    return found
+    lines = (text or "").splitlines()
+    names = {number: name for name, numbers, _ in sections(text or "") for number in numbers} if stepped else {}
+    return [(number + 1, names.get(number, ""), " ".join(line.split())) for number, line in enumerate(lines)]
 
 
 def normalized(path, text):
@@ -221,13 +252,14 @@ def normalized(path, text):
         return None
     if GRADLE.search(path):
         return statements(text)
-    return folded(text) if YAML.search(path) else without_comments(path, text)
+    return folded(unwrapped(text)) if YAML.search(path) else without_comments(path, unwrapped(text) if path.endswith((".sh", ".bash")) else text)
 
 
-def relaxed_build(path, before, after, checks):
+def relaxed_build(path, before, after, checks, replaces=False):
     """Return [(line, problem, decide)] for new lines of a build script, workflow or settings file that keep a check from failing.
 
-    A step that is new as a whole cannot weaken an existing check, so its findings are only listed.
+    A step that is new as a whole cannot weaken an existing check, so its findings are only listed. replaces says that a new file
+    changes how the checks of a folder run that was there before.
     """
     # Compare by step: a new step above that reads the same must not turn an old line further down into a new one
     script, stepped = GRADLE.search(path) is not None, YAML.search(path) is not None
@@ -239,9 +271,14 @@ def relaxed_build(path, before, after, checks):
     # A statement of a script can be long: an edit elsewhere in it must not make the old part of it new
     fresh = Counter(part for part, _ in relaxing(after)) - Counter(part for part, _ in relaxing(before))
     known = Counter((step, text) for _, step, text in placed(before, stepped))
-    old_steps = set(STEP.findall(before or "")) if stepped else set()
-    # Renaming a step does not make it a new one: whatever runs a check counts like an old step
-    checking = {step for step, body in steps(after or "") if checks_run(body, checks)} if stepped else set()
+    old_steps = {name for name, _, _ in sections(before or "")} if stepped else set()
+    lines, checking, building, job = (after or "").splitlines(), set(), set(), ""
+    for name, numbers, inside in sections(after or "") if stepped else ():
+        job = job if inside else name
+        body = "\n".join(lines[number] for number in numbers)
+        # Renaming a step does not make it a new one: whatever runs a check counts like an old step, and so does its job
+        checking |= {name, job} if checks_run(body, checks) else set()
+        building |= {name} if "gradle" in body else set()
     # Counted as a whole: wrapping or splitting a command leaves out no further task
     left_out = Counter(LEFT_OUT.findall(after or "")) - Counter(LEFT_OUT.findall(before or "")) if script or stepped else Counter()
     found = []
@@ -252,9 +289,9 @@ def relaxed_build(path, before, after, checks):
         if text.startswith(("#", "//")):
             continue
         # A new script cannot weaken a check that was there; a new Gradle file changes the tasks of all the others
-        decide = step in old_steps or step in checking if step else before is not None or script
+        decide = step in old_steps or step in checking if step else before is not None or script or replaces
         for task in LEFT_OUT.findall(text):
-            if left_out[task] > 0 and "gradle" in text:
+            if left_out[task] > 0 and ("gradle" in text or step in building):
                 left_out[task] -= 1
                 found.append((number, f"leaves out a Gradle task: {text[:160]}", decide))
         part, meaning = next((one for one in relaxing(text) if stepped or fresh[one[0]] > 0), (None, None))
@@ -277,18 +314,21 @@ def settings(repository, config):
         path = new or old
         before, after = repository.before(old), repository.after(new)
         if new:
-            found += [Finding("relaxed-build", new, line, problem, decide) for line, problem, decide in relaxed_build(new, before, after, config.checks)]
+            folder = new.rpartition("/")[0]
+            replaces = old is None and FOUND_BY_TOOLS.search(new) is not None and any(name.startswith(folder and folder + "/") for name in repository.tree(repository.base))
+            found += [Finding("relaxed-build", new, line, problem, decide) for line, problem, decide in relaxed_build(new, before, after, config.checks, replaces)]
         folder = path.rpartition("/")[0]
         if new or not folder or any(name.startswith(folder + "/") for name in repository.tree(repository.head)):
             # A limit that went away together with everything in its folder limits nothing any more
             limits[path] = tuple(thresholds(normalized(path, text) or "") for text in (before, after))
     for path, (was, now) in limits.items():
-        elsewhere = {}
-        for other, (_, theirs) in limits.items():
-            if other != path:
-                for name, numbers in theirs.items():
-                    elsewhere.setdefault(name, []).extend(numbers)
-        found += [Finding("relaxed-setting", path, 0, problem) for problem in loosened(was, now, elsewhere)]
+        arrived, departed = defaultdict(list), defaultdict(list)
+        for other, (then, today) in limits.items():
+            for name in {**then, **today} if other != path else ():
+                old, new = Counter(then.get(name, [])), Counter(today.get(name, []))
+                arrived[name] += (new - old).elements()
+                departed[name] += (old - new).elements()
+        found += [Finding("relaxed-setting", path, 0, problem) for problem in loosened(was, now, arrived, departed)]
     return found + stopped(repository, config, build) + registers(repository, config)
 
 
@@ -363,47 +403,53 @@ def registers(repository, config):
     for entry in (*config.limits, *config.lists):
         if not any(matches(path, entry.file) for path in changed):
             continue
-        read = limited if entry in config.limits else listed
-        sides = []
+        read, sides, there = limited if entry in config.limits else listed, [], []
         for commit in (repository.base, repository.head):
-            merged = {} if read is limited else Counter()
-            for path, text in sorted(repository.matching(commit, lambda name: matches(name, entry.file)).items()):
+            merged, files = defaultdict(list) if read is limited else Counter(), repository.matching(commit, lambda name: matches(name, entry.file))
+            for path, text in sorted(files.items()):
                 try:
-                    merged.update(read(entry, path, text))
+                    entries = read(entry, path, text)
                 except (ValueError, AttributeError) as error:
                     raise ValueError(f"{path} cannot be read as a register: {error}") from None
+                if read is limited:
+                    # Two files may have a limit of the same name
+                    for key, number in entries.items():
+                        merged[key].append(number)
+                else:
+                    merged.update(entries)
             sides.append(merged)
-        before, after = sides
-        # A register that is new as a whole is itself the new limit
-        if not before and read is limited:
+            there.append(bool(files))
+        # A register that is new as a whole is itself the new limit; an empty one allows nothing yet
+        if not there[0] and read is limited:
             continue
         where = next((path for path in sorted(changed) if matches(path, entry.file)), entry.file)
-        problems = relaxed_limits(entry, before, after) if read is limited else relaxed_list(entry, before, after)
+        problems = relaxed_limits(entry, *sides) if read is limited else relaxed_list(entry, *sides)
         found += [Finding("relaxed-setting", where, 0, problem) for problem in problems]
     return found
 
 
 def relaxed_limits(limit, before, after):
+    """Return what became more lenient between two {key: [numbers]}."""
     def last(key):
         """The name of an entry without the file or package in front of it."""
         return re.split(r'[/.]', key.split("(")[0])[-1]
 
-    problems, gone = [], {}
-    for key, number in before.items():
+    problems, gone, higher = [], {}, limit.looser == "higher"
+    for key, numbers in before.items():
         if key not in after:
-            gone.setdefault(last(key), []).append(number)
+            gone.setdefault(last(key), []).extend(numbers)
     for key in sorted({**before, **after}):
         was, now = before.get(key), after.get(key)
         if was is None:
             # An entry that moved to another file keeps the limit that it had there
             allowed = max(gone.get(last(key), []), default=0)
-            if limit.looser == "higher" and limit.unlisted == "zero" and now > allowed:
-                problems.append(f"{key} went from {shown(allowed)} to {shown(now)}")
+            if higher and limit.unlisted == "zero" and max(now) > allowed:
+                problems.append(f"{key} went from {shown(allowed)} to {shown(max(now))}")
         elif now is None:
-            if limit.looser == "lower" or limit.unlisted == "unlimited":
-                problems.append(f"{key} of {shown(was)} was removed")
-        elif now > was if limit.looser == "higher" else now < was:
-            problems.append(f"{key} went from {shown(was)} to {shown(now)}")
+            if not higher or limit.unlisted == "unlimited":
+                problems.append(f"{key} of {shown(max(was) if higher else min(was))} was removed")
+        else:
+            problems += [f"{key} went from {shown(first)} to {shown(second)}" for first, second in looser(was, now, higher)]
     return problems
 
 
@@ -423,6 +469,7 @@ def together(repository, config, title):
     if code and judges:
         found.append(Finding("own-judge", judges[0], 0, ", ".join(judges[:4]) + (" …" if len(judges) > 4 else "")))
     logic = [path for path in code if CODE.search(path)]
-    if logic and config.intent(title) == "fix" and not any(config.is_test(path) for path in paths):
+    # Deleting a test or editing a text in its folder tests nothing
+    if logic and config.intent(title) == "fix" and not any(new and config.is_test(new) and not PROSE.search(new) for _, new in repository.changes):
         found.append(Finding("fix-without-test", logic[0], 0, title.strip()[:120]))
     return found

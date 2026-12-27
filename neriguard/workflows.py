@@ -9,7 +9,7 @@ import re
 # Gradle tasks keep their module path: checking one module less is checking less
 CHECKS = (
     # Gradle and Maven
-    r'(?:(?::[\w-]+)+:)?\b(?:verify[A-Z]\w+|\w*[tT]est\w*UnitTest|(?<=:)(?:test|check|lint|integrationTest)|(?<=gradlew )(?:test|check|build|lint)|'
+    r'(?:(?::[\w-]+)+:)?\b(?:verify[A-Z]\w+|\w*[tT]est\w*UnitTest|(?<=:)(?:test|check|lint|integrationTest)|'
     r'lint(?:Debug|Release|VitalRelease)|connected\w*AndroidTest|(?:mutation|integration)Test|pitest|detekt|ktlintCheck|spotlessCheck|koverVerify|jacocoTestCoverageVerification)\b',
     r'\bmvnw? (?:-\S+ )*(?:test|verify|install|package)\b',
     # Python
@@ -24,6 +24,12 @@ CHECK_NAME = re.compile("|".join(f"(?:{one})" for one in CHECKS))
 COMPILED = {(): CHECK_NAME}
 
 
+# Tasks with everyday names only count where Gradle is started, at any place behind its options and other tasks
+GRADLE_COMMAND = re.compile(r'\bgradlew?(?:\.bat)?\b([^&|;]*)')
+GRADLE_TASKS = {"test", "check", "build", "lint"}
+# Naming a tool in order to install it does not run it
+INSTALLED = re.compile(r'\b(?:pip[\d.]*|pipx|uv(?: pip| tool)?|poetry|conda|mamba|npm|yarn|pnpm|bun|apt(?:-get)?|apk|dnf|yum|brew|choco|gem|cargo|go|rustup(?: component)?)'
+                       r'(?:\s+-\S+)*\s+(?:install|add|i|get|download)\b[^&|;]*')
 LEFT_OUT = re.compile(r'(?<![\w-])-x\s+\S+')
 # A check that is mentioned in a comment, name, description, trigger path, printed text or file test does not run there
 # Neither does one in a list of dependencies, or in the heading of its settings
@@ -40,6 +46,20 @@ OTHER_BRANCH = "a branch other than the default one"
 UNCHECKED = re.compile(r'\.md$|^\.github/')
 
 
+def unwrapped(text):
+    """Put commands that go on after a backslash on one line; the lines below keep their numbers."""
+    lines, start = text.split("\n"), None
+    for number, line in enumerate(lines):
+        if start is not None:
+            lines[start] = lines[start].rstrip()[:-1].rstrip() + " " + line.strip()
+            lines[number] = ""
+        else:
+            start = number
+        if not lines[start].rstrip().endswith("\\"):
+            start = None
+    return "\n".join(lines)
+
+
 def checks_run(text, more=()):
     """Return the checks that a build script or workflow runs, with their module if one is given; more holds patterns of the project."""
     more = tuple(more)
@@ -47,14 +67,16 @@ def checks_run(text, more=()):
         COMPILED[more] = re.compile("|".join(f"(?:{one})" for one in (*more, *CHECKS)))
     modules = re.findall(r'\bmodule:\s*["\']?(:[\w:-]+)', text or "")
     found = set()
-    for line in (text or "").splitlines():
+    for line in unwrapped(text or "").splitlines():
         if MENTIONS.match(line):
             continue
         # Also recognize a command that is written as a quoted list
-        line = " ".join(re.sub(r'["\',()]', " ", PRINTED.sub("", line)).split())
+        line = " ".join(re.sub(r'["\',()]', " ", INSTALLED.sub("", PRINTED.sub("", line))).split())
         variants = [MATRIX_MODULE.sub(module, line) for module in modules] if MATRIX_MODULE.search(line) and modules else [line]
         for variant in variants:
-            found.update(match[0].strip() for match in COMPILED[more].finditer(LEFT_OUT.sub("", variant)))
+            variant = LEFT_OUT.sub("", variant)
+            found.update(match[0].strip() for match in COMPILED[more].finditer(variant))
+            found.update(word for command in GRADLE_COMMAND.findall(variant) for word in command.split() if word in GRADLE_TASKS)
     return found
 
 
@@ -124,7 +146,7 @@ def reach(trigger, files, branches):
         "files": {path for path in files if accepted(path, trigger.get("paths"), trigger.get("paths-ignore"))},
         "branches": {(label, name) for label, name in branches
                      if accepted(name, trigger.get("branches"), trigger.get("branches-ignore"))},
-        "events": set(trigger.get("types") or TYPES) & TYPES,
+        "events": set(trigger.get("types") or TYPES),
     }
 
 
@@ -196,7 +218,8 @@ def narrowed(before, after, reached):
         found.append((f"that only change files like {paths[0]} ({len(paths)} in all)"
                       f"{f' and go to {some[0]}' if some else ''}{f' after they are {in_words(when[0])}' if when else ''}", not UNCHECKED.search(paths[0])))
     found += [(f"to {label}", True) for label in sorted({label for label, _ in branches})]
-    return found + [(f"after they are {in_words(event)}", True) for event in sorted(events)]
+    # A moment that somebody added to the default ones is not one where the code of the change is new
+    return found + [(f"after they are {in_words(event)}", event in TYPES) for event in sorted(events)]
 
 
 UNKNOWN = object()
@@ -293,7 +316,7 @@ class Condition:
 
 
 def in_words(event):
-    return "changed" if event == "synchronize" else event
+    return "changed" if event == "synchronize" else event.replace("_", " ")
 
 
 def lost_checks(before, after, tree, more=()):

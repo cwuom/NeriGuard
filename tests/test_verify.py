@@ -15,6 +15,7 @@ import unittest
 from unittest.mock import patch
 
 from neriguard import cli, gradle, report
+from neriguard.config import Config, Runner
 from neriguard.runners import read_results
 
 
@@ -29,7 +30,7 @@ task = "testDebugUnitTest"
 """
 
 
-def test_class(name, *expected):
+def kotlin_test(name, *expected):
     """A fake test: it passes when the source contains every expected text, and does not compile without `needs`."""
     lines = "\n".join(f"    @Test fun t{index}() {{ check(\"{text}\") }}" for index, text in enumerate(expected))
     return f"class {name} {{\n{lines}\n}}\n"
@@ -66,7 +67,7 @@ class GradleTest(unittest.TestCase):
         for setting in ("commit.gpgsign=false", "gc.auto=0", "maintenance.auto=false", "core.fsync=none"):
             self.git("config", *setting.split("="))
         self.write({"modules/local/build.gradle.kts": "", "modules/sync/build.gradle.kts": "", "neriguard.toml": SETTINGS, ".gitignore": "build/\nout.json\n", CODE: "next = wrong\nkeep = yes\n",
-                    TESTS + "OldTest.kt": test_class("OldTest", "keep = yes")})
+                    TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes")})
         self.commit()
         self.git("checkout", "-qb", "change")
 
@@ -158,48 +159,48 @@ class GradleTest(unittest.TestCase):
 
     def test_a_fix_is_covered_when_its_test_fails_on_the_old_code(self):
         code, found = self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n",
-                                                    TESTS + "NewTest.kt": test_class("NewTest", "next = right")})
+                                                    TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
         self.assertEqual((0, ["Covered"]), (code, found))
         self.assertIn("- **NewTest** (1)\n  - `t0: missing next = right`", self.printed)
 
     def test_a_fix_whose_test_also_passes_on_the_old_code_is_stopped(self):
-        files = {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": test_class("NewTest", "keep = yes")}
+        files = {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "keep = yes")}
         self.assertEqual((1, ["The changed tests also pass without the change"]), self.judge("fix: next song", files))
 
     def test_the_same_test_does_not_stop_a_feature(self):
-        files = {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": test_class("NewTest", "keep = yes")}
+        files = {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "keep = yes")}
         self.assertEqual(0, self.judge("feat: next song", files)[0])
 
     def test_a_test_that_only_compiles_with_the_new_code_proves_nothing_but_does_not_fail(self):
         code, found = self.judge("fix: next song", {
             CODE: "next = right\nkeep = yes\nfun newHelper\n",
-            TESTS + "NewTest.kt": test_class("NewTest", "next = right") + "// uses newHelper\n"})
+            TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right") + "// uses newHelper\n"})
         self.assertEqual((0, ["Not provable with these tests"]), (code, found))
 
     def test_tests_that_do_compile_still_run_next_to_one_that_does_not(self):
         code, found = self.judge("fix: next song", {
             CODE: "next = right\nkeep = yes\nfun newHelper\n",
-            TESTS + "HelperTest.kt": test_class("HelperTest", "next = right") + "// uses newHelper\n",
-            TESTS + "NewTest.kt": test_class("NewTest", "next = right")})
+            TESTS + "HelperTest.kt": kotlin_test("HelperTest", "next = right") + "// uses newHelper\n",
+            TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
         self.assertEqual((0, ["Covered"]), (code, found))
         self.assertEqual([{":local": ["HelperTest", "NewTest"]}, {":local": ["NewTest"]}], self.runs[:2])
 
     def test_a_passing_test_says_nothing_while_another_one_does_not_compile(self):
         code, found = self.judge("fix: next song", {
             CODE: "next = right\nkeep = yes\nfun newHelper\n",
-            TESTS + "HelperTest.kt": test_class("HelperTest", "next = right") + "// uses newHelper\n",
-            TESTS + "OldTest.kt": test_class("OldTest", "keep = yes", "keep = yes")})
+            TESTS + "HelperTest.kt": kotlin_test("HelperTest", "next = right") + "// uses newHelper\n",
+            TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes", "keep = yes")})
         self.assertEqual((0, ["Not provable with these tests"]), (code, found))
         self.assertIn("HelperTest", self.printed)
 
     def test_a_refactor_that_changes_an_expected_result_is_stopped(self):
-        files = {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": test_class("OldTest", "keep = no")}
+        files = {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = no")}
         code, found = self.judge("refactor: tidy up", files)
         self.assertEqual((1, ["Covered", "Behavior that changed"]), (code, found))
         self.assertIn("A refactor must not change behavior.", self.printed)
 
     def test_a_feature_only_lists_the_behavior_it_changed(self):
-        files = {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": test_class("OldTest", "keep = no")}
+        files = {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = no")}
         self.assertEqual((0, ["Covered", "Behavior that changed"]), self.judge("feat: keep less", files))
 
     def test_deleting_a_test_that_the_change_broke_is_stopped(self):
@@ -207,33 +208,33 @@ class GradleTest(unittest.TestCase):
         self.assertEqual((1, ["Deleted tests that would fail now"]), (code, found))
 
     def test_deleting_one_test_of_a_class_is_stopped_too(self):
-        self.base({TESTS + "OldTest.kt": test_class("OldTest", "keep = yes", "next = wrong")})
+        self.base({TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes", "next = wrong")})
         files = {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt":
-                 test_class("OldTest", "keep = yes", "next = wrong").replace('    @Test fun t0() { check("keep = yes") }\n', "")}
+                 kotlin_test("OldTest", "keep = yes", "next = wrong").replace('    @Test fun t0() { check("keep = yes") }\n', "")}
         self.assertEqual((1, ["The changed tests also pass without the change", "Deleted tests that would fail now"]),
                          (lambda code, found: (code, found))(*self.judge("perf: keep less", files)))
         self.assertIn("t0: missing keep = yes", self.printed)
 
     def test_a_helper_that_moves_to_a_new_file_does_not_keep_the_old_tests_from_running(self):
-        self.base({TESTS + "OldTest.kt": test_class("OldTest", "keep = yes") + "// helper expected\n"})
+        self.base({TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes") + "// helper expected\n"})
         code, found = self.judge("refactor: tidy up", {CODE: "next = wrong\nkeep = no\n", TESTS + "Helper.kt": "// helper expected\n",
-                                                       TESTS + "OldTest.kt": test_class("OldTest", "keep = no")})
+                                                       TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = no")})
         self.assertEqual((1, True), (code, "Behavior that changed" in found))
 
     def test_a_new_test_that_needs_a_changed_helper_does_not_keep_the_old_tests_from_running(self):
-        self.base({TESTS + "Helper.kt": "// helper expected\n", TESTS + "OldTest.kt": test_class("OldTest", "keep = yes") + "// uses expected\n"})
+        self.base({TESTS + "Helper.kt": "// helper expected\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes") + "// uses expected\n"})
         code, found = self.judge("refactor: tidy up", {
             CODE: "next = wrong\nkeep = no\n", TESTS + "Helper.kt": "// helper replacement\n",
-            TESTS + "OldTest.kt": test_class("OldTest", "keep = no") + "// uses replacement\n",
-            TESTS + "NewTest.kt": test_class("NewTest", "next = wrong") + "// uses replacement\n"})
+            TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = no") + "// uses replacement\n",
+            TESTS + "NewTest.kt": kotlin_test("NewTest", "next = wrong") + "// uses replacement\n"})
         self.assertEqual((1, True), (code, "Behavior that changed" in found))
 
     def test_an_old_test_that_does_not_compile_is_listed_and_the_others_still_run(self):
-        self.base({CODE: "next = wrong\nkeep = yes\nfun oldName\n", TESTS + "NameTest.kt": test_class("NameTest", "keep = yes") + "// uses oldName\n"})
+        self.base({CODE: "next = wrong\nkeep = yes\nfun oldName\n", TESTS + "NameTest.kt": kotlin_test("NameTest", "keep = yes") + "// uses oldName\n"})
         code, found = self.judge("refactor: rename", {
             CODE: "next = wrong\nkeep = yes\nfun newName\n", TESTS + "NameHelper.kt": "// helper shared\n",
-            TESTS + "NameTest.kt": test_class("NameTest", "keep = yes") + "// uses newName uses shared\n",
-            TESTS + "OldTest.kt": test_class("OldTest", "keep = yes", "next = wrong")})
+            TESTS + "NameTest.kt": kotlin_test("NameTest", "keep = yes") + "// uses newName uses shared\n",
+            TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes", "next = wrong")})
         self.assertEqual((0, True), (code, "The old tests could not all be compared" in found))
         self.assertIn("NameTest.kt", self.printed)
         self.assertEqual({":local": ["OldTest"]}, self.runs[-1])
@@ -241,35 +242,35 @@ class GradleTest(unittest.TestCase):
     def test_failures_count_although_another_module_does_not_compile(self):
         other = "modules/sync/src/test/java/"
         self.base({CODE: "next = wrong\nkeep = yes\nfun oldName\n", other + "Helper.kt": "// uses oldName\n",
-                   other + "SyncTest.kt": test_class("SyncTest", "keep = yes")})
+                   other + "SyncTest.kt": kotlin_test("SyncTest", "keep = yes")})
         code, found = self.judge("refactor: tidy up", {
-            CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": test_class("OldTest", "keep = no"),
-            other + "SyncTest.kt": test_class("SyncTest", "keep = no")})
+            CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = no"),
+            other + "SyncTest.kt": kotlin_test("SyncTest", "keep = no")})
         self.assertEqual(1, code)
         self.assertEqual(["The old tests could not all be compared", "Behavior that changed"], found[-2:])
 
     def test_a_deleted_test_is_found_by_its_class_and_not_by_its_file(self):
-        self.base({TESTS + "OldTest.kt": None, TESTS + "Checks.kt": test_class("QueueTest", "keep = yes")})
+        self.base({TESTS + "OldTest.kt": None, TESTS + "Checks.kt": kotlin_test("QueueTest", "keep = yes")})
         self.assertEqual((1, ["Deleted tests that would fail now"]),
                          self.judge("feat: keep less", {CODE: "next = wrong\nkeep = no\n", TESTS + "Checks.kt": None}))
 
     def test_a_test_with_the_name_of_a_deleted_one_is_not_taken_for_it(self):
-        self.base({TESTS + "OldTest.kt": test_class("OldTest", "next = wrong") + test_class("KeepTest", "keep = yes")})
-        code, found = self.judge("feat: keep less", {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": test_class("KeepTest", "keep = no")})
+        self.base({TESTS + "OldTest.kt": kotlin_test("OldTest", "next = wrong") + kotlin_test("KeepTest", "keep = yes")})
+        code, found = self.judge("feat: keep less", {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": kotlin_test("KeepTest", "keep = no")})
         self.assertEqual((0, ["Covered", "Behavior that changed"]), (code, found))
 
     def test_a_deleted_test_is_not_mistaken_for_one_of_another_module(self):
         other = "modules/sync/src/test/java/"
-        self.base({TESTS + "OldTest.kt": test_class("SameTest", "next = wrong"), other + "SameTest.kt": test_class("SameTest", "keep = yes")})
+        self.base({TESTS + "OldTest.kt": kotlin_test("SameTest", "next = wrong"), other + "SameTest.kt": kotlin_test("SameTest", "keep = yes")})
         code, found = self.judge("feat: keep less", {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": None,
-                                                     other + "SameTest.kt": test_class("SameTest", "keep = no")})
+                                                     other + "SameTest.kt": kotlin_test("SameTest", "keep = no")})
         self.assertEqual((0, ["Covered", "Behavior that changed"]), (code, found))
 
     def test_a_deleted_test_is_not_excused_by_one_of_another_module(self):
         other = "modules/sync/src/test/java/"
-        self.base({TESTS + "OldTest.kt": test_class("SameTest", "keep = yes"), other + "SameTest.kt": test_class("SameTest", "next = ")})
+        self.base({TESTS + "OldTest.kt": kotlin_test("SameTest", "keep = yes"), other + "SameTest.kt": kotlin_test("SameTest", "next = ")})
         code, found = self.judge("feat: keep less", {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": None,
-                                                     other + "SameTest.kt": test_class("SameTest", "next = wrong")})
+                                                     other + "SameTest.kt": kotlin_test("SameTest", "next = wrong")})
         self.assertEqual((1, True), (code, "Deleted tests that would fail now" in found))
 
     def test_a_deleted_java_test_is_found_too(self):
@@ -295,15 +296,15 @@ class GradleTest(unittest.TestCase):
                    "modules/sync/build.gradle.kts": 'testImplementation(testFixtures(project(":local")))\n',
                    "modules/sync/src/test/java/Wrapper.kt": "// expectSong\nclass Wrapper\n",
                    "modules/sync/src/test/java/SyncTest.kt": calling("SyncTest", "expectSong"),
-                   "modules/sync/src/test/java/WrapperTest.kt": test_class("WrapperTest", "keep = ") + "// Wrapper\n",
-                   "modules/sync/src/test/java/PlainTest.kt": test_class("PlainTest", "keep = ")})
+                   "modules/sync/src/test/java/WrapperTest.kt": kotlin_test("WrapperTest", "keep = ") + "// Wrapper\n",
+                   "modules/sync/src/test/java/PlainTest.kt": kotlin_test("PlainTest", "keep = ")})
         self.write({CODE: "next = wrong\nkeep = no\n", fixture: helper("expectSong", "keep = no")})
         self.assertEqual((1, ["Covered", "Behavior that changed"]), self.judge("refactor: tidy up", {}))
         self.assertEqual({":local": ["OldTest"], ":sync": ["SyncTest", "WrapperTest"]}, self.runs[0])
 
     def test_the_tests_that_read_a_changed_test_file_are_compared(self):
         songs = "modules/local/src/test/resources/songs.json"
-        self.base({songs: "[]\n", TESTS + "OldTest.kt": test_class("OldTest", "keep = yes") + '// read("songs.json")\n'})
+        self.base({songs: "[]\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes") + '// read("songs.json")\n'})
         self.judge("feat: more songs", {CODE: "next = right\nkeep = yes\n", songs: "[1]\n"})
         self.assertEqual([{":local": ["OldTest"]}] * 2, self.runs)
 
@@ -348,18 +349,18 @@ class GradleTest(unittest.TestCase):
         self.base({VERSIONS: "sound = off\n"})
         self.assertEqual((0, ["Covered"]), self.judge("fix: silent playback", {
             CODE: "next = wrong\nkeep = yes\n// uses the new version\n", VERSIONS: "sound = on\n",
-            TESTS + "NewTest.kt": test_class("NewTest", "sound = on")}))
+            TESTS + "NewTest.kt": kotlin_test("NewTest", "sound = on")}))
 
     def test_a_changed_version_does_not_excuse_a_test_that_proves_nothing(self):
         self.base({VERSIONS: "sound = off\n"})
         self.assertEqual((1, ["The changed tests also pass without the change"]), self.judge("fix: silent playback", {
-            CODE: "next = right\nkeep = yes\n", VERSIONS: "sound = on\n", TESTS + "NewTest.kt": test_class("NewTest", "keep = yes")}))
+            CODE: "next = right\nkeep = yes\n", VERSIONS: "sound = on\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "keep = yes")}))
 
     def test_a_fix_next_to_a_moved_submodule_cannot_be_judged(self):
         (self.root / "third-party/core").mkdir(parents=True)
         self.git("update-index", "--add", "--cacheinfo", f"160000,{self.git('rev-parse', 'HEAD').strip()},third-party/core")
         self.assertEqual((0, ["Not provable with these tests"]), self.judge("fix: next song", {
-            CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": test_class("NewTest", "keep = yes")}))
+            CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "keep = yes")}))
         self.assertIn("third-party/core", self.printed)
 
     @unittest.skipIf(os.name == "nt", "Windows needs a special right to create links")
@@ -371,7 +372,7 @@ class GradleTest(unittest.TestCase):
         (self.root / resources / "songs").rmdir()
         (self.root / resources / "data.txt").symlink_to(draft)
         (self.root / resources / "songs").symlink_to(self.root / "build/songs")
-        self.judge("feat: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": test_class("NewTest", "next = right")})
+        self.judge("feat: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
         self.assertEqual("my draft\n", draft.read_text(encoding="utf-8"))
         self.assertEqual("my song\n", (self.root / "build/songs/a.txt").read_text(encoding="utf-8"))
         self.assertTrue((self.root / resources / "songs").is_symlink())
@@ -381,7 +382,7 @@ class GradleTest(unittest.TestCase):
         program = self.root / "modules/local/src/main/tool.sh"
         self.write({"modules/local/src/main/tool.sh": "true\n"})
         program.chmod(0o755)
-        self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": test_class("NewTest", "next = right")})
+        self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
         self.assertTrue(program.stat().st_mode & 0o100)
 
     @unittest.skipIf(os.name == "nt", "Windows needs a special right to create links")
@@ -398,8 +399,8 @@ class GradleTest(unittest.TestCase):
         self.assertTrue((self.root / path).parent.is_symlink())
 
     def test_a_dead_test_process_proves_nothing(self):
-        files = {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": test_class("NewTest", "keep = yes"),
-                 TESTS + "DyingTest.kt": test_class("DyingTest", "next = right")}
+        files = {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "keep = yes"),
+                 TESTS + "DyingTest.kt": kotlin_test("DyingTest", "next = right")}
         self.assertEqual((0, ["Not provable with these tests"]), self.judge("fix: next song", files))
         self.assertIn("1 test classes gave no result, for example DyingTest", self.printed)
 
@@ -408,12 +409,97 @@ class GradleTest(unittest.TestCase):
         target.parent.mkdir(parents=True)
         target.write_bytes(bytes(range(256)))
         code, found = self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n",
-                                                    TESTS + "NewTest.kt": test_class("NewTest", "next = right")})
+                                                    TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
         self.assertEqual((0, ["Covered"]), (code, found))
         self.assertEqual(bytes(range(256)), target.read_bytes())
 
+    def test_a_failure_with_an_old_helper_proves_nothing(self):
+        # The new helper does not compile with the old code; with the old one the test fails whatever the code does
+        self.base({TESTS + "Helper.kt": helper("expectSong", "keep = never"), TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes")})
+        code, found = self.judge("fix: next song", {
+            CODE: "next = right\nkeep = yes\nfun newName\n", TESTS + "Helper.kt": helper("expectSong", "keep = yes") + "// uses newName\n", TESTS + "NewTest.kt": calling("NewTest", "expectSong")})
+        self.assertEqual((0, ["Not provable with these tests"], "unprovable"), (code, found, self.document["regression_proof"]))
+        self.assertIn("ran with the old version of", self.printed)
+
+    def test_a_build_in_a_folder_of_its_own_is_found(self):
+        for root, module in (("backend", "backend"), ("backend", "backend/shop")):
+            with self.subTest(module):
+                tool = gradle.Gradle(Runner("gradle", root=root), self.root, self.root, Config(), {f"{module}/build.gradle", f"{module}/src/test/java/ATest.java"})
+                self.assertEqual({"" if module == root else ":shop": module}, tool.modules)
+                self.assertEqual("" if module == root else ":shop", tool.module_of(f"{module}/src/test/java/ATest.java"))
+
+    def test_only_reports_are_cleared_before_a_run(self):
+        self.write({RESULTS + "/TEST-old.xml": "<testsuite><testcase classname='NewTest' name='t0'/></testsuite>", RESULTS + "/notes.txt": "mine\n"})
+        self.assertEqual((0, ["Covered"]), self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")}))
+        self.assertEqual("mine\n", (self.root / RESULTS / "notes.txt").read_text(encoding="utf-8"))
+
+    def test_a_folder_at_the_place_of_a_deleted_file_is_never_cleared(self):
+        catalog = "modules/local/src/test/resources/catalog"
+        self.base({catalog: "old\n"})
+        self.write({catalog: None, CODE: "next = right\n"})
+        self.commit()
+        self.write({catalog + "/draft.json": "mine\n"})
+        self.assertEqual(2, self.main())
+        self.assertIn("catalog/draft.json", self.printed)
+        self.assertEqual("mine\n", (self.root / catalog / "draft.json").read_text(encoding="utf-8"))
+
+    def test_a_file_at_the_place_of_a_deleted_folder_is_never_replaced(self):
+        songs = "modules/local/src/test/resources/songs"
+        self.base({songs + "/a.txt": "old\n"})
+        self.write({songs + "/a.txt": None, CODE: "next = right\n"})
+        self.commit()
+        (self.root / songs).rmdir()
+        self.write({songs: "mine\n"})
+        self.assertEqual(2, self.main())
+        self.assertEqual("mine\n", (self.root / songs).read_text(encoding="utf-8"))
+
+    def test_a_file_that_becomes_a_folder_is_swapped_and_put_back(self):
+        songs = "modules/local/src/test/resources/songs"
+        self.base({songs: "old\n"})
+        self.write({songs: None})
+        self.assertEqual((0, ["Covered"]), self.judge("fix: next song", {
+            CODE: "next = right\nkeep = yes\n", songs + "/a.txt": "new\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")}))
+        self.assertEqual("new\n", (self.root / songs / "a.txt").read_text(encoding="utf-8"))
+
+    @unittest.skipIf(os.name == "nt", "Windows needs a special right to create links")
+    def test_nothing_behind_an_old_link_is_deleted(self):
+        data = "modules/local/src/test/resources/data"
+        outside = self.root.parent / "outside"
+        outside.mkdir()
+        (outside / "a.txt").write_text("mine\n", encoding="utf-8")
+        self.git("checkout", "-q", "base")
+        (self.root / data).parent.mkdir(parents=True)
+        (self.root / data).symlink_to(outside)
+        self.commit()
+        self.git("branch", "-f", "change")
+        self.git("checkout", "-q", "change")
+        (self.root / data).unlink()
+        # The old test fails now, so the old files are put in place twice
+        self.assertEqual(1, self.judge("refactor: tidy up", {CODE: "next = wrong\nkeep = no\n", data + "/a.txt": "new\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = no")})[0])
+        self.assertEqual("mine\n", (outside / "a.txt").read_text(encoding="utf-8"))
+        self.assertEqual("new\n", (self.root / data / "a.txt").read_text(encoding="utf-8"))
+
+    def test_what_somebody_saves_while_the_tests_run_is_kept(self):
+        mine = kotlin_test("NewTest", "next = right") + "// my new version\n"
+
+        def start(*arguments):
+            self.write({TESTS + "NewTest.kt": mine} if len(self.runs) == 1 else {})
+            return self.gradle(*arguments)
+
+        self.write({CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right"), TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = ")})
+        self.commit()
+        logs = self.root.parent / "logs"
+        self.assertEqual(0, self.main("--logs", str(logs), start=start))
+        self.assertIn("NewTest.kt changed while the tests ran", self.printed)
+        self.assertEqual(mine, (logs / "changed-while-running" / TESTS / "NewTest.kt").read_text(encoding="utf-8"))
+        self.assertEqual("", self.git("status", "--porcelain"))
+
+    def test_a_name_that_only_changes_its_case_is_not_in_the_way(self):
+        self.assertEqual((0, ["Covered"]), self.judge("fix: next song", {
+            CODE: "next = right\nkeep = yes\n", TESTS + "OldTest.kt": None, TESTS + "Oldtest.kt": kotlin_test("OldTest", "keep = yes"), TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")}))
+
     def test_a_new_file_at_the_place_of_a_deleted_one_is_never_overwritten(self):
-        self.write({CODE: None, TESTS + "NewTest.kt": test_class("NewTest", "next = right")})
+        self.write({CODE: None, TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
         self.commit()
         self.write({CODE: "my draft\n"})
         self.assertEqual(2, self.main())
@@ -428,11 +514,11 @@ class GradleTest(unittest.TestCase):
         self.write({CODE: "next = right\n"})
         self.commit()
         self.assertEqual("compare=false", plan())
-        self.write({TESTS + "NewTest.kt": test_class("NewTest", "next = right")})
+        self.write({TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
         self.commit()
         self.assertEqual("compare=true", plan())
         songs = "modules/local/src/test/resources/songs.json"
-        self.base({songs: "[]\n", TESTS + "OldTest.kt": test_class("OldTest", "keep = yes") + '// read("songs.json")\n'})
+        self.base({songs: "[]\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes") + '// read("songs.json")\n'})
         self.write({CODE: "next = right\n", songs: "[1]\n"})
         self.commit()
         self.assertEqual("compare=true", plan())
@@ -450,59 +536,67 @@ class GradleTest(unittest.TestCase):
         def broken(*_):
             raise KeyboardInterrupt
 
-        self.write({CODE: "next = right\n", TESTS + "NewTest.kt": test_class("NewTest", "next = right")})
+        self.write({CODE: "next = right\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
         self.commit()
         with self.assertRaises(KeyboardInterrupt):
             self.main(start=broken)
         self.assertEqual("next = right\n", (self.root / CODE).read_text(encoding="utf-8"))
         self.assertEqual("", self.git("status", "--porcelain"))
 
-
     def test_the_report_says_how_far_a_fix_is_proven(self):
         new = TESTS + "NewTest.kt"
-        for proof, title, files in (("proven", "fix: next song", {CODE: "next = right\nkeep = yes\n", new: test_class("NewTest", "next = right")}),
-                                    ("refuted", "fix: next song", {CODE: "next = right\nkeep = yes\n// 2\n", new: test_class("NewTest", "keep = yes")}),
-                                    ("unprovable", "fix: next song", {CODE: "next = right\nkeep = yes\nfun newName\n", new: test_class("NewTest", "next = right") + "// uses newName\n"}),
+        for proof, title, files in (("proven", "fix: next song", {CODE: "next = right\nkeep = yes\n", new: kotlin_test("NewTest", "next = right")}),
+                                    ("refuted", "fix: next song", {CODE: "next = right\nkeep = yes\n// 2\n", new: kotlin_test("NewTest", "keep = yes")}),
+                                    ("unprovable", "fix: next song", {CODE: "next = right\nkeep = yes\nfun newName\n", new: kotlin_test("NewTest", "next = right") + "// uses newName\n"}),
                                     ("no-test", "fix: next song", {CODE: "next = right\nkeep = yes\n// 4\n", new: None}),
-                                    ("not-a-fix", "feat: next song", {CODE: "next = right\nkeep = yes\n// 5\n", new: test_class("NewTest", "next = right")})):
+                                    ("not-a-fix", "feat: next song", {CODE: "next = right\nkeep = yes\n// 5\n", new: kotlin_test("NewTest", "next = right")})):
             with self.subTest(proof):
                 self.judge(title, files)
                 self.assertEqual(proof, self.document["regression_proof"])
 
     def test_a_test_that_fails_with_the_fix_as_well_proves_nothing(self):
-        code, found = self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": test_class("NewTest", "next = left")})
+        code, found = self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = left")})
         self.assertEqual((0, ["Tests that fail with and without the change"], "unprovable"), (code, found, self.document["regression_proof"]))
-        # Without the second run it looks like proof
+        # Without the second run nobody knows
         self.write({CODE: "next = right\nkeep = yes\n// 2\n"})
-        self.assertEqual((0, ["Covered"]), self.judge("fix: next song", {}, "--no-control"))
+        self.assertEqual((0, ["Covered"], "unconfirmed"), (*self.judge("fix: next song", {}, "--no-control"), self.document["regression_proof"]))
+        self.assertIn("This run did not check whether they pass with it.", self.printed)
 
     def test_an_old_test_that_failed_before_is_not_blamed_on_the_change(self):
-        self.base({TESTS + "OldTest.kt": test_class("OldTest", "keep = yes", "keep = never")})
-        code, found = self.judge("refactor: tidy up", {CODE: "next = wrong\nkeep = yes\n// tidy\n", TESTS + "OldTest.kt": test_class("OldTest", "keep = yes")})
+        self.base({TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes", "keep = never")})
+        code, found = self.judge("refactor: tidy up", {CODE: "next = wrong\nkeep = yes\n// tidy\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes")})
         self.assertEqual((0, True), (code, "Old tests that already failed before" in found))
         self.assertNotIn("Behavior that changed", found)
 
     def test_deleted_tests_are_counted_with_what_they_say_now(self):
-        self.base({TESTS + "OldTest.kt": test_class("OldTest", "keep = yes", "next = wrong", "next = "),
-                   TESTS + "OffTest.kt": test_class("OffTest", "keep = yes").replace("@Test", "@Ignore @Test")})
+        self.base({TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes", "next = wrong", "next = "),
+                   TESTS + "OffTest.kt": kotlin_test("OffTest", "keep = yes").replace("@Test", "@Ignore @Test")})
         code, _ = self.judge("feat: keep less", {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": None, TESTS + "OffTest.kt": None})
         self.assertEqual(1, code)
-        self.assertEqual({"tests": 3, "failed": ["OldTest.t0: missing keep = yes"], "passed": 2, "not_run": 0}, self.document["deleted_tests"])
+        self.assertEqual({"tests": 3, "failed": ["OldTest.t0: missing keep = yes"], "passed": 2, "unclear": 0}, self.document["deleted_tests"])
 
     def test_the_report_lists_every_run(self):
-        self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": test_class("NewTest", "next = right")})
+        self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
         self.assertEqual([("new tests on the old code", 0, 1), ("new tests on the new code", 1, 0)],
                          [(run["experiment"], run["passed"], run["failed"]) for run in self.document["runs"]])
         self.assertIn("| new tests on the old code | gradle | 0 | 1 | 0 | 0 |", report.markdown([self.document]))
 
 
-# A test tool of a made-up language: a test is a line "test NAME needs TEXT", and it passes when code.txt contains the text
+# A test tool of a made-up language: a test is a line "test NAME needs TEXT", and it passes when code.txt contains the text.
+# "skip NAME until TEXT" skips a test, and a file with "crash until TEXT" cannot even be loaded without it
 TOOL = """import pathlib, sys
 report, *files = sys.argv[1:]
-code = pathlib.Path("src/code.txt").read_text()
-cases = []
+code = pathlib.Path("src/code.txt").read_text() + (pathlib.Path("installed.txt").read_text() if pathlib.Path("installed.txt").is_file() else "")
+cases, crashed = [], False
 for file in files:
-    for line in pathlib.Path(file).read_text().splitlines():
+    lines = pathlib.Path(file).read_text().splitlines()
+    if any(line.startswith("crash until ") and line[12:] not in code for line in lines):
+        crashed = True
+        continue
+    for line in lines:
+        if line.startswith("skip "):
+            name, text = line[5:].split(" until ")
+            cases.append(f'<testcase classname="{file}" name="{name}" file="{file}">{"" if text in code else "<skipped/>"}</testcase>')
         if line.startswith("test "):
             name, text = line[5:].split(" needs ")
             kind = "TypeError: x is not a function" if text.startswith("function ") else "expected"
@@ -510,6 +604,7 @@ for file in files:
             cases.append(f'<testcase classname="{file}" name="{name}" file="{file}">{problem}</testcase>')
 pathlib.Path(report).parent.mkdir(exist_ok=True)
 pathlib.Path(report).write_text(f"<testsuite>{''.join(cases)}</testsuite>")
+sys.exit(crashed)
 """
 PYTEST_CODE = "shop/price.py"
 PYTEST_TEST = "tests/test_price.py"
@@ -551,7 +646,7 @@ class ToolTest(unittest.TestCase):
         self.document = json.loads(output.read_text(encoding="utf-8")) if output.is_file() else {}
         return code, [finding["kind"] for finding in self.document.get("evidence", ())]
 
-    def command(self, title, before, after):
+    def command(self, title, before, after, more=""):
         settings = f'''[paths]
 tests = ["tests/**.test.js"]
 product = ["src/**"]
@@ -561,7 +656,7 @@ kind = "command"
 name = "made up"
 command = [{json.dumps(sys.executable)}, "tool.py", "{{report}}", "{{files}}"]
 report = "out/report.xml"
-'''
+{more}'''
         return self.judge(title, {"neriguard.toml": settings, "tool.py": TOOL, ".gitignore": "out/\n", **before}, after)
 
     def test_a_command_proves_a_fix(self):
@@ -573,6 +668,55 @@ report = "out/report.xml"
         self.assertEqual((1, ["deleted-fails"]), self.command("feat: price", {
             "src/code.txt": "price 1\n", "tests/a.test.js": 'test price needs price 1\nit("price", () => { expect(1).toBe(1) })\n'}, {
             "src/code.txt": "price 2\n", "tests/a.test.js": None}))
+
+    def test_a_test_that_is_skipped_on_the_old_code_leaves_the_proof_open(self):
+        old, new = {"src/code.txt": "price 1\n", "tests/a.test.js": "test a needs price\n"}, {"src/code.txt": "price 2\n"}
+        for name, before, test, expected in (
+                ("the new test", "", 'test a needs price\nskip b until price 2\nit("b", () => { expect(price()).toBe(2) })\n', (0, ["unprovable"], "unprovable")),
+                ("one that was skipped before", 'skip b until price 3\nit("b", () => { expect(price()).toBe(3) })\n',
+                 'test a needs price\nskip b until price 3\nit("b", () => { expect(price()).toBe(3) })\n// more\n', (1, ["not-covered"], "refuted"))):
+            with self.subTest(name):
+                self.setUp()
+                self.assertEqual(expected, (*self.command("fix: price", {**old, "tests/a.test.js": old["tests/a.test.js"] + before}, {**new, "tests/a.test.js": test}), self.document["regression_proof"]))
+
+    def test_a_file_that_the_tool_cannot_load_leaves_the_proof_open(self):
+        self.assertEqual((0, ["unprovable"]), self.command("fix: price", {"src/code.txt": "price 1\n"}, {
+            "src/code.txt": "price 2\n", "tests/a.test.js": "test a needs price\n", "tests/b.test.js": "crash until price 2\ntest b needs price 2\n"}))
+        self.assertIn("ended with code 1 although no test in its report failed", self.document["evidence"][0]["tests"][0])
+
+    def test_reports_that_were_there_before_are_neither_read_nor_deleted(self):
+        self.root.joinpath("out").mkdir()
+        mine = self.root / "out/mine.xml"
+        mine.write_text("<testsuite><testcase classname='tests/a.test.js' name='price' file='tests/a.test.js'/></testsuite>", encoding="utf-8")
+        known = mine.read_bytes()
+        self.assertEqual((0, ["covered"]), self.command("fix: price", {"src/code.txt": "price 1\n"}, {"src/code.txt": "price 2\n", "tests/a.test.js": "test price needs price 2\n"}))
+        self.assertEqual(known, mine.read_bytes())
+        self.assertEqual([mine], list(self.root.glob("out/*")))
+
+    def test_tests_of_the_same_name_do_not_vouch_for_each_other(self):
+        settings = "[paths]\ntests = ['*/tests/**']\nproduct = ['*/src/**']\n" + "".join(
+            f'[[verify.runner]]\nkind = "command"\nname = "{name}"\nroot = "{name}"\ncommand = [{json.dumps(sys.executable)}, "../tool.py", "{{report}}", "{{files}}"]\nreport = "out/report.xml"\n' for name in ("ios", "web"))
+        # Both tests are called tests/a.test.js.price: the one in ios always fails, the one in web always passes
+        self.assertEqual((0, ["unstable"]), self.judge("fix: price", {
+            "neriguard.toml": settings, "tool.py": TOOL.replace(' file="{file}"', ""), ".gitignore": "out/\n", "ios/src/code.txt": "1\n", "web/src/code.txt": "1\n"}, {
+            "ios/src/code.txt": "2\n", "web/src/code.txt": "2\n", "ios/tests/a.test.js": "test price needs never\n", "web/tests/a.test.js": "test price needs \n"}))
+        self.assertEqual("unprovable", self.document["regression_proof"])
+
+    def test_old_tests_are_confirmed_with_the_old_dependencies(self):
+        setup = f"setup = [{json.dumps(sys.executable + ' install.py')}]\n"
+        install = "import pathlib\npathlib.Path('installed.txt').write_text(pathlib.Path('requirements.txt').read_text())\n"
+        before = {"src/code.txt": "price 1\n", "install.py": install, "requirements.txt": "lib 1\n", "installed.txt": "", ".gitignore": "out/\ninstalled.txt\n",
+                  "tests/a.test.js": 'test a needs lib 1\nit("a", () => { expect(lib()).toBe(1) })\n'}
+        after = {"src/code.txt": "price 2\n", "requirements.txt": "lib 2\n", "tests/a.test.js": None, "tests/b.test.js": "test b needs price\n"}
+        for name, more, expected, installed in (("with a setup command", "\n[verify]\n" + setup, (1, True), "lib 2\n"), ("without one", "", (0, False), "lib 2\n")):
+            with self.subTest(name):
+                self.setUp()
+                settings_first = {"installed.txt": "lib 2\n"}
+                self.commit({"README.md": "a\n"})
+                (self.root / "installed.txt").write_text(settings_first["installed.txt"], encoding="utf-8")
+                code, kinds = self.command("feat: price", {key: text for key, text in before.items() if key != "installed.txt"}, after, more)
+                self.assertEqual(expected, (code, "deleted-fails" in kinds))
+                self.assertEqual(installed, (self.root / "installed.txt").read_text(encoding="utf-8"))
 
     def test_a_new_function_makes_a_command_unprovable(self):
         self.assertEqual((0, ["unprovable"]), self.command("fix: price", {"src/code.txt": "price 1\n"}, {
@@ -599,12 +743,26 @@ report = "out/report.xml"
             "a test of a new argument": ("fix: price", {PYTEST_CODE: better.replace("name)", "name, more=0)"), PYTEST_TEST: test + "\n\ndef test_a():\n    assert price('a', more=1) == 2\n"}, 0, ["unprovable"]),
             "a refactor that changes a result": ("refactor: price", {PYTEST_CODE: "def price(name):\n    return 3\n", PYTEST_TEST: test.replace("== 1", "== 3")}, 1, ["covered", "changed-behavior"]),
             "a deleted test that would fail": ("feat: price", {PYTEST_CODE: "def price(name):\n    return 3\n", PYTEST_TEST: "from shop.price import price\n"}, 1, ["deleted-fails"]),
+            # Same size, and written within a second: Python must not take the compiled old file for the new one
+            "a fix of the same length": ("fix: price", {PYTEST_CODE: "def price(name):\n    return 2\n", PYTEST_TEST: test.replace("== 1", "== 2")}, 0, ["covered", "changed-behavior"]),
+            "a short test replaced by one of something else": ("feat: price", {PYTEST_CODE: "def price(name):\n    return 3\n", PYTEST_TEST: "from shop.price import price\n\n\ndef test_that():\n    assert price('c') == 3\n"}, 1, ["covered", "deleted-fails"]),
+            "a test renamed so that nobody finds it": ("feat: price", {PYTEST_CODE: "def price(name):\n    return 3\n", PYTEST_TEST: None, "shop/old_price.py": test}, 1, ["deleted-fails"]),
             "a changed helper": ("refactor: price", {PYTEST_CODE: "def price(name):\n    return 3\n", "tests/conftest.py": old["tests/conftest.py"] + "# more\n"}, 1, ["not-covered", "changed-behavior"]),
         }
         for name, (title, after, code, kinds) in cases.items():
             with self.subTest(name):
                 self.setUp()
                 self.assertEqual((code, kinds), self.judge(title, old, after))
+
+    @unittest.skipUnless(importlib.util.find_spec("pytest"), "pytest is not installed")
+    def test_deleted_pytest_tests_are_told_apart_by_class_and_counted_once(self):
+        guest = "class TestGuest:\n    @pytest.mark.parametrize('name', ['a', 'b'])\n    def test_price(self, name):\n        assert price(name) == 1\n\n\n"
+        member = "class TestMember:\n    @pytest.mark.parametrize('name', ['m', 'n'])\n    def test_price(self, name):\n        assert price(name) == 2\n"
+        start = "import pytest\nfrom shop.price import price\n\n\n"
+        old = {PYTEST_CODE: "def price(name):\n    return 1 if name in 'ab' else 2\n", "shop/__init__.py": "", "tests/conftest.py": "import sys\nsys.path.insert(0, '.')\n", PYTEST_TEST: start + guest + member, ".gitignore": "__pycache__/\n"}
+        self.assertEqual((1, ["not-covered", "deleted-fails"]), self.judge("feat: price", old, {PYTEST_CODE: "def price(name):\n    return 2\n", PYTEST_TEST: start + member}))
+        self.assertEqual((1, 1, 0, 0), (self.document["deleted_tests"]["tests"], len(self.document["deleted_tests"]["failed"]), self.document["deleted_tests"]["passed"], self.document["deleted_tests"]["unclear"]))
+        self.assertIn("(and 1 more rows)", self.document["deleted_tests"]["failed"][0])
 
 
 if __name__ == "__main__":

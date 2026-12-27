@@ -61,14 +61,24 @@ def chosen_config(arguments):
     return parse(arguments.config.read_text(encoding="utf-8"), str(arguments.config), RULES) if arguments.config else None
 
 
+def top_of(root):
+    """Return the top folder of a repository: git names files from there, wherever the command was started."""
+    try:
+        return Path(run_git(root, "rev-parse", "--show-toplevel").strip())
+    except GitError:
+        # A bare repository has no such folder
+        return root
+
+
 def base_of(arguments, root, head):
     return commit_of(root, arguments.base) if arguments.exact_base else merge_base(root, arguments.base, head)
 
 
 def run_check(arguments):
     started = time.monotonic()
-    base = base_of(arguments, arguments.root, arguments.head)
-    repository, config, findings = check.compare(arguments.root, base, arguments.head, arguments.title, chosen_config(arguments), tuple(arguments.only or check.PARTS))
+    root = top_of(arguments.root)
+    base = base_of(arguments, root, arguments.head)
+    repository, config, findings = check.compare(root, base, arguments.head, arguments.title, chosen_config(arguments), tuple(arguments.only or check.PARTS))
     done = report.document("check", repository.base, repository.head, arguments.title, config.intent(arguments.title), config, time.monotonic() - started,
                            parts=list(arguments.only or check.PARTS), findings=report.from_findings(findings))
     return finish(arguments, done)
@@ -90,7 +100,11 @@ def run_verify(arguments):
         print("Commit or move your own changes first: this check swaps files of the checkout. If an earlier run was killed, these may be its "
               f"leftovers: `git restore .` puts tracked files back, the others can go.\n{unsaved}", file=sys.stderr)
         return 2
-    verification.run()
+    try:
+        verification.run()
+    finally:
+        for path, copy in verification.workspace.kept:
+            print(f"{path} changed while the tests ran. This check put its own version back; the other one is in {copy}", file=sys.stderr)
     findings, proof = evidence.judge(verification)
     done = report.document("verify", verification.base, verification.repository.head, arguments.title, config.intent(arguments.title), config, time.monotonic() - started,
                            regression_proof=proof, control=not arguments.no_control, evidence=findings,
@@ -105,7 +119,7 @@ def finish(arguments, done):
 
 
 def run_history(arguments):
-    records = history.replay(arguments.root, arguments.head, arguments.last, chosen_config(arguments), arguments.jobs)
+    records = history.replay(top_of(arguments.root), arguments.head, arguments.last, chosen_config(arguments), arguments.jobs)
     if arguments.json:
         history.dump(records, arguments.json)
     print(history.summary(records))

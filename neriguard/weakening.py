@@ -47,6 +47,10 @@ def weakened(repository, config):
             found.append(Finding("test-empty", case.path, case.line, case.name))
         elif case.total("always_true"):
             found.append(Finding("test-empty", case.path, case.line, f"{case.name} compares a value with itself"))
+        elif case.signs.get("caught"):
+            found.append(Finding("test-empty", case.path, case.line, f"{case.name} catches its own failures"))
+        elif case.rows == 0:
+            found.append(Finding("test-empty", case.path, case.line, f"{case.name} has no row of input, so it never runs"))
     return found + [Finding("not-read", path, 0, "changed" if new else "deleted", decide=False) for path, new in unread]
 
 
@@ -69,17 +73,23 @@ def weaker(old, new, gone):
         found.append(Finding(rule, new.path, new.line, text, decide))
 
     subject = gone & set(words(old.body))
-    if new.off and not old.off:
+    # Skipped on some machines before, and on all of them now
+    if new.off and (not old.off or SOMETIMES.match(old.off) and not SOMETIMES.match(new.off)):
         report("test-off", switched_off(new))
-    if new.checks < old.checks:
+    fewer = max(0, old.checks - new.checks)
+    # Checks that are gone may have been exact ones; what is left over was loosened
+    loosened = new.exact < old.exact and new.loose > old.loose and new.loose - old.loose >= old.exact - new.exact - fewer
+    if fewer:
         report("test-weaker", f"{new.name}: {old.checks} checks before, {new.checks} now", new.checks * 2 < old.checks and not subject)
     elif old.checked and not new.checked and not old.throws:
         report("test-weaker", f"{new.name} no longer waits for a result and checks nothing now", not subject)
-    elif new.exact < old.exact and new.loose - old.loose >= old.exact - new.exact:
+    if loosened:
         report("test-weaker", f"{new.name} no longer compares with an expected value, only checks that there is one")
     elif new.checks == old.checks and changed_expectation(old.body, new.body):
         report("test-replaced", new.name, False)
-    if 0 < new.rows < old.rows:
+    if new.rows == 0 and old.rows != 0:
+        report("test-off", f"{new.name} has no row of input left, so it never runs")
+    elif None not in (old.rows, new.rows) and new.rows < old.rows:
         report("test-weaker", f"{new.name}: {old.rows} rows of input before, {new.rows} now", new.rows * 2 < old.rows and not subject)
     for sign, meaning in SIGNS.items():
         more, helpers, decide = gained(old, new, sign)

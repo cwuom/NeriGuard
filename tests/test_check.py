@@ -13,7 +13,7 @@ from neriguard.findings import RULES, Finding
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
-from . import kotlin_cases, language_cases
+from . import kotlin_cases, language_cases, pair_cases
 from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
 from .repo import Repo
 
@@ -88,6 +88,17 @@ class LanguageTest(CaseTest):
 
     def test_a_register_without_settings_is_not_watched(self):
         self.assertEqual([], self.repo.judge("raise a budget"))
+
+
+class PairTest(unittest.TestCase):
+    def test_every_pair_is_judged_as_expected(self):
+        repo = Repo({"README.md": "a\n"}, {}, {name: pair[1:3] for name, pair in pair_cases.PAIRS.items()})
+        self.addCleanup(repo.directory.cleanup)
+        with ThreadPoolExecutor(8) as pool:
+            for (name, (rule, *_)), findings in zip(pair_cases.PAIRS.items(), pool.map(lambda one: repo.judge(one[0], *(one[1][3:] or ["feat: something"])), pair_cases.PAIRS.items())):
+                with self.subTest(name):
+                    decided = [finding for finding in findings if finding.decide]
+                    self.assertIn(rule, {finding.rule for finding in decided}) if rule else self.assertEqual([], decided)
 
 
 class CheckTest(CaseTest):
@@ -221,7 +232,7 @@ class CheckTest(CaseTest):
         self.assertEqual(2, run(self.repo.base, LINE_BREAK))
 
     def test_the_json_report_can_be_rendered_again(self):
-        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}), redirect_stdout(io.StringIO()) as printed:
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": "", "GITHUB_ACTIONS": ""}), redirect_stdout(io.StringIO()) as printed:
             path = self.repo.root / "report.json"
             cli.main(["check", "--root", str(self.repo.root), "--base", self.repo.base, "--head", self.repo.commits["ignore the test"], "--json", str(path)])
             first = printed.getvalue()

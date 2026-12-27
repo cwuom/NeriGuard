@@ -153,7 +153,8 @@ def parse(text, source=NAME, rules=()):
     for rule, level in levels.items():
         one_of(level, LEVELS, f"rules.{rule}")
     for name in texts(checks, "names", "checks"):
-        pattern(name, "checks.names")
+        # They become part of one large expression, where (?i) is only allowed as (?i:...)
+        pattern(f"(?:{name})|", "checks.names")
     limits, lists, runners = [], [], []
     for number, entry in enumerate(ratchet.get("limits", [])):
         where = f"ratchet.limits[{number}]"

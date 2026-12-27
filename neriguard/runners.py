@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import re
 import shlex
-import shutil
 import signal
 import subprocess
 import sys
@@ -40,6 +39,8 @@ class Result:
     # Tells tests with the same class name in different modules apart
     place: str = ""
     file: str = ""
+    # Position of the tool that ran it
+    tool: int = 0
 
     @property
     def id(self):
@@ -59,13 +60,17 @@ class Run:
     problem: str = ""
 
 
-def execute(command, root, log, timeout):
+STOPPED = 124
+
+
+def execute(command, root, log, timeout, environment=None):
     """Run a command and return (exit code, output, seconds). The output goes to a file: a daemon that outlives the command would keep a pipe open."""
     started = time.monotonic()
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("w", encoding="utf-8") as output:
         try:
-            process = subprocess.Popen(command, cwd=root, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, start_new_session=os.name != "nt")
+            process = subprocess.Popen(command, cwd=root, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
+                                       env={**os.environ, **(environment or {})}, start_new_session=os.name != "nt")
         except OSError as error:
             return 127, f"{command[0]} could not be started: {error}", 0.0
         try:
@@ -74,7 +79,7 @@ def execute(command, root, log, timeout):
             stop(process)
             if not isinstance(error, subprocess.TimeoutExpired):
                 raise
-            code = 124
+            code = STOPPED
             output.write(f"\nstopped after {timeout} seconds\n")
     return code, log.read_text(encoding="utf-8", errors="replace"), time.monotonic() - started
 
@@ -88,19 +93,20 @@ def stop(process):
     process.wait()
 
 
-def suites(paths):
-    """Yield the roots of these test reports; a test process that died can leave half a file."""
+def suites(paths, unreadable=None):
+    """Yield the roots of these test reports; a test process that died can leave half a file, which goes to the list unreadable."""
     for path in paths:
         try:
             yield ET.parse(path).getroot()
         except (ET.ParseError, OSError):
-            continue
+            if unreadable is not None:
+                unreadable.append(path)
 
 
-def read_results(paths, only_fits_the_other, place="", file_of=lambda case: ""):
+def read_results(paths, only_fits_the_other, place="", file_of=lambda case: "", unreadable=None):
     """Return the results in JUnit XML files. only_fits_the_other(text, case) tells a failure that says nothing about the behavior."""
     found = []
-    for suite in suites(paths):
+    for suite in suites(paths, unreadable):
         for case in suite.iter("testcase"):
             owner, name = case.get("classname") or "", case.get("name") or ""
             problem = next((one for one in (case.find("failure"), case.find("error")) if one is not None), None)
@@ -131,7 +137,7 @@ class Tool:
         folder = self.settings.root.strip("/")
         if folder in ("", "."):
             return path
-        return path[len(folder) + 1:] if path.startswith(folder + "/") else None
+        return "" if path == folder else path[len(folder) + 1:] if path.startswith(folder + "/") else None
 
     def owns(self, path):
         """Whether this file holds tests that the tool can run."""
@@ -181,7 +187,7 @@ class Pytest(Tool):
             command = [*(self.settings.command or (sys.executable, "-m", "pytest")), "--continue-on-collection-errors", "--tb=short", "-q", "-p", "no:cacheprovider",
                        "-o", "junit_family=xunit1", f"--junitxml={report}", *self.settings.arguments, *files]
             log = self.next_log()
-            code, output, seconds = execute(command, folder, log, self.settings.timeout)
+            code, output, seconds = execute(command, folder, log, self.settings.timeout, own_bytecode(directory))
 
             def file_of(case):
                 name = case.get("file") or ""
@@ -207,17 +213,29 @@ class Pytest(Tool):
         return run
 
 
+def own_bytecode(directory):
+    """Python goes by time and size to see whether a compiled file is up to date, and two versions of a file can have both in common."""
+    return {"PYTHONPYCACHEPREFIX": str(Path(directory) / "bytecode")}
+
+
 class Command(Tool):
     """Any tool that writes JUnit XML. {files} and {directories} become one argument each, {report} the path of the report."""
+
+    def reports(self):
+        """Return {report: (time, size)} for the reports that are there now."""
+        found = {}
+        for name in glob.glob(str(Path(glob.escape(str(self.root / self.settings.root))) / self.settings.report), recursive=True):
+            if Path(name).is_file():
+                known = Path(name).stat()
+                found[Path(name)] = known.st_mtime_ns, known.st_size
+        return found
 
     def run(self, chosen, test_files):
         folder = self.root / self.settings.root
         files = sorted(self.inside(path) for path in chosen)
         directories = sorted({"./" + path.rpartition("/")[0] if "/" in path else "." for path in files})
-        report = folder / self.settings.report
-        old = [Path(path) for path in glob.glob(str(report), recursive=True)]
-        for path in old:
-            path.unlink(missing_ok=True)
+        # Reports that are there already may be somebody's; only what this run writes counts, and only that is cleared away
+        old = self.reports()
         command = []
         for part in self.settings.command:
             if part in ("{files}", "{directories}"):
@@ -225,7 +243,8 @@ class Command(Tool):
             else:
                 command.append(part.replace("{report}", self.settings.report))
         log = self.next_log()
-        code, output, seconds = execute([*command, *self.settings.arguments], folder, log, self.settings.timeout)
+        with tempfile.TemporaryDirectory() as directory:
+            code, output, seconds = execute([*command, *self.settings.arguments], folder, log, self.settings.timeout, own_bytecode(directory))
 
         def other(text, case):
             frames = SCRIPT_FRAME.findall(text)
@@ -235,14 +254,21 @@ class Command(Tool):
             name = case.get("file") or ""
             return next((path for path in chosen if name and (name == self.inside(path) or name.endswith("/" + self.inside(path)))), "")
 
-        reports = sorted(glob.glob(str(report), recursive=True))
-        run = Run(command, code, seconds, str(log), read_results(reports, other, file_of=file_of))
+        written, unreadable = sorted(path for path, known in self.reports().items() if old.get(path) != known), []
+        run = Run(command, code, seconds, str(log), read_results(written, other, file_of=file_of, unreadable=unreadable))
         prefix = "" if self.settings.root in (".", "") else self.settings.root.strip("/") + "/"
         run.broken = {prefix + name for name in COMPILE_ERROR.findall(output)} if code else set()
-        for path in map(Path, reports):
-            path.unlink(missing_ok=True)
+        for path in written:
+            if path not in old:
+                path.unlink(missing_ok=True)
+        ended = f"{command[0]} was stopped after {self.settings.timeout} seconds" if code == STOPPED else f"{command[0]} ended with code {code}"
         if not run.results and not run.broken:
             run.problem = f"{command[0]} wrote no result (exit code {code})\n" + "\n".join(output.splitlines()[-30:])
+        elif unreadable:
+            run.problem = f"{len(unreadable)} reports are not complete, for example {unreadable[0].name}"
+        elif code == STOPPED or code and not run.broken and not any(one.status in ("failed", "unusable") for one in run.results):
+            # A file whose tests could not even be loaded is missing from many reports; only the exit code tells
+            run.problem = ended if code == STOPPED else f"{ended} although no test in its report failed"
         return run
 
 
@@ -268,7 +294,3 @@ def prepare(config, root, logs):
         if code:
             return f"`{line}` failed with code {code}: " + " ".join(output.splitlines()[-3:])[:300]
     return ""
-
-
-def remove(path):
-    shutil.rmtree(path, ignore_errors=True)

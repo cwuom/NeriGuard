@@ -7,6 +7,7 @@ values, types or imports. docs/limits.md lists what that means.
 from bisect import bisect_right
 from collections import Counter
 from dataclasses import dataclass
+from math import prod
 from typing import Callable
 import re
 
@@ -215,7 +216,7 @@ class Function:
     end: int
     test: bool = False
     off: str = ""
-    rows: int = 0
+    rows: int | None = None
 
 
 def literal(text, masked, start):
@@ -235,7 +236,7 @@ def script_functions(text, masked):
     for match in SCRIPT_TEST.finditer(masked):
         word, parts = match["word"], re.findall(r'\w+', match["parts"])
         kind = word.lstrip("xf") if word not in ("fit", "fdescribe", "fcontext") else word[1:]
-        cursor, rows = match.end(), 0
+        cursor, rows = match.end(), None
         if masked[cursor] == "<":
             cursor = masked.find("(", cursor)
             if cursor < 0:
@@ -248,7 +249,7 @@ def script_functions(text, masked):
             else:
                 end = closing(masked, cursor)
                 first = cursor + 1 + len(masked[cursor + 1:end]) - len(masked[cursor + 1:end].lstrip())
-                rows = elements(masked, first + 1, closing(masked, first) - 1) or 0 if masked[first:first + 1] == "[" else 0
+                rows = elements(masked, first + 1, closing(masked, first) - 1) if masked[first:first + 1] == "[" else None
             cursor = end
             while cursor < len(masked) and masked[cursor].isspace():
                 cursor += 1
@@ -271,12 +272,16 @@ def script_functions(text, masked):
         title = " > ".join([group[2] for group in around] + [name])
         code = re.compile(r'=>|\bfunction\b').search(masked, cursor, end)
         off = off or next((group[3] for group in around if group[3]), "") or ("" if code or "," in masked[cursor:end] else "todo")
-        found.append(Function(title, match.start(), code.end() if code else cursor + 1, end - 1, test=True, off=off, rows=rows))
+        # Every row of describe.each runs all tests in it
+        tables = [count for count in (rows, *(group[4] for group in around)) if count is not None]
+        found.append(Function(title, match.start(), code.end() if code else cursor + 1, end - 1, test=True, off=off, rows=prod(tables) if tables else None))
     for match in SCRIPT_FUNCTION.finditer(masked):
         name = match["a"] or match["b"]
         cursor = match.end() - 1 if match["a"] else match.end()
+        # x => ... has no parentheses around its parameter
+        single = None if match["a"] else re.compile(r'[\w$]+\s*(?==>)').match(masked, cursor)
         opening = masked.find("(", cursor)
-        after = closing(masked, opening) if opening >= 0 else cursor
+        after = single.end() if single else closing(masked, opening) if opening >= 0 else cursor
         brace = re.compile(r'[^;{}]*?(=>\s*)?\{').match(masked, after)
         arrow = re.compile(r'(?:[^;{}=]*?)=>(?!\s*\{)\s*').match(masked, cursor)
         if arrow and not match["a"] and (not brace or arrow.end() < brace.end()):
@@ -297,16 +302,21 @@ def go_functions(text, masked):
             continue
         end = closing(masked, brace)
         test = bool(GO_TEST.match(masked, match.start())) and not match[1] == "TestMain"
-        rows = 0
+        rows = None
         if test:
             for table in GO_TABLE.finditer(masked, brace, end):
+                # Only what a loop goes through is a table; other slices are values that the test uses or expects
+                before = masked[max(brace, table.start() - 200):table.start()]
+                kept = re.search(r'(\w+)\s*(?::=|=)\s*$', before)
+                if not re.search(r'\brange\s*$', before) and not (kept and re.search(rf'\brange\s+{kept[1]}\b', masked[table.end():end])):
+                    continue
                 opening = table.end()
                 if table[0].rstrip().endswith("struct"):
                     opening = closing(masked, opening)
                     while masked[opening:opening + 1].isspace():
                         opening += 1
                 if masked[opening:opening + 1] == "{":
-                    rows += elements(masked, opening + 1, closing(masked, opening) - 1) or 0
+                    rows = (rows or 0) + (elements(masked, opening + 1, closing(masked, opening) - 1) or 0)
         # A skip at the top of the body that no condition guards switches the test off
         first = re.compile(r'\s*\w*[tT]\.Skip(?:f|Now)?\s*\(').match(masked, brace + 1)
         found.append(Function(match[1], match.start(), brace, end, test=test, rows=rows, off=("go:build" if ignored else "Skip" if first else "") if test else ""))
@@ -342,6 +352,9 @@ def script_checks(masked, first, last):
             if not chain:
                 continue
             name = re.sub(r'\s+|\(', "", chain[0]).strip(".")
+            # expect(x).toBeDefined without () does nothing; expect(x).to.be.true does
+            if re.search(r'(?:^|\.)to[A-Z]\w*$', name) and not re.compile(r'\s*[(<]').match(masked, chain.end()):
+                continue
             negated = re.search(r'(?:^|\.)not\.', name + ".") is not None
             exact, loose = SCRIPT_EXACT.search(name), SCRIPT_LOOSE.search(name)
             found.append((match.start(), "loose" if negated or loose else "exact" if exact else ""))
@@ -435,6 +448,20 @@ def leaves(masked, function, pairs, last):
     return count
 
 
+def certain_leaves(masked, function, pairs, offsets):
+    """Count the returns of a Go test that end it before a check without asking for anything but the environment.
+
+    if err != nil { t.Error(err); return } is how Go tests are written, so a return under another condition says nothing.
+    """
+    count = 0
+    for match in BARE_RETURN.finditer(masked, function.body, function.end):
+        first, end = max(((first, end) for first, end in pairs.items() if function.body < first < match.start() < end), default=(function.body, function.end))
+        opens = first == function.body or OPENS_FUNCTION.search(masked, max(function.body, first - 200), first)
+        asks = re.search(r'\bif\b[^\n{}]*\bos\.(?:Getenv|LookupEnv)\b[^\n{}]*$', masked[max(function.body, first - 200):first])
+        count += any(match.end() <= offset < (end if opens else function.end) for offset in offsets) if opens or asks else 0
+    return count
+
+
 def outline_cases(path, text):
     """Return the tests of a JavaScript, TypeScript, Go or Swift source; helpers of the same file count as checks."""
     language = LANGUAGES[suffix(path)]
@@ -468,7 +495,7 @@ def outline_cases(path, text):
         source = masked[one.body:one.end]
         signs[key] = Counter(
             caught=(swallowed(masked, one.body, one.end, offsets + [offset for offset, _ in called]) if language.catches else 0) + len(language.expects_failure.findall(source)),
-            leaves=leaves(masked, one, pairs, last) if language.guarded else 0,
+            leaves=leaves(masked, one, pairs, last) if language.guarded else certain_leaves(masked, one, pairs, offsets + [offset for offset, _ in called]),
             always_true=len(language.always_true.findall(source)))
         skips[key] = len(language.skips.findall(source))
     totals = {kind: through_helpers({key: counts[kind] for key, counts in own.items()}, always if kind == "sure" else calls)
@@ -498,6 +525,10 @@ def runs_alone(path, text):
 
 
 def declared_names(path, text):
+    """Return the names that a source declares, without those inside functions: a local variable is no subject of a test."""
     ending = suffix(path)
-    pattern = DECLARED.get(ending, SCRIPT_DECLARED)
-    return {name for match in pattern.finditer(LANGUAGES[ending].mask(text)) for name in match.groups() if name}
+    masked = LANGUAGES[ending].mask(text)
+    local = bytearray(len(masked) + 1)
+    for first, end in match_braces(masked).items() if ending in SCRIPT else [(one.body, one.end) for one in swift_functions(text, masked)] if ending == ".swift" else ():
+        local[first:end] = b"\1" * (end - first)
+    return {name for match in DECLARED.get(ending, SCRIPT_DECLARED).finditer(masked) for name in match.groups() if name and not local[match.end() - len(name)]}
