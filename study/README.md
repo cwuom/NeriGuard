@@ -14,10 +14,11 @@ Scripts and data behind [the results](../docs/results.md). The subject is [NeriP
 | `collect.py` | makes `pull_requests.tsv` |
 | `replay.py` | makes `replay.jsonl` |
 | `sample.py` | prints the samples; `sample.py draw` shows that the seeds in the file still give the same ones |
+| `experiments.py` | makes the reports in `experiments/`: checks each sampled pull request out and runs `neriguard verify` |
 | `verify.toml` | settings of the experiments |
 | `summarize.py` | prints every number that the results page uses |
 
-The replay needs a clone of NeriPlayer and a few minutes. The experiments compile an Android app several times for each pull request and run in GitHub Actions: start the workflow `Study` with the part you want.
+The replay needs a clone of NeriPlayer and a few minutes. The experiments compile an Android app several times for each pull request and run in GitHub Actions, in eight batches: start the workflow `Study` with the part you want.
 
 ```bash
 git clone https://github.com/cwuom/NeriPlayer /tmp/NeriPlayer
