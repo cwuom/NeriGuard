@@ -4,9 +4,15 @@ name: Tests against the other version
 
 on:
   pull_request:
+    # The title says whether this is a fix, so editing it counts
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   verify:

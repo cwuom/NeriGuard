@@ -208,8 +208,9 @@ class Pytest(Tool):
         # 5 means that there was no test in these files, for example because all of them were deleted
         if code not in (0, 1, 5) and not results:
             run.problem = "pytest failed before any test ran\n" + "\n".join(output.splitlines()[-30:])
-        elif code not in (0, 1, 2, 5):
-            run.problem = f"pytest ended with code {code}"
+        elif code not in (0, 1, 5):
+            # 2 is an interruption: files that cannot be collected alone do not end like that
+            run.problem = f"pytest ended with code {code}, so some tests may not have run"
         return run
 
 

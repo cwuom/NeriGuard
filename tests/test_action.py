@@ -65,7 +65,7 @@ class ActionTest(unittest.TestCase):
         self.git(root, "checkout", "-q", "--detach", self.commits[checkout])
         script = textwrap.dedent(ACTION.read_text(encoding="utf-8").split("      run: |\n")[1])
         environment = {
-            **CLEAN, "PATH": f"{self.folder / 'bin'}:{os.environ['PATH']}", "GUARD_COMMAND": command, "GUARD_CONFIG": "", "GUARD_BASE": self.commits["base"], "GUARD_HEAD": self.commits["head"],
+            **CLEAN, "PATH": f"{self.folder / 'bin'}:{os.environ['PATH']}", "GUARD_COMMAND": command, "GUARD_CONFIG": "", "GUARD_BASE": self.commits["base"], "GUARD_CHOSEN_BASE": "", "GUARD_HEAD": self.commits["head"],
             "GUARD_FAIL": "true", "GUARD_JSON": str(root / "report.json"), "GUARD_PYTHON": sys.executable, "GUARD_PATH": str(ACTION.parent), "NERIGUARD_TITLE": "feat: a", "GH_TOKEN": "t",
             "REPOSITORY": "a/b", "SERVER": "https://github.com", "GITHUB_OUTPUT": str(root / "output"), "GITHUB_ACTIONS": "", "GITHUB_STEP_SUMMARY": "", **more}
         done = subprocess.run(["bash", "-c", script], cwd=root, env=environment, capture_output=True, text=True)
@@ -90,6 +90,10 @@ class ActionTest(unittest.TestCase):
                 with self.subTest(checkout, shallow=shallow):
                     code, report = self.act(checkout, "verify", shallow)
                     self.assertEqual((0, (base, checkout)), (code, self.compared(report)))
+
+    def test_a_chosen_base_wins_over_the_parent_of_a_merge(self):
+        # The change is measured from the common ancestor, as in every other pull request
+        self.assertEqual(("fork", "merge"), self.compared(self.act("merge", "verify", GUARD_BASE=self.commits["fork"], GUARD_CHOSEN_BASE=self.commits["fork"])[1]))
 
     def test_wrong_inputs_are_named(self):
         self.assertEqual(2, self.act("head", "look")[0])

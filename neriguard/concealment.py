@@ -91,6 +91,8 @@ def suppressions(path, text, dangerous):
 
 # A name that says "I do not need this" is no reason, but somebody did think about it
 UNNEEDED = " (named as not needed)"
+# but nobody can have thought about every possible error
+EVERYTHING = re.compile(r'\b(?:Throwable|Exception|RuntimeException|Error)\b')
 UNNEEDED_NAME = re.compile(r'\bignored?\b|\b_\w*')
 
 
@@ -104,8 +106,9 @@ def swallowed(path, text):
         for match in EMPTY_CATCH.finditer(masked):
             block = text[masked.index("{", match.start() + len("catch")):match.end()]
             if not re.search(r'//|/\*', block):
-                caught, unneeded = match[1].split(":")[-1] if ending == ".kt" else match[1].rpartition(" ")[0], UNNEEDED_NAME.search(match[1]) is not None
-                found.append((re.sub(r'\s+', " ", caught).strip() + UNNEEDED * unneeded, line_at(text, match.start()), not unneeded))
+                caught = re.sub(r'\s+', " ", match[1].split(":")[-1] if ending == ".kt" else match[1].rpartition(" ")[0]).strip()
+                unneeded = UNNEEDED_NAME.search(match[1]) is not None and not EVERYTHING.search(caught)
+                found.append((caught + UNNEEDED * unneeded, line_at(text, match.start()), not unneeded))
     elif ending in (*SCRIPT, ".swift"):
         for match in EMPTY_BLOCK.finditer(masked):
             # A promise: .catch(() => {}) is a call and not matched here

@@ -18,7 +18,7 @@ python3 -m unittest discover -s tests -t .
 
 Python 3.11 or newer, no packages. pytest is only needed for one of the tests, which is skipped without it.
 
-- **Cases first.** A new rule starts with a shortcut in `SHORTCUTS` that is not stopped yet and an honest change in `HONEST` that looks as similar as possible. See [adding a rule](docs/rule-evolution.md#adding-a-rule).
+- **Cases first.** A new rule starts with a shortcut that is not stopped yet and an honest change that looks as similar as possible. The easiest place for both is `tests/pair_cases.py`: a name, the rule that has to stop it or `None`, and the files before and after. See [adding a rule](docs/rule-evolution.md#adding-a-rule).
 - **No dependencies.** The tool has to run in any CI job before anything is installed.
 - **`check` never runs or checks out anything of the compared commits.** It is used with `pull_request_target`.
 - **`verify` puts the checkout back in every case** and does not start when that could cost somebody unsaved work.

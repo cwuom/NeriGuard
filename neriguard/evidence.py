@@ -7,7 +7,7 @@ A failure only counts when the same test passes where test and code belong toget
 The checkout is changed while this runs and put back afterwards, so it has to be clean.
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 import hashlib
 import os
@@ -15,12 +15,12 @@ from pathlib import Path
 import re
 import unicodedata
 
-from .case import pair, words
+from .case import SOMETIMES, pair, words
 from .gitrepo import Repository, run_git
 from .gradle import Gradle, test_scopes
 from .outline import suffix
 from .runners import prepare, tools
-from .testsuite import SOURCES, cases
+from .testsuite import JVM, SOURCES, cases
 
 
 # Besides the code itself, these change what a test does
@@ -28,6 +28,8 @@ BUILD_INPUT = re.compile(r'(?:^|/)(?:src/debug|build-logic|buildSrc)/|^gradle/|\
 DEPENDENCIES = re.compile(r'(?:^|/)(?:requirements[\w.-]*\.(?:txt|in)|pyproject\.toml|setup\.(?:py|cfg)|(?:uv|poetry|Pipfile|package-lock|npm-shrinkwrap|yarn|pnpm-lock|bun|Cargo)\.?(?:lock|json|yaml|lockb)?|package\.json|go\.(?:mod|sum)|Cargo\.toml)$')
 ALWAYS_SHIPPED = re.compile(r'(?:^|/)src/main/')
 ROUNDS = 5
+# What a title of a test with a table leaves open: "adds %i", "adds $a", "adds ${a}"
+PLACEHOLDER = re.compile(r'%[a-zA-Z%#]|\$\{[^}]*\}|\$[\w.]+')
 
 
 @dataclass
@@ -41,7 +43,8 @@ class Side:
     unstable: list = field(default_factory=list)
     # Tests that failed, but gave no result where test and code belong together
     unconfirmed: list = field(default_factory=list)
-    skipped: list = field(default_factory=list)
+    # Every result of the last run, whatever became of it
+    seen: list = field(default_factory=list)
     problems: list = field(default_factory=list)
 
     @property
@@ -49,8 +52,26 @@ class Side:
         return bool(self.passed or self.failed)
 
     def add(self, other):
-        for name in ("passed", "failed", "unusable", "unstable", "unconfirmed", "skipped", "problems"):
+        for name in ("passed", "failed", "unusable", "unstable", "unconfirmed", "seen", "problems"):
             getattr(self, name).extend(getattr(other, name))
+
+    def distrust(self, problem):
+        """Take back every failure: something went wrong around the tests."""
+        self.problems.append(problem)
+        self.unconfirmed, self.failed = self.unconfirmed + self.failed, []
+
+
+@dataclass(frozen=True)
+class Place:
+    """A test and where a tool finds it."""
+    tool: int
+    place: str
+    # The class of a Kotlin or Java test; tests in an abstract class run in its subclasses and have none of their own
+    owner: str | None
+    path: str
+    case: object
+    # Whether it is the only test of its class with a table of input
+    only_table: bool = False
 
 
 class Workspace:
@@ -95,23 +116,36 @@ class Workspace:
     def remember(self, paths):
         self.left.update((path, self.digest(path)) for path in paths)
 
+    def edited(self):
+        """Return the files that no longer are what this check left there."""
+        return sorted({path for path, _ in self.kept} | {path for path, known in self.left.items() if self.digest(path) != known})
+
     def keep_edits(self, paths):
         """Copy files that changed since this check wrote them: somebody saved them, or the tests themselves write there."""
         for path in sorted(paths):
             now = self.digest(path) if path in self.left else None
-            if now is None or now == self.left[path] or self.saved is None:
-                continue
-            copy = self.saved / path
-            number = 1
-            while os.path.lexists(copy):
-                number += 1
-                copy = self.saved / f"{path}.{number}"
-            copy.parent.mkdir(parents=True, exist_ok=True)
-            if now.startswith("-> "):
-                copy.write_text(now, encoding="utf-8")
-            else:
-                copy.write_bytes((self.root / path).read_bytes())
-            self.kept.append((path, copy))
+            if now is not None and now != self.left[path]:
+                self.keep(path, now)
+
+    def keep_inside(self, folder):
+        """Copy what appeared in a folder since the start: git clears the folder to put a file in its place."""
+        if (self.root / folder).is_dir() and not (self.root / folder).is_symlink() and not self.behind_link(folder):
+            for path in sorted(one.relative_to(self.root).as_posix() for one in (self.root / folder).rglob("*") if one.is_symlink() or one.is_file()):
+                self.keep(path, self.digest(path) or "-> " + os.readlink(self.root / path))
+
+    def keep(self, path, now):
+        if self.saved is None:
+            return
+        copy, number = self.saved / path, 1
+        while os.path.lexists(copy):
+            number += 1
+            copy = self.saved / f"{path}.{number}"
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        if now.startswith("-> "):
+            copy.write_text(now, encoding="utf-8")
+        else:
+            copy.write_bytes((self.root / path).read_bytes())
+        self.kept.append((path, copy))
 
     def swap(self, paths, commit):
         """Make these files the ones of a commit; without a commit they are removed."""
@@ -132,6 +166,8 @@ class Workspace:
                 if parent == self.root or parent.is_symlink() or not parent.is_dir() or any(parent.iterdir()):
                     break
                 parent.rmdir()
+        for path in sorted(present):
+            self.keep_inside(path)
         if present:
             # git writes them, so links, executable bits and line endings are the same as after a checkout; the index stays as it is
             run_git(self.root, "--literal-pathspecs", "restore", "--worktree", f"--source={commit}", "--pathspec-from-file=-", "--pathspec-file-nul",
@@ -144,12 +180,16 @@ class Workspace:
             self.touched.clear()
 
 
-def lies_there(target):
-    """Whether something has exactly this name: where case does not matter, price.py also answers to Price.py."""
+def lies_there(root, path, known):
+    """Whether something is at a path that git does not know. Where case does not matter, price.py also answers to a Price.py, which is fine if git has that one."""
+    target = root / path
     try:
-        return unicodedata.normalize("NFC", target.name) in {unicodedata.normalize("NFC", name) for name in os.listdir(target.parent)}
+        names = {unicodedata.normalize("NFC", name) for name in os.listdir(target.parent)} if os.path.lexists(target) else set()
     except OSError:
         return False
+    name = unicodedata.normalize("NFC", target.name)
+    spelled = [name] if name in names else [one for one in names if one.casefold() == name.casefold()]
+    return bool(spelled) and not any((Path(path).parent / one).as_posix() in known for one in spelled)
 
 
 def in_the_way(root, workspace, paths):
@@ -161,9 +201,9 @@ def in_the_way(root, workspace, paths):
         # A link or file that this change replaces is fine; any other one leads the contents somewhere else, or would have to go
         found |= {link.as_posix() for link in links if link.as_posix() not in paths}
         found |= {parent.as_posix() for parent in parents if parent not in links and parent.as_posix() not in present
-                  and (root / parent).is_file() and lies_there(root / parent)}
+                  and (root / parent).is_file() and lies_there(root, parent, present)}
         target = root / path
-        if links or path in present or not lies_there(target):
+        if links or path in present or not lies_there(root, path, present):
             continue
         if target.is_dir() and not target.is_symlink():
             # git would clear the whole folder to write a file of this name
@@ -190,7 +230,8 @@ class Verification:
         changes = [change for change in self.changes() if not config.ignored(change[1] or change[0])]
         self.workspace = Workspace(root, flat(self.repository.changes), logs / "changed-while-running")
         self.tests = [change for change in changes if config.is_test(change[1] or change[0])]
-        self.shipped = [change for change in changes if change not in self.tests and (
+        # The dependencies are not just another file: they have to be installed after a swap
+        self.shipped = [change for change in changes if change not in self.tests and not DEPENDENCIES.search(change[1] or change[0]) and (
             config.is_product(change[1] or change[0]) or ALWAYS_SHIPPED.search(change[1] or change[0]))]
         self.rest = [change for change in changes if change not in self.shipped and change not in self.tests]
         self.known = self.workspace.tracked("HEAD") | self.workspace.tracked(self.base)
@@ -268,10 +309,9 @@ class Verification:
             side.problems.append(f"some tests still do not compile after {ROUNDS} attempts")
         side.passed = [one for one in run.results if one.status == "passed"]
         side.failed = [one for one in run.results if one.status == "failed"]
-        side.skipped = [one for one in run.results if one.status == "skipped"]
+        side.seen = run.results
         side.unusable += [one.id for one in run.results if one.status == "unusable"]
-        if other == self.base:
-            self.without_old_helpers(side, tool, {path for path in replaced if not self.holds_tests(path)})
+        self.without_foreign_helpers(side, tool, {path for path in replaced if not self.holds_tests(path)}, "old" if other == self.base else "new")
         # Another module that does not compile changes nothing about the results that are there
         if run.broken - ours:
             side.problems.append(f"{len(run.broken)} other files do not compile, for example {min(run.broken)}")
@@ -281,15 +321,16 @@ class Verification:
             side.problems.append(f"{len(left_out)} more tests use a changed test helper and were not run, for example {left_out[0]}")
         return side
 
-    def without_old_helpers(self, side, tool, helpers):
-        """Take out failures of new tests that ran with the old version of a helper: that may be why they fail, and not the old code."""
+    @staticmethod
+    def without_foreign_helpers(side, tool, helpers, version):
+        """Take out failures of tests that ran with the other version of a helper: that may be why they fail, and not the code."""
         if not helpers or not side.failed:
             return
         chosen, left_out = tool.choose(helpers)
         users = [one for one in side.failed if left_out or (
             one.owner.split("$")[0] in chosen.get(one.place, ()) if isinstance(chosen, dict) else not one.file or one.file in chosen)]
         side.failed = [one for one in side.failed if one not in users]
-        side.unusable += [f"{one.id}: ran with the old version of {min(helpers)}" for one in users]
+        side.unusable += [f"{one.id}: ran with the {version} version of {min(helpers)}" for one in users]
 
     def confirm(self, name, side, paths):
         """Keep only failures of tests that pass where they belong: test and code of the same version are checked out now."""
@@ -330,41 +371,78 @@ class Verification:
         """Do all experiments and leave the checkout as it was."""
         new_tests, old_tests = {new for _, new in self.tests if new}, {old for old, _ in self.tests if old}
         self.workspace.remember(flat(self.repository.changes))
+        problem = ""
         try:
             if self.shipped and new_tests:
-                self.workspace.swap(flat(self.shipped), self.base)
-                self.new_on_old = self.experiment("new tests on the old code", new_tests, self.base)
-                if self.config.intent(self.title) == "fix":
-                    self.new_on_old = self.without_everything(self.new_on_old, new_tests)
-                self.workspace.restore()
-                self.confirm("new tests on the new code", self.new_on_old, new_tests)
+                self.new_on_old = self.on_the_old_code(new_tests)
+                problem = self.restore()
+                if problem:
+                    self.new_on_old.distrust(problem)
+                else:
+                    self.confirm("new tests on the new code", self.new_on_old, new_tests)
             if self.shipped and old_tests:
-                # New test files go as well, or they would not compile together with the old helpers
-                self.workspace.swap(flat(self.tests), self.base)
-                self.old_on_new = self.experiment("old tests on the new code", old_tests, "HEAD")
-                if self.old_on_new.failed and self.control:
-                    self.workspace.swap(flat(self.shipped), self.base)
-                    problem = self.old_inputs()
-                    # Files that were put aside because they do not compile with the new code fit the old one
-                    self.workspace.swap(flat(self.tests), self.base)
-                    if problem:
-                        self.old_on_new.problems.append(problem)
-                        self.old_on_new.unconfirmed, self.old_on_new.failed = self.old_on_new.failed, []
-                    else:
-                        self.confirm("old tests on the old code", self.old_on_new, old_tests)
-                self.sort_deleted()
+                # Nothing that runs with the wrong dependencies can be trusted
+                self.old_on_new = Side(problems=[problem]) if problem else self.on_the_new_code(old_tests)
         finally:
-            self.workspace.restore()
-            problem = self.new_dependencies()
+            problem = self.restore()
             if problem:
                 self.say(f"the dependencies of the old commit are still installed: {problem}")
+        edited = self.workspace.edited()
+        for side in (self.new_on_old, self.old_on_new) if edited else ():
+            if side is not None:
+                side.distrust(f"{edited[0]} changed while the tests ran, so nobody knows which version they saw")
+        if self.old_on_new is not None:
+            self.sort_deleted()
 
-    def new_dependencies(self):
-        """Install the dependencies of HEAD again after its files are back; also after a failure, for half of the old ones may be there."""
-        if not self.outdated:
-            return ""
-        self.outdated = False
-        return prepare(self.config, self.root, self.logs)
+    def restore(self):
+        """Put the files of HEAD back, then its dependencies: setup commands may read any file. Return a problem or ""."""
+        self.workspace.restore()
+        problem = prepare(self.config, self.root, self.logs) if self.outdated else ""
+        self.outdated = bool(problem)
+        return problem
+
+    def on_the_old_code(self, new_tests):
+        """Run the new tests without the change. Other changes only take back the shipped code; for a fix, the version of a library or a build script may be the fix."""
+        name, problem = "new tests on the old code", ""
+        fix = self.config.intent(self.title) == "fix"
+        self.workspace.swap(flat(self.shipped), self.base)
+        if fix and self.inputs():
+            problem = self.old_inputs()
+            if not problem:
+                side = self.experiment(f"{name} and its old dependencies", new_tests, self.base)
+                if side.failed or side.ran and not (side.unusable or side.problems):
+                    return self.with_submodules(side)
+                problem = "the new tests do not run with the old dependencies"
+            # They may need a library that only the new version has
+            wrong = self.restore()
+            if wrong:
+                return Side(problems=[wrong])
+            self.workspace.swap(flat(self.shipped), self.base)
+        side = self.experiment(name, new_tests, self.base)
+        side.problems += [problem] * bool(problem and side.ran and not side.failed)
+        return self.with_submodules(side) if fix else side
+
+    def with_submodules(self, side):
+        moved = [new for _, new in self.rest if new and run_git(self.root, "ls-tree", "HEAD", "--", new).startswith("160000 ")]
+        if moved and not side.failed:
+            side.problems.append(f"the change also moves {moved[0]}, and this check cannot put a submodule back")
+        return side
+
+    def on_the_new_code(self, old_tests):
+        """Run the old tests on the new code, and those that fail on the old code as well."""
+        # New test files go as well, or they would not compile together with the old helpers
+        self.workspace.swap(flat(self.tests), self.base)
+        side = self.experiment("old tests on the new code", old_tests, "HEAD")
+        if side.failed and self.control:
+            self.workspace.swap(flat(self.shipped), self.base)
+            problem = self.old_inputs()
+            # Files that were put aside because they do not compile with the new code fit the old one
+            self.workspace.swap(flat(self.tests), self.base)
+            if problem:
+                side.distrust(problem)
+            else:
+                self.confirm("old tests on the old code", side, old_tests)
+        return side
 
     def old_inputs(self):
         """Check out what the build reads besides the code as it was, with the old dependencies. Return a problem or ""."""
@@ -381,50 +459,39 @@ class Verification:
     def inputs(self):
         return [change for change in self.rest if any(path and (BUILD_INPUT.search(path) or DEPENDENCIES.search(path)) for path in change)]
 
-    def without_everything(self, side, new_tests):
-        """Judge a fix again whose tests pass on the old code: the fix may be in a library version, a build script or a submodule."""
-        if not side.ran or side.failed or side.unusable or side.problems:
-            return side
-        submodules = [new for _, new in self.rest if new and run_git(self.root, "ls-tree", "HEAD", "--", new).startswith("160000 ")]
-        if submodules:
-            side.problems.append(f"the change also moves {submodules[0]}, and this check cannot put a submodule back")
-            return side
-        if not self.inputs():
-            return side
-        problem = self.old_inputs()
-        if not problem:
-            side = self.experiment("new tests on the old code and its old dependencies", new_tests, self.base)
-        self.workspace.swap(flat(self.inputs()), "HEAD")
-        side.problems += [one for one in (problem, self.new_dependencies()) if one]
-        return side
-
     def sort_deleted(self):
         """Find the deleted tests among the results of the old tests, and take the failed ones out of the other failures."""
         self.compare_tests()
         self.deleted["tests"] = len(self.gone)
-        for owner, path, case in self.gone:
-            failed = [one for one in self.old_on_new.failed if self.is_result_of(one, owner, path, case)]
-            passed = any(self.is_result_of(one, owner, path, case) for one in self.old_on_new.passed)
+        for entry in self.gone:
+            results = results_of(entry, self.old_on_new.seen)
+            # Two tests of a file may have the same name; when only one of them fails, nobody knows which
+            both = {one.id for one in results if one.status == "passed"} & {one.id for one in results if one.status == "failed"}
+            failed = [one for one in results if one in self.old_on_new.failed and one.id not in both]
             if failed:
                 # A test with several rows of input is still one test
                 more = f" (and {len(failed) - 1} more rows)" if len(failed) > 1 else ""
                 self.deleted["failed"].append(replace(failed[0], message=failed[0].message + more))
-            self.deleted["passed"] += not failed and passed
-            self.deleted["unclear"] += not failed and not passed
+            elif results and all(one.status == "passed" for one in results) and not self.workspace.edited():
+                self.deleted["passed"] += 1
+            else:
+                self.deleted["unclear"] += 1
             self.old_on_new.failed = [one for one in self.old_on_new.failed if one not in failed]
 
     def tests_at(self, commit, paths):
-        """Return [((place, class), path, test)] for the tests of these files that a tool can run."""
+        """Return the tests of these files that a tool can run."""
         found = []
         for path in paths:
-            tool = next((tool for tool in self.tools if path and tool.owns(path)), None)
+            number, tool = next(((number, tool) for number, tool in enumerate(self.tools) if path and tool.owns(path)), (0, None))
             if tool:
                 text = self.repository.read(commit, path) or ""
-                # The file name need not be the class name; tests in an abstract class run in its subclasses and have no class of their own
+                # The file name need not be the class name
                 scopes = test_scopes(path, text) if isinstance(tool, Gradle) else []
                 place = tool.module_of(path) if isinstance(tool, Gradle) else ""
-                found += [((place, next((name for name, first, last in scopes if first <= case.line <= last), None)), path, case)
-                          for case in cases(path, text, self.config.switched_off)]
+                owned = [(next((name for name, first, last in scopes if first <= case.line <= last), None), case)
+                         for case in cases(path, text, self.config.switched_off)]
+                tables = Counter(owner for owner, case in owned if case.table)
+                found += [Place(number, place, owner, path, case, case.table and tables[owner] == 1) for owner, case in owned]
         return found
 
     def compare_tests(self):
@@ -436,48 +503,69 @@ class Verification:
 
         # Match equal names of the same class first, so that another class with a test of that name is not mistaken for it
         def key(entry):
-            (place, name), path, case = entry
-            return place, name or path, case.scope, case.name
+            return entry.tool, entry.place, entry.owner or entry.path, entry.case.scope, entry.case.name
+
+        def text(entry):
+            # The rows of input are in front of the body
+            return words(entry.case.head), words(entry.case.body)
 
         for entry in after:
             waiting[key(entry)].append(entry)
         for entry in before:
             if waiting[key(entry)]:
-                other = waiting[key(entry)].pop(0)
-                edited += [other] * (words(entry[2].body) != words(other[2].body))
+                same = next((other for other in waiting[key(entry)] if text(other) == text(entry)), waiting[key(entry)][0])
+                waiting[key(entry)].remove(same)
+                edited += [same] * (text(entry) != text(same))
             else:
                 left.append(entry)
-        rest = {id(entry[2]): entry for entries in waiting.values() for entry in entries}
-        pairs, deleted, added = pair([case for _, _, case in left], [case for _, _, case in rest.values()])
+        rest = {id(entry.case): entry for entries in waiting.values() for entry in entries}
+        pairs, deleted, added = pair([entry.case for entry in left], [entry.case for entry in rest.values()])
         deleted = {id(case) for case in deleted}
-        # A test that was switched off before did not say anything about the code
-        self.gone = [entry for entry in left if id(entry[2]) in deleted and not entry[2].off]
+        # A test that was switched off everywhere did not say anything about the code
+        self.gone = [entry for entry in left if id(entry.case) in deleted and not switched_off(entry.case)]
         self.fresh = edited + [rest[id(case)] for case in (*added, *(new for _, new in pairs))]
 
-    def waiting_tests(self):
-        """Return the names of new or edited tests that were skipped on the old code: any of them may be the one that proves a fix."""
-        if not self.new_on_old or not self.new_on_old.skipped:
-            return []
+    def open_tests(self):
+        """Return the new or edited tests that neither passed nor failed on the old code: any of them may be the one that proves a fix."""
         self.compare_tests()
-        return [one.id for one in self.new_on_old.skipped if any(self.is_result_of(one, *entry) for entry in self.fresh)]
+        found = []
+        for entry in self.fresh:
+            statuses = {one.status for one in results_of(entry, self.new_on_old.seen)}
+            if entry.path not in self.new_on_old.unusable and not switched_off(entry.case) and (not statuses or "skipped" in statuses):
+                found.append(f"{entry.case.name}: {'skipped' if statuses else 'gave no result'}")
+        return found
 
-    @staticmethod
-    def is_result_of(result, owner, path, case):
-        place, name = owner
-        if suffix(path) in (".kt", ".java"):
-            # A parameterized test has [0] or similar behind its name
-            inner = "".join(rf"\${re.escape(one)}" for one in case.scope.split(".")[1:])
-            prefix = rf"^{re.escape(name)}{inner if case.scope else r'(?:\$[^.]+)?'}\." if name else r"\."
-            return result.place == place and re.search(rf"{prefix}{re.escape(case.name)}(?:[\[(]|$)", result.id) is not None
-        if result.file and result.file != path:
-            return False
-        if suffix(path) in (".py", ".go"):
-            inside = not case.scope or f".{result.owner}".endswith("." + case.scope)
-            return inside and re.split(r'[\[/]', result.name)[0] == case.name
 
-        def squash(text):
-            return re.sub(r'\W+', "", text)
-        return squash(case.name) in (squash(result.name), squash(result.id)) or squash(result.id).endswith(squash(case.name))
+def switched_off(case):
+    return bool(case.off) and not SOMETIMES.match(case.off)
+
+
+def results_of(entry, results):
+    """Return the results of one test among those of all; there are several when it has rows of input."""
+    case, ending = entry.case, suffix(entry.path)
+    near = [one for one in results if one.tool == entry.tool and one.place == entry.place and one.file in ("", entry.path)]
+    if ending in JVM:
+        inner = "".join(rf"\${re.escape(one)}" for one in case.scope.split(".")[1:]) if case.scope else r"(?:\$[^.]+)?"
+        prefix = rf"^{re.escape(entry.owner)}{inner}\." if entry.owner else r"\."
+        # A parameterized test has [0] or similar behind its name
+        found = [one for one in near if re.search(rf"{prefix}{re.escape(case.name)}(?:[\[(]|$)", one.id)]
+        # JUnit 5 calls a row "[1] a, b", without the name of the test
+        return found or [one for one in near if entry.only_table and re.search(rf"{prefix}\[\d+\]", one.id)]
+    if ending == ".go":
+        return [one for one in near if one.name.split("/")[0] == case.name]
+    if ending == ".py":
+        owner = "." + (case.scope or Path(entry.path).stem)
+        return [one for one in near if one.name.split("[")[0] == case.name and f".{one.owner}".endswith(owner)]
+
+    def squash(text):
+        return re.sub(r'\W+', "", text)
+    parts = [re.escape(squash(part)) for part in PLACEHOLDER.split(case.name)]
+    if not any(parts):
+        return []
+    title = ".*".join(parts)
+    found = [one for one in near if re.fullmatch(title, squash(one.name)) or re.fullmatch(title, squash(one.id))] or \
+        [one for one in near if re.search(f"{title}$", squash(one.id))]
+    return [one for one in found if case.scope and f".{one.owner}".endswith("." + case.scope)] or found
 
 
 def named(results):
@@ -498,7 +586,7 @@ def judge(verification):
         found.append({"kind": kind, "blocking": blocking, "title": title, "explanation": explanation, "tests": tests})
 
     if new_on_old is not None:
-        waiting = verification.waiting_tests()
+        waiting = verification.open_tests()
         if new_on_old.failed:
             proof = proof if intent != "fix" else "proven" if verification.control else "unconfirmed"
             add("covered", False, "Covered", "These tests fail without the change and pass with it, so they notice when it breaks again."
@@ -513,7 +601,7 @@ def judge(verification):
             proof = "unprovable" if intent == "fix" else proof
             add("unprovable", False, "Not provable with these tests",
                 "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
-                first_lines(new_on_old.problems) + new_on_old.unusable + named(new_on_old.unconfirmed) + [f"{name}: skipped" for name in waiting])
+                first_lines(new_on_old.problems) + new_on_old.unusable + named(new_on_old.unconfirmed) + waiting)
         elif new_on_old.unstable or new_on_old.ran:
             proof = "unprovable" if intent == "fix" else proof
         if new_on_old.unstable:
@@ -528,11 +616,11 @@ def judge(verification):
         confirmed = "The previous version of these tests fails on the new code. " if verification.control else \
             "The previous version of these tests fails on the new code; this run did not check whether it passed on the old one. "
         if verification.deleted["failed"]:
-            add("deleted-fails", True, "Deleted tests that would fail now",
-                "The behavior they describe changed or broke. Restore them, or change the expected result.", named(verification.deleted["failed"]))
+            add("deleted-fails", verification.control, "Deleted tests that would fail now", ("" if verification.control else "This run did not check whether they passed on the old code. ")
+                + "The behavior they describe changed or broke. Restore them, or change the expected result.", named(verification.deleted["failed"]))
         if old_on_new.failed:
             refactor = intent == "refactor"
-            add("changed-behavior", refactor, "Behavior that changed", confirmed
+            add("changed-behavior", refactor and verification.control, "Behavior that changed", confirmed
                 + ("A refactor must not change behavior." if refactor else "Check that each change is intended."), named(old_on_new.failed))
         if old_on_new.unstable:
             add("unstable", False, "Old tests that already failed before", "They fail on the old code as well, so the change is not to blame.", named(old_on_new.unstable))

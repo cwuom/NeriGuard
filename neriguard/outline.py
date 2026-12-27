@@ -46,6 +46,7 @@ GO_LOOSE = re.compile(r'^(?:Not\w+|Greater\w*|Less\w*|Positive|IsType|Implements
 GO_TABLE = re.compile(r'(?:\[\s*\]|\bmap\[[^\]\n]+\]|\[\.\.\.\])\s*(?:struct\s*(?=\{)|\*?[\w.]+\s*(?=\{))')
 
 SWIFT_FUNCTION = re.compile(r'\bfunc\s+(`[^`\n]+`|\w+)\s*(?:<[^>()]*>)?\s*\(')
+SWIFT_TYPE = re.compile(r'\b(?:class|struct|actor|extension|enum)\s+(?!func\b|var\b|let\b)(\w+)[^{};]*\{')
 SWIFT_TEST = re.compile(r'@Test\b')
 SWIFT_CHECK = re.compile(r'\b(?P<name>XCTAssert\w*|XCTFail|XCTUnwrap)\s*\(|#(?P<macro>expect|require)\s*\(|\bIssue\s*\.\s*record\s*\(')
 SWIFT_EXACT = re.compile(r'^XCTAssert(?:Equal|Identical|Nil|ThrowsError)$')
@@ -217,6 +218,9 @@ class Function:
     test: bool = False
     off: str = ""
     rows: int | None = None
+    table: bool = False
+    # The type that a Swift test belongs to
+    scope: str = ""
 
 
 def literal(text, masked, start):
@@ -236,12 +240,12 @@ def script_functions(text, masked):
     for match in SCRIPT_TEST.finditer(masked):
         word, parts = match["word"], re.findall(r'\w+', match["parts"])
         kind = word.lstrip("xf") if word not in ("fit", "fdescribe", "fcontext") else word[1:]
-        cursor, rows = match.end(), None
+        cursor, rows, table = match.end(), None, "each" in parts or "for" in parts
         if masked[cursor] == "<":
             cursor = masked.find("(", cursor)
             if cursor < 0:
                 continue
-        if "each" in parts or "for" in parts:
+        if table:
             if masked[cursor] == "`":
                 # A table in a template: one row per line below its heading
                 end = masked.find("`", cursor + 1) + 1
@@ -261,20 +265,21 @@ def script_functions(text, masked):
         name = literal(text, masked, cursor + 1)
         off = next((part for part in parts if part in SCRIPT_OFF), "") or (word if word.startswith("x") else "")
         if kind in SCRIPT_GROUPS:
-            groups.append((cursor, end, name, off, rows))
+            groups.append((cursor, end, name, off, rows, table))
             continue
         # test("name") with nothing to run is a plan, not a test; test.describe and test.use are no tests either
         if set(parts) - {"each", "for", "only", "concurrent", "serial", "sequential", "failing", "fails", "slow", *SCRIPT_OFF}:
             if parts[0] == "describe":
-                groups.append((cursor, end, name, off, rows))
+                groups.append((cursor, end, name, off, rows, table))
             continue
         around = [group for group in groups if group[0] < match.start() < group[1]]
         title = " > ".join([group[2] for group in around] + [name])
         code = re.compile(r'=>|\bfunction\b').search(masked, cursor, end)
         off = off or next((group[3] for group in around if group[3]), "") or ("" if code or "," in masked[cursor:end] else "todo")
-        # Every row of describe.each runs all tests in it
-        tables = [count for count in (rows, *(group[4] for group in around)) if count is not None]
-        found.append(Function(title, match.start(), code.end() if code else cursor + 1, end - 1, test=True, off=off, rows=prod(tables) if tables else None))
+        # Every row of describe.each runs all tests in it; a table that is kept in a variable has an unknown number of rows, but none stays none
+        tables = [count for count, one in ((rows, table), *(group[4:] for group in around)) if one]
+        rows = 0 if 0 in tables else None if None in tables or not tables else prod(tables)
+        found.append(Function(title, match.start(), code.end() if code else cursor + 1, end - 1, test=True, off=off, rows=rows, table=bool(tables)))
     for match in SCRIPT_FUNCTION.finditer(masked):
         name = match["a"] or match["b"]
         cursor = match.end() - 1 if match["a"] else match.end()
@@ -302,7 +307,7 @@ def go_functions(text, masked):
             continue
         end = closing(masked, brace)
         test = bool(GO_TEST.match(masked, match.start())) and not match[1] == "TestMain"
-        rows = None
+        rows, tables = None, False
         if test:
             for table in GO_TABLE.finditer(masked, brace, end):
                 # Only what a loop goes through is a table; other slices are values that the test uses or expects
@@ -310,6 +315,11 @@ def go_functions(text, masked):
                 kept = re.search(r'(\w+)\s*(?::=|=)\s*$', before)
                 if not re.search(r'\brange\s*$', before) and not (kept and re.search(rf'\brange\s+{kept[1]}\b', masked[table.end():end])):
                     continue
+                tables = True
+                # A table that grows before the loop has more rows than it starts with
+                if kept and re.search(rf'\b{kept[1]}\s*(?:=(?!=)|\[[^\]\n]*\]\s*=(?!=))', masked[table.end():end]):
+                    rows = None
+                    break
                 opening = table.end()
                 if table[0].rstrip().endswith("struct"):
                     opening = closing(masked, opening)
@@ -319,12 +329,13 @@ def go_functions(text, masked):
                     rows = (rows or 0) + (elements(masked, opening + 1, closing(masked, opening) - 1) or 0)
         # A skip at the top of the body that no condition guards switches the test off
         first = re.compile(r'\s*\w*[tT]\.Skip(?:f|Now)?\s*\(').match(masked, brace + 1)
-        found.append(Function(match[1], match.start(), brace, end, test=test, rows=rows, off=("go:build" if ignored else "Skip" if first else "") if test else ""))
+        found.append(Function(match[1], match.start(), brace, end, test=test, rows=rows, table=tables, off=("go:build" if ignored else "Skip" if first else "") if test else ""))
     return found
 
 
 def swift_functions(text, masked):
     found = []
+    types = [(match.end() - 1, closing(masked, match.end() - 1), match[1]) for match in SWIFT_TYPE.finditer(masked)]
     for match in SWIFT_FUNCTION.finditer(masked):
         after = closing(masked, match.end() - 1)
         brace = re.compile(r'[^{};]*?\{').match(masked, after)
@@ -339,7 +350,8 @@ def swift_functions(text, masked):
         off = "disabled" if macro and re.search(r'\.\s*disabled\b', before) else ""
         if test and not off and re.compile(r'\{\s*throw\s+XCTSkip\b').match(masked, start):
             off = "XCTSkip"
-        found.append(Function(name, match.start(), start, closing(masked, start), test=test, off=off))
+        scope = ".".join(one for first, last, one in types if first < match.start() < last)
+        found.append(Function(name, match.start(), start, closing(masked, start), test=test, off=off, scope=scope))
     return found
 
 
@@ -427,16 +439,17 @@ OPENS_FUNCTION = re.compile(r'(?:=>|\bfunction\b[^{}]*|\bfunc\b[^{}]*)\s*$')
 
 
 def swallowed(masked, first, last, offsets):
-    """Count the try blocks that hold a check and whose catch neither throws nor checks anything."""
-    count = 0
+    """Return the spans of the try blocks that hold a check and whose catch neither throws nor checks anything."""
+    found = []
     for match in TRY.finditer(masked, first, last):
         end = closing(masked, match.end())
         handler = CATCH.match(masked, end)
         if handler and any(match.end() < offset < end for offset in offsets):
             stop = closing(masked, handler.end())
-            count += not any(handler.end() < offset < stop for offset in offsets) and not re.compile(
-                r'\bthrow\b|\bfail\s*\(|\b(?:done|reject)\s*\(\s*\w').search(masked, handler.end(), stop)
-    return count
+            if not any(handler.end() < offset < stop for offset in offsets) and not re.compile(
+                    r'\bthrow\b|\bfail\s*\(|\b(?:done|reject)\s*\(\s*\w').search(masked, handler.end(), stop):
+                found.append((match.end(), end))
+    return found
 
 
 def leaves(masked, function, pairs, last):
@@ -476,6 +489,8 @@ def outline_cases(path, text):
     calls_at = [(match.start(), match[1]) for match in CALL.finditer(masked) if match[1] in helpers]
     guarded = conditions(masked, everything + [offset for offset, _ in calls_at]) if language.guarded else set()
     own, calls, always, signs, skips = {}, {}, {}, {}, {}
+    # Checks whose failure comes out of a function, and the helpers that it calls where nothing catches a failure
+    heard, passed = Counter(), {}
     for number, one in enumerate(functions):
         key = one.name if not one.test else (number, one.name)
         # What stands in a helper inside this one counts where that helper is called
@@ -493,13 +508,18 @@ def outline_cases(path, text):
         offsets = [offset for offset, _ in checks]
         last = max([*offsets, *(offset for offset, _ in called)], default=one.body)
         source = masked[one.body:one.end]
+        silent, expected = swallowed(masked, one.body, one.end, offsets + [offset for offset, _ in called]) if language.catches else [], len(language.expects_failure.findall(source))
+        silent += [(one.body, one.end)] * bool(expected)
+        heard[key] += sum(not any(first < offset < stop for first, stop in silent) for offset in offsets)
+        passed.setdefault(key, []).extend(name for offset, name in called if not any(first < offset < stop for first, stop in silent))
         signs[key] = Counter(
-            caught=(swallowed(masked, one.body, one.end, offsets + [offset for offset, _ in called]) if language.catches else 0) + len(language.expects_failure.findall(source)),
+            caught=len(silent) - bool(expected) + expected,
             leaves=leaves(masked, one, pairs, last) if language.guarded else certain_leaves(masked, one, pairs, offsets + [offset for offset, _ in called]),
             always_true=len(language.always_true.findall(source)))
         skips[key] = len(language.skips.findall(source))
     totals = {kind: through_helpers({key: counts[kind] for key, counts in own.items()}, always if kind == "sure" else calls)
               for kind in ("checks", "sure", "loose", "exact")}
+    heard = through_helpers({key: heard[key] for key in own}, passed)
     file = {name: signs[name] for name in helpers if name in signs}
     found = []
     for number, one in enumerate(functions):
@@ -510,7 +530,7 @@ def outline_cases(path, text):
         run = frozenset(name for name in reached(calls[key], calls) if name in file)
         found.append(Case(
             name=one.name, path=path, line=bisect_right(starts, one.start), **counts, asserts=counts["checks"], checked=counts["checks"] > 0,
-            off=one.off, rows=one.rows, assumptions=skips[key] + sum(skips[name] for name in run), body=text[one.body:one.end],
+            off=one.off, rows=one.rows, table=one.table, head=text[one.start:one.body], scope=one.scope, hushed=counts["checks"] > 0 and not heard[key], assumptions=skips[key] + sum(skips[name] for name in run), body=text[one.body:one.end],
             signs=signs[key], file=file, helpers=run))
     return found
 

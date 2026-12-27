@@ -48,6 +48,7 @@ runs:
         GUARD_COMMAND: ${{ inputs.command }}
         GUARD_CONFIG: ${{ inputs.config }}
         GUARD_BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+        GUARD_CHOSEN_BASE: ${{ inputs.base }}
         GUARD_HEAD: ${{ inputs.head || github.event.pull_request.head.sha }}
         GUARD_FAIL: ${{ inputs.fail }}
         GUARD_JSON: ${{ inputs.json }}
@@ -68,11 +69,11 @@ runs:
           check) head="${GUARD_HEAD:-HEAD}" ;;
           verify)
             # The tests run on whatever is checked out. By default that is the pull request merged into its base,
-            # and then the first parent is the version without the change
+            # and then the first parent is the version without the change, unless somebody asked for another one
             head="$(git rev-parse HEAD)"
             parents="$(git cat-file commit HEAD | sed -n -e '/^$/q' -e 's/^parent //p' | tr '\n' ' ')"
             read -r first second _ <<< "$parents" || true
-            [ -z "$GUARD_HEAD" ] || [ "${second:-}" != "$GUARD_HEAD" ] || merge_base="$first" ;;
+            [ -n "$GUARD_CHOSEN_BASE" ] || [ -z "$GUARD_HEAD" ] || [ "${second:-}" != "$GUARD_HEAD" ] || merge_base="$first" ;;
           *)
             echo "::error title=NeriGuard::the command input has to be check or verify" >&2
             exit 2 ;;

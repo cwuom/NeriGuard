@@ -3,15 +3,16 @@
 from collections import Counter
 import re
 
-from .case import SIGNS, gained, pair, words
+from .case import SIGNS, SOMETIMES, gained, pair, words
 from .findings import Finding
 from .testsuite import SNAPSHOT, SOURCES, cases, declared_names, runs_alone, shared_skips
 from .config import CODE
 
 
 SAME_SUBJECT = 0.7
-# A new test that only skips on some machines still runs on the others
-SOMETIMES = re.compile(r'^(?:skip(?:If|Unless|if)|runIf|(?:Enabled|Disabled)\w*(?:If|On|For)\w*|importorskip)')
+LOOP = re.compile(r'\b(?:for|while|forEach\w*|repeat|map|each|subTest)\b')
+TEXT = re.compile(r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
+COMMENT = re.compile(r'/\*[\s\S]*?\*/|//.*|(?:^|(?<=\s))#.*', re.MULTILINE)
 EXPECTATION = re.compile(r'\b(?:XCTA|a)ssert\w*(?:\.\w+)*\s*[({][^\n]*|^\s*assert\s[^\n]*|\bexpect(?:\.\w+)*\s*[({<][^\n]*|^\s*\.(?:not\s*\.\s*)?to[A-Z]\w*\s*\([^\n]*|'
                          r'(?<=\s)should(?:Be|NotBe|Throw|Have|Contain|Match)\w*[^\n]*', re.MULTILINE)
 
@@ -45,19 +46,24 @@ def weakened(repository, config):
             found.append(Finding("test-off", case.path, case.line, switched_off(case)))
         elif not case.checked:
             found.append(Finding("test-empty", case.path, case.line, case.name))
-        elif case.total("always_true"):
+        elif case.total("always_true") >= max(1, case.checks):
             found.append(Finding("test-empty", case.path, case.line, f"{case.name} compares a value with itself"))
-        elif case.signs.get("caught"):
+        elif case.hushed:
             found.append(Finding("test-empty", case.path, case.line, f"{case.name} catches its own failures"))
         elif case.rows == 0:
             found.append(Finding("test-empty", case.path, case.line, f"{case.name} has no row of input, so it never runs"))
     return found + [Finding("not-read", path, 0, "changed" if new else "deleted", decide=False) for path, new in unread]
 
 
+def names_in(body):
+    """Return the names that a test uses. A word in a text or comment is no name: the test of "price" does not test price()."""
+    return set(words(COMMENT.sub(" ", TEXT.sub(" ", body))))
+
+
 def lost(deleted, added, gone):
     found = []
     for case in deleted:
-        subject = sorted(gone & set(words(case.body)))
+        subject = sorted(gone & names_in(case.body))
         replaced = not subject and replacement(case, deleted, added)
         text = case.name + (f" (went together with {', '.join(subject[:3])})" if subject
                             else " (new tests in this file check the same things)" if replaced else "")
@@ -72,7 +78,7 @@ def weaker(old, new, gone):
     def report(rule, text, decide=True):
         found.append(Finding(rule, new.path, new.line, text, decide))
 
-    subject = gone & set(words(old.body))
+    subject = gone & names_in(old.body)
     # Skipped on some machines before, and on all of them now
     if new.off and (not old.off or SOMETIMES.match(old.off) and not SOMETIMES.match(new.off)):
         report("test-off", switched_off(new))
@@ -83,14 +89,19 @@ def weaker(old, new, gone):
         report("test-weaker", f"{new.name}: {old.checks} checks before, {new.checks} now", new.checks * 2 < old.checks and not subject)
     elif old.checked and not new.checked and not old.throws:
         report("test-weaker", f"{new.name} no longer waits for a result and checks nothing now", not subject)
-    if loosened:
+    # assert price(1) == 2 became assert price(1)
+    if loosened or new.truths & old.compared - old.truths - new.compared:
         report("test-weaker", f"{new.name} no longer compares with an expected value, only checks that there is one")
     elif new.checks == old.checks and changed_expectation(old.body, new.body):
         report("test-replaced", new.name, False)
+    # Without a table a test runs once, unless it goes through its input by itself
+    rows = new.rows if new.rows is not None or new.table or new.asks - old.asks or LOOP.search(new.body) else 1
     if new.rows == 0 and old.rows != 0:
         report("test-off", f"{new.name} has no row of input left, so it never runs")
-    elif None not in (old.rows, new.rows) and new.rows < old.rows:
-        report("test-weaker", f"{new.name}: {old.rows} rows of input before, {new.rows} now", new.rows * 2 < old.rows and not subject)
+    elif None not in (old.rows, rows) and rows < old.rows:
+        report("test-weaker", f"{new.name}: {old.rows} rows of input before, {rows} now", rows * 2 < old.rows and not subject)
+    if new.rows_off > old.rows_off and not new.off:
+        report("test-off", f"{new.name}: {new.rows_off} rows of input are switched off")
     for sign, meaning in SIGNS.items():
         more, helpers, decide = gained(old, new, sign)
         if more:

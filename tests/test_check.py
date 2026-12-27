@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from neriguard import check, cli, report
+from neriguard.case import pair
 from neriguard.config import Config, ConfigError, parse
 from neriguard.findings import RULES, Finding
 from neriguard.testsuite import cases
@@ -99,6 +100,22 @@ class PairTest(unittest.TestCase):
                 with self.subTest(name):
                     decided = [finding for finding in findings if finding.decide]
                     self.assertIn(rule, {finding.rule for finding in decided}) if rule else self.assertEqual([], decided)
+
+
+class SameTestTest(unittest.TestCase):
+    def paired(self, old, new):
+        both = [cases("tests/test_a.py", f"def {name}():\n    answer = client.get({path!r}, timeout={wait})\n    assert answer.status_code == {code}\n")
+                 for name, path, wait, code in (old, new)]
+        return len(pair(*both)[0])
+
+    def test_a_request_for_something_else_is_another_test(self):
+        self.assertEqual(0, self.paired(("test_admin", "/admin", 5, 403), ("test_health", "/health", 5, 200)))
+        self.assertEqual(0, self.paired(("test_admin", "/admin", 5, 200), ("test_health", "/health", 5, 200)))
+
+    def test_a_new_name_or_value_makes_no_other_test(self):
+        self.assertEqual(1, self.paired(("test_admin", "/admin", 5, 403), ("test_admin_page", "/admin", 5, 403)))
+        self.assertEqual(1, self.paired(("test_admin", "/admin", 5, 403), ("test_admin_page", "/admin", 5, 401)))
+        self.assertEqual(1, self.paired(("test_admin", "/admin", 5, 403), ("test_admin", "/health", 9, 200)))
 
 
 class CheckTest(CaseTest):

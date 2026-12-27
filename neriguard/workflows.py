@@ -1,7 +1,7 @@
 """Find checks that a change no longer starts for pull requests, from the text of the GitHub workflows alone."""
 
 from collections import defaultdict
-from itertools import product
+from itertools import product, takewhile
 import re
 
 
@@ -29,8 +29,17 @@ GRADLE_COMMAND = re.compile(r'\bgradlew?(?:\.bat)?\b([^&|;]*)')
 GRADLE_TASKS = {"test", "check", "build", "lint"}
 # Naming a tool in order to install it does not run it
 INSTALLED = re.compile(r'\b(?:pip[\d.]*|pipx|uv(?: pip| tool)?|poetry|conda|mamba|npm|yarn|pnpm|bun|apt(?:-get)?|apk|dnf|yum|brew|choco|gem|cargo|go|rustup(?: component)?)'
-                       r'(?:\s+-\S+)*\s+(?:install|add|i|get|download)\b[^&|;]*')
-LEFT_OUT = re.compile(r'(?<![\w-])-x\s+\S+')
+                       r'(?:\s+-\S+(?:\s+\d\S*)?)*\s+(?:install|add|i|get|download)\b[^&|;\n]*')
+LEFT_OUT = re.compile(r'(?<![\w-])(?:-x\s+|--exclude-task[ =]\s*)\S+')
+# These only show something about the tests, or list them
+ONLY_ASKS = re.compile(r'\s--(?:collect-only|co|version|help|listTests|dry-run)(?![\w-])')
+# Settings of a workflow that hold names and paths but no commands
+NO_COMMANDS = re.compile(r'\s*(?:-\s+)?(?:path|paths|key|restore-keys|id|needs|group|files?|artifact|cache-dependency-path|python-version|branches|types|tags):(?:\s|$)')
+KEY_ALONE = re.compile(r'\s*(?:-\s+)?[\w.-]+:\s*$')
+BLOCK_OF_LINES = re.compile(r'\s*(?:-\s+)?[\w-]+:\s*[|>][+-]?\d?\s*$')
+ONE_LINE = re.compile(r'\s*(?:-\s+)?[\w-]+:\s*>[+-]?\d?\s*$')
+OUR_ACTION = re.compile(r'(?i)^\s*(?:-\s*)?uses:\s*["\']?[\w.-]+/neriguard@')
+OUR_COMMAND = re.compile(r'^\s*command:\s*["\']?verify\b')
 # A check that is mentioned in a comment, name, description, trigger path, printed text or file test does not run there
 # Neither does one in a list of dependencies, or in the heading of its settings
 MENTIONS = re.compile(r'^\s*(?:#|//|\*|\[|(?:-\s*)?(?:name|description):|-\s*["\']?[^\s"\']+\.py["\']?\s*$|["\']?[@\w./-]+["\']?\s*[:=]\s*["\'](?:[\^~<>=*]|\d|workspace:|npm:|latest)|'
@@ -60,6 +69,45 @@ def unwrapped(text):
     return "\n".join(lines)
 
 
+def uncommented(line):
+    """Return a line of a workflow, shell script or settings file without the comment at its end."""
+    if "#" not in line:
+        return line
+    quote = ""
+    for index, character in enumerate(line):
+        if quote:
+            quote = "" if character == quote else quote
+        elif character in "\"'" and (character == '"' or not line[index - 1:index].isalnum()):
+            quote = character
+        elif character == "#" and not line[:index].strip(" \t") or character == "#" and line[index - 1].isspace():
+            return line[:index].rstrip()
+    return line
+
+
+def commands(text):
+    """Yield the lines of a build script or workflow that can start something, without comments."""
+    lines, number = unwrapped(text).splitlines(), 0
+    while number < len(lines):
+        line, number = uncommented(lines[number]), number + 1
+        if OUR_ACTION.match(line):
+            # The step that starts NeriGuard says in its inputs what it runs
+            inputs = takewhile(lambda one: not one.lstrip().startswith("- "), lines[number:])
+            yield "neriguard " + ("verify" if any(OUR_COMMAND.match(one) for one in inputs) else "check")
+            continue
+        block = []
+        if BLOCK_OF_LINES.match(line):
+            depth = len(line) - len(line.lstrip(" -"))
+            while number < len(lines) and (not lines[number].strip() or len(lines[number]) - len(lines[number].lstrip()) > depth - 2 * line.lstrip().startswith("- ")):
+                block.append(uncommented(lines[number]))
+                number += 1
+        if NO_COMMANDS.match(line):
+            continue
+        # In a block that starts with > the lines are one command
+        yield from [" ".join(one.strip() for one in block)] if ONE_LINE.match(line) else block
+        if not block and not KEY_ALONE.match(line):
+            yield line
+
+
 def checks_run(text, more=()):
     """Return the checks that a build script or workflow runs, with their module if one is given; more holds patterns of the project."""
     more = tuple(more)
@@ -67,9 +115,10 @@ def checks_run(text, more=()):
         COMPILED[more] = re.compile("|".join(f"(?:{one})" for one in (*more, *CHECKS)))
     modules = re.findall(r'\bmodule:\s*["\']?(:[\w:-]+)', text or "")
     found = set()
-    for line in unwrapped(text or "").splitlines():
+    for line in commands(text or ""):
         if MENTIONS.match(line):
             continue
+        line = "; ".join(part for part in re.split(r'&&|[;|]', line) if not ONLY_ASKS.search(part)) if ONLY_ASKS.search(line) else line
         # Also recognize a command that is written as a quoted list
         line = " ".join(re.sub(r'["\',()]', " ", INSTALLED.sub("", PRINTED.sub("", line))).split())
         variants = [MATRIX_MODULE.sub(module, line) for module in modules] if MATRIX_MODULE.search(line) and modules else [line]

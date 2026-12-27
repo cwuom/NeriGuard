@@ -13,6 +13,8 @@ SHORT, SAME_SHORT_TEST = 10, 0.75
 LONG, SAME_LONG_TEST = 400, 0.8
 # So many combinations are only compared within one file
 MANY = 250_000
+# A test that is only skipped on some machines still runs on the others
+SOMETIMES = re.compile(r'^(?:skip(?:If|Unless|if)|runIf|(?:Enabled|Disabled)\w*(?:If|On|For)\w*|importorskip)')
 # What makes assertions void, counted in the test itself and in the helpers of the same file that it uses
 SIGNS = {"caught": "now catches its own failures", "leaves": "may now end before its checks", "always_true": "compares a value with itself"}
 
@@ -36,6 +38,18 @@ class Case:
     throws: bool = False
     # Rows of a parameterized test that are written out in the source; None when there are none or they cannot be counted
     rows: int | None = None
+    # Whether something hands the test its input, also when nobody can count the rows
+    table: bool = False
+    # Rows that are written out but marked as skipped or as expected to fail
+    rows_off: int = 0
+    # Python: arguments that no written table fills in, and functions whose result only has to be true or is compared with a value
+    asks: frozenset = frozenset()
+    truths: frozenset = frozenset()
+    compared: frozenset = frozenset()
+    # Whether every check in it is caught, or stands behind the end of the test
+    hushed: bool = False
+    # Annotations or decorators, and a table of input in front of the body
+    head: str = ""
     # The classes around the test, from the outside in
     scope: str = ""
     signs: dict = field(default_factory=dict)
@@ -82,8 +96,24 @@ def reached(called, calls):
     return frozenset(found)
 
 
+LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|(?<![\w.])\d[\w.]*')
+
+
 def words(body):
     return re.findall(r'\w+', body)
+
+
+def other_subject(left, right):
+    """Whether two tests start by asking for different things, like client.get("/admin") and client.get("/health")."""
+    ours, others = LITERAL.search(left), LITERAL.search(right)
+    return ours is not None and others is not None and ours[0][0] in "\"'" and others[0][0] in "\"'" and ours[0] != others[0]
+
+
+def about_other_things(left, right):
+    """Whether tests with different names mostly use different texts and numbers: calling the same client is no sign of the same test."""
+    ours, others = set(LITERAL.findall(left)), set(LITERAL.findall(right))
+    share = len(ours & others) / max(1, min(len(ours), len(others)))
+    return min(len(ours), len(others)) > 1 and (share < 0.5 or share < 1 and other_subject(left, right))
 
 
 def alike(left, right):
@@ -115,6 +145,7 @@ def pair(before, after):
                 rest.append(case)
         left, right = rest, [case for case in right if id(case) not in used]
 
+    take(lambda case: (case.path, case.scope, case.name, case.body))
     take(lambda case: (case.path, case.scope, case.name))
     take(lambda case: (case.path, case.name))
     take(lambda case: (case.path.rsplit("/", 1)[-1], case.scope, case.name))
@@ -125,7 +156,7 @@ def pair(before, after):
         tokens = words(case.body)
         near = [one for one in waiting if one[0].path == case.path]
         near += [one for one in waiting if one[0].path != case.path] if everywhere else []
-        match = next((one for one in near if alike(tokens, one[1])), None)
+        match = next((one for one in near if alike(tokens, one[1]) and not about_other_things(case.body, one[0].body)), None)
         if match:
             pairs.append((case, match[0]))
             waiting = [one for one in waiting if one is not match]

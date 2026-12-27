@@ -163,9 +163,9 @@ class Gradle(Tool):
         for module in chosen:
             run.results += read_results(self.reports(module), lambda text, case: case.get("name") == "initializationError" or looked_up_by_the_test(text, test_files),
                                         place=module)
-        if code and not run.broken:
+        if not run.broken:
             missing = self.silent(chosen)
-            if not run.results:
+            if code and not run.results:
                 run.problem = "Gradle failed before any test ran\n" + "\n".join(output.splitlines()[-30:])
             elif missing:
                 run.problem = f"{len(missing)} test classes gave no result, for example {missing[0]}"

@@ -12,9 +12,11 @@ from .source import FUN, IDENTIFIER, SCOPE, declaration, find_body, mask, match_
 TEST = re.compile(r'@(?:org\.junit\.(?:jupiter\.api\.)?)?(?:Test|ParameterizedTest|RepeatedTest|TestFactory)\b')
 SWITCHED_OFF = re.compile(r'@(?:org\.junit\.(?:jupiter\.api\.)?(?:condition\.)?)?(Ignore\w*|Disabled\w*|(?:Enabled|DisabledIn|EnabledIn)(?:If|On|For|Native)\w*)\b')
 CHECK = re.compile(
-    r'\b(?:assert\w*|coVerify\w*|verify\w*|confirmVerified|expect\w*|fail|check|checkNotNull|require|requireNotNull)'
+    r'\b(?:assert\w*|coVerify\w*|verify\w*|confirmVerified|expect\w*|fail|throw\s+AssertionError|check|checkNotNull|require|requireNotNull)'
     r'\s*(?:<[^>()]*>)?\s*[({]|(?<=[\w)\]}"] )should(?:Be|NotBe|Throw|Contain|Have|Match|Start|End)\w*\b'
 )
+# These fail the test wherever they stand
+FAILS = ("fail", "throw")
 # Waiting for a state that has a timeout is a check as well
 WAIT = re.compile(r'\b(?:await\w*|waitUntil\w*|waitFor\w*|withTimeout|throwOnFailure|receive)\s*(?:<[^>()]*>)?\s*[({]')
 EXPECTED = re.compile(r'\bexpected\s*=')
@@ -36,6 +38,10 @@ CAUGHT = re.compile(rf'\bcatch\s*\([^)]*?(\w+)\s*:\s*{FAILURES}\s*\)|\bcatch\s*\
 RUN_CATCHING = re.compile(r'\brunCatching\s*(?=\{)')
 # What happens to the result of runCatching: here the failure comes out again, or somebody looks at it
 LOOKED_AT = re.compile(r'\s*\.\s*(?:getOrThrow|exceptionOrNull|isFailure|isSuccess|fold|also|let|onFailure\s*\{[^{}]*\b(?:throw|fail)\b)')
+# Printing the failure is no way of looking at it
+ONLY_LOGGED = re.compile(r'(?:\s*\??\.\s*(?:exceptionOrNull\s*\(\s*\)|onFailure|let|also))+\s*\{\s*(?:\w+\s*->)?\s*'
+                         r'(?:(?:print\w*|\w+\.printStackTrace|(?:Log|log|logger|Timber)\.\w+)\s*\([^{}\n]*\)[\s;]*)*\}|'
+                         r'\s*\.\s*exceptionOrNull\s*\(\s*\)\s*\??\.\s*printStackTrace\b')
 KEPT_RESULT = re.compile(r'\bva[lr]\s+(\w+)\s*(?::[^=\n]+)?=\s*$|(?:\breturn|=|\()\s*$')
 # When the condition does not hold, the assertion never runs
 CONDITION = re.compile(r'\bif\s*(?=\()|\?\.(?:let|also|run|apply)\s*(?=\{)')
@@ -59,6 +65,11 @@ JAVA_METHOD = re.compile(
     r'(?P<type>(?!return\b|new\b|else\b|throw\b|class\b|case\b)[A-Za-z][\w.]*(?:<[^()\n]*>)?(?:\[\])*)(?P<name>[ \t]+\w+[ \t]*\([^;{}]*\)\s*(?:throws\s[\w.,\s]+)?\{)', re.MULTILINE)
 ANNOTATION = re.compile(r'@[\w.]+\s*\(')
 ROWS = re.compile(r'@(?:CsvSource|ValueSource)\s*\(')
+# Settings of such an annotation that are no rows
+ROW_SETTINGS = re.compile(r'\b(?:nullValues|emptyValue|delimiter(?:String)?|quoteCharacter|maxCharsPerColumn)\s*=\s*'
+                          r'(?:[\[{][^\]}]*[\]}]|"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|[\w.]+)')
+INITIALIZER = re.compile(r'\binit\s*(?=\{)')
+CONSTRUCTOR = re.compile(r'(?<!record )(?<!new )\b[A-Z]\w*\s*\([^(){}]*\)\s*(?:throws\s+[\w.,\s]+)?(?=\{)')
 
 
 def readable(path, text):
@@ -82,7 +93,7 @@ def rows_of(header_text):
     for match in ROWS.finditer(masked):
         first, last = match.end(), closing(masked, match.end() - 1) - 1
         # A row in a comment is none
-        inside = "".join(" " if shown == " " else character for character, shown in zip(header_text[first:last], masked[first:last]))
+        inside = ROW_SETTINGS.sub("", "".join(" " if shown == " " else character for character, shown in zip(header_text[first:last], masked[first:last])))
         block = re.search(r'"""(.*?)"""', inside, re.DOTALL)
         if block:
             count = sum(bool(line.strip()) and not line.lstrip().startswith("#") for line in block[1].splitlines())
@@ -98,7 +109,10 @@ def declared_names(text, path=".kt"):
     """Return the names that a source declares, without those inside functions: a local variable is no subject of a test."""
     masked = readable(path, text)
     local = bytearray(len(masked) + 1)
-    for _, _, body, end in functions(masked, match_braces(masked)):
+    pairs = match_braces(masked)
+    inside = [(body, end) for _, _, body, end in functions(masked, pairs)]
+    inside += [(match.end(), pairs[match.end()]) for match in (CONSTRUCTOR if path.endswith(".java") else INITIALIZER).finditer(masked) if match.end() in pairs]
+    for body, end in inside:
         local[body:end] = b"\1" * (end - body)
     return {match[1] for match in DECLARED.finditer(masked) if not local[match.start(1)]}
 
@@ -114,8 +128,14 @@ def classes(masked, pairs):
     return found
 
 
+def kept_for_later(handler, name):
+    """Whether a catch block hands the failure on: it throws, or it puts it into something that is there after the block."""
+    return re.search(rf'\bthrow\b|\badd\w*\s*\(\s*{name}\b', handler) or any(
+        not local for local in re.findall(rf'(\b\w+[ \t]+)?\b\w+\s*(?::[^=\n]+)?\+?=\s*{name}\b', handler))
+
+
 def swallowing(masked, span, asserting, pairs, runs_code):
-    """Count the places that catch a failed assertion and carry on. One that throws again, checks something or keeps the failure for later does not.
+    """Return the spans of code whose failed assertions are caught. Whoever throws again, checks something or keeps the failure for later does not catch it.
 
     asserting holds the offsets of assertions and of helpers with some. In a helper that runs code for others (runs_code) any code may assert.
     """
@@ -137,18 +157,20 @@ def swallowing(masked, span, asserting, pairs, runs_code):
                 return first, last
             at = max(body, first - 300) + handler.start()
 
-    count = 0
+    found = []
     for match in CAUGHT.finditer(masked, body, end):
         opening = masked.find("{", match.end())
         stop, name = closing(masked, opening), match[1] or match[2]
-        kept = re.search(rf'\bthrow\b|=\s*{name}\b|\badd\w*\s*\(\s*{name}\b', masked[opening:stop]) or asserts(opening, stop)
-        count += not kept and (runs_code or asserts(*tried(match.start())))
+        kept = kept_for_later(masked[opening:stop], name) or asserts(opening, stop)
+        if not kept and (runs_code or asserts(*tried(match.start()))):
+            found.append(tried(match.start()))
     for match in RUN_CATCHING.finditer(masked, body, end):
         stop = closing(masked, match.end())
         kept = KEPT_RESULT.search(masked[max(body, match.start() - 200):match.start()])
-        looked_at = LOOKED_AT.match(masked, stop) or kept and (not kept[1] or re.search(rf'\b{kept[1]}\b', masked[stop:end]))
-        count += asserts(match.end(), stop) and not looked_at
-    return count
+        looked_at = LOOKED_AT.match(masked, stop) and not ONLY_LOGGED.match(masked, stop) or kept and (not kept[1] or re.search(rf'\b{kept[1]}\b', masked[stop:end]))
+        if asserts(match.end(), stop) and not looked_at:
+            found.append((match.end(), stop))
+    return found
 
 
 def line_of(starts, offset):
@@ -210,7 +232,7 @@ def counted(masked, body, end, skipped, known):
     # require and check mostly validate what helper code receives; they are not assertions of the test
     asserts = [match.start() for match in checks if not match[0].startswith(("require", "check"))]
     # if (a != b) fail(...) is one assertion together with its condition, so fail never counts as conditional
-    sure = sum(match[0].startswith("fail") or not skipped[match.start()] for match in checks if match.start() in set(asserts))
+    sure = sum(match[0].startswith(FAILS) or not skipped[match.start()] for match in checks if match.start() in set(asserts))
     calls = [(match[1], match.start()) for match in CALL.finditer(masked, body, end)]
     return {"checks": len(checks), "asserts": len(asserts), "sure": sure, "loose": len(LOOSE.findall(source)),
             "exact": len(EXACT.findall(source))}, [name for name, _ in calls], [name for name, offset in calls if not skipped[offset]]
@@ -259,7 +281,7 @@ def to_check(masked, span, skipped, known, checking, waits=False):
 
     A fail() without a condition stands for a result that never came: returning as soon as it is there is a check.
     """
-    checks = [match.start() for match in written(CHECK, masked, *span, known) if not match[0].startswith("fail") or skipped[match.start()]]
+    checks = [match.start() for match in written(CHECK, masked, *span, known) if not match[0].startswith(FAILS) or skipped[match.start()]]
     checks += [match.start() for match in written(WAIT, masked, *span, known)] if waits else []
     return checks + [match.start() for match in CALL.finditer(masked, *span) if match[1] in checking]
 
@@ -336,18 +358,29 @@ def jvm_cases(path, text, switched_off=()):
     checking = {name for name, count in helpers["checks"].items() if count}
     asserting = {name for name, count in helpers["asserts"].items() if count}
     signs = {name: Counter() for name in calls}
+    # Assertions whose failure comes out of a function, and the helpers that it calls where nothing catches a failure
+    heard, passed = Counter(), {name: [] for name in calls}
 
     def swallowed(view, name, span):
+        """Return (how many places catch a failed assertion, how many assertions no such place holds, the helpers called outside of them)."""
         offsets = [match.start() for match in written(CHECK, view, *span, known) if not match[0].startswith(("require", "check"))]
-        offsets += [match.start() for match in CALL.finditer(view, *span) if match[1] in asserting]
-        return swallowing(view, span, offsets, pairs, name in takes_code)
+        helped = [(match.start(), match[1]) for match in CALL.finditer(view, *span) if match[1] in asserting]
+        spans = swallowing(view, span, offsets + [offset for offset, _ in helped], pairs, name in takes_code)
+
+        def loud(offset):
+            return not any(first < offset < last for first, last in spans)
+        return len(spans), sum(map(loud, offsets)), [called for offset, called in helped if loud(offset)]
     for start, name, body, end in bodies:
         view = views[start][0]
         source = view[body:end]
         # Catching errors only matters in a helper that checks something itself or runs code for others
-        signs[name].update(caught=swallowed(view, name, (body, end)) if name in checking | takes_code else 0,
+        caught, own_loud, others = swallowed(view, name, (body, end)) if name in checking | takes_code else (0, 0, [])
+        heard[name] += own_loud
+        passed[name] += others
+        signs[name].update(caught=caught,
                            leaves=early_leaves(view, (body, end), pairs, inner[start], to_check(view, (body, end), skipped, known, checking)),
                            always_true=len(ALWAYS_TRUE.findall(source)))
+    heard = through_helpers({name: heard[name] for name in calls}, passed)
     found = []
     around = classes(masked, pairs)
     class_off = {}
@@ -371,13 +404,15 @@ def jvm_cases(path, text, switched_off=()):
         counts = {kind: count + sum(helpers[kind][other] for other in (steady if kind == "sure" else called)) for kind, count in counts.items()}
         run_by_it = reached(called, calls) - {name}
         quoted = WRITTEN_NAME.match(text, start)
+        caught = swallowed(view, name, (body, end))[0]
         found.append(Case(
             name=quoted[1] if quoted else name, path=path, line=line_of(starts, start), **counts,
-            rows=rows_of(text[start - len(header):start]), scope=".".join(other for first, last, other in around if first < start < last),
+            rows=rows_of(text[start - len(header):start]), table="Parameterized" in header, head=text[start - len(header):start],
+            hushed=name in asserting and not heard[name] and bool(caught + sum(signs[other]["caught"] for other in run_by_it)), scope=".".join(other for first, last, other in around if first < start < last),
             checked=bool(counts["checks"] or written(WAIT, view, body, end, known) or waits & reached(called, calls) or EXPECTED.search(header)),
             assumptions=len(ASSUME.findall(source)) + sum(assumed[other] for other in run_by_it),
             throws=bool(EXPECTED.search(header)), helpers=run_by_it, file=signs,
-            signs={"caught": swallowed(view, name, (body, end)), "always_true": len(ALWAYS_TRUE.findall(source)), "leaves": early_leaves(
+            signs={"caught": caught, "always_true": len(ALWAYS_TRUE.findall(source)), "leaves": early_leaves(
                 view, (body, end), pairs, inner[start], to_check(view, (body, end), skipped, known, checking, waits=True))},
             off=next(filter(None, off.groups())) if off else enclosing[0] if enclosing else "", body=text[body:end],
         ))

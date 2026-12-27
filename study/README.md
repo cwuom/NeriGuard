@@ -6,13 +6,14 @@ Scripts and data behind [the results](../docs/results.md). The subject is [NeriP
 |---|---|
 | `data/pull_requests.tsv` | the merged pull requests, one line each, with the commit on the default branch |
 | `data/replay.jsonl` | result of the static check for each of them |
-| `data/labels.tsv` | review of the findings that need a decision |
+| `data/labels.tsv` | review of the findings that need a decision: the label of each reviewer, the final one and the reason |
+| `data/samples.json` | the pull requests drawn for the experiments, so that a later change of the tool cannot change the sample |
 | `data/experiments/*.json` | report of `neriguard verify` for each sampled pull request |
 | `data/versions.json` | seven versions of the original guard, judged with the cases of the last one |
 | `data/ci_jobs.tsv` | durations of the CI jobs of NeriPlayer |
 | `collect.py` | makes `pull_requests.tsv` |
 | `replay.py` | makes `replay.jsonl` |
-| `sample.py` | draws the samples; seeds and sizes are fixed in the file |
+| `sample.py` | prints the samples; `sample.py draw` shows that the seeds in the file still give the same ones |
 | `verify.toml` | settings of the experiments |
 | `summarize.py` | prints every number that the results page uses |
 
