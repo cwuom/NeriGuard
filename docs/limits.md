@@ -15,6 +15,10 @@ NeriGuard compares two versions. Tests that were always useless stay unnoticed, 
 - **A helper in another file.** The checks of a helper are followed within one file. A helper in a file of its own is judged as a test file when it changes, but the link to each test that uses it is only made by the experiments.
 - **Custom test frameworks.** A check is recognized by common names (`assert...`, `expect`, `verify`, `should`, `check...`) and by what helpers of the same file do. A framework with other words looks like tests without checks.
 - **Unusual ways to filter.** A check that is started by a script which is started by another script may be missed or only listed.
+- **Unusual ways to write a command.** The commands of workflows are recognized by their text. `pip --log pip.log install pytest` still looks like a run of pytest, and a check whose name is put together from variables is not seen.
+- **A skip in a shared `conftest.py`.** A fixture that skips is followed within one file. In `conftest.py` it is not connected to the tests that use it.
+- **A fix with a trivial test.** `fix-without-test` asks for a test file that changed in more than its comments. Whether that test has to do with the fix is only known after an experiment.
+- **Failures that are asked for and then ignored.** Catching an assertion and only printing it is found; storing it in a variable that nobody reads afterwards is not.
 
 ## Languages
 
@@ -31,7 +35,9 @@ Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests are read. They 
 - **The old test may be the wrong one.** "Behavior changed" is a fact, whether it is a mistake is not.
 - **State outside of the repository** (a database, a server, the clock) is not swapped. Generated files and caches of the build tool are left to the build tool.
 - **Moved submodules** cannot be swapped. A fix next to one is reported as not provable.
-- **Time.** Two extra test runs with an extra build each, and up to two more for failures.
+- **Installed programs.** A dependency is swapped by the `setup` commands of the project. Whatever they do not install, such as the version of Node or of a system library, stays the same.
+- **Names that a tool makes up.** A result is matched to a test by its name. A tool that reports other names than the source has leaves these tests as "gave no result", and the proof stays open.
+- **Time.** Two extra test runs with an extra build each, and up to two more for failures. A fix that changes dependencies may need one more.
 
 ## Being wrong in the other direction
 

@@ -91,7 +91,7 @@ Files that judge others. Changing one together with shipped code is reported as 
 names = ['(?:[a-z]+_)*(?:check|budget)\.py\b']
 ```
 
-Regular expressions for commands that count as checks, in addition to the common ones (test runners, linters, type checkers, tasks named `verify...`). When a workflow no longer starts one, `relaxed-build` reports it.
+Regular expressions for commands that count as checks, in addition to the common ones (test runners, linters, type checkers, tasks named `verify...`, and NeriGuard itself). When a workflow no longer starts one, `relaxed-build` reports it. They are joined with the built-in ones, so a flag for the whole expression has to be written as a group: `(?i:my_check)`, not `(?i)my_check`.
 
 ## `[title]`
 
@@ -128,13 +128,13 @@ looser = "longer"
 |---|---|
 | `file` | the file; `*` and `**` are allowed |
 | `looser` | `higher` or `lower`: the direction that makes the limit weaker |
-| `keys` | which numbers of a JSON, YAML-like or TOML file; dots separate levels, `*` stands for anything. All by default |
-| `pattern` | a regular expression for other files, with one group for the number, or two for a name and the number |
+| `keys` | which numbers of a JSON or TOML file; dots separate levels, `*` stands for anything. All by default |
+| `pattern` | a regular expression for every other file, for example YAML, with one group for the number, or two for a name and the number |
 | `unlisted` | what a missing entry means: `zero` (the default, a new entry is an exception) or `unlimited` (a new entry is a new limit) |
 
 A list has `file`, `key` (without one, every line of the file is an entry) and `looser` (`longer` or `shorter`).
 
-An entry that moves to another file keeps its allowance.
+An entry that moves to another file keeps its allowance. An entry that also stays where it was does not: the second one is a new exception.
 
 ## `[verify]`
 
@@ -145,7 +145,7 @@ How to run tests for the experiments. Without it, pytest is used when there are 
 setup = ["npm ci"]
 ```
 
-`setup` runs again whenever the experiment changes a dependency file. The commands come from the base commit.
+`setup` runs again whenever the experiment changes a dependency file, and once more when the files of the change are back. The commands come from the base commit. Without `setup`, a change of dependencies is noted, and what depends on it is reported as not comparable.
 
 ### Gradle
 
@@ -182,4 +182,6 @@ command = ["npx", "vitest", "run", "--reporter=junit", "--outputFile={report}", 
 report = "build/report.xml"
 ```
 
-`{files}` becomes the test files to run, `{report}` the path of the report. `timeout` is in seconds and exists for all kinds.
+`{files}` becomes the test files to run, `{directories}` their folders (for tools such as `go test` that work on packages), `{report}` the path of the report. `timeout` is in seconds and exists for all kinds.
+
+The configured report is output: the tool overwrites it on every run, as it always does. NeriGuard only reads reports that a run has just written, and removes only those that were not there before.

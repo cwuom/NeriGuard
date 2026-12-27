@@ -16,6 +16,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -39,7 +43,7 @@ If you prefer not to use the event at all, `on: pull_request` works as well. The
 
 ### Should it block a merge?
 
-A finding means that a person should look. About one in eight or nine merged changes of NeriPlayer had one, and many of those were legitimate, see [the results](results.md). A required check that is often wrong is bypassed without looking. NeriPlayer does not require it. A red result costs one look, and the fix is either to change the code or to merge anyway.
+A finding means that a person should look. Of the 610 merged changes of NeriPlayer, 71 (11.6 %) had one, and most of those were legitimate, see [the results](results.md). A required check that is often wrong is bypassed without looking. NeriPlayer does not require it. A red result costs one look, and the fix is either to change the code or to merge anyway.
 
 ## The experiments
 
@@ -48,6 +52,7 @@ Copy [`examples/workflows/neriguard-verify.yml`](../examples/workflows/neriguard
 ```yaml
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -68,7 +73,7 @@ jobs:
           json: ${{ runner.temp }}/verify.json
 ```
 
-This one uses `pull_request`: pull requests from forks get a read-only token and no secrets.
+This one uses `pull_request`: pull requests from forks get a read-only token and no secrets. `edited` is there for the same reason as above. Without it, a title that turns from `feat:` into `fix:` keeps the result of a feature.
 
 A change without shipped code or without tests is recognized in a second. To skip an expensive setup as well, ask first:
 
@@ -85,7 +90,7 @@ A change without shipped code or without tests is recognized in a second. To ski
 |---|---|---|
 | `command` | `check` | `check` or `verify` |
 | `title` | title of the pull request | says whether the change is a fix or a refactoring |
-| `base` | base of the pull request | the merge base is computed from it |
+| `base` | base of the pull request | the merge base is computed from it. When `verify` runs on the merge commit that GitHub makes by default, it compares with the first parent instead, unless this input is set |
 | `head` | head of the pull request | only for `check`; `verify` takes what is checked out |
 | `config` | `neriguard.toml` of the base commit | a file of the checkout to use instead |
 | `fail` | `true` | `false` reports findings and stays green |

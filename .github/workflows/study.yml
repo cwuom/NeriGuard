@@ -78,6 +78,8 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
+      # Leaves machines for the other repositories of the account
+      max-parallel: 8
       matrix:
         change: ${{ fromJSON(needs.choose.outputs.chosen) }}
     env:

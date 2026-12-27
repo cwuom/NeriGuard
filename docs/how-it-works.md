@@ -26,25 +26,25 @@ Every changed test file is read into a list of *cases*. A case is one test with 
 | checks | `assertEquals`, `assert`, `expect(...).toBe`, `t.Errorf`, `verify`, a call of a helper that checks something |
 | exact checks | comparisons with an expected value, as opposed to `assertNotNull` or `toBeTruthy` |
 | certain checks | checks that run on every path, as opposed to inside `if (...)` |
-| rows | the inputs of a parameterized test or a table |
-| skips | `@Ignore`, `@pytest.mark.skip`, `it.skip`, `t.Skip`, `XCTSkip`, assumptions |
-| signs of trouble | an assertion inside `try` with a `catch` that swallows it, a `return` before the first check, a comparison of a value with itself |
+| rows | the inputs of a parameterized test or a table, and which of them are switched off |
+| skips | `@Ignore`, `@pytest.mark.skip`, `it.skip`, `t.Skip`, `XCTSkip`, assumptions, also in a setup method, a fixture or a helper |
+| signs of trouble | an assertion inside `try` with a `catch` that swallows it, a `return` before a check, a comparison of a value with itself |
 
 Helpers count with what they check. If a test calls `expectSaved(song)` and that function contains two assertions, the test has two checks more. If somebody empties the helper, every test that uses it gets weaker, although no test was edited. A helper that calls another one is followed, each is counted once per call, and cycles are cut.
 
-Then the cases of both versions are paired: first by name, then by similar content, so that a renamed or moved test is not a deleted one plus a new one. What is left over on the old side is a deleted test. Before it is reported, two questions are asked:
+Then the cases of both versions are paired: first by place and name, then by similar content, so that a renamed or moved test is not a deleted one plus a new one. Similar words alone are not enough. Two tests of an HTTP client look almost the same, and one asks for `/admin` and expects 403 while the other asks for `/health` and expects 200. So tests with different names are only the same test when they also share most of their texts and numbers. What is left over on the old side is a deleted test. Before it is reported, two questions are asked:
 
-- Did the thing it tested disappear as well? When a class or function that the test uses was removed from the shipped code in the same change, the deletion is only listed.
+- Did the thing it tested disappear as well? When a class or function that the test uses was removed from the shipped code in the same change, the deletion is only listed. A name inside a text or comment does not count.
 - Did new tests in the same file take over? When they check at least as much and talk about the same things, the deletion is only listed.
 
 ### Settings (`ratchet`)
 
 A limit may move in one direction only. NeriGuard looks at:
 
-- **thresholds of common tools**: coverage floors, mutation floors, allowed warnings, retries, allowed failures. They are recognized in any build file, and a floor that moves to another file keeps its value.
+- **thresholds of common tools**: coverage floors, mutation floors, allowed warnings, retries, allowed failures. They are recognized in any build file, and a floor that moves to another file keeps its value. Floors are matched one to one, so a strict one cannot disappear behind a weaker one.
 - **switches**: `continue-on-error: true`, `|| true`, `ignoreFailures = true`, `-DskipTests`, `--passWithNoTests` and about twenty more. Only new ones are reported.
 - **checks that no longer run**: the commands started by workflows are collected for both versions. A command that is gone, or that starts for fewer pull requests because a path, branch or event filter got narrower, is reported.
-- **registers of the project**: JSON, YAML, TOML or text files with numbers and lists of your own, declared in [the settings](configuration.md#ratchet).
+- **registers of the project**: JSON, TOML or text files with numbers and lists of your own, declared in [the settings](configuration.md#ratchet).
 - **the judge**: a change that edits a gate and shipped code together. The rule then judges code that it was adapted to.
 
 ### Shipped code (`concealment`)
@@ -76,14 +76,19 @@ For experiment A the checkout keeps the new tests and gets the old version of th
 
 When only a helper, a fixture or a resource of the tests changed, the tests that use it run.
 
+`verify` works in the checkout it is started in. That is simple in CI. On a workstation, use a worktree of its own (`git worktree add ../verify HEAD`) and do not edit files there while it runs. If a file does change during the run, NeriGuard copies that version into the log folder, puts its own back and withdraws the results, because nobody knows which version the tests saw.
+
 ### What does not count as proof
 
 This is where a naive version of the experiment goes wrong.
 
 - **A new test for a new function does not compile on the old code.** That is not a failure of the behavior. The file is left out, the others run, and the result says "not provable" instead of "covered". The same holds for a missing import, attribute or argument in Python, and for a class that a test looks up by name.
+- **A test that did not run proves nothing.** The statement "the tests of this fix also pass without it" is only made when each new or edited test has a result and all of them passed. A test that was skipped, filtered out, or never reached because the run ended early leaves the question open.
+- **A helper of the other version.** When a helper does not compile, its other version takes its place so that the remaining tests can run. Failures of the tests that use it are not counted, since the helper may be the reason.
 - **A test that fails with and without the fix** proves nothing. Every failure is repeated where test and code belong together, new tests on new code and old tests on old code. A test that fails there as well is listed as unstable and is not used as evidence.
 - **A test process that died** proves nothing either way. Test classes without a result are named.
-- **A fix may be in a library version.** When the tests of a fix pass on the old code and dependencies changed as well, they run once more with the old dependencies.
+- **A fix may be in a library version.** When a fix also changes dependencies or build files, its tests run on the old code with the old dependencies, which is the state that users had. Old code with a new library is a mixture that nobody ever used, and it is only tried when the new tests cannot run otherwise. If the new dependencies cannot be installed again afterwards, nothing is concluded.
+- **Two tests with the same name.** A result is matched to a test by tool, module, file, class and name. When two results have the same name and only one of them failed, the deleted test counts as unclear.
 
 ### Results
 
@@ -98,7 +103,19 @@ This is where a naive version of the experiment goes wrong.
 | `unstable` | Tests that also fail where they belong | |
 | `not-run` | Tests that no runner is set up for | |
 
-For a fix the report also states one word, `regression_proof`: `proven`, `refuted`, `unprovable` or `no-test`.
+For a fix the report also states one word, `regression_proof`:
+
+| Word | Meaning |
+|---|---|
+| `proven` | a test fails without the fix and passes with it |
+| `refuted` | every new or edited test ran on the old code and passed |
+| `unprovable` | at least one of them could not say anything there, and none failed |
+| `unconfirmed` | a test fails without the fix, but `--no-control` left out the run that shows whether it passes with it |
+| `no-test` | no test that a runner knows was changed |
+
+`proven` is a statement about one test and one fix: this test notices when this change is missing. It does not say that the fix is complete.
+
+Deleted tests are counted separately as `failed`, `passed` and `unclear`. A test with several rows of input has passed when all of them have.
 
 ## The intent comes from the title
 

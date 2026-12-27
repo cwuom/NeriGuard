@@ -5,8 +5,8 @@ shape) that change shipped code and JVM unit tests.
 deletions: a simple random sample of the pull requests of the same time in which the static check found a deleted JVM unit
 test, also when it only lists it because a new test checks the same things.
 
-The samples were drawn once, before the first run, and are kept in data/samples.json, so that later changes to the static
-check cannot move a pull request in or out.
+The samples were drawn once, before the first run, and are kept in data/samples.json together with the pull requests that
+the second one was drawn from, so that later changes to the static check cannot move a pull request in or out.
 
     python3 study/sample.py fixes|deletions   print the sample
     python3 study/sample.py draw              draw both again and compare them with the file
@@ -26,12 +26,22 @@ SIZES = {"fixes": 60, "deletions": 20}
 SEED = 20261228
 
 
+def kept():
+    return json.loads((DATA / "samples.json").read_text(encoding="utf-8"))
+
+
+def deletions():
+    """The pull requests in which the static check finds a deleted JVM unit test today."""
+    deleting = {record["number"] for record in lines(DATA / "replay.jsonl") for item in record.get("findings", ())
+                if item["rule"] == "test-deleted" and "/src/test/" in item["path"]}
+    return sorted(row["number"] for row in pull_requests() if row["number"] in deleting and row["merged"] >= SINCE and row["code"])
+
+
 def population(kind):
     rows = [row for row in pull_requests() if row["merged"] >= SINCE and row["code"]]
     if kind == "fixes":
         return [row for row in rows if row["jvm_tests"] and Config().intent(row["title"]) == "fix"]
-    deleting = {record["number"] for record in lines(DATA / "replay.jsonl") for item in record.get("findings", ())
-                if item["rule"] == "test-deleted" and "/src/test/" in item["path"]}
+    deleting = set(kept()["deletions_drawn_from"])
     return [row for row in rows if row["number"] in deleting]
 
 
@@ -41,7 +51,7 @@ def draw(kind):
 
 
 def sample(kind):
-    drawn = set(json.loads((DATA / "samples.json").read_text(encoding="utf-8"))[kind])
+    drawn = set(kept()[kind])
     return [row for row in sorted(pull_requests(), key=lambda row: row["number"]) if row["number"] in drawn]
 
 

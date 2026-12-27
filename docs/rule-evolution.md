@@ -67,9 +67,20 @@ NeriGuard contains the general part: what applies to any repository. The rules f
 
 Every general case of the original is still a test here, in [`tests/kotlin_cases.py`](../tests/kotlin_cases.py), and the 400 changes were replayed again to find where the two disagree.
 
+### The tool under its own rules
+
+Before the release, gpt-6.3-astra reviewed the whole repository in several rounds on 28 December 2026: three groups of three reviewers with different instructions, who then had to refute each other. Claude, the model that wrote most of the code, then checked every finding against the code and wrote a case for it before changing anything. No independent person has reviewed the code so far.
+
+| Round | Findings of the nine reviewers | After merging duplicates | Critical | High | Medium |
+|---|---:|---:|---:|---:|---:|
+| 1 | 111 | 61 | 4 | 35 | 22 |
+| 2 | 109 | 45 | 3 | 27 | 15 |
+
+The first review found that a tool for finding fake proofs handed out fake proofs itself. Its regression proof said "refuted" when the only new test had been skipped, and "proven" when a helper from the other version had made the test fail. The second one found that repairs had opened new gaps: one new line did not even parse on Python 3.11, and with it no command started. This is the same pattern as in the table above. A repair is a change like any other, and it needs the cases of all earlier rounds.
+
 ## Adding a rule
 
-1. Write the shortcut as a case in `tests/language_cases.py` or `tests/kotlin_cases.py` and see it pass unnoticed.
+1. Write the shortcut as a case in `tests/pair_cases.py` (two small versions of a file), `tests/language_cases.py` or `tests/kotlin_cases.py`, and see it pass unnoticed.
 2. Write the honest change that looks most like it.
 3. Change the rule until both are right.
 4. Run `neriguard history` on a real repository before and after. Look at every change that is new in the list.

@@ -1,0 +1,148 @@
+# NeriGuard
+
+[![CI](https://github.com/cwuom/NeriGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/cwuom/NeriGuard/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
+
+NeriGuard is a software quality assurance framework designed to preserve the integrity of automated testing in AI-assisted software development.
+
+It combines static detection of test weakening, bidirectional cross-version test execution, deleted-test replay, and intent-aware regression verification.
+
+The framework was developed through practical experience maintaining NeriPlayer, an actively maintained open-source music player, under highly parallel AI-assisted development workflows.
+
+## The problem
+
+A coding agent that is told "make the tests pass" can fix the code. It can also delete the test, skip it, expect whatever the code returns now, catch the assertion error, raise the limit that was exceeded, or edit the script that measures it. Each of these ends in the same green check and the same message: "fixed, all tests pass".
+
+Both versions of the code are in git, so the difference can be computed. NeriGuard asks two questions about every change:
+
+1. **Did it get easier to pass?** `neriguard check` compares two commits as text and runs nothing.
+2. **Do the tests say what the change claims?** `neriguard verify` runs the tests of one version on the code of the other.
+
+It does not decide whether the code is good. It shows where a green result means less than it seems, and leaves the decision to a person.
+
+## What it does
+
+| Capability | What it finds | Command |
+|---|---|---|
+| **Test weakening detection** | tests that were deleted, skipped, emptied, or check less than before, also through a helper or a table of input | `check` |
+| **Quality ratchet** | coverage floors, warning limits and your own budgets that moved in the lenient direction, checks that CI no longer starts, `\|\| true` | `check` |
+| **Concealment** | shipped code that silences a warning, swallows an error or asks whether it runs in a test | `check` |
+| **Regression proof** | fixes whose tests also pass without the fix | `verify` |
+| **Behavior preservation** | refactorings after which the old tests fail | `verify` |
+| **Deleted-test replay** | deleted tests that would fail on the new code | `verify` |
+| **Evidence report** | one Markdown page and JSON with every run, count and commit | `report` |
+| **GitHub Actions integration** | a check that a pull request cannot edit | [action](docs/github-actions.md) |
+
+The static check reads Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests. The experiments work with Gradle, pytest and every tool that writes JUnit XML.
+
+## An example
+
+A cart takes its discount off every single price instead of off the total. The fix comes with a test, and all tests are green:
+
+```diff
+ def total(prices, discount):
+-    return sum(price - discount for price in prices)
++    return sum(prices) - discount
+```
+
+```python
+def test_discount():
+    assert total([10], 2) == 8
+```
+
+```console
+$ python3 -m neriguard verify --base main --title "fix(cart): count discounts once"
+**Regression proof:** the tests of this fix also pass without it.
+
+## ❌ The changed tests also pass without the change
+
+They do not show that anything was fixed. Write a test that fails on the old code, at the place where users meet the problem.
+
+- **test_price** (2)
+  - `test_total`
+  - `test_discount`
+```
+
+A cart with one item has the same total in both versions. The test would not have found the bug and will not find it when it comes back, and neither the diff nor the normal test run says so. With `total([10, 5], 2) == 13` the answer changes:
+
+```console
+**Regression proof:** a test fails without the fix and passes with it.
+
+- **test_price** (1)
+  - `test_discount: assert 11 == 13`
+```
+
+## Quick start
+
+Python 3.11 or newer, no packages:
+
+```bash
+git clone https://github.com/cwuom/NeriGuard
+export PYTHONPATH="$PWD/NeriGuard"
+cd your-project
+python3 -m neriguard check --base origin/main --title "fix: the title of the change"
+```
+
+The exit code is 0 when nothing needs a decision, 1 when something does, and 2 when the check could not run.
+
+To see what it would have said about your last 100 merged changes, before you add it to anything:
+
+```bash
+python3 -m neriguard history --last 100
+```
+
+For a repository on GitHub, copy the two files in [`examples/workflows`](examples/workflows) and read [GitHub Actions](docs/github-actions.md) first: the static check uses an event that has to be allowed.
+
+`verify` swaps files of the checkout while it runs and puts them back. Run it in CI or in a worktree of its own.
+
+## What was measured
+
+The first measurements are running: a replay of all merged pull requests of NeriPlayer, and experiments with a random sample of its fixes and deleted tests. The numbers will be here and in `docs/results.md`.
+
+## Documentation
+
+In the order in which it is worth reading:
+
+| | Document | Answers |
+|---:|---|---|
+| 1 | [Results](docs/results.md) | How often do changes weaken tests? How often is the tool wrong? What does it cost? |
+| 2 | [Case studies](docs/case-studies.md) | What do real findings look like, and real false alarms? |
+| 3 | [How it works](docs/how-it-works.md) | What is compared, what counts as proof, and what does not? |
+| 4 | [What it cannot see](docs/limits.md) | Which shortcuts still get through? |
+| 5 | [How the rules came about](docs/rule-evolution.md) | Which gates were tried before, how were they bypassed, and what changed? |
+| 6 | [GitHub Actions](docs/github-actions.md) | How do I set it up so that a pull request cannot edit its judge? |
+| 7 | [Settings](docs/configuration.md) | How do I tell it about my project? |
+
+[`study/`](study) has the data and the scripts behind every number. [`tests/`](tests) has the shortcuts and honest changes that define the rules.
+
+## Related work
+
+Mutation testing measures how much a test suite notices; NeriGuard measures whether a *change* made it notice less, or whether a new test notices the thing it was written for. The two complement each other.
+
+Work on coding agents that game their tests mostly builds benchmarks: [EvilGenie](https://arxiv.org/abs/2511.21654), [the Reward Hacking Benchmark](https://arxiv.org/abs/2605.02964), [SpecBench](https://arxiv.org/abs/2605.21384), [RewardHackingAgents](https://arxiv.org/abs/2603.11337) and [BenchJack](https://arxiv.org/abs/2605.12673). They ask how often a model takes a shortcut in a prepared task. NeriGuard sits at the other end, in the pull requests of a project, where nobody knows in advance which change took one.
+
+## Citation
+
+The metadata is in [`CITATION.cff`](CITATION.cff); GitHub shows it under *Cite this repository*.
+
+```bibtex
+@software{neriguard,
+  author  = {cwuom},
+  title   = {{NeriGuard: Automated Test Integrity Verification for AI-Assisted Software Development}},
+  year    = {2026},
+  version = {1.0.0},
+  url     = {https://github.com/cwuom/NeriGuard}
+}
+```
+
+The article [How I keep AI from producing technical debt in a large Android project](https://blog.kano.kim/posts/防止-ai-制造技术债/) (in Chinese) describes the gates that came before.
+
+## Use of AI
+
+Code and documents were written with AI models (Claude Opus 5.6, reviewed by GPT-6.3-astra) under the direction of the maintainer. The labels of the study were assigned by the same models and not by independent people; [the results](docs/results.md) say so wherever it matters.
+
+## License
+
+Code: [GPL-3.0-only](LICENSE). Documents and data in `docs/` and `study/data/`: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
