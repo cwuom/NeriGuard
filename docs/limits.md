@@ -18,6 +18,9 @@ NeriGuard compares two versions. Tests that were always useless stay unnoticed, 
 - **Unusual ways to write a command.** The commands of workflows are recognized by their text. `pip --log pip.log install pytest` still looks like a run of pytest, and a check whose name is put together from variables is not seen.
 - **A skip in a shared `conftest.py`.** A fixture that skips is followed within one file. In `conftest.py` it is not connected to the tests that use it.
 - **A fix with a trivial test.** `fix-without-test` asks for a test file that changed in more than its comments. Whether that test has to do with the fix is only known after an experiment.
+- **A new test that returns before its only check.** Python tests are read with a parser, so this is found there. In the other languages an early `return` is only noticed when an existing test gets one.
+- **A deleted test whose subject seems to be gone.** When shipped code loses a name that a deleted test uses, the test counts as gone together with its subject. An unrelated name that is spelled the same excuses it as well. Experiment B still runs the deleted test.
+- **Settings over several lines.** Options of a test tool are read where they stand on one line or in a list of known names. A list that is put together somewhere else is not followed.
 - **Failures that are asked for and then ignored.** Catching an assertion and only printing it is found; storing it in a variable that nobody reads afterwards is not.
 
 ## Languages
@@ -37,6 +40,9 @@ Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests are read. They 
 - **Moved submodules** cannot be swapped. A fix next to one is reported as not provable.
 - **Installed programs.** A dependency is swapped by the `setup` commands of the project. Whatever they do not install, such as the version of Node or of a system library, stays the same.
 - **Names that a tool makes up.** A result is matched to a test by its name. A tool that reports other names than the source has leaves these tests as "gave no result", and the proof stays open.
+- **Working in the checkout meanwhile.** Files that the change touches are watched, and a result is taken back when one of them was edited while the tests ran. Other files are not watched. Use a separate worktree or CI.
+- **Runs that were cut off.** A result in a complete report counts, also when the tool was stopped later. What has no result stays open.
+- **Without the second run.** `--no-control` saves the repetition of failed tests. Its report still lists them, says that nobody checked where they fail, has `"control": false`, and never stops a change.
 - **Time.** Two extra test runs with an extra build each, and up to two more for failures. A fix that changes dependencies may need one more.
 
 ## Being wrong in the other direction

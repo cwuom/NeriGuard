@@ -25,7 +25,8 @@ class Repo:
         marks = {name: number for number, (name, _, _) in enumerate(changes, 1)}
         self.parents = {name: parent for name, _, parent in changes}
         stream = b"".join(self.entry(marks[name], files, marks.get(parent)) for name, files, parent in changes)
-        subprocess.run(["git", "-C", str(self.root), "fast-import", "--quiet", "--export-marks=marks"], input=stream, check=True, env=CLEAN)
+        # One case has a name that git refuses on Windows; nothing is ever written to disk here
+        subprocess.run(["git", "-C", str(self.root), "-c", "core.protectNTFS=false", "fast-import", "--quiet", "--export-marks=marks"], input=stream, check=True, env=CLEAN)
         written = dict(line.split() for line in (self.root / "marks").read_text(encoding="utf-8").splitlines())
         self.commits = {name: written[f":{mark}"] for name, mark in marks.items()}
         self.base = self.commits[""]

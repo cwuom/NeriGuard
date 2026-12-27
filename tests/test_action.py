@@ -95,6 +95,14 @@ class ActionTest(unittest.TestCase):
         # The change is measured from the common ancestor, as in every other pull request
         self.assertEqual(("fork", "merge"), self.compared(self.act("merge", "verify", GUARD_BASE=self.commits["fork"], GUARD_CHOSEN_BASE=self.commits["fork"])[1]))
 
+    def test_an_ancestor_from_a_part_of_the_history_is_not_trusted(self):
+        # The pull request already contains a newer version of its base, but the checkout does not know that merge
+        for name, base in (("shallow", True), ("complete", False)):
+            with self.subTest(name):
+                (self.folder / "asked").unlink(missing_ok=True)
+                self.act("base", "check", shallow=base)
+                self.assertEqual(base, (self.folder / "asked").is_file())
+
     def test_wrong_inputs_are_named(self):
         self.assertEqual(2, self.act("head", "look")[0])
         code, error = self.act("head", "check", GUARD_BASE="")

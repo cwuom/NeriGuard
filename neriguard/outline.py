@@ -5,7 +5,7 @@ values, types or imports. docs/limits.md lists what that means.
 """
 
 from bisect import bisect_right
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from math import prod
 from typing import Callable
@@ -39,6 +39,8 @@ ASSERT_EXACT = re.compile(r'(?:deep|strict|deepStrict)?[eE]qual$|throws$|rejects
 ASSERT_LOOSE = re.compile(r'(?:not\w*|ok|truthy|exists|isDefined|isOk|isNotNull)$')
 
 GO_TEST = re.compile(r'^func\s+(?P<name>(?:Test|Fuzz|Example)\w*)\s*\(', re.MULTILINE)
+# An example only runs when it says what it prints
+GO_OUTPUT = re.compile(r'//\s*(?:unordered )?output:', re.IGNORECASE)
 GO_FUNCTION = re.compile(r'^func\s+(?:\([^)\n]*\)\s*)?(\w+)\s*(?:\[[^\]\n]*\])?\s*\(', re.MULTILINE)
 GO_CHECK = re.compile(r'(?<![\w.])(?:\w*[tTbB]|testing)\.(?P<fail>Error|Errorf|Fatal|Fatalf|Fail|FailNow)\s*\(|(?<![\w.])(?:assert|require|is|must|qt|gomega|Expect)\b(?:\.(?P<name>\w+))?\s*(?:\[[^\]\n]*\])?\(')
 GO_EXACT = re.compile(r'^(?:Equal\w*|Exactly|EqualValues|JSONEq|ErrorIs|EqualError|Nil|Same|Empty|Panics\w*|Len|ElementsMatch)$')
@@ -221,6 +223,8 @@ class Function:
     table: bool = False
     # The type that a Swift test belongs to
     scope: str = ""
+    # Where a Go example names its output, which is a check without a call
+    compares: int | None = None
 
 
 def literal(text, masked, start):
@@ -307,6 +311,8 @@ def go_functions(text, masked):
             continue
         end = closing(masked, brace)
         test = bool(GO_TEST.match(masked, match.start())) and not match[1] == "TestMain"
+        printed = GO_OUTPUT.search(text, brace, end) if match[1].startswith("Example") else None
+        test = test and (printed is not None or not match[1].startswith("Example"))
         rows, tables = None, False
         if test:
             for table in GO_TABLE.finditer(masked, brace, end):
@@ -329,7 +335,8 @@ def go_functions(text, masked):
                     rows = (rows or 0) + (elements(masked, opening + 1, closing(masked, opening) - 1) or 0)
         # A skip at the top of the body that no condition guards switches the test off
         first = re.compile(r'\s*\w*[tT]\.Skip(?:f|Now)?\s*\(').match(masked, brace + 1)
-        found.append(Function(match[1], match.start(), brace, end, test=test, rows=rows, table=tables, off=("go:build" if ignored else "Skip" if first else "") if test else ""))
+        found.append(Function(match[1], match.start(), brace, end, test=test, rows=rows, table=tables, off=("go:build" if ignored else "Skip" if first else "") if test else "",
+                              compares=printed.start() if printed else None))
     return found
 
 
@@ -488,7 +495,7 @@ def outline_cases(path, text):
     everything = [offset for offset, _ in language.checks(masked, 0, len(masked))]
     calls_at = [(match.start(), match[1]) for match in CALL.finditer(masked) if match[1] in helpers]
     guarded = conditions(masked, everything + [offset for offset, _ in calls_at]) if language.guarded else set()
-    own, calls, always, signs, skips = {}, {}, {}, {}, {}
+    own, calls, always, signs, skips = defaultdict(Counter), {}, {}, defaultdict(Counter), Counter()
     # Checks whose failure comes out of a function, and the helpers that it calls where nothing catches a failure
     heard, passed = Counter(), {}
     for number, one in enumerate(functions):
@@ -499,9 +506,9 @@ def outline_cases(path, text):
         def mine(offset):
             return one.body <= offset < one.end and not any(other.start <= offset < other.end for other in inner)
 
-        checks = [(offset, kind) for offset, kind in language.checks(masked, one.body, one.end) if mine(offset)]
+        checks = [(offset, kind) for offset, kind in language.checks(masked, one.body, one.end) if mine(offset)] + [(one.compares, "exact")] * (one.compares is not None)
         called = [(offset, name) for offset, name in calls_at if mine(offset) and name != one.name]
-        own[key] = Counter(checks=len(checks), sure=sum(offset not in guarded for offset, _ in checks),
+        own[key] += Counter(checks=len(checks), sure=sum(offset not in guarded for offset, _ in checks),
                            loose=sum(kind == "loose" for _, kind in checks), exact=sum(kind == "exact" for _, kind in checks))
         calls.setdefault(key, []).extend(name for _, name in called)
         always.setdefault(key, []).extend(name for offset, name in called if offset not in guarded)
@@ -512,11 +519,11 @@ def outline_cases(path, text):
         silent += [(one.body, one.end)] * bool(expected)
         heard[key] += sum(not any(first < offset < stop for first, stop in silent) for offset in offsets)
         passed.setdefault(key, []).extend(name for offset, name in called if not any(first < offset < stop for first, stop in silent))
-        signs[key] = Counter(
+        signs[key] += Counter(
             caught=len(silent) - bool(expected) + expected,
             leaves=leaves(masked, one, pairs, last) if language.guarded else certain_leaves(masked, one, pairs, offsets + [offset for offset, _ in called]),
             always_true=len(language.always_true.findall(source)))
-        skips[key] = len(language.skips.findall(source))
+        skips[key] += len(language.skips.findall(source))
     totals = {kind: through_helpers({key: counts[kind] for key, counts in own.items()}, always if kind == "sure" else calls)
               for kind in ("checks", "sure", "loose", "exact")}
     heard = through_helpers({key: heard[key] for key in own}, passed)

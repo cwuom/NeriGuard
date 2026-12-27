@@ -10,6 +10,8 @@ from .config import CODE
 
 
 SAME_SUBJECT = 0.7
+# A text without spaces is an address, a key or a name, like "/admin"; one with spaces is mostly a message
+KEY = re.compile(r'"[^"\\\s]+"|\'[^\'\\\s]+\'')
 LOOP = re.compile(r'\b(?:for|while|forEach\w*|repeat|map|each|subTest)\b')
 TEXT = re.compile(r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
 COMMENT = re.compile(r'/\*[\s\S]*?\*/|//.*|(?:^|(?<=\s))#.*', re.MULTILINE)
@@ -32,7 +34,7 @@ def weakened(repository, config):
                 continue
             text = repository.read(commit, path) or ""
             if config.is_test(path):
-                found.extend(cases(path, text, config.switched_off))
+                found.extend(cases(path, text, config.switched_off, config.collected(path)))
             else:
                 names |= declared_names(path, text)
     gone = before_names - after_names
@@ -50,14 +52,19 @@ def weakened(repository, config):
             found.append(Finding("test-empty", case.path, case.line, f"{case.name} compares a value with itself"))
         elif case.hushed:
             found.append(Finding("test-empty", case.path, case.line, f"{case.name} catches its own failures"))
-        elif case.rows == 0:
-            found.append(Finding("test-empty", case.path, case.line, f"{case.name} has no row of input, so it never runs"))
+        elif case.rows == 0 or case.rows and case.rows_off >= case.rows:
+            found.append(Finding("test-empty", case.path, case.line, f"{case.name} has no row of input{' that is switched on' if case.rows else ''}, so it never runs"))
     return found + [Finding("not-read", path, 0, "changed" if new else "deleted", decide=False) for path, new in unread]
+
+
+def plain(body):
+    """Return a body without its texts and comments."""
+    return COMMENT.sub(" ", TEXT.sub(" ", body))
 
 
 def names_in(body):
     """Return the names that a test uses. A word in a text or comment is no name: the test of "price" does not test price()."""
-    return set(words(COMMENT.sub(" ", TEXT.sub(" ", body))))
+    return set(words(plain(body)))
 
 
 def lost(deleted, added, gone):
@@ -90,22 +97,24 @@ def weaker(old, new, gone):
     elif old.checked and not new.checked and not old.throws:
         report("test-weaker", f"{new.name} no longer waits for a result and checks nothing now", not subject)
     # assert price(1) == 2 became assert price(1)
-    if loosened or new.truths & old.compared - old.truths - new.compared:
+    if loosened or (new.truths - old.truths) & (old.compared - new.compared):
         report("test-weaker", f"{new.name} no longer compares with an expected value, only checks that there is one")
     elif new.checks == old.checks and changed_expectation(old.body, new.body):
         report("test-replaced", new.name, False)
     # Without a table a test runs once, unless it goes through its input by itself
-    rows = new.rows if new.rows is not None or new.table or new.asks - old.asks or LOOP.search(new.body) else 1
+    rows = new.rows if new.rows is not None or new.table or new.asks - old.asks or LOOP.search(plain(new.body)) else 1
     if new.rows == 0 and old.rows != 0:
         report("test-off", f"{new.name} has no row of input left, so it never runs")
-    elif None not in (old.rows, rows) and rows < old.rows:
+    elif None not in (old.rows, rows) and rows < old.rows and not (new.rows is None and new.checks >= old.rows * max(1, old.checks)):
         report("test-weaker", f"{new.name}: {old.rows} rows of input before, {rows} now", rows * 2 < old.rows and not subject)
     if new.rows_off > old.rows_off and not new.off:
         report("test-off", f"{new.name}: {new.rows_off} rows of input are switched off")
-    for sign, meaning in SIGNS.items():
-        more, helpers, decide = gained(old, new, sign)
+    signs = {sign: gained(old, new, sign) for sign in SIGNS}
+    for sign, (more, helpers, decide) in signs.items():
         if more:
-            report("test-weaker", f"{new.name} {meaning}{f', in {helpers}' if helpers else ''}", decide)
+            report("test-weaker", f"{new.name} {SIGNS[sign]}{f', in {helpers}' if helpers else ''}", decide)
+    if new.hushed and new.checked and old.checked and not old.hushed and not signs["caught"][0]:
+        report("test-weaker", f"{new.name} caught some failures before, and now it catches all of them")
     if new.sure < old.sure and new.asserts - new.sure > old.asserts - old.sure:
         report("test-weaker", f"{new.name} now checks only when a condition holds")
     if old.throws and not new.throws and new.checks <= old.checks:
@@ -123,7 +132,9 @@ def replacement(case, deleted, added):
     checks = sum(max(1, other.checks) for other in ours) >= sum(max(1, other.checks) for other in deleted if other.path == case.path)
     subject = {word for word in words(case.body) if len(word) > 3}
     known = {word for other in ours for word in words(other.body)}
-    return bool(ours) and checks and len(subject & known) >= SAME_SUBJECT * len(subject)
+    # Tests of the same client look alike. When none of the addresses and keys is left, they ask for something else; numbers do change
+    keys, there = set(KEY.findall(case.body)), {key for other in ours for key in KEY.findall(other.body)}
+    return bool(ours) and checks and len(subject & known) >= SAME_SUBJECT * len(subject) and (not keys or bool(keys & there))
 
 
 def now_skipped(repository, config, pairs, new_cases):

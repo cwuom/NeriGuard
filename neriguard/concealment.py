@@ -20,7 +20,7 @@ COMMENTS = {
     ".go": re.compile(r'//\s*(nolint)(?::([\w, ]+))?|//\s*(#nosec)\b'),
     ".swift": re.compile(r'//\s*(swiftlint:disable[\w:]*\s+[\w ]+)'),
     **dict.fromkeys(SCRIPT, re.compile(
-        r'(?://|/\*)\s*(eslint-disable(?:-next-line|-line)?)(?:\s+([\w@/, -]+?))?\s*(?:--.*?)?(?:\*/|$)|'
+        r'(?://|/\*)\s*(eslint-disable(?:-next-line|-line)?)(?:\s+(?!--)([\w@/, -]+?))?\s*(?:--.*?)?(?:\*/|$)|'
         r'(?://|/\*)\s*(@ts-(?:ignore|nocheck|expect-error)|biome-ignore[\w/ -]*|(?:istanbul|c8|v8) ignore \w+)', re.MULTILINE)),
 }
 # Covering these up leads to crashes, wrong results or leaked data at run time; other suppressions are only listed

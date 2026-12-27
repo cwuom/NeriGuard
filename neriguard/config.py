@@ -91,6 +91,15 @@ class Config:
     def is_test(self, path):
         return not self.ignored(path) and (any(matches(path, one) for one in self.tests) if self.tests else TESTS.search(path) is not None)
 
+    def collected(self, path):
+        """Whether a runner of the project names this file, so that its own name says nothing about it."""
+        for runner in self.runners:
+            folder = runner.root.strip("/.")
+            inside = path.removeprefix(folder + "/") if folder else path
+            if runner.tests and (not folder or inside != path) and any(matches(inside, pattern) for pattern in runner.tests):
+                return True
+        return False
+
     def is_product(self, path):
         """Whether a file is part of what the project ships, as opposed to tests, tools and build code."""
         if self.is_test(path) or self.ignored(path) or any(matches(path, one) for one in self.build_code):

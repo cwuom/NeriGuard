@@ -44,8 +44,8 @@ def test_scopes(path, text):
     return found
 
 
-def declared(path, text):
-    return {name for name in TOP_LEVEL.findall(readable(path, text)) if len(name) > 4} | {Path(path).stem}
+def declared(path, text, shortest=5):
+    return {name for name in TOP_LEVEL.findall(readable(path, text)) if len(name) >= shortest} | {Path(path).stem}
 
 
 def looked_up_by_the_test(text, test_files):
@@ -82,8 +82,11 @@ class Gradle(Tool):
     def reports(self, module):
         return sorted((self.root / self.modules[module] / (self.settings.results or f"build/test-results/{self.settings.task}")).glob("TEST-*.xml"))
 
-    def users_in(self, module, changed):
-        """Return the test files of a module that use these changed helpers, test fixtures or resources, also through each other."""
+    def users_in(self, module, changed, every=False):
+        """Return the test files of a module that use these changed helpers, test fixtures or resources, also through each other.
+
+        Names of less than five letters stand in many files without meaning the helper, and a file with tests is mostly no helper; every counts them too.
+        """
         def script_uses(other):
             script = next((self.root / self.modules[module] / name for name in ("build.gradle.kts", "build.gradle")
                            if (self.root / self.modules[module] / name).is_file()), None)
@@ -101,10 +104,10 @@ class Gradle(Tool):
             for path in (self.root / place).rglob("*"):
                 if path.suffix in (".kt", ".java"):
                     sources[path.relative_to(self.root).as_posix()] = path.read_text(encoding="utf-8", errors="replace")
-        helpers = {path for path in ours if path in sources and not TEST.search(sources[path])}
+        helpers = {path for path in ours if path in sources and (every or not TEST.search(sources[path]))}
         chosen, seen = set(), set(helpers)
         words = {path: set(re.findall(r'\w+', text)) for path, text in sources.items()}
-        waiting = [(name, None) for path in helpers for name in declared(path, sources[path])]
+        waiting = [(name, None) for path in helpers for name in declared(path, sources[path], 1 if every else 5)]
         waiting += [(None, Path(path).name) for path in ours - set(sources)]
         while waiting:
             name, file = waiting.pop()
@@ -117,6 +120,10 @@ class Gradle(Tool):
                 else:
                     waiting += [(other, None) for other in declared(path, text)]
         return {path: sources[path] for path in chosen}
+
+    def users(self, helpers):
+        found = {module: sorted({name for path, text in self.users_in(module, helpers, every=True).items() for name, _, _ in test_scopes(path, text)}) for module in self.modules}
+        return {module: classes for module, classes in found.items() if classes}, []
 
     def choose(self, paths, without=()):
         """Return ({module: test classes}, classes left out)."""

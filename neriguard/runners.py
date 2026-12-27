@@ -170,6 +170,10 @@ class Tool:
         users = sorted(users)
         return files | set(users[:HELPER_LIMIT]), users[HELPER_LIMIT:]
 
+    def users(self, helpers):
+        """Like choose(), but rather one test too many: whatever may use one of these helpers."""
+        return self.choose(helpers)
+
     def run(self, chosen, test_files):
         raise NotImplementedError
 
@@ -288,10 +292,19 @@ def tools(config, root, logs, tracked, test_paths):
     return [kinds[one.kind](one, root, logs, config, tracked) for one in settings]
 
 
+def arguments_of(line, windows=os.name == "nt"):
+    """Split a command as a shell does. On Windows a backslash belongs to a path and escapes nothing."""
+    reader = shlex.shlex(line, posix=True, punctuation_chars=False)
+    reader.whitespace_split, reader.commenters = True, ""
+    if windows:
+        reader.escape = ""
+    return list(reader)
+
+
 def prepare(config, root, logs):
     """Run the setup commands of a project, for example to install the dependencies of the commit that is checked out now. Return a problem or ""."""
     for number, line in enumerate(config.setup, 1):
-        code, output, _ = execute(shlex.split(line), root, logs / f"setup-{number}.log", 1800)
+        code, output, _ = execute(arguments_of(line), root, logs / f"setup-{number}.log", 1800)
         if code:
             return f"`{line}` failed with code {code}: " + " ".join(output.splitlines()[-3:])[:300]
     return ""

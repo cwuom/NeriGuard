@@ -78,8 +78,9 @@ runs:
             echo "::error title=NeriGuard::the command input has to be check or verify" >&2
             exit 2 ;;
         esac
-        # Without the history of both sides the common ancestor comes from the API, so a shallow checkout is enough
-        [ -n "$merge_base" ] || merge_base="$(git merge-base "$GUARD_BASE" "$head" 2>/dev/null)" \
+        # Without the history of both sides the common ancestor comes from the API, so a shallow checkout is enough. git may also find
+        # one in a part of the history, but then a later one may be missing
+        [ -n "$merge_base" ] || { [ "$(git rev-parse --is-shallow-repository)" = false ] && merge_base="$(git merge-base "$GUARD_BASE" "$head" 2>/dev/null)"; } \
           || merge_base="$(gh api "repos/$REPOSITORY/compare/$GUARD_BASE...$(git rev-parse --verify --quiet "$head^{commit}" || echo "$head")?per_page=1" --jq .merge_base_commit.sha)"
         arguments=("$GUARD_COMMAND" "--json=$GUARD_JSON" "--base=$merge_base" --exact-base)
         [ "$GUARD_COMMAND" = verify ] || arguments+=("--head=$head")

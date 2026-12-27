@@ -16,10 +16,24 @@ LOOSE_NAME = re.compile(r'assert(?:IsNotNone|NotEquals?|IsNot|Greater(?:Equal)?|
 # pytest functions that fail the test when the expected exception or warning does not come
 RAISES = ("raises", "warns", "deprecated_call")
 NAME = re.compile(r'^\s*(?:async\s+)?(?:def|class)\s+(\w{4,})', re.MULTILINE)
+# What pytest and unittest collect; conftest.py is read because its helpers belong to the tests
+COLLECTED = re.compile(r'^(?:test.*|.*_tests?|conftest)\.py$')
+DATA = re.compile(r'^test_?data\w*\.py$')
 
 
 def declared_names(text):
-    return set(NAME.findall(text))
+    """Return the names that a source declares, without those inside functions: nothing outside can use them."""
+    try:
+        found, waiting = set(), [ast.parse(text)]
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return set(NAME.findall(text))
+    while waiting:
+        for child in ast.iter_child_nodes(waiting.pop()):
+            if isinstance(child, (ast.ClassDef, *FUNCTION)):
+                found |= {child.name} if len(child.name) > 3 else set()
+            if not isinstance(child, FUNCTION):
+                waiting.append(child)
+    return found
 
 
 def uses_pytest(path, tree):
@@ -34,17 +48,27 @@ def uses_pytest(path, tree):
 
 def mark_in(expression):
     """Return the marker that keeps a test from running, or "". Only names count: "skip" may well be a value that is tested."""
-    waiting = [expression]
+    waiting, found = [(expression, None)], []
     while waiting:
-        node = waiting.pop()
+        node, call = waiting.pop()
         match = SWITCHED_OFF.fullmatch(name_of(node))
         if match:
-            # skipif(True) is a skip
-            condition = expression.args[0] if isinstance(expression, ast.Call) and expression.args else None
-            return "skip" if match[1].lower() == "skipif" and isinstance(condition, ast.Constant) and condition.value else match[1]
-        waiting += node.elts if isinstance(node, (ast.List, ast.Tuple, ast.Set)) else \
-            [node.func] if isinstance(node, ast.Call) else [node.value] if isinstance(node, ast.Attribute) else []
-    return ""
+            condition = next(iter((*call.args, *(word.value for word in call.keywords if word.arg == "condition"))), None) if call else None
+            always = isinstance(condition, ast.Constant) and not isinstance(condition.value, str)
+            # skipif(True) is a skip, and xfail(sys.platform == "win32") only holds on some machines
+            if match[1].lower() == "skipif":
+                found.append("skip" if always and condition.value else match[1])
+            elif match[1] == "xfail" and condition is not None:
+                found.append(("xfail" if condition.value else "") if always else "skipif")
+            else:
+                found.append(match[1])
+        elif isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+            waiting += [(one, None) for one in node.elts]
+        elif isinstance(node, ast.Call):
+            waiting.append((node.func, node))
+        elif isinstance(node, ast.Attribute):
+            waiting.append((node.value, call))
+    return strongest(found)
 
 
 def decorated_off(node):
@@ -84,23 +108,32 @@ def skips_itself(node):
 
 
 def unconditional(statements):
-    """Yield the plain statements that run before any condition is asked."""
+    """Yield the plain statements that run before any condition is asked, up to one that may already have returned."""
     for node in statements:
         if isinstance(node, (ast.With, ast.AsyncWith)):
             yield from unconditional(node.body)
-        elif isinstance(node, (ast.Expr, ast.Raise)):
+        elif isinstance(node, (ast.Expr, ast.Raise, ast.Assign, ast.AnnAssign, ast.AugAssign, ast.Return)):
             yield node
+        if not isinstance(node, (ast.ClassDef, *FUNCTION)) and any(isinstance(part, ast.Return) for part in ast.walk(node)):
+            return
+
+
+def result_of(node):
+    """Return the call whose result a statement keeps, returns or drops, or None."""
+    value = getattr(node, "value", None)
+    value = value.value if isinstance(value, ast.Await) else value
+    return value if isinstance(value, ast.Call) else None
 
 
 def always_skips(statements):
     """Whether these statements skip the test whatever happens; importorskip only skips when something is not installed."""
-    return any(skips_itself(node) and not of_pytest(getattr(node, "value", None), "importorskip") for node in unconditional(statements))
+    return any(skips_itself(node) and not of_pytest(result_of(node), "importorskip") for node in unconditional(statements))
 
 
 def always_skipping(names):
     """Return the functions that skip the test without a condition, by themselves or through their helpers."""
     found = {place for place, node in names.functions.items() if always_skips(node.body)}
-    helpers = {place: {names.called(place, one.value.func) for one in unconditional(node.body) if isinstance(getattr(one, "value", None), ast.Call)}
+    helpers = {place: {names.called(place, result_of(one).func) for one in unconditional(node.body) if result_of(one)}
                for place, node in names.functions.items()}
     while True:
         more = {place for place, called in helpers.items() if place not in found and called & found}
@@ -264,17 +297,19 @@ def strictness(node):
 
 
 def looked_at(checks):
-    """Return (functions whose result only has to be true, functions whose result is compared with a value)."""
-    truths, compared = set(), set()
+    """Return (how often the result of each function only has to be true, how often it is compared with a value)."""
+    truths, compared = Counter(), Counter()
     for node in checks:
         asked = node.test if isinstance(node, ast.Assert) else node.args[0] if name_of(getattr(node, "func", None)) == "assertTrue" and node.args else None
-        if isinstance(asked, ast.Call):
-            truths.add(ast.unparse(asked.func))
         sides = [asked.left, *asked.comparators] if isinstance(asked, ast.Compare) else node.args[:2] if isinstance(node, ast.Call) and EXACT_NAME.match(name_of(node.func)) else []
-        # f() == True asks no more than f() does
-        if not any(isinstance(side, ast.Constant) and (side.value is None or isinstance(side.value, bool)) for side in sides):
-            compared |= {ast.unparse(side.func) for side in sides if isinstance(side, ast.Call)}
-    return frozenset(truths), frozenset(compared)
+        called = {ast.unparse(side.func) for side in sides if isinstance(side, ast.Call)}
+        # f() == True asks no more than f() does, and neither does len(f()) > 0
+        plain = any(isinstance(side, ast.Constant) and (side.value is None or isinstance(side.value, bool)) for side in sides) or isinstance(asked, ast.Compare) and any(
+            isinstance(side, ast.Constant) and side.value == 0 and isinstance(operator, (ast.Gt, ast.NotEq, ast.Lt)) for side, operator in zip(sides[1:], asked.ops))
+        if isinstance(asked, ast.Call):
+            truths[ast.unparse(asked.func)] += 1
+        (truths if plain else compared).update(called)
+    return truths, compared
 
 
 def always_true(node):
@@ -360,11 +395,14 @@ def counts_of(names):
         checking = {one for one, count in worth.items() if count}
         signs[place] = signs_of(names.functions[place], checks, checking, place[-1].startswith("test"))
         silent = unheard(names.functions[place], checking)
-        heard[place] = sum(id(node) not in silent for node in checks)
+        heard[place] = sum(id(node) not in silent for node in checks) + (total[place] > 0 and any(
+            isinstance(node, ast.Raise) and id(node) not in silent and not skips_itself(node) for node in ast.walk(names.functions[place])))
         passed_on[place] = [key for call, key in called.items() if call not in silent]
     counts = {kind: through_helpers(values, always if kind == "sure" else calls) for kind, values in own.items()}
     heard = through_helpers(heard, passed_on)
-    asked = {place: dict(zip(("truths", "compared"), looked_at(checks))) for place, (checks, _) in parts.items()}
+    looked = {place: looked_at(checks) for place, (checks, _) in parts.items()}
+    # What the helpers ask counts once, however often they are called
+    asked = {place: {kind: sum((looked[other][number] for other in {place} | reached(calls[place], calls)), Counter()) for number, kind in enumerate(("truths", "compared"))} for place in parts}
     return {place: {**asked[place], "checks": total[place], "asserts": total[place], "hushed": total[place] > 0 and not heard[place],
                     **{kind: values[place] for kind, values in counts.items()}} for place in parts}, calls, signs
 
@@ -385,7 +423,7 @@ def rows_of(nodes):
 
     Stacked markers multiply. The number is None when it cannot be known; without any row nothing runs, whatever the others say.
     """
-    counts, off = [], 0
+    counts, on = [], []
     for decorator in (one for node in nodes for one in node.decorator_list):
         if isinstance(decorator, ast.Call) and name_of(decorator.func) == "parametrize":
             values = decorator.args[1] if len(decorator.args) > 1 else next(
@@ -393,9 +431,11 @@ def rows_of(nodes):
             rows = values.elts if isinstance(values, (ast.List, ast.Tuple, ast.Set)) else [None]
             counts.append(None if any(row is None or isinstance(row, ast.Starred) for row in rows) else len(rows))
             # pytest.param(3, marks=pytest.mark.skip); a condition such as skipif still lets the row run elsewhere
-            off += sum(mark_in(word.value) not in ("", "skipif") for row in rows if isinstance(row, ast.Call) and name_of(row.func) == "param"
-                       for word in row.keywords if word.arg == "marks")
-    return 0 if 0 in counts else None if None in counts or not counts else prod(counts), off, None in counts
+            on.append(len(rows) - sum(any(word.arg == "marks" and mark_in(word.value) not in ("", "skipif") for word in row.keywords)
+                                      for row in rows if isinstance(row, ast.Call) and name_of(row.func) == "param"))
+    # A row that is switched off takes all its combinations with the other tables along
+    all_of_them = 0 if 0 in counts else None if None in counts or not counts else prod(counts)
+    return all_of_them, (all_of_them or 0) - prod(on) if all_of_them else sum(count - left for count, left in zip(counts, on) if count), None in counts
 
 
 def given(nodes):
@@ -403,6 +443,31 @@ def given(nodes):
     names = [decorator.args[0] for node in nodes for decorator in node.decorator_list if isinstance(decorator, ast.Call) and name_of(decorator.func) == "parametrize" and decorator.args]
     return {part.strip() for name in names for one in (name.elts if isinstance(name, (ast.List, ast.Tuple)) else [name])
             if isinstance(one, ast.Constant) and isinstance(one.value, str) for part in one.value.split(",")}
+
+
+def named_fixtures(nodes):
+    """Return the names in pytest.mark.usefixtures("db")."""
+    return {argument.value for node in nodes for decorator in node.decorator_list if isinstance(decorator, ast.Call) and name_of(decorator.func) == "usefixtures"
+            for argument in decorator.args if isinstance(argument, ast.Constant)}
+
+
+def arguments_of(node):
+    return {argument.arg for argument in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs)}
+
+
+def needed(place, wanted, fixtures):
+    """Return the fixtures of this file that run before a test: those that it names, those that run by themselves, and what these need."""
+    def visible(key):
+        return key[:-1] == place[:len(key) - 1]
+
+    found = []
+    waiting = [key for key, node in fixtures.items() if visible(key) and (key[-1] in wanted or runs_by_itself(node))]
+    while waiting:
+        key = waiting.pop()
+        if key not in found:
+            found.append(key)
+            waiting += [other for other in fixtures if visible(other) and other[-1] in arguments_of(fixtures[key]) | named_fixtures([fixtures[key]])]
+    return found
 
 
 def is_fixture(node):
@@ -414,8 +479,8 @@ def runs_by_itself(fixture):
         word.arg == "autouse" and isinstance(word.value, ast.Constant) and word.value.value for word in decorator.keywords) for decorator in fixture.decorator_list)
 
 
-def python_cases(path, text):
-    """Return the tests of a Python file; a file that does not parse has none."""
+def python_cases(path, text, collected=False):
+    """Return the tests of a Python file; a file that does not parse has none. collected says that the settings of the project name this file."""
     try:
         tree = ast.parse(text)
         names = PythonNames(tree)
@@ -430,7 +495,8 @@ def python_cases(path, text):
         pytest = uses_pytest(path, tree)
         used = {key for called in calls.values() for key in called}
         # pytest only looks into files whose name says that they hold tests
-        named = re.search(r'test|conftest', path.rsplit("/", 1)[-1], re.IGNORECASE)
+        name = path.rsplit("/", 1)[-1]
+        named = collected or COLLECTED.match(name) and not DATA.match(name)
         fixtures = {place: node for place, node in names.functions.items() if is_fixture(node)}
         always = always_skipping(names)
     except (SyntaxError, ValueError, RecursionError, MemoryError):
@@ -446,11 +512,14 @@ def python_cases(path, text):
             continue
         if place in fixtures:
             continue
-        asked = {argument.arg for argument in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs)}
+        around = [node, *([owner] if owner is not None else ())]
+        asked = arguments_of(node)
         # What runs before the test: the setup of its class, and fixtures that it names or that run by themselves
         setup = [names.method(place[:-1], name) for name in ("setUp", "setUpClass", "asyncSetUp", "setup_method", "setup_class")] if owner is not None else []
-        setup = [key for key in setup if key] + [key for key, other in fixtures.items() if key[:-1] == place[:len(key) - 1] and (key[-1] in asked or runs_by_itself(other))]
-        loaded = owner is None or names.loaded(place[:-1]) or pytest and all(part.startswith("Test") for part in place[:-1])
+        setup = [key for key in setup if key] + needed(place, asked | named_fixtures(around), fixtures)
+        # pytest takes every class called Test...; without pytest in sight, one that asserts like a TestCase but is none was forgotten
+        own = pytest or any(isinstance(part, ast.Assert) for part in ast.walk(node))
+        loaded = owner is None or names.loaded(place[:-1]) or own and all(part.startswith("Test") for part in place[:-1])
         if not loaded and not counts[place]["checks"]:
             # Stand-ins may have methods whose name starts with test too
             continue
@@ -460,9 +529,9 @@ def python_cases(path, text):
         helpers = [other for other in reached(calls[place], calls) if other != place]
         # def test_a(): assert f() == 1 stands on the line of its name
         body = "".join(lines[node.lineno:node.end_lineno]) if node.body[0].lineno > node.lineno else lines[node.lineno - 1][node.body[0].col_offset:]
-        around = [node, *([owner] if owner is not None else ())]
         rows, rows_off, unknown = rows_of(around)
-        head = "".join(lines[min((one.lineno for one in node.decorator_list), default=node.lineno) - 1:node.lineno - 1])
+        # A table in front of the class belongs to every test in it
+        head = "".join("".join(lines[min((one.lineno for one in part.decorator_list), default=part.lineno) - 1:part.lineno - 1]) for part in reversed(around))
         found.append(Case(name=node.name, path=path, line=node.lineno, **counts[place], checked=bool(counts[place]["checks"]), off=off,
                           assumptions=file_skips + (place in skipping) + sum(other in skipping for other in helpers)
                           + sum(key in skipping or any(other in skipping for other in reached(calls[key], calls)) for key in setup), scope=".".join(place[:-1]),

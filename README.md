@@ -121,7 +121,7 @@ In the order in which it is worth reading:
 
 Mutation testing measures how much a test suite notices; NeriGuard measures whether a *change* made it notice less, or whether a new test notices the thing it was written for. The two complement each other.
 
-Work on coding agents that game their tests mostly builds benchmarks: [EvilGenie](https://arxiv.org/abs/2511.21654), [the Reward Hacking Benchmark](https://arxiv.org/abs/2605.02964), [SpecBench](https://arxiv.org/abs/2605.21384), [RewardHackingAgents](https://arxiv.org/abs/2603.11337) and [BenchJack](https://arxiv.org/abs/2605.12673). They ask how often a model takes a shortcut in a prepared task. NeriGuard sits at the other end, in the pull requests of a project, where nobody knows in advance which change took one.
+Work on coding agents that game their tests mostly builds benchmarks: [EvilGenie](https://arxiv.org/abs/2511.21654), [the Reward Hacking Benchmark](https://arxiv.org/abs/2605.02964), [SpecBench](https://arxiv.org/abs/2605.21384), [RewardHackingAgents](https://arxiv.org/abs/2603.11337), and [BenchJack](https://arxiv.org/abs/2605.12673), which audits the benchmarks themselves. They ask how often a model takes a shortcut in a prepared task. NeriGuard sits at the other end, in the pull requests of a project, where nobody knows in advance which change took one.
 
 ## Citation
 

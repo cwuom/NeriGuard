@@ -11,13 +11,16 @@ SOURCES = (*JVM, ".py", *outline.LANGUAGES)
 SNAPSHOT = re.compile(r'(?:^|/)__snapshots__/.+|\.(?:snap|ambr|approved\.\w+)$')
 
 
-def cases(path, text, switched_off=()):
-    """Return the tests of a source. switched_off names annotations of a project that keep a test out of CI."""
+def cases(path, text, switched_off=(), collected=False):
+    """Return the tests of a source. switched_off names annotations of a project that keep a test out of CI.
+
+    collected says that the settings of a project name this file for its Python test runner, whatever the file is called.
+    """
     ending = outline.suffix(path)
     if ending in JVM:
         return jvm.jvm_cases(path, text, switched_off)
     if ending == ".py":
-        return python_tests.python_cases(path, text)
+        return python_tests.python_cases(path, text, collected)
     return outline.outline_cases(path, text) if ending in outline.LANGUAGES else []
 
 

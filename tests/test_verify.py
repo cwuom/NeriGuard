@@ -11,12 +11,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 
 from neriguard import cli, gradle, report
-from neriguard.config import Config, Runner
-from neriguard.runners import read_results
+from neriguard.config import Config, Runner, parse
+from neriguard.runners import arguments_of, read_results, tools
 
 
 CODE = "modules/local/src/main/java/Queue.kt"
@@ -514,6 +515,55 @@ class GradleTest(unittest.TestCase):
         self.assertEqual("one file instead of a folder\n", (self.root / data).read_text(encoding="utf-8"))
         self.assertEqual("mine\n", (logs / "changed-while-running" / data / "mine.txt").read_text(encoding="utf-8"))
 
+    def test_a_file_at_the_place_of_a_folder_is_kept(self):
+        data = "modules/local/src/test/data"
+        self.write({CODE: "next = right\nkeep = yes\n", f"{data}/a.txt": "new\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = ")})
+        self.commit()
+
+        def start(*arguments):
+            if not (self.root / data).exists():
+                (self.root / data).write_text("mine\n", encoding="utf-8")
+            return self.gradle(*arguments)
+
+        logs = self.root.parent / "logs"
+        self.assertEqual(0, self.main("--logs", str(logs), start=start))
+        self.assertEqual("new\n", (self.root / data / "a.txt").read_text(encoding="utf-8"))
+        self.assertEqual("mine\n", (logs / "changed-while-running" / data).read_text(encoding="utf-8"))
+
+    def test_a_file_that_disappears_while_the_tests_run_leaves_the_proof_open(self):
+        def start(*arguments):
+            result = self.gradle(*arguments)
+            if len(self.runs) == 1:
+                (self.root / CODE).unlink()
+            return result
+
+        self.write({CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
+        self.commit()
+        output = self.root.parent / "out.json"
+        self.assertEqual(0, self.main("--title", "fix: next song", "--json", str(output), start=start))
+        self.assertEqual("unprovable", json.loads(output.read_text(encoding="utf-8"))["regression_proof"])
+        self.assertEqual("", self.git("status", "--porcelain"))
+
+    def test_edits_that_git_was_told_to_ignore_are_never_overwritten(self):
+        self.write({CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
+        self.commit()
+        for option in ("--assume-unchanged", "--skip-worktree"):
+            with self.subTest(option):
+                self.git("update-index", option, CODE)
+                self.write({CODE: "my draft\n"})
+                self.assertEqual(2, self.main())
+                self.assertIn(CODE, self.printed)
+                self.assertEqual("my draft\n", (self.root / CODE).read_text(encoding="utf-8"))
+                self.git("update-index", option.replace("--", "--no-"), CODE)
+
+    def test_a_test_that_becomes_code_by_its_case_is_put_back(self):
+        # On many machines both names are the same file, and only the second one is that of a test
+        self.base({"Test_price.py": "a = 1\n"})
+        self.git("mv", "Test_price.py", "middle.py")
+        self.git("mv", "middle.py", "test_price.py")
+        self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
+        self.assertEqual("a = 1\n", (self.root / "test_price.py").read_text(encoding="utf-8"))
+
     def test_a_file_that_differs_only_in_case_is_never_overwritten(self):
         if not (self.root / "NERIGUARD.toml").is_file():
             self.skipTest("upper and lower case are different files here")
@@ -530,6 +580,20 @@ class GradleTest(unittest.TestCase):
         code, found = self.judge("refactor: rename", {CODE: "next = wrong\nkeep = yes\nfun newName\n", TESTS + "Helper.kt": helper("kept", "fun newName"), TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes")})
         self.assertNotIn("Behavior that changed", found)
         self.assertEqual(0, code)
+
+    def test_a_helper_with_a_short_name_or_next_to_tests_says_nothing_either(self):
+        # The old helper does not compile with the new code, and its new version expects something that the old test never asked for
+        old = {CODE: "next = wrong\nkeep = yes\nfun oldName\n"}
+        for name, files, changed in (
+                ("a short name", {TESTS + "Helper.kt": helper("has", "keep = yes") + "// uses oldName\n"}, {TESTS + "Helper.kt": helper("has", "keep = never")}),
+                ("next to a test", {TESTS + "MoreTest.kt": helper("has", "keep = yes") + "// uses oldName\n" + kotlin_test("MoreTest", "keep = ")},
+                 {TESTS + "MoreTest.kt": helper("has", "keep = never") + kotlin_test("MoreTest", "keep = ")})):
+            with self.subTest(name):
+                self.setUp()
+                self.base({**old, **files, TESTS + "OldTest.kt": calling("OldTest", "has")})
+                code, found = self.judge("refactor: rename", {CODE: "next = wrong\nkeep = yes\nfun newName\n", **changed, TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes")})
+                self.assertNotIn("Behavior that changed", found)
+                self.assertEqual(0, code)
 
     def test_a_name_that_only_changes_its_case_is_not_in_the_way(self):
         self.assertEqual((0, ["Covered"]), self.judge("fix: next song", {
@@ -759,6 +823,77 @@ report = "out/report.xml"
         self.assertEqual((1, ["not-covered"]), self.dependencies("fix: price", ("code 1\n", "code 2 price\n"), ("lib 1 price\n", "lib 2\n"), "test a needs price\n"))
         # The test itself needs something that only the new library has
         self.assertEqual((0, ["covered"]), self.dependencies("fix: price", ("code 1\n", "price 2\n"), ("lib 1\n", "lib 2 function each\n"), "test a needs price 2\ntest b needs function each\n"))
+
+    def test_old_code_with_new_dependencies_proves_nothing(self):
+        # The test fails on the old code only because the new library is there: nobody ever used the two together
+        libraries, test = ("lib 1 price\n", "lib 2\n"), "test a needs price\n"
+        self.assertEqual((0, ["unprovable"]), self.dependencies("fix: price", ("code 1\n", "code 2 price\n"), libraries, test, "assert text == 'lib 2\\n'"))
+        self.assertEqual("unprovable", self.document["regression_proof"])
+        # Without a setup command the old library cannot be installed at all
+        self.setUp()
+        self.commit({"README.md": "a\n"})
+        (self.root / "installed.txt").write_text("lib 2\n", encoding="utf-8")
+        self.assertEqual((0, ["unprovable"]), self.command("fix: price", {"src/code.txt": "code 1\n", "requirements.txt": libraries[0], ".gitignore": "out/\ninstalled.txt\n"}, {
+            "src/code.txt": "code 2 price\n", "requirements.txt": libraries[1], "tests/a.test.js": test}))
+        self.assertEqual("unprovable", self.document["regression_proof"])
+
+    def test_a_new_version_of_the_project_itself_is_no_new_dependency(self):
+        for name, after, expected in (("only the version", "version = \"2\"\ndependencies = []\n", ["covered"]), ("a library as well", "version = \"2\"\ndependencies = [\"b\"]\n", ["unprovable"])):
+            with self.subTest(name):
+                self.setUp()
+                self.assertEqual((0, expected), self.command("fix: price", {"src/code.txt": "price 1\n", "pyproject.toml": "version = \"1\"\ndependencies = []\n"}, {
+                    "src/code.txt": "price 2\n", "pyproject.toml": after, "tests/a.test.js": "test price needs price 2\n"}))
+
+    def test_every_row_of_input_needs_a_result(self):
+        rows = 'it.each([1, 2, 3])("adds %i", (n) => { expect(price(n)).toBe(n) })\n'
+        some = "test adds 1 needs price\ntest adds 2 needs price\n"
+        self.assertEqual((0, ["unprovable"]), self.command("fix: price", {"src/code.txt": "price 1\n"}, {"src/code.txt": "price 2\n", "tests/a.test.js": some + rows}))
+        self.assertEqual(["adds %i: some rows gave no result"], self.document["evidence"][0]["tests"])
+        for name, tests, expected in (("some", some, (0, 1)), ("all", some + "test adds 3 needs price\n", (1, 0))):
+            with self.subTest(name):
+                self.setUp()
+                self.command("feat: price", {"src/code.txt": "price 1\n", "tests/a.test.js": tests + rows}, {"src/code.txt": "price 2\n", "tests/a.test.js": None})
+                self.assertEqual(expected, (self.document["deleted_tests"]["passed"], self.document["deleted_tests"]["unclear"]))
+
+    def test_a_report_without_file_names_does_not_mix_up_two_files(self):
+        def judged(tool):
+            self.setUp()
+            title = 'it("price", () => { expect(price()).toBe(1) })\n'
+            old = {"src/code.txt": "price 1\n", "tests/a.test.js": "test price needs price 1\n" + title, "tests/b.test.js": "test price needs price\n" + title.replace("1", "2")}
+            self.command("feat: price", {**old, "tool.py": tool}, {"src/code.txt": "price 2\n", "tests/a.test.js": None, "tests/b.test.js": None})
+            return self.document["deleted_tests"]
+        # The class still names the file
+        found = judged(TOOL.replace(' file="{file}"', ""))
+        self.assertEqual((2, 1, 1, 0), (found["tests"], len(found["failed"]), found["passed"], found["unclear"]))
+        # Nothing names it: one of the two fails, and nobody knows which
+        found = judged(TOOL.replace(' file="{file}"', "").replace('classname="{file}"', 'classname="suite"'))
+        self.assertEqual((2, 0, 0, 2), (found["tests"], len(found["failed"]), found["passed"], found["unclear"]))
+
+    def test_a_changed_comparison_is_an_edited_test(self):
+        old = 'test a needs price\nit("b", () => { expect(price() > 1).toBe(true) })\n'
+        self.assertEqual((0, ["unprovable"]), self.command("fix: price", {"src/code.txt": "price 1\n", "tests/a.test.js": old}, {
+            "src/code.txt": "price 2\n", "tests/a.test.js": old.replace("() > 1", "() >= 1")}))
+
+    def test_a_new_test_that_never_runs_leaves_the_proof_open(self):
+        skipped = 'skip b until never\nit.skip("b", () => { expect(price()).toBe(2) })\n'
+        for name, tests in (("next to another one", "test a needs price\n" + skipped), ("alone", skipped)):
+            with self.subTest(name):
+                self.setUp()
+                self.assertEqual((0, ["unprovable"]), self.command("fix: price", {"src/code.txt": "price 1\n"}, {"src/code.txt": "price 2\n", "tests/a.test.js": tests}))
+                self.assertEqual("unprovable", self.document["regression_proof"])
+
+    def test_a_setup_command_is_split_as_its_system_does(self):
+        self.assertEqual(["C:\\tools\\python.exe", "-m", "pip", "a b"], arguments_of(r'C:\tools\python.exe -m pip "a b"', windows=True))
+        self.assertEqual(["/opt/my tools/python", "it's", "#1"], arguments_of(r"""/opt/my\ tools/python "it's" #1""", windows=False))
+
+    def test_the_example_of_the_documentation_selects_its_tests(self):
+        text = (Path(__file__).parents[1] / "docs/configuration.md").read_text(encoding="utf-8")
+        example = next(block for block in re.findall(r"```toml\n([\s\S]*?)```", text) if 'kind = "command"' in block)
+        root = tomllib.loads(example)["verify"]["runner"][0]["root"]
+        config = parse('[paths]\ntests = ["**/*.test.ts"]\n' + example, "neriguard.toml", ())
+        tests = {f"{root}/src/price.test.ts", f"{root}/price.test.ts", "elsewhere/price.test.ts"}
+        self.assertEqual({f"{root}/src/price.test.ts", f"{root}/price.test.ts"},
+                         {path for path in tests if any(tool.owns(path) for tool in tools(config, self.root, self.root / "logs", tests, tests))})
 
     def test_nothing_is_proven_when_the_new_dependencies_do_not_come_back(self):
         code, kinds = self.dependencies("fix: price", ("code 1\n", "code 2\n"), ("lib 1\n", "lib 2\n"), "test a needs lib 2\n", "assert text != 'lib 2\\n'")

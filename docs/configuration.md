@@ -177,10 +177,12 @@ Everything that writes a JUnit XML report works:
 kind = "command"
 name = "vitest"
 root = "web"
-tests = ["web/**/*.test.ts"]
+tests = ["**/*.test.ts"]
 command = ["npx", "vitest", "run", "--reporter=junit", "--outputFile={report}", "{files}"]
 report = "build/report.xml"
 ```
+
+`tests` says which test files this tool runs, seen from `root`. Without it, a tool of the kind `command` runs all test files below its `root`.
 
 `{files}` becomes the test files to run, `{directories}` their folders (for tools such as `go test` that work on packages), `{report}` the path of the report. `timeout` is in seconds and exists for all kinds.
 

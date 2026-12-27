@@ -75,8 +75,13 @@ Before the release, gpt-6.3-astra reviewed the whole repository in several round
 |---|---:|---:|---:|---:|---:|
 | 1 | 111 | 61 | 4 | 35 | 22 |
 | 2 | 109 | 45 | 3 | 27 | 15 |
+| 3 | 109 | 46 | 0 | 30 | 16 |
 
-The first review found that a tool for finding fake proofs handed out fake proofs itself. Its regression proof said "refuted" when the only new test had been skipped, and "proven" when a helper from the other version had made the test fail. The second one found that repairs had opened new gaps: one new line did not even parse on Python 3.11, and with it no command started. This is the same pattern as in the table above. A repair is a change like any other, and it needs the cases of all earlier rounds.
+The first column says nothing about progress: each reviewer was asked for at most twelve findings per round, the most important ones. The severities are those of the reviewers.
+
+The first review found that a tool for finding fake proofs handed out fake proofs itself. Its regression proof said "refuted" when the only new test had been skipped, and "proven" when a helper from the other version had made the test fail. The second one found that repairs had opened new gaps: one new line did not even parse on Python 3.11, and with it no command started. The third one found no critical problem any more, but thirty that the reviewers called high. Most of them were narrower versions of earlier ones: a table of input in which only some rows had a result, a file whose name changes only its case. A static reader of seven languages and of shell commands does not reach an end this way, and a fourth round would probably have found more. So the review stopped here on purpose. What is known and rare stands in [the limits](limits.md), and the experiments, which run the tests instead of reading them, are the part to rely on.
+
+This is the same pattern as in the table above. A repair is a change like any other, and it needs the cases of all earlier rounds.
 
 ## Adding a rule
 

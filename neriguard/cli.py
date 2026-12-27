@@ -96,6 +96,9 @@ def run_verify(arguments):
         return 0
     unsaved = run_git(root, "status", "--porcelain", "--untracked-files=no").strip() or "\n".join(
         evidence.in_the_way(root, verification.workspace, evidence.flat(verification.repository.changes)))
+    # git keeps quiet about edits in files that somebody marked with update-index --assume-unchanged or --skip-worktree
+    marked = {line[2:] for line in run_git(root, "ls-files", "-v", "-z").split("\0") if line[:1].islower() or line[:1] == "S"}
+    unsaved = unsaved or "\n".join(f"{path} (marked with git update-index)" for path in sorted(marked & evidence.flat(verification.repository.changes)))
     if unsaved:
         print("Commit or move your own changes first: this check swaps files of the checkout. If an earlier run was killed, these may be its "
               f"leftovers: `git restore .` puts tracked files back, the others can go.\n{unsaved}", file=sys.stderr)

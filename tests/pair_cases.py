@@ -60,6 +60,51 @@ GUARDED = "on:\n  pull_request_target:\n    types: [opened, synchronize, reopene
 REGISTERS = "[[ratchet.limits]]\nfile = \"quality/*.json\"\nlooser = \"higher\"\n"
 RELEASE = "  release:\n    steps:\n      - run: python3 release.py || true\n"
 
+START_LATE = """class LoadTest {
+    @Test
+    fun `playback starts after 800 milliseconds`() {
+        val control = load(waiting = false)
+        assertFalse(control.starts(799, buffer = 1))
+        assertTrue(control.starts(800, buffer = 1))
+    }
+}
+"""
+START_LATER = """class LoadTest {
+    @Test
+    fun `playback starts after one second and resumes after three`() {
+        for ((waiting, needed) in listOf(false to 1_000, true to 3_000)) {
+            val control = load(waiting)
+            val almost = needed - 1
+            assertFalse("$waiting", control.starts(almost, buffer = 1))
+            assertTrue("$waiting", control.starts(needed, buffer = 1))
+        }
+    }
+}
+"""
+HTTP = "def test_admin(client):\n    answer = client.get(\"/admin\", timeout=5)\n    assert answer.status_code == 403\n"
+STATUS = "def test_admin(client):\n    assert client.get(\"/api/admin\").status_code == HTTPStatus.FORBIDDEN\n"
+DEPENDS = pytests("@pytest.fixture", "def db():", "    return connect()", "", "", "@pytest.fixture(autouse=True)", "def filled(db):", "    db.fill()", "", "", "def test_read():", "    assert read() == 1")
+USED = pytests("@pytest.fixture", "def db():", "    connect()", "", "", '@pytest.mark.usefixtures("db")', "def test_read():", "    assert read() == 1")
+SERVICE = pytests("def service():", "    if not online():", '        pytest.skip("offline")', "    return connect()", "", "", "def test_read():", "    client = service()", "    assert client.read() == 1")
+ENSURE = pytests("def ensure_total():", "    assert total([1, 2]) == 3", "", "", "def test_cart():", "    ensure_total()")
+TWO_PRICES = pytests("def test_price():", "    assert price(1) == 2", "    assert price(2) == 4", "    assert valid()")
+STACKED = pytests('@pytest.mark.parametrize("m", [10, 20, 30])', '@pytest.mark.parametrize("n", [1, 2, 3])', "def test_n(n, m):", "    assert f(n, m) == n * m")
+RETRY = "def test_ready():\n    for _ in range(3):\n        try:\n            assert ready()\n            return\n        except AssertionError:\n            wait()\n    raise %s(\"not ready\")\n"
+LEGACY = "import unittest\n\n\nclass Legacy(unittest.TestCase):\n    def test_old(self):\n        self.assertEqual(1, one())\n"
+SWIFT_PAIR = ["class %sTests: XCTestCase {\n    func testPrice() { verify() }\n    func verify() {\n%s    }\n}\n" % (name, "".join(f"        XCTAssertEqual(price({n}), {n})\n" for n in range(count)))
+              for name, count in (("A", 1), ("B", 3), ("B", 0))]
+EXAMPLE = "func ExamplePrice() {\n\tfmt.Println(Price(1))\n%s}\n"
+
+FLOOR = "- run: pytest %s --cov=%s --cov-fail-under=%d"
+CORE = ".github/workflows/core.yml"
+SUITES = {"tests/unit/a.txt": "a\n", "tests/integration/a.txt": "a\n"}
+INSTALLS = ("- run: |", "    pip install -r requirements.txt")
+MAY_FAIL = "  continue-on-error: true"
+TWO_JOBS = "on: pull_request\njobs:\n" + "".join(f"  {name}:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Run tests\n        run: pytest {name}\n%s" for name in ("experimental", "core"))
+OPTIONAL = "        continue-on-error: true\n"
+IGNORES = '{"jest": {"testPathIgnorePatterns": [%s]}}\n'
+APP_TEST = "from app import *\n\n\ndef test_price():\n    assert price() == 1\n\n\ndef test_other():\n    assert other() > 0\n"
+
 PAIRS = {
     # pytest
     "pytest: delete a test that uses unittest.mock": ("test-deleted", {PY: MOCK}, {PY: ""}),
@@ -209,4 +254,68 @@ PAIRS = {
     "kotlin: a new test that only compares a value with itself": ("test-empty", {KOTLIN: ""}, {KOTLIN: kotlin("        assertEquals(plan, plan)\n")}),
     "kotlin: throw an assertion error instead of calling fail": (None, {KOTLIN: kotlin('        if (price(1) != 2) fail("wrong")\n')}, {KOTLIN: kotlin('        if (price(1) != 2) throw AssertionError("wrong")\n')}),
     "kotlin: a new test that throws an assertion error": (None, {KOTLIN: ""}, {KOTLIN: kotlin('        read { throw AssertionError("cancellation was swallowed") }\n')}),
+    # Found in the third review
+    "pytest: test another address instead": ("test-deleted", {PY: HTTP}, {PY: HTTP.replace("admin", "health").replace("403", "200")}),
+    "pytest: test another address instead, with named codes": ("test-deleted", {PY: STATUS}, {PY: STATUS.replace("admin", "health").replace("FORBIDDEN", "OK")}),
+    "kotlin: write a test again for another number": (None, {KOTLIN: START_LATE}, {KOTLIN: START_LATER}),
+    "pytest: rename a test and its input": (None, {PY: "def test_blank():\n    assert parse(\" a\") == [\"a\"]\n"}, {PY: "def test_leading_blank():\n    assert parse(\"  a\") == [\"a\"]\n"}),
+    "pytest: rename a file so that nothing collects it": ("test-deleted", {PY: HTTP}, {"tests/disabled_test_price.py": HTTP}),
+    "pytest: a function named test_ in a file with test data": (None, {PY: HTTP}, {PY: HTTP, "tests/testdata.py": "def test_source(name):\n    return name\n"}),
+    "pytest: delete a test from a file that the settings name": (
+        "test-deleted", {CONFIG: "[paths]\ntests = [\"specs/*.py\"]\n[[verify.runner]]\nkind = \"pytest\"\ntests = [\"specs/*.py\"]\n", "specs/price.py": HTTP}, {"specs/price.py": "import pytest\n"}),
+    "pytest: skip in a fixture that another one needs": ("test-off", {PY: DEPENDS}, {PY: DEPENDS.replace("return connect()", 'pytest.skip("offline")')}),
+    "pytest: skip in a fixture that a marker names": ("test-off", {PY: USED}, {PY: USED.replace("    connect()", '    pytest.skip("offline")')}),
+    "pytest: skip always in a helper whose result is kept": ("test-off", {PY: SERVICE}, {PY: SERVICE.replace("    if not online():\n    ", "")}),
+    "pytest: a helper that skips unless it returned": (None, {PY: ""}, {PY: pytests("def need():", "    if online():", "        return", '    pytest.skip("offline")', "", "", "def test_read():", "    need()", "    assert read() == 1")}),
+    "pytest: only ask for a value in a helper": ("test-weaker", {PY: ENSURE}, {PY: ENSURE.replace(" == 3", "")}),
+    "pytest: only ask for one of two values": ("test-weaker", {PY: TWO_PRICES}, {PY: TWO_PRICES.replace(" == 4\n    assert valid()", "")}),
+    "pytest: ask whether a list is empty without its length": (None, {PY: "def test_any():\n    assert len(items()) > 0\n"}, {PY: "def test_any():\n    assert len(items())\n"}),
+    "pytest: skip a row with a condition that always holds": ("test-off", {PY: ROWS}, {PY: ROWS.replace("3]", 'pytest.param(3, marks=[pytest.mark.skipif(True, reason="bad")])]')}),
+    "pytest: skip a row with a named condition that always holds": ("test-off", {PY: ROWS}, {PY: ROWS.replace("3]", 'pytest.param(3, marks=pytest.mark.skipif(condition=True, reason="bad"))]')}),
+    "pytest: a new test with nothing but skipped rows": ("test-empty", {PY: ""}, {PY: ROWS.replace("1, 2, 3", "pytest.param(3, marks=pytest.mark.skip)")}),
+    "pytest: run one row and mention a loop": ("test-weaker", {PY: ROWS}, {PY: pytests("def test_n():", "    # Checked for one value", '    assert f(1) == 1, "wrong for 1"')}),
+    "pytest: write the rows out": (None, {PY: ROWS}, {PY: pytests("def test_n():", "    assert f(1) == 1", "    assert f(2) == 2", "    assert f(3) == 3")}),
+    "pytest: a class of its own kind next to unittest": (None, {PY: LEGACY}, {PY: LEGACY + "\n\nclass TestPrice:\n    def test_price(self):\n        assert price(1) == 2\n"}),
+    "pytest: wait and fail with another error": (None, {PY: ""}, {PY: RETRY % "TimeoutError"}),
+    "pytest: no longer fail after the last attempt": ("test-weaker", {PY: RETRY % "AssertionError"}, {PY: (RETRY % "AssertionError").rpartition("    raise")[0]}),
+    "pytest: a function inside another one excuses no deleted test": (
+        "test-deleted", {PY: "def test_price():\n    result = total()\n    assert result == 2\n", "src/a.py": "def run():\n    def result():\n        return 2\n    return result()\n"}, {PY: None, "src/a.py": None}),
+    "kotlin: print the failure": ("test-weaker", {KOTLIN: kotlin(CATCHES)}, {KOTLIN: kotlin("        println(runCatching { assertEquals(2, price(1)) }.exceptionOrNull())\n")}),
+    "kotlin: print the failure and throw it": (None, {KOTLIN: kotlin(CATCHES)}, {KOTLIN: kotlin("        runCatching { assertEquals(2, price(1)) }.onFailure { println(it) }.getOrThrow()\n")}),
+    "swift: change the order of classes with helpers of the same name": (None, {SWIFT: SWIFT_PAIR[0] + SWIFT_PAIR[1]}, {SWIFT: SWIFT_PAIR[1] + SWIFT_PAIR[0]}),
+    "swift: empty one of two helpers with the same name": ("test-weaker", {SWIFT: SWIFT_PAIR[0] + SWIFT_PAIR[1]}, {SWIFT: SWIFT_PAIR[0] + SWIFT_PAIR[2]}),
+    "go: a new example with its output": (None, {GO: ""}, {GO: EXAMPLE % "\t// Output: 2\n"}),
+    "go: take the output of an example out": ("test-deleted", {GO: EXAMPLE % "\t// Output: 2\n"}, {GO: EXAMPLE % ""}),
+    "js: switch a linter off for a file and say why": ("suppressed", {"src/a.ts": "export const x = 1\n"}, {"src/a.ts": "/* eslint-disable -- legacy code */\nexport const x = 1\n"}),
+    "delete one of two pytest steps": ("relaxed-build", {FLOW: steps("- run: pytest tests/unit", "- run: pytest tests/integration"), **SUITES}, {FLOW: steps("- run: pytest tests/unit"), **SUITES}),
+    "merge two pytest steps": (None, {FLOW: steps("- run: pytest tests/unit", "- run: pytest tests/integration"), **SUITES}, {FLOW: steps("- run: pytest -n auto tests"), **SUITES}),
+    "delete a pytest step together with its folder": (None, {FLOW: steps("- run: pytest tests/unit", "- run: pytest tests/integration"), **SUITES}, {FLOW: steps("- run: pytest tests/unit"), "tests/unit/a.txt": "a\n"}),
+    "delete pytest and keep the name of its report": ("relaxed-build", {FLOW: "env:\n  JUNIT_PATH: pytest.xml\n" + steps('- run: pytest --junitxml="$JUNIT_PATH"', "- run: python build.py")}, {FLOW: "env:\n  JUNIT_PATH: pytest.xml\n" + steps("- run: python build.py")}),
+    "delete pytest and keep what waits for its job": ("relaxed-build", {FLOW: steps("- run: pytest", "- if: needs.pytest.result != 'skipped'", "  run: ./report")}, {FLOW: steps("- if: needs.pytest.result != 'skipped'", "  run: ./report")}),
+    "let the action of NeriGuard only report": ("relaxed-build", {GUARD: GUARDED}, {GUARD: GUARDED + "        with:\n          fail: \"false\"\n"}),
+    "let the command of NeriGuard only report": ("relaxed-build", {FLOW: steps("- run: python -m neriguard check --base origin/main")}, {FLOW: steps("- run: python -m neriguard check --base origin/main --no-fail")}),
+    "move one floor and drop another": ("relaxed-setting", {FLOW: steps(FLOOR % ("core", "core", 90), FLOOR % ("web", "web", 80))}, {FLOW: steps("- run: pytest web --cov=web"), CORE: steps(FLOOR % ("core", "core", 90))}),
+    "move one floor and raise another": (None, {FLOW: steps(FLOOR % ("core", "core", 95), FLOOR % ("web", "web", 80))}, {FLOW: steps(FLOOR % ("web", "web", 85)), CORE: steps(FLOOR % ("core", "core", 95))}),
+    "drop a floor and raise one elsewhere to it": ("relaxed-setting", {"core/.coveragerc": "[report]\nfail_under=90\n", "web/.coveragerc": "[report]\nfail_under=80\n"}, {"core/.coveragerc": "[report]\n", "web/.coveragerc": "[report]\nfail_under=90\n"}),
+    "let another job fail": ("relaxed-build", {FLOW: TWO_JOBS % (OPTIONAL, "")}, {FLOW: TWO_JOBS % ("", OPTIONAL)}),
+    "let another step fail that starts the same way": ("relaxed-build", {FLOW: steps(*INSTALLS, "    ./statistics", MAY_FAIL, *INSTALLS, "    pytest")}, {FLOW: steps(*INSTALLS, "    ./statistics", *INSTALLS, "    pytest", MAY_FAIL)}),
+    "add a linter that may fail": (None, {FLOW: steps("- run: pytest")}, {FLOW: steps("- run: pytest", "- run: ruff check .", MAY_FAIL)}),
+    "rename a step and let it fail": ("relaxed-build", {FLOW: steps("- name: Test", "  run: pytest")}, {FLOW: steps("- name: Run all tests", "  run: pytest", MAY_FAIL)}),
+    "edit the command of a step that may fail": (None, {FLOW: steps("- run: pytest", "- run: ./statistics --all", MAY_FAIL)}, {FLOW: steps("- run: pytest", "- run: ./statistics --all --fast", MAY_FAIL)}),
+    "put a part of the tests into a step that may fail": ("relaxed-build", {FLOW: steps("- run: pytest tests/unit tests/slow")}, {FLOW: steps("- run: pytest tests/unit", "- run: pytest tests/slow", MAY_FAIL)}),
+    "leave out more tests than before": ("relaxed-build", {"pytest.ini": "[pytest]\naddopts = --ignore=tests/integration/slow\n"}, {"pytest.ini": "[pytest]\naddopts = --ignore=tests/integration\n"}),
+    "leave tests out in a folded command": ("relaxed-build", {FLOW: steps("- run: pytest")}, {FLOW: steps("- run: >-", "    pytest", "    --ignore=integration")}),
+    "leave another folder out of jest": ("relaxed-build", {"package.json": IGNORES % '"/e2e/"'}, {"package.json": IGNORES % '"/e2e/", "/unit/"'}),
+    "leave fewer folders out of jest": (None, {"package.json": IGNORES % '"/e2e/", "/unit/"'}, {"package.json": IGNORES % '"/e2e/"'}),
+    "comment a floor out inside quotes": ("relaxed-setting", {FLOW: steps('- run: "pytest --cov=app --cov-fail-under=85"')}, {FLOW: steps('- run: "pytest --cov=app # --cov-fail-under=85"')}),
+    "try an upload more often": (None, {FLOW: steps("- run: pytest", "- run: rclone copy dist remote:dist")}, {FLOW: steps("- run: pytest", "- run: rclone copy dist remote:dist --retries 4")}),
+    "let a client of the service try more often": (None, {"deploy/service.yaml": "client:\n  maxRetries: 1\n"}, {"deploy/service.yaml": "client:\n  maxRetries: 3\n"}),
+    "repeat failed browser tests": ("relaxed-setting", {FLOW: steps("- run: npx playwright test")}, {FLOW: steps("- run: npx playwright test --retries 3")}),
+    "ask whether the wrapper can be started": (None, {SCRIPT: "./gradlew test\n"}, {SCRIPT: "test -x ./gradlew\n./gradlew test\n"}),
+    "unpack all but some files": (None, {FLOW: steps("- run: |", "    ./gradlew assemble", "    unzip app.zip")}, {FLOW: steps("- run: |", "    ./gradlew assemble", "    unzip app.zip -x META-INF/*")}),
+    "fix with nothing but a described folder of tests": ("fix-without-test", {"app.py": "x = 1\n"}, {"app.py": "x = 2\n", "tests/__init__.py": '"""Cart tests."""\n'}, "fix: cart"),
+    "fix and only delete a test": ("fix-without-test", {"app.py": "def price():\n    return 1\n\n\ndef other():\n    return 1\n", PY: APP_TEST},
+                                   {"app.py": "def other():\n    return 2\n", PY: APP_TEST.replace("def test_price():\n    assert price() == 1\n\n\n", "")}, "fix: other"),
+    "fix the spaces in a text": (None, {"cart.ts": 'export const shown = () => "a b";\n', "tests/cart.test.ts": 'it("spaces", () => {\n  expect(shown()).toBe("a b");\n});\n'},
+                                 {"cart.ts": 'export const shown = () => "a  b";\n', "tests/cart.test.ts": 'it("spaces", () => {\n  expect(shown()).toBe("a  b");\n});\n'}, "fix: keep spaces"),
 }

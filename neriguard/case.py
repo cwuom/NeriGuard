@@ -42,10 +42,10 @@ class Case:
     table: bool = False
     # Rows that are written out but marked as skipped or as expected to fail
     rows_off: int = 0
-    # Python: arguments that no written table fills in, and functions whose result only has to be true or is compared with a value
+    # Python: arguments that no written table fills in, and how often the result of a function only has to be true or is compared with a value
     asks: frozenset = frozenset()
-    truths: frozenset = frozenset()
-    compared: frozenset = frozenset()
+    truths: Counter = field(default_factory=Counter)
+    compared: Counter = field(default_factory=Counter)
     # Whether every check in it is caught, or stands behind the end of the test
     hushed: bool = False
     # Annotations or decorators, and a table of input in front of the body
@@ -113,6 +113,9 @@ def about_other_things(left, right):
     """Whether tests with different names mostly use different texts and numbers: calling the same client is no sign of the same test."""
     ours, others = set(LITERAL.findall(left)), set(LITERAL.findall(right))
     share = len(ours & others) / max(1, min(len(ours), len(others)))
+    if min(len(ours), len(others)) == 1:
+        # With one text in each, another address and another expected name: client.get("/admin") ... FORBIDDEN and client.get("/health") ... OK
+        return share < 1 and other_subject(left, right) and set(words(LITERAL.sub(" ", left))) != set(words(LITERAL.sub(" ", right)))
     return min(len(ours), len(others)) > 1 and (share < 0.5 or share < 1 and other_subject(left, right))
 
 

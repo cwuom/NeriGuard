@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 import unicodedata
 
-from .case import SOMETIMES, pair, words
+from .case import SOMETIMES, pair
 from .gitrepo import Repository, run_git
 from .gradle import Gradle, test_scopes
 from .outline import suffix
@@ -26,8 +26,11 @@ from .testsuite import JVM, SOURCES, cases
 # Besides the code itself, these change what a test does
 BUILD_INPUT = re.compile(r'(?:^|/)(?:src/debug|build-logic|buildSrc)/|^gradle/|\.gradle(?:\.kts)?$|(?:^|/)gradle\.properties$')
 DEPENDENCIES = re.compile(r'(?:^|/)(?:requirements[\w.-]*\.(?:txt|in)|pyproject\.toml|setup\.(?:py|cfg)|(?:uv|poetry|Pipfile|package-lock|npm-shrinkwrap|yarn|pnpm-lock|bun|Cargo)\.?(?:lock|json|yaml|lockb)?|package\.json|go\.(?:mod|sum)|Cargo\.toml)$')
+OWN_VERSION = re.compile(r'\s*["\']?version["\']?\s*[:=]')
 ALWAYS_SHIPPED = re.compile(r'(?:^|/)src/main/')
 ROUNDS = 5
+# A report without file names may still name the file in the class of a test
+FILE_NAME = re.compile(r'[\w./\\-]*\.(?:[cm]?[jt]sx?|go|swift)\b')
 # What a title of a test with a table leaves open: "adds %i", "adds $a", "adds ${a}"
 PLACEHOLDER = re.compile(r'%[a-zA-Z%#]|\$\{[^}]*\}|\$[\w.]+')
 
@@ -88,7 +91,18 @@ class Workspace:
         self.left, self.kept = {}, []
         # A file that became a folder or a link takes the place of others: these only move together
         self.places = defaultdict(set)
+        # Files that disappeared while the tests ran: putting them back must not make that forgotten
+        self.vanished = set()
         changed = set(changed)
+        # Where upper and lower case are the same file, Price.py cannot go without price.py
+        spelled = defaultdict(set)
+        for path in changed:
+            spelled[path.casefold()].add(path)
+        for names in spelled.values():
+            if len(names) > 1 and len({(one.stat().st_dev, one.stat().st_ino) for one in map(Path(root).joinpath, names) if one.exists()}) == 1 \
+                    and all((Path(root) / name).exists() for name in names):
+                for name in names:
+                    self.places[name] |= names - {name}
         for path in changed:
             for parent in Path(path).parents:
                 if parent.as_posix() in changed:
@@ -118,7 +132,7 @@ class Workspace:
 
     def edited(self):
         """Return the files that no longer are what this check left there."""
-        return sorted({path for path, _ in self.kept} | {path for path, known in self.left.items() if self.digest(path) != known})
+        return sorted(self.vanished | {path for path, _ in self.kept} | {path for path, known in self.left.items() if self.digest(path) != known})
 
     def keep_edits(self, paths):
         """Copy files that changed since this check wrote them: somebody saved them, or the tests themselves write there."""
@@ -126,6 +140,8 @@ class Workspace:
             now = self.digest(path) if path in self.left else None
             if now is not None and now != self.left[path]:
                 self.keep(path, now)
+            elif now is None and self.left.get(path) is not None:
+                self.vanished.add(path)
 
     def keep_inside(self, folder):
         """Copy what appeared in a folder since the start: git clears the folder to put a file in its place."""
@@ -168,6 +184,10 @@ class Workspace:
                 parent.rmdir()
         for path in sorted(present):
             self.keep_inside(path)
+            # Everything that this check knows is gone by now: a file at the place of a folder is somebody's, and git would replace it
+            for parent in Path(path).parents:
+                if (self.root / parent).is_file() and not self.behind_link(parent) and parent.as_posix() not in {name for name, _ in self.kept}:
+                    self.keep(parent.as_posix(), self.digest(parent))
         if present:
             # git writes them, so links, executable bits and line endings are the same as after a checkout; the index stays as it is
             run_git(self.root, "--literal-pathspecs", "restore", "--worktree", f"--source={commit}", "--pathspec-from-file=-", "--pathspec-file-nul",
@@ -243,6 +263,8 @@ class Verification:
         self.outdated = False
         self.deleted = {"tests": 0, "failed": [], "passed": 0, "unclear": 0}
         self.gone, self.fresh = None, None
+        # How many tests of the changed files have the same name, at both commits
+        self.names, self.new_names = Counter(), Counter()
         self.not_owned = sorted(path for path in flat(self.tests) if path.endswith(SOURCES) and not any(tool.owns(path) for tool in self.tools)
                                 and self.holds_tests(path))
 
@@ -311,7 +333,8 @@ class Verification:
         side.failed = [one for one in run.results if one.status == "failed"]
         side.seen = run.results
         side.unusable += [one.id for one in run.results if one.status == "unusable"]
-        self.without_foreign_helpers(side, tool, {path for path in replaced if not self.holds_tests(path)}, "old" if other == self.base else "new")
+        # Only Gradle compiles a whole folder at once, so that a file with tests may lend its functions to others
+        self.without_foreign_helpers(side, tool, {path for path in replaced if isinstance(tool, Gradle) or not self.holds_tests(path)}, "old" if other == self.base else "new")
         # Another module that does not compile changes nothing about the results that are there
         if run.broken - ours:
             side.problems.append(f"{len(run.broken)} other files do not compile, for example {min(run.broken)}")
@@ -326,7 +349,7 @@ class Verification:
         """Take out failures of tests that ran with the other version of a helper: that may be why they fail, and not the code."""
         if not helpers or not side.failed:
             return
-        chosen, left_out = tool.choose(helpers)
+        chosen, left_out = tool.users(helpers)
         users = [one for one in side.failed if left_out or (
             one.owner.split("$")[0] in chosen.get(one.place, ()) if isinstance(chosen, dict) else not one.file or one.file in chosen)]
         side.failed = [one for one in side.failed if one not in users]
@@ -387,6 +410,9 @@ class Verification:
             problem = self.restore()
             if problem:
                 self.say(f"the dependencies of the old commit are still installed: {problem}")
+                side = self.old_on_new or self.new_on_old
+                if side is not None and problem not in side.problems:
+                    side.problems.append(f"the dependencies of the old commit are still installed: {problem}")
         edited = self.workspace.edited()
         for side in (self.new_on_old, self.old_on_new) if edited else ():
             if side is not None:
@@ -419,7 +445,9 @@ class Verification:
                 return Side(problems=[wrong])
             self.workspace.swap(flat(self.shipped), self.base)
         side = self.experiment(name, new_tests, self.base)
-        side.problems += [problem] * bool(problem and side.ran and not side.failed)
+        if problem and side.ran:
+            # Old code with new dependencies is a mix that nobody ever used, so a failure in it shows no error that was there
+            side.distrust(problem)
         return self.with_submodules(side) if fix else side
 
     def with_submodules(self, side):
@@ -457,14 +485,21 @@ class Verification:
         return prepare(self.config, self.root, self.logs)
 
     def inputs(self):
-        return [change for change in self.rest if any(path and (BUILD_INPUT.search(path) or DEPENDENCIES.search(path)) for path in change)]
+        return [change for change in self.rest if any(path and (BUILD_INPUT.search(path) or DEPENDENCIES.search(path)) for path in change) and not self.only_a_release(*change)]
+
+    def only_a_release(self, old, new):
+        """Whether a file with dependencies only gives the project itself another version."""
+        if not old or not new or not DEPENDENCIES.search(new):
+            return False
+        was, now = (Counter(text.splitlines()) for text in (self.repository.before(old) or "", self.repository.after(new) or ""))
+        return all(OWN_VERSION.match(line) for line in (was - now) + (now - was))
 
     def sort_deleted(self):
         """Find the deleted tests among the results of the old tests, and take the failed ones out of the other failures."""
         self.compare_tests()
         self.deleted["tests"] = len(self.gone)
         for entry in self.gone:
-            results = results_of(entry, self.old_on_new.seen)
+            results = results_of(entry, self.old_on_new.seen, self.names[name_of(entry)] == 1)
             # Two tests of a file may have the same name; when only one of them fails, nobody knows which
             both = {one.id for one in results if one.status == "passed"} & {one.id for one in results if one.status == "failed"}
             failed = [one for one in results if one in self.old_on_new.failed and one.id not in both]
@@ -472,7 +507,7 @@ class Verification:
                 # A test with several rows of input is still one test
                 more = f" (and {len(failed) - 1} more rows)" if len(failed) > 1 else ""
                 self.deleted["failed"].append(replace(failed[0], message=failed[0].message + more))
-            elif results and all(one.status == "passed" for one in results) and not self.workspace.edited():
+            elif results and all(one.status == "passed" for one in results) and complete(entry, results) and not self.workspace.edited():
                 self.deleted["passed"] += 1
             else:
                 self.deleted["unclear"] += 1
@@ -499,6 +534,8 @@ class Verification:
         if self.gone is not None:
             return
         before, after = self.tests_at(self.base, [old for old, _ in self.tests]), self.tests_at(self.repository.head, [new for _, new in self.tests])
+        self.names = Counter(map(name_of, before))
+        self.new_names = Counter(map(name_of, after))
         waiting, left, edited = defaultdict(list), [], []
 
         # Match equal names of the same class first, so that another class with a test of that name is not mistaken for it
@@ -507,7 +544,7 @@ class Verification:
 
         def text(entry):
             # The rows of input are in front of the body
-            return words(entry.case.head), words(entry.case.body)
+            return entry.case.head.split(), entry.case.body.split()
 
         for entry in after:
             waiting[key(entry)].append(entry)
@@ -515,7 +552,8 @@ class Verification:
             if waiting[key(entry)]:
                 same = next((other for other in waiting[key(entry)] if text(other) == text(entry)), waiting[key(entry)][0])
                 waiting[key(entry)].remove(same)
-                edited += [same] * (text(entry) != text(same))
+                # Editing a test that stays switched off changes nothing about what is proven
+                edited += [same] * (text(entry) != text(same) and not (switched_off(entry.case) and switched_off(same.case)))
             else:
                 left.append(entry)
         rest = {id(entry.case): entry for entries in waiting.values() for entry in entries}
@@ -530,9 +568,13 @@ class Verification:
         self.compare_tests()
         found = []
         for entry in self.fresh:
-            statuses = {one.status for one in results_of(entry, self.new_on_old.seen)}
-            if entry.path not in self.new_on_old.unusable and not switched_off(entry.case) and (not statuses or "skipped" in statuses):
-                found.append(f"{entry.case.name}: {'skipped' if statuses else 'gave no result'}")
+            results = results_of(entry, self.new_on_old.seen, self.new_names[name_of(entry)] == 1)
+            statuses = {one.status for one in results}
+            # The project says itself which tests never run here
+            if entry.path in self.new_on_old.unusable or entry.case.off and entry.case.off in self.config.switched_off:
+                continue
+            if not statuses or "skipped" in statuses or not complete(entry, results):
+                found.append(f"{entry.case.name}: {'skipped' if 'skipped' in statuses or switched_off(entry.case) else 'some rows gave no result' if statuses else 'gave no result'}")
         return found
 
 
@@ -540,10 +582,32 @@ def switched_off(case):
     return bool(case.off) and not SOMETIMES.match(case.off)
 
 
-def results_of(entry, results):
-    """Return the results of one test among those of all; there are several when it has rows of input."""
+def name_of(entry):
+    return entry.tool, entry.place, entry.case.name
+
+
+def complete(entry, results):
+    """Whether there is a result for every row of input that is written out; a filter may leave some of them out."""
+    return entry.case.rows is None or suffix(entry.path) in (".go", ".swift") or len(results) >= entry.case.rows
+
+
+def told_apart(entry, results, only):
+    """Leave out results of other files. When a report names no files, the class may; when it does not either, the name has to be the only one."""
+    folder, found = Path(entry.path).parent.as_posix(), []
+    for one in results:
+        file = FILE_NAME.search(one.owner)
+        if one.file or file and (entry.path.endswith(file[0].lstrip("./")) or file[0].endswith(entry.path)) or not file and (
+                only or suffix(entry.path) == ".go" and folder != "." and one.owner.endswith(folder)):
+            found.append(one)
+    return found
+
+
+def results_of(entry, results, only=True):
+    """Return the results of one test among those of all; there are several when it has rows of input. only says that no other file has a test of that name."""
     case, ending = entry.case, suffix(entry.path)
     near = [one for one in results if one.tool == entry.tool and one.place == entry.place and one.file in ("", entry.path)]
+    if ending not in (*JVM, ".py"):
+        near = told_apart(entry, near, only)
     if ending in JVM:
         inner = "".join(rf"\${re.escape(one)}" for one in case.scope.split(".")[1:]) if case.scope else r"(?:\$[^.]+)?"
         prefix = rf"^{re.escape(entry.owner)}{inner}\." if entry.owner else r"\."

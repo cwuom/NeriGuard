@@ -42,6 +42,9 @@ LOOKED_AT = re.compile(r'\s*\.\s*(?:getOrThrow|exceptionOrNull|isFailure|isSucce
 ONLY_LOGGED = re.compile(r'(?:\s*\??\.\s*(?:exceptionOrNull\s*\(\s*\)|onFailure|let|also))+\s*\{\s*(?:\w+\s*->)?\s*'
                          r'(?:(?:print\w*|\w+\.printStackTrace|(?:Log|log|logger|Timber)\.\w+)\s*\([^{}\n]*\)[\s;]*)*\}|'
                          r'\s*\.\s*exceptionOrNull\s*\(\s*\)\s*\??\.\s*printStackTrace\b')
+# .onFailure { ... }.also { ... }.getOrThrow
+CHAIN = re.compile(r'(?:\s*\??\.\s*\w+\s*(?:\([^()\n]*\))?\s*(?:\{[^{}]*\})?(?=\s*\??\.))*(?:\s*\.getOrThrow)?')
+PRINTED = re.compile(r'\b(?:print\w*|(?:Log|log|logger|Timber)\.\w+)\s*\([^()\n]*$')
 KEPT_RESULT = re.compile(r'\bva[lr]\s+(\w+)\s*(?::[^=\n]+)?=\s*$|(?:\breturn|=|\()\s*$')
 # When the condition does not hold, the assertion never runs
 CONDITION = re.compile(r'\bif\s*(?=\()|\?\.(?:let|also|run|apply)\s*(?=\{)')
@@ -167,7 +170,9 @@ def swallowing(masked, span, asserting, pairs, runs_code):
     for match in RUN_CATCHING.finditer(masked, body, end):
         stop = closing(masked, match.end())
         kept = KEPT_RESULT.search(masked[max(body, match.start() - 200):match.start()])
-        looked_at = LOOKED_AT.match(masked, stop) and not ONLY_LOGGED.match(masked, stop) or kept and (not kept[1] or re.search(rf'\b{kept[1]}\b', masked[stop:end]))
+        thrown = ".getOrThrow" in re.sub(r'\s+', "", CHAIN.match(masked, stop)[0])
+        looked_at = thrown or not PRINTED.search(masked[max(body, match.start() - 60):match.start()]) and (
+            LOOKED_AT.match(masked, stop) and not ONLY_LOGGED.match(masked, stop) or kept and (not kept[1] or re.search(rf'\b{kept[1]}\b', masked[stop:end])))
         if asserts(match.end(), stop) and not looked_at:
             found.append((match.end(), stop))
     return found
@@ -376,7 +381,7 @@ def jvm_cases(path, text, switched_off=()):
         # Catching errors only matters in a helper that checks something itself or runs code for others
         caught, own_loud, others = swallowed(view, name, (body, end)) if name in checking | takes_code else (0, 0, [])
         heard[name] += own_loud
-        passed[name] += others
+        passed[name] += others + views[start][1]
         signs[name].update(caught=caught,
                            leaves=early_leaves(view, (body, end), pairs, inner[start], to_check(view, (body, end), skipped, known, checking)),
                            always_true=len(ALWAYS_TRUE.findall(source)))

@@ -5,6 +5,8 @@ from itertools import product, takewhile
 import re
 
 
+# pytest.xml is a report and needs.pytest.result a job: neither runs pytest
+TOOL, ENDS = r'(?<![\w.-])', r'(?![\w-]|\.\w)'
 # Removing a check equals relaxing it. Only the names of tasks and commands count, so wrapping a line or moving to another file removes nothing.
 # Gradle tasks keep their module path: checking one module less is checking less
 CHECKS = (
@@ -13,9 +15,9 @@ CHECKS = (
     r'lint(?:Debug|Release|VitalRelease)|connected\w*AndroidTest|(?:mutation|integration)Test|pitest|detekt|ktlintCheck|spotlessCheck|koverVerify|jacocoTestCoverageVerification)\b',
     r'\bmvnw? (?:-\S+ )*(?:test|verify|install|package)\b',
     # Python
-    r'\bunittest(?: discover)?(?: -[sp] \S+)*', r'\bpytest\b', r'\b(?:tox|nox)\b', r'\bruff (?:check|format)\b', r'\b(?:mypy|pyright|flake8|pylint|bandit)\b',
+    r'\bunittest(?: discover)?(?: -[sp] \S+)*', rf'{TOOL}pytest{ENDS}', rf'{TOOL}(?:tox|nox){ENDS}', r'\bruff (?:check|format)\b', rf'{TOOL}(?:mypy|pyright|flake8|pylint|bandit){ENDS}',
     # JavaScript
-    r'\b(?:npm|yarn|pnpm|bun) (?:run )?(?:test|lint|typecheck|type-check|check|e2e|coverage)[\w:.-]*', r'\b(?:jest|vitest|mocha|eslint|tsc)\b', r'\b(?:playwright|cypress) (?:test|run)\b',
+    r'\b(?:npm|yarn|pnpm|bun) (?:run )?(?:test|lint|typecheck|type-check|check|e2e|coverage)[\w:.-]*', rf'{TOOL}(?:jest|vitest|mocha|eslint|tsc){ENDS}', r'\b(?:playwright|cypress) (?:test|run)\b',
     # Go, Rust, Swift, C and C++
     r'\bgo (?:test|vet)\b', r'\b(?:golangci-lint|staticcheck)\b', r'\bcargo (?:test|clippy|fmt|nextest)\b', r'\bswift test\b', r'\bxcodebuild\b.*?\btest\b', r'\bctest\b',
     r'\bneriguard (?:check|verify)\b',
@@ -24,6 +26,8 @@ CHECK_NAME = re.compile("|".join(f"(?:{one})" for one in CHECKS))
 COMPILED = {(): CHECK_NAME}
 
 
+# These run what they are given, and everything without that
+TAKES_PLACES = re.compile(rf'{TOOL}(pytest|jest|vitest|go test|playwright test|mypy|ruff check|eslint){ENDS}([^&|;]*)')
 # Tasks with everyday names only count where Gradle is started, at any place behind its options and other tasks
 GRADLE_COMMAND = re.compile(r'\bgradlew?(?:\.bat)?\b([^&|;]*)')
 GRADLE_TASKS = {"test", "check", "build", "lint"}
@@ -108,8 +112,17 @@ def commands(text):
             yield line
 
 
-def checks_run(text, more=()):
-    """Return the checks that a build script or workflow runs, with their module if one is given; more holds patterns of the project."""
+def places_of(command, places):
+    """Return the files and folders of the repository that a command names, or ["."] when it names none and so runs everything."""
+    named = [word.removeprefix("./").split("::")[0].removesuffix("/...").rstrip("/") for word in command.split() if not word.startswith("-")]
+    return [name for name in named if name in places] or ["."]
+
+
+def checks_run(text, more=(), places=()):
+    """Return the checks that a build script or workflow runs, with their module if one is given; more holds patterns of the project.
+
+    With the files and folders of the repository as places, "pytest tests/unit" also gives ("pytest", "tests/unit").
+    """
     more = tuple(more)
     if more not in COMPILED:
         COMPILED[more] = re.compile("|".join(f"(?:{one})" for one in (*more, *CHECKS)))
@@ -125,6 +138,8 @@ def checks_run(text, more=()):
         for variant in variants:
             variant = LEFT_OUT.sub("", variant)
             found.update(match[0].strip() for match in COMPILED[more].finditer(variant))
+            for match in TAKES_PLACES.finditer(variant) if places else ():
+                found |= {(match[1], place) for place in places_of(match[2], places)}
             found.update(word for command in GRADLE_COMMAND.findall(variant) for word in command.split() if word in GRADLE_TASKS)
     return found
 
@@ -133,6 +148,12 @@ def matches(path, pattern):
     """"*" stays in one directory, "**/" covers any number of them."""
     expression = re.escape(pattern).replace(r'\*\*/', "(?:.*/)?").replace(r'\*\*', ".*").replace(r'\*', "[^/]*")
     return re.fullmatch(expression, path) is not None
+
+
+def folders_above(path):
+    """Return the folders around a file or folder, from the inside out."""
+    parts = path.split("/")
+    return ["/".join(parts[:length]) for length in range(len(parts) - 1, 0, -1)]
 
 
 def below(lines, index):
@@ -211,13 +232,13 @@ def used_by(path, workflows):
     return found
 
 
-def started(files, more=()):
+def started(files, more=(), places=()):
     """Return {check: path} for what pull requests start, for all other workflows, and for scripts, and {check: triggers}.
 
     files holds the text of everything below .github. A script only shows that a check may still run.
     """
     workflows = {path: text for path, text in files.items() if path.startswith((".github/workflows/", ".github/actions/"))}
-    checks = {path: checks_run(text, more) for path, text in sorted(files.items())}
+    checks = {path: checks_run(text, more, places) for path, text in sorted(files.items())}
     found, starting = ({}, {}, {}), defaultdict(list)
     ours = set()
     for path, text in sorted(workflows.items()):
@@ -373,7 +394,8 @@ def lost_checks(before, after, tree, more=()):
 
     tree lists all files of the new commit; it shows which changes a filter leaves unchecked.
     """
-    was, now = started(before, more), started(after, more)
+    places = {*tree, *(parent for path in tree for parent in folders_above(path))}
+    was, now = started(before, more, places), started(after, more, places)
     branches = branch_names([trigger for side in (was, now) for triggered in side[3].values() for trigger in triggered])
     known, compared = {}, {}
 
@@ -391,11 +413,20 @@ def lost_checks(before, after, tree, more=()):
         return compared[key]
 
     def held(name, where):
+        if isinstance(name, tuple):
+            # Whoever runs a folder also runs what is in it
+            return next((where[(name[0], place)] for place in (name[1], *folders_above(name[1]), ".") if (name[0], place) in where), None)
         # A task name without a module runs in every module
         return where.get(name) or where.get(name.rsplit(":", 1)[-1])
 
     found, less = [], defaultdict(list)
-    for name, path in sorted({**was[2], **was[1], **was[0]}.items()):
+    everything = {**was[2], **was[1], **was[0]}
+    for name, path in sorted(everything.items(), key=str):
+        if isinstance(name, tuple):
+            # When the tool itself is gone, that is said once
+            if name in was[0] and name[1] != "." and held(name[0], now[0]) and not held(name, now[0]):
+                found.append((path, f"{name[0]} no longer runs {name[1]}{' for pull requests' if held(name, now[1]) else ''}", True))
+            continue
         if name in was[0] and held(name, now[0]):
             still = now[3].get(name, []) + now[3].get(name.rsplit(":", 1)[-1], [])
             for problem in fewer(was[3][name], still):
