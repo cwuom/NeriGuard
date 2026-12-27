@@ -1,0 +1,78 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "2c3a2474d06ef339a745d8bb07455a85c99e4ddd",
+ "head": "ba32a23aa8e7f33cc6c60327ab0875c54c4e4bd8",
+ "title": "fix(ui): center tablet mini player progress thumb",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:30:58+00:00",
+ "seconds": 164.8,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.component.playback.NeriTabletMiniPlayerProgressRenderTest.thumbAndTrackShareAStableCenterAtRestAndWhileDragging: java.lang.AssertionError: 圆点与轨道中心不对齐: progress=0.0 dragging=false expected:<4.0> but was:<6.0>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.playback.NeriTabletMiniPlayerProgressRenderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 140.6,
+   "passed": 0,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/581/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.playback.NeriTabletMiniPlayerProgressRenderTest"
+   ],
+   "exit_code": 0,
+   "seconds": 23.9,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/581/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

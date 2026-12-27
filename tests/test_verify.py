@@ -183,7 +183,10 @@ class GradleTest(unittest.TestCase):
             CODE: "next = right\nkeep = yes\nfun newHelper\n",
             TESTS + "HelperTest.kt": kotlin_test("HelperTest", "next = right") + "// uses newHelper\n",
             TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")})
-        self.assertEqual((0, ["Covered"]), (code, found))
+        # The proof may come from a side effect of the change, so the report names the test that nobody has seen fail
+        self.assertEqual((0, ["Covered", "New tests without a result on the old code"]), (code, found))
+        self.assertEqual("proven", self.document["regression_proof"])
+        self.assertEqual([TESTS + "HelperTest.kt"], self.document["evidence"][1]["tests"])
         self.assertEqual([{":local": ["HelperTest", "NewTest"]}, {":local": ["NewTest"]}], self.runs[:2])
 
     def test_a_passing_test_says_nothing_while_another_one_does_not_compile(self):
@@ -827,7 +830,7 @@ report = "out/report.xml"
         # The old code only fails with the new library, a mix that nobody ever used
         self.assertEqual((1, ["not-covered"]), self.dependencies("fix: price", ("code 1\n", "code 2 price\n"), ("lib 1 price\n", "lib 2\n"), "test a needs price\n"))
         # The test itself needs something that only the new library has
-        self.assertEqual((0, ["covered"]), self.dependencies("fix: price", ("code 1\n", "price 2\n"), ("lib 1\n", "lib 2 function each\n"), "test a needs price 2\ntest b needs function each\n"))
+        self.assertEqual((0, ["covered", "unprovable"]), self.dependencies("fix: price", ("code 1\n", "price 2\n"), ("lib 1\n", "lib 2 function each\n"), "test a needs price 2\ntest b needs function each\n"))
 
     def test_old_code_with_new_dependencies_proves_nothing(self):
         # The test fails on the old code only because the new library is there: nobody ever used the two together

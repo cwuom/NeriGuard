@@ -1,0 +1,160 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "3df9ee49de5ef8e4e45563c5461bc77f645ae2e3",
+ "head": "e7210eaa5ae1f78fc4fdcaa5e2d18a0a41969bd9",
+ "title": "fix(library): reduce playlist cover work on the main thread",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:29:57+00:00",
+ "seconds": 289.6,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.util.CoverReferenceHelpersTest.playlist cover signature changes when legacy download matching inputs change: java.lang.AssertionError: SongItem(id=1, name=Renamed track, artist=artist, album=album, albumId=1, durationMs=1000, coverUrl=null, mediaUri=null, matchedLyric=null, matchedTranslatedLyric=null, match"
+   ]
+  },
+  {
+   "kind": "deleted-fails",
+   "blocking": true,
+   "title": "Deleted tests that would fail now",
+   "explanation": "The behavior they describe changed or broke. Restore them, or change the expected result.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.util.CoverReferenceHelpersTest.playlist cover signature keeps the original rolling hash: java.lang.AssertionError: expected:<8508194368396359070> but was:<-1616033868295292152>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 1,
+  "failed": [
+   "moe.ouom.neriplayer.ui.util.CoverReferenceHelpersTest.playlist cover signature keeps the original rolling hash: java.lang.AssertionError: expected:<8508194368396359070> but was:<-1616033868295292152>"
+  ],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverReferenceHelpersTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.operation.lifecycle.ManagedDownloadStorageSettingsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.snapshot.ManagedDownloadSnapshotCacheStoreTest"
+   ],
+   "exit_code": 1,
+   "seconds": 196.1,
+   "passed": 10,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/storage/operation/lifecycle/ManagedDownloadStorageSettingsTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/storage/snapshot/ManagedDownloadSnapshotCacheStoreTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/648/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverReferenceHelpersTest"
+   ],
+   "exit_code": 1,
+   "seconds": 15.0,
+   "passed": 10,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/648/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverReferenceHelpersTest"
+   ],
+   "exit_code": 0,
+   "seconds": 25.9,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/648/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverReferenceHelpersTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.snapshot.ManagedDownloadSnapshotCacheStoreTest"
+   ],
+   "exit_code": 1,
+   "seconds": 26.7,
+   "passed": 16,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/648/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverReferenceHelpersTest"
+   ],
+   "exit_code": 0,
+   "seconds": 24.6,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/648/gradle-5.log"
+  }
+ ],
+ "stops": true
+}

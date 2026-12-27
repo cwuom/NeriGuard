@@ -1,0 +1,126 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "a679dd63161f4426328ee4e425a55a9fd747b50c",
+ "head": "9b9869f5b5b45811ff97e094779d993542a6a7d9",
+ "title": "feat(playback): turn the Android 16 Live Update into a now-playing island",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:43:28+00:00",
+ "seconds": 187.0,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/lyrics/LiveUpdateSetupStatusTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lyrics/ExternalLyricSurfaceGateTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/FakeLiveUpdatePromotionPort.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationLocaleTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveUpdateChipTextTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveUpdateNotificationTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveUpdateNowPlayingContentTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveUpdateVisualsTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lyrics/ExternalLyricSurfaceGateTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationLocaleTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationTextTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 4,
+  "failed": [],
+  "passed": 0,
+  "unclear": 4
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.component.lyrics.LiveUpdateSetupStatusTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.ExternalLyricSurfaceGateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveLyricNotificationLocaleTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateChipTextTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNowPlayingContentTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateVisualsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 165.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/lyrics/LiveUpdateSetupStatusTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lyrics/ExternalLyricSurfaceGateTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/FakeLiveUpdatePromotionPort.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationLocaleTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveUpdateChipTextTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveUpdateNotificationTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveUpdateNowPlayingContentTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveUpdateVisualsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/686/gradle-1.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.ExternalLyricSurfaceGateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveLyricNotificationLocaleTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveLyricNotificationTextTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lyrics/ExternalLyricSurfaceGateTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationLocaleTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationTextTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/686/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

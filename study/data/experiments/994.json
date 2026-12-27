@@ -1,0 +1,112 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "1310cb0021d85716a8263ed35801d8d10ddd5a46",
+ "head": "2d9c4e3a271a13bb41a66d4d4ac1d20a26f7b383",
+ "title": "fix(insight): refresh old moods without discarding chorus results",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:34:45+00:00",
+ "seconds": 137.0,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.stats.insight.TrackInsightRepositoryTest.a mood upgrade preserves compatible chorus answers and respects the playing recording: java.lang.AssertionError: expected:<3> but was:<4>",
+    "moe.ouom.neriplayer.data.stats.insight.TrackInsightRepositoryTest.updating only the chorus cannot promote an old mood or lose a negative chorus answer: java.lang.AssertionError: expected:<InsightAnswer(value=null)> but was:<null>",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest.aNewerLocalAnalysisIsNeverDowngradedToFillOnePart: java.lang.AssertionError: expected:<0> but was:<1>",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest.playingDurationCannotBridgeIncompatibleRecordingsWhileRefreshingMood: java.lang.AssertionError: expected:<4> but was:<3>",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest.aConcurrentRefreshDuringDecodingMakesAnalysisAndSavingUnnecessary: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest.legacyMoodIsRecomputedOnceWhileChorusOnlyRequestsAvoidDecoding: java.lang.AssertionError: expected:<1> but was:<0>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.stats.insight.TrackInsightRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 76.1,
+   "passed": 41,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/994/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.stats.insight.TrackInsightRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 32.8,
+   "passed": 47,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/994/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.stats.insight.TrackInsightRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 27.0,
+   "passed": 41,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/994/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

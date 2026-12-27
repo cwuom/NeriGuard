@@ -1,0 +1,239 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "94f7b1903aaaf319f91e602d21f5747c9f46d4cc",
+ "head": "6fb51caf42b2f3d11e7dda422d92b8df6d28b2b4",
+ "title": "fix(netease): send likes as the desktop client",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T23:51:44+00:00",
+ "seconds": 215.9,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.a song that is already liked is never sent to the web endpoint: java.lang.AssertionError: a refusal there would take the like back expected:<[/eapi/radio/like]> but was:<[/weapi/radio/like, /weapi/playlist/manipulate/tracks]>",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.a refused like is not sent to the web endpoint after the account changed: java.lang.AssertionError: expected java.lang.IllegalStateException to be thrown, but nothing was thrown",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.other refusals are not followed by another request: java.lang.AssertionError: expected moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiException to be thrown, but nothing was thrown",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.an answer that arrives after the account changed is not a success: java.lang.AssertionError: expected:<[/eapi/radio/like, /weapi/radio/like, /weapi/playlist/manipulate/tracks]> but was:<[/weapi/radio/like, /weapi/playlist/manipulate/tracks]>",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.nothing is added after the account changed: java.lang.AssertionError: expected:<[/eapi/radio/like, /weapi/radio/like, /eapi/radio/like, /weapi/radio/like]> but was:<[/weapi/radio/like, /weapi/radio/like]>",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.a like that may already be saved is not sent again: java.lang.AssertionError: expected java.lang.Exception to be thrown, but nothing was thrown",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.the web endpoint still likes a song the desktop client was refused: java.lang.AssertionError: {\"code\":524,\"message\":\"当前环境异常，已取消喜欢\"} expected:<[/eapi/radio/like, /weapi/radio/like]> but was:<[/weapi/radio/like]>",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.the web endpoint takes over when the desktop one answers with an HTTP refusal: java.lang.AssertionError: 400 expected:<[/eapi/radio/like, /weapi/radio/like]> but was:<[/weapi/radio/like]>",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.a refused verified request reports its own reason and is not repeated: java.lang.AssertionError: expected:<[/eapi/radio/like, /weapi/radio/like, /weapi/playlist/manipulate/tracks]> but was:<[/weapi/radio/like, /weapi/playlist/manipulate/tracks]>",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.a like that needs verification is added to the liked playlist with a token: java.lang.AssertionError: expected:<[/eapi/radio/like, /weapi/radio/like, /weapi/playlist/manipulate/tracks]> but was:<[/weapi/radio/like, /weapi/playlist/manipulate/tracks]>",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.a song already in the liked playlist counts as liked: java.lang.AssertionError: expected:<[/eapi/radio/like, /weapi/radio/like, /weapi/playlist/manipulate/tracks]> but was:<[/weapi/radio/like, /weapi/playlist/manipulate/tracks]>",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.a like that broke off on the way is not sent to the web endpoint: java.lang.AssertionError: expected java.io.IOException to be thrown, but nothing was thrown",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.the first refusal is kept when the token or the playlist is unavailable: java.lang.AssertionError: expected:<[/eapi/radio/like, /weapi/radio/like, /eapi/radio/like, /weapi/radio/like, /eapi/radio/like, /weapi/radio/like]> but was:<[/weapi/radio/like, /weapi/radio/like, /we",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.an accepted like needs no verification: java.lang.AssertionError: expected:<[/eapi/radio/like]> but was:<[/weapi/radio/like, /weapi/playlist/manipulate/tracks]>",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest.the web endpoint takes over when the desktop one cannot be reached: java.lang.AssertionError: java.net.UnknownHostException: interface.music.163.com expected:<[/eapi/radio/like, /weapi/radio/like]> but was:<[/weapi/radio/like]>",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest.bound song liker accepts cookie rotation within the same account session: org.junit.ComparisonFailure: expected:</[]eapi/radio/like> but was:</[w]eapi/radio/like>",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest.a song whose like got no clear answer stays away from the web endpoint: java.lang.AssertionError: invalid expected:<[/eapi/radio/like, /eapi/radio/like]> but was:<[/weapi/radio/like, /weapi/radio/like]>",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest.likes leave as one desktop client without the web session cookies: java.lang.AssertionError: the session jar would add the web client's version expected same:<okhttp3.CookieJar$Companion$NoCookies@4f0cdd0f> was not:<moe.ouom.neriplayer.platform.netease.api.client.Net",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest.a song that is already liked counts as liked but not as taken back: moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiException: NetEase API returned code=502",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistSyncRequestsTest.like fallback counts a song that is already liked as added: java.lang.AssertionError: expected:<Ok> but was:<Rejected(code=502, message=null, interruptedBy=null)>"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/library/NeteaseSongLikeTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest.bound song liker accepts cookie rotation within the same account session: org.junit.ComparisonFailure: expected:</[w]eapi/radio/like> but was:</[]eapi/radio/like>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.NeteaseFavoriteSyncTest",
+    ":network:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.network.http.NetworkExceptionsTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.request.NeteaseDesktopLikeRequestTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistSyncRequestsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 103.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/favorites/NeteaseFavoriteSyncTest.kt",
+    "modules/network/src/test/java/moe/ouom/neriplayer/network/http/NetworkExceptionsTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/request/NeteaseDesktopLikeRequestTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1158/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistSyncRequestsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 23.9,
+   "passed": 48,
+   "failed": 20,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1158/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistSyncRequestsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 14.6,
+   "passed": 68,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1158/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.NeteaseFavoriteSyncTest",
+    ":network:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.network.http.NetworkExceptionsTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.library.NeteaseSongLikeTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistSyncRequestsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 49.0,
+   "passed": 35,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/library/NeteaseSongLikeTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1158/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.NeteaseFavoriteSyncTest",
+    ":network:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.network.http.NetworkExceptionsTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistSyncRequestsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 10.8,
+   "passed": 82,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1158/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.6,
+   "passed": 22,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1158/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

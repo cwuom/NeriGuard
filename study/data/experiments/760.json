@@ -1,0 +1,102 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "edb9f51ec9b7d9cac99d3a45864fab4bf0e1d019",
+ "head": "2986103fb31267993762faa905f5747931447bb0",
+ "title": "fix(lyrics): stop mixed timestamp markers from eating lyric text",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:27:00+00:00",
+ "seconds": 18.8,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.lyrics.parser.MixedLrcTimelineTest.markup-only trailing enhanced segment does not extend the line: java.lang.AssertionError: expected:<[Hello]> but was:<[Hello[00:02.00]]>",
+    "moe.ouom.neriplayer.lyrics.parser.MixedLrcTimelineTest.yrc word text keeps parentheses: org.junit.ComparisonFailure: expected:<Hello [(world)] again> but was:<Hello [] again>",
+    "moe.ouom.neriplayer.lyrics.parser.MixedLrcTimelineTest.inline timestamps inside an enhanced line split text instead of leaking: java.lang.AssertionError: expected:<[HelloWorld]> but was:<[Hello[00:02.00]World]>",
+    "moe.ouom.neriplayer.lyrics.parser.MixedLrcTimelineTest.markup-only enhanced segment before an inline timestamp stays hidden: java.lang.AssertionError: expected:<[World]> but was:<[[00:02.00]World]>",
+    "moe.ouom.neriplayer.lyrics.parser.MixedLrcTimelineTest.interior enhanced segment keeps its whitespace prefix: java.lang.AssertionError: expected:<[Hello world]> but was:<[Hello[00:02.00] world]>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":lyrics:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.lyrics.parser.MixedLrcTimelineTest"
+   ],
+   "exit_code": 1,
+   "seconds": 11.7,
+   "passed": 4,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/760/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":lyrics:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.lyrics.parser.MixedLrcTimelineTest"
+   ],
+   "exit_code": 0,
+   "seconds": 3.7,
+   "passed": 9,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/760/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":lyrics:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.lyrics.parser.MixedLrcTimelineTest"
+   ],
+   "exit_code": 0,
+   "seconds": 3.3,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/760/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

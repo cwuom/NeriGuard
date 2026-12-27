@@ -1,0 +1,249 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "83ae03aeb36d272034b1c912e993dacebb4f4c9b",
+ "head": "c362c9ac08d16ecac7434fcfae838a7d09c3d259",
+ "title": "fix(storage): improve cache cleanup and retain recent songs",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:28:11+00:00",
+ "seconds": 254.1,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageAndroidTest.directoryCleanupPreservesAnExistingEntryWithUnknownType: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageAndroidTest.directoryCleanupDoesNotFollowNestedSymbolicLinks: java.io.FileNotFoundException: /home/runner/work/NeriGuard/NeriGuard/subject/modules/local/build/tmp/testDebugUnitTest/junit10415753061125005864/junit10128619538208012154/private (No such file or dire",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageAndroidTest.directoryCleanupRejectsASymbolicLinkRoot: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageAndroidTest.directoryCleanupStopsBeforeDeletingTheNextFileAfterCancellation: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest.presenterUsesCapturedSnapshotAfterFilesChange: java.lang.AssertionError: expected:<22> but was:<21>"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppSettingsCacheClearOwnerTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/host/StorageUsageAndroidTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/host/StorageUsageHostAdapterTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/scan/StorageUsageComponentsTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsStoragePageControllerTest.storage refresh ignores requests while scanning and clears loading on failure: java.lang.AssertionError",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsStoragePageControllerTest.opening empty storage details requests one scan but other pages do not: java.lang.AssertionError: expected:<0> but was:<1>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppSettingsCacheClearOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsStoragePageControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.component.storage.StorageCacheCleanupInputTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.component.storage.StorageCacheEstimateStateTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.accounting.StorageUsageSummaryTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageAndroidTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.presentation.StorageUsagePresenterTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.scan.StorageUsageComponentsTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.cache.RetainedImageCacheClearTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.StorageAudioCacheClearTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.StorageCacheRetentionPlanTest"
+   ],
+   "exit_code": 1,
+   "seconds": 97.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppSettingsCacheClearOwnerTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsStoragePageControllerTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/storage/StorageCacheCleanupInputTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/storage/StorageCacheEstimateStateTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/accounting/StorageUsageSummaryTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/presentation/StorageUsagePresenterTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/scan/StorageUsageComponentsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/cache/RetainedImageCacheClearTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/PlayerStorageCacheEstimateTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/StorageAudioCacheClearTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/StorageCacheRetentionPlanTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/571/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageAndroidTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest"
+   ],
+   "exit_code": 1,
+   "seconds": 30.1,
+   "passed": 17,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/571/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageAndroidTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest"
+   ],
+   "exit_code": 0,
+   "seconds": 26.9,
+   "passed": 22,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/571/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppSettingsCacheClearOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsStoragePageControllerTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.accounting.StorageUsageSummaryTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageAndroidTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.presentation.StorageUsagePresenterTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.scan.StorageUsageComponentsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 36.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppSettingsCacheClearOwnerTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/host/StorageUsageAndroidTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/host/StorageUsageHostAdapterTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/scan/StorageUsageComponentsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/571/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsStoragePageControllerTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.accounting.StorageUsageSummaryTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.presentation.StorageUsagePresenterTest"
+   ],
+   "exit_code": 1,
+   "seconds": 37.3,
+   "passed": 22,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/571/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsStoragePageControllerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 23.9,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/571/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

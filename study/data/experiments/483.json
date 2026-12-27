@@ -1,0 +1,224 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "212f93cb497259bfaea1e25dfeb9cfd5a63b6109",
+ "head": "86f16f00a628446ff8f9a9df9fd59ac22c415124",
+ "title": "fix(lyrics): fall back to NetEase for missing romanization",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:25:09+00:00",
+ "seconds": 210.6,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsBackgroundStageTest.automatic word timed source supplies its romanization before netease fallback: java.lang.AssertionError: expected:<[amll romaji]> but was:<[netease romaji]>",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsBackgroundStageTest.refreshed netease word timing confirms source before reusing romanization: java.lang.AssertionError: expected:<[current romaji]> but was:<[old amll romaji]>",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsBackgroundStageTest.automatic source preserves embedded romanization before netease prefetch: java.lang.AssertionError: expected:<[Halo]> but was:<[network romaji]>",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsLoadPolicyTest.netease prefetch rejects ids from other platforms and unclassified matches: java.lang.AssertionError: expected null, but was:<123>",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsResolutionTest.stored and downloaded embedded romanization precede online fallback and preserve independent clears: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/metadata/PlayerLyricsProviderTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsBackgroundStageTest.stored original skips netease original but still permits missing romanization: java.lang.AssertionError: expected:<1> but was:<0>",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsBackgroundStageTest.netease fallback reads only missing original and phonetic variants: java.lang.AssertionError: expected:<1> but was:<0>",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsLoadPolicyTest.netease match id wins and direct source id is used only for tagged song: java.lang.AssertionError: expected:<123> but was:<null>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsBackgroundStageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsLoadPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsResolutionTest",
+    ":lyrics:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.lyrics.parser.LyricPhoneticParserTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.metadata.AutomaticLyricRomanizedFallbackTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.metadata.PlayerLyricsProviderTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.metadata.PreferredLyricRomanizedFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 123.6,
+   "passed": 22,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/lyrics/src/test/java/moe/ouom/neriplayer/lyrics/parser/LyricPhoneticParserTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/metadata/AutomaticLyricRomanizedFallbackTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/metadata/PlayerLyricsProviderTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/metadata/PreferredLyricRomanizedFallbackTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/483/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsBackgroundStageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsLoadPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsResolutionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 15.0,
+   "passed": 22,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/483/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsBackgroundStageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsLoadPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsResolutionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 22.5,
+   "passed": 27,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/483/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsBackgroundStageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsLoadPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsResolutionTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.metadata.PlayerLyricsProviderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 16.4,
+   "passed": 19,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/metadata/PlayerLyricsProviderTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/483/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsBackgroundStageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsLoadPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsResolutionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.9,
+   "passed": 19,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/483/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsBackgroundStageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricsLoadPolicyTest"
+   ],
+   "exit_code": 0,
+   "seconds": 17.0,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/483/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

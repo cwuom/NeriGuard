@@ -67,12 +67,18 @@ def replayed():
     return done
 
 
-def reviewed(done):
-    path = DATA / "labels.tsv"
+def table_of(name):
+    path = DATA / name
     if not path.is_file():
-        return
+        return []
     with open(path, encoding="utf-8", newline="") as source:
-        rows = list(csv.DictReader(source, delimiter="\t"))
+        return list(csv.DictReader(source, delimiter="\t"))
+
+
+def reviewed(done):
+    rows = table_of("labels.tsv")
+    if not rows:
+        return
     changes = {str(record["number"]) for record in done}
     rows = [row for row in rows if row["number"] in changes]
     print("\n# Review of the findings\n")
@@ -113,12 +119,26 @@ def experiments(kind):
     if kind == "fixes":
         for proof, count in proofs.most_common():
             print(f"{proof}: {share(count, len(reports))} {interval(count, len(reports))}", [number for number, report in reports.items() if report["regression_proof"] == proof][:70])
+        read = [row for row in table_of("proofs.tsv") if int(row["number"]) in reports]
+        if read:
+            named = sum(row["label"] == "title" for row in read)
+            print("proven, and the failing tests check what the title names:", share(named, len(read)), "of the proven,", share(named, len(reports)), interval(named, len(reports)), "of the fixes")
+            print("nothing shows that the named problem is gone:", share(len(reports) - named, len(reports)), interval(len(reports) - named, len(reports)))
+            aside = [int(row["number"]) for row in read if row["label"] == "other"]
+            print("proven, but by something else in the same change:", aside)
+            print("  of these, with a new test class that does not compile on the old code:",
+                  sum(any(run["not_compiling"] for run in reports[number]["runs"] if run["experiment"].startswith("new tests on the old code")) for number in aside))
+            print("both reviewers agreed:", share(sum(row["claude"] == row["gpt"] for row in read), len(read)), f"kappa {kappa(read):.2f}")
     kinds = Counter(name for report in reports.values() for name in {item["kind"] for item in report["evidence"]})
     print("changes by evidence:", dict(kinds.most_common()))
     deleted = [report["deleted_tests"] for report in reports.values()]
     print("deleted tests:", sum(one["tests"] for one in deleted), "would fail now:", sum(len(one["failed"]) for one in deleted), "still pass:", sum(one["passed"] for one in deleted),
           "do not fit or gave no result:", sum(one["unclear"] for one in deleted))
-    print("changes that deleted a test that would fail now:", [number for number, report in reports.items() if report["deleted_tests"]["failed"]])
+    losing = [number for number, report in reports.items() if report["deleted_tests"]["failed"]]
+    print("changes that deleted a test that would fail now:", share(len(losing), len(reports)), interval(len(losing), len(reports)), losing)
+    read = [row for row in table_of("deleted_tests.tsv") if int(row["number"]) in reports]
+    if read:
+        print("those that would fail now, after reading them:", dict(Counter(row["label"] for row in read)))
     seconds = [report["seconds"] / 60 for report in reports.values()]
     print(f"minutes: median {statistics.median(seconds):.1f}, at most {max(seconds):.1f}")
 

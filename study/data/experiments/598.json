@@ -1,0 +1,82 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "29c1494340996b98585d354bee4de5334c5e978c",
+ "head": "c1f7219dc69901e32f1275c935b5fb0f0d656b34",
+ "title": "fix(playback): promote service before restoring player runtime",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:41:37+00:00",
+ "seconds": 62.4,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceStartupTest.preference initialization failure stops an unbound service and clears pending playback: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceStartupTest.the first playback command enters foreground before initializing its session: java.lang.AssertionError: foreground must be attached before session initialization",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceStartupTest.creation defers the session artwork and player runtime until a command or binding: java.lang.AssertionError: expected null, but was:<android.media.session.MediaSession@4408644b>",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceStartupTest.preference initialization failure keeps a bound session available for a fresh playback start: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceStartupTest.an unsupported binding does not initialize playback resources: java.lang.AssertionError: expected null, but was:<android.media.session.MediaSession@78f95fda>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceStartupTest"
+   ],
+   "exit_code": 1,
+   "seconds": 43.8,
+   "passed": 5,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/598/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceStartupTest"
+   ],
+   "exit_code": 0,
+   "seconds": 18.2,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/598/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

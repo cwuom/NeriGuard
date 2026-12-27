@@ -1,0 +1,171 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "e83a80828a045803cf04c88ae9d8baf2d537228c",
+ "head": "09526815303d2326a9abe1ac92452928a4ce984b",
+ "title": "fix(playback): keep playback running after task removal",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:38:00+00:00",
+ "seconds": 228.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceRestoreFailureTest.removing the task with a paused queue leaves playback paused: java.lang.AssertionError: expected:<[false]> but was:<[]>",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceRestoreFailureTest.removing the task during track loading keeps the playback request and foreground service: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/policy/service/PlaybackServiceTaskRemovalPolicyTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.architecture.OwnedMainSourceLineBudgetTest.completed owned source sections stay below 2000 physical lines: java.lang.AssertionError: 缺少受保护源码：modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/policy/service/PlaybackServiceTaskRemovalPolicy.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 11,
+  "failed": [],
+  "passed": 0,
+  "unclear": 11
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.architecture.OwnedMainSourceLineBudgetTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceRestoreFailureTest"
+   ],
+   "exit_code": 1,
+   "seconds": 153.2,
+   "passed": 10,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/674/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceRestoreFailureTest"
+   ],
+   "exit_code": 0,
+   "seconds": 18.0,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/674/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.architecture.OwnedMainSourceLineBudgetTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.service.PlaybackServiceTaskRemovalPolicyTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceRestoreFailureTest"
+   ],
+   "exit_code": 1,
+   "seconds": 25.0,
+   "passed": 8,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/policy/service/PlaybackServiceTaskRemovalPolicyTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/674/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.architecture.OwnedMainSourceLineBudgetTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceRestoreFailureTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.1,
+   "passed": 8,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/674/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.architecture.OwnedMainSourceLineBudgetTest"
+   ],
+   "exit_code": 0,
+   "seconds": 16.9,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/674/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

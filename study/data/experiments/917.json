@@ -1,0 +1,189 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "52129e14bbf0eb5fd12522709a781d7bcb7e118c",
+ "head": "fc9ae2559ad10c383b7dc4a1067e983f7f33fb93",
+ "title": "feat(home): fit more recent playlists and limit swipes to one column",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T23:01:37+00:00",
+ "seconds": 595.9,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.materialContinueKeepsItsGutterWhenTheDisplaySizeIsEnlarged: java.lang.AssertionError: expected:<910.0> but was:<518.0>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.cleanContinueKeepsTheRemoveMenuBoundToThePressedEntry: java.lang.AssertionError: Failed: assertDoesNotExist.",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.cleanContinueUsesFullWidthOnANarrowPhoneWithLargeText: java.lang.AssertionError: expected:<272.0> but was:<148.0>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.cleanContinueSnapsAtMostOneColumnPerGesture: java.lang.AssertionError: expected:<0> but was:<350>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.foldableInnerScreenFitsFourColumnsAndUsesPhoneRadarCards: java.lang.AssertionError: Failed to assert the following: (OnClick is defined)",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.materialContinueUsesTwoColumnsOnADefaultDisplaySizePhone: java.lang.AssertionError: Failed to assert the following: (OnClick is defined)",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.tabletFitsSixColumnsAndUsesTabletRadarCards: java.lang.AssertionError: Failed to assert the following: (OnClick is defined)",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.homeCoversRequestTheirLaidOutPixelSizeOnAQhdPhone: java.lang.AssertionError: expected:<140> but was:<518>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.releasingImmediatelyAfterOneLargeMoveStillStopsAtTheNextColumn: java.lang.AssertionError: expected:<0> but was:<126>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.materialContinueSnapsAtMostOneColumnPerGesture: java.lang.AssertionError: expected:<0> but was:<350>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.repeatedAccessibilityScrollsCanReachBothEndsOfContinueShelf: java.lang.AssertionError: expected:<0> but was:<32>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.cleanContinueFitsFourShortcutsAndRestoresTheScrolledColumn: java.lang.AssertionError: Failed to assert the following: (OnClick is defined)",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.materialContinueKeepsItsHoistedColumnAfterLeavingComposition: java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Continue 7' (ignoreCase: false) is not displayed!"
+   ]
+  },
+  {
+   "kind": "deleted-fails",
+   "blocking": true,
+   "title": "Deleted tests that would fail now",
+   "explanation": "The behavior they describe changed or broke. Restore them, or change the expected result.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.continueCardsMatchRadarCardsOnADefaultDisplaySizePhone: java.lang.AssertionError: 继续播放和雷达歌单必须是同一张卡宽 expected:<389.0> but was:<526.0>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.continueCardsGrowWithRadarCardsWhenTheDisplaySizeIsEnlarged: java.lang.AssertionError: 继续播放和雷达歌单必须是同一张卡宽 expected:<518.0> but was:<522.0>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.foldableInnerScreenKeepsPhoneShelfCardsNextToThePhoneGrid: java.lang.AssertionError: 继续播放和雷达歌单必须是同一张卡宽 expected:<389.0> but was:<892.0>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.tabletWindowsUseTabletShelfCardsInBothSections: java.lang.AssertionError: 继续播放和雷达歌单必须是同一张卡宽 expected:<344.0> but was:<1270.0>"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.homeCoversRequestTheirLaidOutPixelSizeOnAQhdPhone: java.lang.AssertionError: expected:<518> but was:<140>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.continueRowScrollsFreelyAndKeepsItsHoistedPositionAfterLeavingComposition: java.lang.AssertionError: 横向列表要能停在任意一张卡片上，而不是按整页对齐 expected:<5> but was:<4>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 4,
+  "failed": [
+   "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.continueCardsMatchRadarCardsOnADefaultDisplaySizePhone: java.lang.AssertionError: 继续播放和雷达歌单必须是同一张卡宽 expected:<389.0> but was:<526.0>",
+   "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.continueCardsGrowWithRadarCardsWhenTheDisplaySizeIsEnlarged: java.lang.AssertionError: 继续播放和雷达歌单必须是同一张卡宽 expected:<518.0> but was:<522.0>",
+   "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.foldableInnerScreenKeepsPhoneShelfCardsNextToThePhoneGrid: java.lang.AssertionError: 继续播放和雷达歌单必须是同一张卡宽 expected:<389.0> but was:<892.0>",
+   "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.tabletWindowsUseTabletShelfCardsInBothSections: java.lang.AssertionError: 继续播放和雷达歌单必须是同一张卡宽 expected:<344.0> but was:<1270.0>"
+  ],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.HomeScreenMappingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeScreenGridLayoutTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 431.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeScreenGridLayoutTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/917/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.HomeScreenMappingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 71.4,
+   "passed": 13,
+   "failed": 13,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/917/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest"
+   ],
+   "exit_code": 0,
+   "seconds": 29.0,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/917/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.HomeScreenMappingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeScreenGridLayoutTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 37.5,
+   "passed": 17,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/917/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest"
+   ],
+   "exit_code": 0,
+   "seconds": 25.6,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/917/gradle-5.log"
+  }
+ ],
+ "stops": true
+}

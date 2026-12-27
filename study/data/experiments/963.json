@@ -1,0 +1,172 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "5b63bd755566d706f5e754b538402d2a6111750a",
+ "head": "bd65d2f93b0a459208d38f7d6ee3f7b38fef7bd9",
+ "title": "fix(car): honour the car stop key and tighten favorite and cover access",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:40:54+00:00",
+ "seconds": 105.2,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.service.car.CarMediaSessionCallbackTest.the stop key from a head unit stops playback once even though stop is not advertised: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.service.car.CarMediaSessionCallbackTest.a pending headset click resolves before the stop key so playback ends stopped: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.service.car.CarControllerTrustPackageChecksTest.artwork follows the session for controllers the system trusts for media control: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.service.presentation.UCarCollectPresentationTest.collect requests resolve to the requested state and only for collectable songs: java.lang.AssertionError: expected:<true> but was:<null>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerCurrentSongCommandsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.car.CarControllerTrustPackageChecksTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.car.CarMediaSessionCallbackTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.car.artwork.CarArtworkProviderAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.UCarCollectPresentationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 64.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerCurrentSongCommandsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/car/CarControllerTrustPackageChecksTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/car/artwork/CarArtworkProviderAccessTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/presentation/UCarCollectPresentationTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/963/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.car.CarMediaSessionCallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 16.2,
+   "passed": 13,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/963/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.car.CarMediaSessionCallbackTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.2,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/963/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerCurrentSongCommandsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.car.CarControllerTrustPackageChecksTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.car.CarMediaSessionCallbackTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.car.artwork.CarArtworkProviderAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.UCarCollectPresentationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 8.4,
+   "passed": 37,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/963/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.car.CarControllerTrustPackageChecksTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.UCarCollectPresentationTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.9,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/963/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

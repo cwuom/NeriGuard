@@ -1,0 +1,169 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "5c6aca42dc5be98ba5eb22b5386aa93aafa6716e",
+ "head": "cdba30d22033f89c27bd7ec7723427cff7f03421",
+ "title": "fix(audio): keep speaker optimization behind the effects master switch",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:53:26+00:00",
+ "seconds": 249.0,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.model.playback.effects.AudioEffectsDspResolutionTest.speaker route profile owns the master switch when outputs are separated: java.lang.AssertionError: expected:<DISABLED> but was:<null>",
+    "moe.ouom.neriplayer.data.model.playback.effects.AudioEffectsDspResolutionTest.master switch off bypasses the speaker optimizer and every tuned section: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.data.model.playback.effects.AudioEffectsDspResolutionTest.speaker optimizer only runs on the built in speaker: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioEffectsOwnerTest.route changes re-resolve speaker optimization: java.lang.AssertionError"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.audio.AudioEffectsSectionsTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.playback.effects.AudioEffectsDspResolutionTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioEffectsOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 177.0,
+   "passed": 15,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/audio/AudioEffectsSectionsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/528/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.playback.effects.AudioEffectsDspResolutionTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioEffectsOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 5.4,
+   "passed": 15,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/528/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.playback.effects.AudioEffectsDspResolutionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 4.7,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/528/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.audio.AudioEffectsSectionsTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.playback.effects.AudioEffectsDspResolutionTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioEffectsOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 50.4,
+   "passed": 22,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/528/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.playback.effects.AudioEffectsDspResolutionTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioEffectsOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 10.4,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/528/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

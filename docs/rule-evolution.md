@@ -83,6 +83,13 @@ The first review found that a tool for finding fake proofs handed out fake proof
 
 This is the same pattern as in the table above. A repair is a change like any other, and it needs the cases of all earlier rounds.
 
+### What the experiments changed
+
+Running `verify` on [76 pull requests](results.md#do-the-tests-of-a-fix-fail-without-it) found two more faults that no review had seen:
+
+- **A failed download looked like a result.** On three pull requests the test tool could not fetch a library, and the tests that needed it failed. They failed on both sides, so the report called them unstable and claimed nothing wrong. But in #917 four deleted tests that would fail now went unnoticed that way. The three were run again, all other reports were searched for the same message, and the script of the study now repeats such a run on its own.
+- **A proof hid what was missing.** As soon as one test proved a fix, the report no longer named the new tests that did not compile on the old code. Reading the 44 proofs showed that the test of the actual problem was often among them. The report names them now.
+
 ## Adding a rule
 
 1. Write the shortcut as a case in `tests/pair_cases.py` (two small versions of a file), `tests/language_cases.py` or `tests/kotlin_cases.py`, and see it pass unnoticed.

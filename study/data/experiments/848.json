@@ -1,0 +1,171 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "45542ccae910214709e8caead38312a305a0aba9",
+ "head": "5397a317bb6b19b9791686c95714c03ec51a0075",
+ "title": "fix(qqmusic): search through the web musicu identity with legacy fallback",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:47:53+00:00",
+ "seconds": 56.2,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.lyrics.repository.QQMusicLyricsRepositoryTest.search uses injected transport and preserves query and page: kotlinx.serialization.MissingFieldException: Field 'data' is required for type with serial name 'moe.ouom.neriplayer.data.model.qqmusic.search.QQMusicSearchResponse', but it was missing at path: $"
+   ]
+  },
+  {
+   "kind": "deleted-fails",
+   "blocking": true,
+   "title": "Deleted tests that would fail now",
+   "explanation": "The behavior they describe changed or broke. Restore them, or change the expected result.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.search.api.client.QQMusicSearchApiTest.search maps songs and treats missing sections as no results: moe.ouom.neriplayer.platform.search.api.client.QQMusicResponseException: QQ 音乐接口 musicu 的响应缺少 code"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.lyrics.repository.QQMusicLyricsRepositoryTest.search uses injected transport and preserves query and page: moe.ouom.neriplayer.platform.search.api.client.QQMusicResponseException: QQ 音乐接口 musicu 的响应缺少 code",
+    "moe.ouom.neriplayer.platform.search.api.client.QQMusicSearchApiTest.native lyrics decode both tracks or quietly give up: org.junit.ComparisonFailure: expected:<https://y.qq.com[]> but was:<https://y.qq.com[/]>",
+    "moe.ouom.neriplayer.platform.search.api.client.QQMusicSearchApiTest.song metadata fails when the detail payload is missing: org.junit.ComparisonFailure: expected:<[HTTP 500]> but was:<[canceled due to java.util.NoSuchElementException: ArrayDeque is empty.]>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 1,
+  "failed": [
+   "moe.ouom.neriplayer.platform.search.api.client.QQMusicSearchApiTest.search maps songs and treats missing sections as no results: moe.ouom.neriplayer.platform.search.api.client.QQMusicResponseException: QQ 音乐接口 musicu 的响应缺少 code"
+  ],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.lyrics.repository.QQMusicLyricsRepositoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.search.api.client.QQMusicSearchApiTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.search.api.client.QQMusicSearchParsingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 17.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/search/api/client/QQMusicSearchApiTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/search/api/client/QQMusicSearchParsingTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/848/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.lyrics.repository.QQMusicLyricsRepositoryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 10.9,
+   "passed": 5,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/848/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.lyrics.repository.QQMusicLyricsRepositoryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 15.2,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/848/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.lyrics.repository.QQMusicLyricsRepositoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.search.api.client.QQMusicSearchApiTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.3,
+   "passed": 7,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/848/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.lyrics.repository.QQMusicLyricsRepositoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.search.api.client.QQMusicSearchApiTest"
+   ],
+   "exit_code": 0,
+   "seconds": 5.6,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/848/gradle-5.log"
+  }
+ ],
+ "stops": true
+}

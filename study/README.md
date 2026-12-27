@@ -9,6 +9,8 @@ Scripts and data behind [the results](../docs/results.md). The subject is [NeriP
 | `data/labels.tsv` | review of the findings that need a decision: the label of each reviewer, the final one and the reason |
 | `data/samples.json` | the pull requests drawn for the experiments, so that a later change of the tool cannot change the sample |
 | `data/experiments/*.json` | report of `neriguard verify` for each sampled pull request |
+| `data/proofs.tsv` | for each fix with a proof: does a failing test check the problem in the title? The answer of each reviewer, the final one, the test that decided it, and the reason (by gpt-6.3-astra) |
+| `data/deleted_tests.tsv` | the deleted tests that would fail on the new code, with their successors |
 | `data/versions.json` | seven versions of the original guard, judged with the cases of the last one |
 | `data/ci_jobs.tsv` | durations of the CI jobs of NeriPlayer |
 | `collect.py` | makes `pull_requests.tsv` |
@@ -19,6 +21,8 @@ Scripts and data behind [the results](../docs/results.md). The subject is [NeriP
 | `summarize.py` | prints the counts, shares, intervals and times of the results page |
 
 The replay needs a clone of NeriPlayer and a few minutes. The experiments compile an Android app several times for each pull request and run in GitHub Actions, in eight batches: start the workflow `Study` with the part you want.
+
+The reports in `data/experiments/` were made on 27 December 2026 with the commits `1634778` and `a9e1c91` (869, 917 and 943, which were repeated because a download had failed the first time). Version 1.0.0 adds one entry to such a report: new tests without a result are also named when another test proves the fix. The table of the runs in these reports has them as `not_compiling`.
 
 ```bash
 python3 study/summarize.py

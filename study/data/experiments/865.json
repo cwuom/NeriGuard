@@ -1,0 +1,122 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "6e74f6575474ebf885a41da81ef4278705c7ebf2",
+ "head": "1f898b6d06ebe4125176bc5804d168fd22e6704b",
+ "title": "fix(netease): report listens under the phone's name instead of \"unknown\"",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:20:11+00:00",
+ "seconds": 301.6,
+ "regression_proof": "unprovable",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "modules/common/src/test/java/moe/ouom/neriplayer/common/device/DeviceDisplayNameTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseScrobbleUploaderTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/crypto/NeteaseClientLogCipherTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/request/NeteaseScrobbleRequestTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/PlayerManagerLeafPortsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/report/PlatformPlayHistoryReporterTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/request/NeteaseScrobbleRequestTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/PlayerManagerLeafPortsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/report/PlatformPlayHistoryReporterTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 4,
+  "failed": [],
+  "passed": 0,
+  "unclear": 4
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":common:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.common.device.DeviceDisplayNameTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseScrobbleUploaderTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.crypto.NeteaseClientLogCipherTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.request.NeteaseScrobbleRequestTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.PlayerManagerLeafPortsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.report.PlatformPlayHistoryReporterTest"
+   ],
+   "exit_code": 1,
+   "seconds": 282.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/common/src/test/java/moe/ouom/neriplayer/common/device/DeviceDisplayNameTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseScrobbleUploaderTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/crypto/NeteaseClientLogCipherTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/request/NeteaseScrobbleRequestTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/PlayerManagerLeafPortsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/report/PlatformPlayHistoryReporterTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/865/gradle-1.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.request.NeteaseScrobbleRequestTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.PlayerManagerLeafPortsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.report.PlatformPlayHistoryReporterTest"
+   ],
+   "exit_code": 1,
+   "seconds": 18.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/request/NeteaseScrobbleRequestTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/PlayerManagerLeafPortsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/report/PlatformPlayHistoryReporterTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/865/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

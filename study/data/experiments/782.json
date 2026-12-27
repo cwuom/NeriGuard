@@ -1,0 +1,168 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "e8cf59d63d6a07560f2c714f9ca0be2a36f37a43",
+ "head": "b8855dfd34818e2af21cc8041e4e19dea8eb0182",
+ "title": "fix(widget): improve sizing and add transparent player styles",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:36:35+00:00",
+ "seconds": 183.2,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServicePresentationOwnerTest.widgets prefer current media artwork and retain the notification thumbnail fallback: java.lang.AssertionError: expected same:<android.graphics.Bitmap@6adc90aa> was not:<android.graphics.Bitmap@28dd9ad3>"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/widget/PlaybackWidgetVisualsTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 4,
+  "failed": [],
+  "passed": 0,
+  "unclear": 4
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.widget.PlaybackWidgetAppearanceTest",
+    "--tests",
+    "moe.ouom.neriplayer.widget.PlaybackWidgetSizingTest",
+    "--tests",
+    "moe.ouom.neriplayer.widget.PlaybackWidgetVisualsTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServicePresentationOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 82.4,
+   "passed": 15,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/widget/PlaybackWidgetAppearanceTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/widget/PlaybackWidgetSizingTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/widget/PlaybackWidgetVisualsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/782/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServicePresentationOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 13.7,
+   "passed": 15,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/782/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServicePresentationOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 20.7,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/782/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.widget.PlaybackWidgetSizingTest",
+    "--tests",
+    "moe.ouom.neriplayer.widget.PlaybackWidgetVisualsTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServicePresentationOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 30.2,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/widget/PlaybackWidgetVisualsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/782/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.widget.PlaybackWidgetSizingTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServicePresentationOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 34.8,
+   "passed": 22,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/782/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

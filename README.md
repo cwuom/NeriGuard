@@ -99,7 +99,18 @@ For a repository on GitHub, copy the two files in [`examples/workflows`](example
 
 ## What was measured
 
-The first measurements are running: a replay of all merged pull requests of NeriPlayer, and experiments with a random sample of its fixes and deleted tests. The numbers will be here and in `docs/results.md`.
+On [NeriPlayer](https://github.com/cwuom/NeriPlayer), where coding agents write most of the code:
+
+| Question | Answer |
+|---|---|
+| How many of 610 merged changes weaken tests? | 43 (7.0 %) are flagged for their tests, 71 (11.6 %) for anything. After review 10 (1.6 %) are real |
+| How often is the static check wrong? | 21 % of 217 findings; in 14 of the 71 flagged changes nothing is right |
+| Do the tests of a fix fail without it? | 60 fixes: yes for 44 (73 %), the tests do not compile there for 15, and 1 has only tests that pass without it |
+| And do they show the problem in the title? | For 31 of the 60 (52 %). In 13 of the 44 the failing test checks something else |
+| Would the deleted tests fail now? | 13 of 134; each of the 13 has a successor. 117 no longer compile, so nothing is known about them |
+| What does it cost? | Seconds for `check`; for `verify` 5.4 minutes in the median, 0.8 % of the CI time of a large Android project |
+
+These come from one project, and the rules were tuned on part of it. The findings were reviewed by two AI models and not by independent people. [All results, with intervals and what may be wrong with them](docs/results.md)
 
 ## Documentation
 

@@ -1,0 +1,73 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "bb5df863d54a665b97cc6943247a5bbee001a1d3",
+ "head": "1ce32a4b368296014ab7c7758d3d898f33c3275c",
+ "title": "fix(settings): 修复设置默认启动页后启动应用时需要从首页跳转到启动页",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:23:10+00:00",
+ "seconds": 492.6,
+ "regression_proof": "unprovable",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/core/di/StartupSettingsSnapshotObserverTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshotCacheTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshotConcurrencyTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshotSynchronizationTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.navigation.StartDestinationSnapshotCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.navigation.StartDestinationSnapshotConcurrencyTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.navigation.StartDestinationSnapshotSynchronizationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 491.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/di/StartupSettingsSnapshotObserverTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshotCacheTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshotConcurrencyTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshotSynchronizationTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/641/gradle-1.log"
+  }
+ ],
+ "stops": false
+}

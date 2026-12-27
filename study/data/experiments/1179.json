@@ -1,0 +1,168 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "4732db783d7b8948b9a1154e035176a8b8ba3ee5",
+ "head": "7bd0f36c3cbf73e3e859c5952858565107f9ccb9",
+ "title": "fix(netease): save playlists to NetEase again and light the song heart at once",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T23:10:59+00:00",
+ "seconds": 286.1,
+ "regression_proof": "unprovable",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingFavoriteStateTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/favorites/NeteaseFavoriteSyncTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/playlist/favorite/FavoritePlaylistRepositoryEditingTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseClientLikedSongsTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/request/NeteasePlaylistSubscriptionRequestTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseClientLikedSongsTest.kt",
+    "moe.ouom.neriplayer.data.playlist.favorite.FavoritePlaylistRepositoryEditingTest.initializationError"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.data.local.playlist.favorites.NeteaseFavoriteSyncTest.an account switch while reading an accepted like back is not a success: java.lang.AssertionError: expected:<[]> but was:<[1]>",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.NeteaseFavoriteSyncTest.a refused tap says why and saves nothing: java.lang.AssertionError: expected:<[]> but was:<[1]>",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.NeteaseFavoriteSyncTest.a like that could not be taken back keeps the local favorite: java.lang.AssertionError: expected:<[]> but was:<[1]>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingFavoriteStateTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.NeteaseFavoriteSyncTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.playlist.favorite.FavoritePlaylistRepositoryEditingTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.request.NeteasePlaylistSubscriptionRequestTest"
+   ],
+   "exit_code": 1,
+   "seconds": 211.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingFavoriteStateTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/favorites/NeteaseFavoriteSyncTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/playlist/favorite/FavoritePlaylistRepositoryEditingTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseClientLikedSongsTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/request/NeteasePlaylistSubscriptionRequestTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1179/gradle-1.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.NeteaseFavoriteSyncTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.playlist.favorite.FavoritePlaylistRepositoryEditingTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseClientLikedSongsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 49.5,
+   "passed": 29,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 1,
+   "not_compiling": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseClientLikedSongsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1179/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.NeteaseFavoriteSyncTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.playlist.favorite.FavoritePlaylistRepositoryEditingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.1,
+   "passed": 29,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 1,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1179/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.NeteaseFavoriteSyncTest"
+   ],
+   "exit_code": 0,
+   "seconds": 13.7,
+   "passed": 32,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1179/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

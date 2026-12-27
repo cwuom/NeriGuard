@@ -1,0 +1,196 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "928dd68c571c15828ba9aaecb8ab44dc627fc145",
+ "head": "282784d53166940130bb64bec9cc408c54277bfe",
+ "title": "fix(sync): let the V5 upgrade finish while music plays or another sync runs",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T23:35:56+00:00",
+ "seconds": 483.3,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.viewmodel.SyncFeedbackLocaleTest.a device that still misses the merged data is told so before a rename decision: java.lang.AssertionError: expected:<Resource(id=2131891644, arguments=[])> but was:<Resource(id=2131891647, arguments=[1, A, B])>"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/sync/host/SyncProtocolUpgradeRepositoryTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/runtime/random/SyncSimulation.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.sync.upgrade.SyncProtocolUpgradeFailureTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.sync.upgrade.SyncProtocolUpgradeUiTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.SyncFeedbackLocaleTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncLocalHostTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncProtocolUpgradeRepositoryTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 285.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/sync/upgrade/SyncProtocolUpgradeFailureTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/sync/upgrade/SyncProtocolUpgradeUiTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/sync/host/SyncLocalHostTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/sync/host/SyncProtocolUpgradeRepositoryTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/runtime/SyncSessionTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/runtime/random/SyncSimulation.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1210/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.SyncFeedbackLocaleTest"
+   ],
+   "exit_code": 1,
+   "seconds": 65.5,
+   "passed": 3,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1210/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.SyncFeedbackLocaleTest"
+   ],
+   "exit_code": 0,
+   "seconds": 48.0,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1210/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.sync.upgrade.SyncProtocolUpgradeFailureTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.sync.upgrade.SyncProtocolUpgradeUiTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.SyncFeedbackLocaleTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncLocalHostTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncProtocolUpgradeRepositoryTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 31.7,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/sync/host/SyncProtocolUpgradeRepositoryTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/runtime/random/SyncSimulation.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1210/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.sync.upgrade.SyncProtocolUpgradeFailureTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.sync.upgrade.SyncProtocolUpgradeUiTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.SyncFeedbackLocaleTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncLocalHostTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 48.7,
+   "passed": 77,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1210/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

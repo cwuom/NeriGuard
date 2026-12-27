@@ -1,0 +1,134 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "aab4d69021d0699e70f2cecf2aa06b84c02b24c9",
+ "head": "e4ca90be26c1cf85e313ceaf3ef10bb8e00deeda",
+ "title": "fix(karaoke): enforce automatic thermal and battery limits",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:36:17+00:00",
+ "seconds": 89.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeModelChoiceTest.a previous slowdown cannot promote a heavier fallback while saving power: java.lang.AssertionError: expected:<KaraokeModelChoice(model=KaraokeManifestModel(id=m, tier=STANDARD, file=KaraokeRemoteFile(name=m.pte, sizeBytes=5, sha256=ababababababababababababababababababababab"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeModelChoiceTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.device.KaraokeDeviceProfileTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest"
+   ],
+   "exit_code": 1,
+   "seconds": 43.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/KaraokeControllerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/device/KaraokeDeviceProfileTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/engine/KaraokeEngineTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/997/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeModelChoiceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 26.1,
+   "passed": 7,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/997/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeModelChoiceTest"
+   ],
+   "exit_code": 0,
+   "seconds": 10.3,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/997/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeModelChoiceTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.device.KaraokeDeviceProfileTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.4,
+   "passed": 59,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/997/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

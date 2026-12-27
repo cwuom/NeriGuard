@@ -1,0 +1,178 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "c20c97121121332aa701d8336785e6403120d3f9",
+ "head": "3df9f6b0dc9b9895f40670e59cf82ace65415f89",
+ "title": "fix(player): keep the chorus waveform continuous and reduce transition redraws",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T23:02:47+00:00",
+ "seconds": 430.8,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.animation.SharedCoverFlightStateTest.backdropTracksTheCurrentMorphFrameUntilThePageIsDisposed: java.lang.AssertionError: expected:<0.8> but was:<0.0>",
+    "moe.ouom.neriplayer.ui.component.playback.progress.ChorusSliderRenderTest.materialChorusStaysOnOneWaveAsItFlattensAndRises: java.lang.AssertionError: split wave at 0.999 expected:<20> but was:<16>",
+    "moe.ouom.neriplayer.ui.component.playback.progress.ChorusSliderRenderTest.materialWaveKeepsMovingUntilFlatAndReturnsOnPlay: java.lang.AssertionError: peak moved from 51 to 50",
+    "moe.ouom.neriplayer.ui.navigation.AppDragBoundsOwnerTest.coveredControlsDoNotSubscribeToMovingBounds: java.lang.AssertionError: expected:<0> but was:<2>"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppNavigationScaffoldComposeTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/animation/SharedCoverFlightStateTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppNavigationScaffoldComposeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.animation.SharedCoverFlightStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.playback.progress.ChorusSliderRenderTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.navigation.AppDragBoundsOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 234.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppNavigationScaffoldComposeTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1045/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.animation.SharedCoverFlightStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.playback.progress.ChorusSliderRenderTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.navigation.AppDragBoundsOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 72.8,
+   "passed": 32,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1045/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.animation.SharedCoverFlightStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.playback.progress.ChorusSliderRenderTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.navigation.AppDragBoundsOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 41.3,
+   "passed": 36,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1045/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppNavigationScaffoldComposeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.animation.SharedCoverFlightStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.playback.progress.ChorusSliderRenderTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.navigation.AppDragBoundsOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppNavigationScaffoldComposeTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/animation/SharedCoverFlightStateTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1045/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.playback.progress.ChorusSliderRenderTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.navigation.AppDragBoundsOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 65.5,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1045/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

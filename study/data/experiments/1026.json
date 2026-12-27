@@ -1,0 +1,207 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "d576f16599171e907c79602214abed55c785af0f",
+ "head": "aae51ff5dea942f677867a068f6196302b76f08b",
+ "title": "feat(karaoke): switch models without waiting for the buffer",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:45:08+00:00",
+ "seconds": 172.5,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest.downloading a chosen model that a newer release replaced fetches the same tier: org.junit.ComparisonFailure: expected:<[p2]> but was:<[m]>",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest.the chosen tier is kept when a newer release replaces the model: org.junit.ComparisonFailure: expected:<[p2]> but was:<[m]>",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest.a model replaced while its first window runs leaves the old vocals in place: java.lang.AssertionError: expected:<32768> but was:<163840>",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest.a newly chosen model starts from the playback position at once: java.lang.AssertionError: expected:<32768> but was:<163840>"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/engine/KaraokeStreamTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/sink/KaraokeAudioSinkTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest.a model with another window length takes over without losing finished vocals: java.lang.AssertionError: expected:<6144> but was:<4096>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 1,
+  "failed": [],
+  "passed": 0,
+  "unclear": 1
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeHoldTimeoutTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeStreamTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.sink.KaraokeAudioSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 105.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/KaraokeHoldTimeoutTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/engine/KaraokeStreamTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/sink/KaraokeAudioSinkTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1026/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest"
+   ],
+   "exit_code": 1,
+   "seconds": 29.6,
+   "passed": 55,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1026/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest"
+   ],
+   "exit_code": 0,
+   "seconds": 12.8,
+   "passed": 59,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1026/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeStreamTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.sink.KaraokeAudioSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 4.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/engine/KaraokeStreamTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/sink/KaraokeAudioSinkTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1026/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.3,
+   "passed": 54,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1026/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.2,
+   "passed": 33,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1026/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

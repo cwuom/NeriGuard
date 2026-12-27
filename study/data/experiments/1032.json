@@ -1,0 +1,114 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "29bc2168bc0b5e6bdf20792fce40419e02cf61d9",
+ "head": "9948ea76422ec1df52d088ffb128cd2785651ccc",
+ "title": "fix(lyrics): keep closing translations from covering the next line",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:55:32+00:00",
+ "seconds": 282.6,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.component.lyrics.SyncedLyricsTranslationTransitionTest.collapsing translation never covers the next embedded line: java.lang.AssertionError: frame 1: translation 2 ends at 241.0, line 3 starts at 219.2625",
+    "moe.ouom.neriplayer.ui.component.lyrics.SyncedLyricsTranslationTransitionTest.seeking back keeps the old translation clear of the following line: java.lang.AssertionError: frame 1: translation 3 ends at 241.0, line 4 starts at 219.2625",
+    "moe.ouom.neriplayer.ui.component.lyrics.SyncedLyricsTranslationTransitionTest.collapsing translation never covers the next line on the lyrics page: java.lang.AssertionError: frame 1: translation 2 ends at 241.0, line 3 starts at 219.0",
+    "moe.ouom.neriplayer.ui.component.lyrics.SyncedLyricsTranslationTransitionTest.leaving manual scroll collapses every translation without overlap: java.lang.AssertionError: frame 4: translation 4 ends at 371.0, line 5 starts at 353.23856"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/component/lyrics/SyncedLyricsTimingTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 1,
+  "failed": [],
+  "passed": 0,
+  "unclear": 1
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.SyncedLyricsTranslationTransitionTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.SyncedLyricsViewTimingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 232.9,
+   "passed": 38,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1032/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.SyncedLyricsTranslationTransitionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 33.4,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1032/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.SyncedLyricsViewTimingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 15.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/component/lyrics/SyncedLyricsTimingTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1032/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

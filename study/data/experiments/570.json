@@ -1,0 +1,113 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "b14153f727f4c297e8a31bf0c8ea82cd44c13e73",
+ "head": "83ae03aeb36d272034b1c912e993dacebb4f4c9b",
+ "title": "fix(ui): preserve page state and back navigation across rotation",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:23:54+00:00",
+ "seconds": 603.4,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.util.platform.ConfigurationContextContinuityTest.explicitLanguageDoesNotOverrideLaterWindowAndThemeChanges[28]: java.lang.AssertionError: expected:<2> but was:<1>",
+    "moe.ouom.neriplayer.util.platform.ConfigurationContextContinuityTest.onePlusDensityDoesNotOverrideLaterWindowThemeAndLanguageChanges[28]: java.lang.AssertionError: expected:<2> but was:<1>",
+    "moe.ouom.neriplayer.util.platform.ConfigurationContextContinuityTest.onePlusDensityPreservesExplicitLanguageAfterLanguageWrapping[28]: java.lang.AssertionError: expected:<2> but was:<1>",
+    "moe.ouom.neriplayer.util.platform.ConfigurationContextContinuityTest.explicitLanguageDoesNotOverrideLaterWindowAndThemeChanges: java.lang.AssertionError: expected:<2> but was:<1>",
+    "moe.ouom.neriplayer.util.platform.ConfigurationContextContinuityTest.onePlusDensityDoesNotOverrideLaterWindowThemeAndLanguageChanges: java.lang.AssertionError: expected:<2> but was:<1>",
+    "moe.ouom.neriplayer.util.platform.ConfigurationContextContinuityTest.onePlusDensityPreservesExplicitLanguageAfterLanguageWrapping: java.lang.AssertionError: expected:<2> but was:<1>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.LocalizedAppContentTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.PlayerUnderlayContinuityTest",
+    "--tests",
+    "moe.ouom.neriplayer.util.platform.ConfigurationContextContinuityTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.archive.SyncArchiveWorkspaceRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 542.0,
+   "passed": 23,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/570/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.util.platform.ConfigurationContextContinuityTest"
+   ],
+   "exit_code": 0,
+   "seconds": 30.9,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/570/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.LocalizedAppContentTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.archive.SyncArchiveWorkspaceRecoveryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 29.5,
+   "passed": 20,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/570/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

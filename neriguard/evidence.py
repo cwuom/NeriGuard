@@ -655,21 +655,25 @@ def judge(verification):
 
     if new_on_old is not None:
         waiting = verification.open_tests()
+        without_result = first_lines(new_on_old.problems) + new_on_old.unusable + named(new_on_old.unconfirmed) + waiting
         if new_on_old.failed:
             proof = proof if intent != "fix" else "proven" if verification.control else "unconfirmed"
             add("covered", False, "Covered", "These tests fail without the change and pass with it, so they notice when it breaks again."
                 if verification.control else "These tests fail without the change. This run did not check whether they pass with it.", named(new_on_old.failed))
+            if without_result:
+                add("unprovable", False, "New tests without a result on the old code",
+                    "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.", without_result)
         # Whatever did not run or gave no clear result may be the very test that proves the fix; the others passing says nothing then
         elif new_on_old.ran and not (new_on_old.problems or new_on_old.unusable or new_on_old.unstable or new_on_old.unconfirmed or waiting or verification.not_owned):
             proof = "refuted" if intent == "fix" else proof
             add("not-covered", intent == "fix", "The changed tests also pass without the change",
                 "They do not show that anything was fixed. Write a test that fails on the old code, at the place where users meet the problem.",
                 [one.id for one in new_on_old.passed])
-        elif new_on_old.unusable or new_on_old.problems or new_on_old.unconfirmed or waiting:
+        elif without_result:
             proof = "unprovable" if intent == "fix" else proof
             add("unprovable", False, "Not provable with these tests",
                 "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
-                first_lines(new_on_old.problems) + new_on_old.unusable + named(new_on_old.unconfirmed) + waiting)
+                without_result)
         elif new_on_old.unstable or new_on_old.ran:
             proof = "unprovable" if intent == "fix" else proof
         if new_on_old.unstable:

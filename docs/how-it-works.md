@@ -96,7 +96,7 @@ This is where a naive version of the experiment goes wrong.
 |---|---|---|
 | `covered` | These tests fail without the change | |
 | `not-covered` | All changed tests also pass without the change | a fix |
-| `unprovable` | The changed tests only fit the new code, or gave no result | |
+| `unprovable` | New or changed tests only fit the new code, or gave no result. Listed beside a proof as well, because the test of the reported problem may be among them | |
 | `changed-behavior` | Old tests that fail on the new code | a refactoring |
 | `deleted-fails` | Deleted tests that would fail now | every change |
 | `incomparable` | Old tests that do not fit the new code | |

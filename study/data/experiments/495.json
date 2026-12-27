@@ -1,0 +1,166 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "2cec54001851445324bce45c6f976c41a51a555d",
+ "head": "3e1abcb704a76a3cd211878c7303d4058866c4d4",
+ "title": "fix(sync): restore WebDAV lease compatibility and safe publication",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-27T22:31:51+00:00",
+ "seconds": 204.2,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.a fresh lease rejects stale updates even when the server ignores ETag write conditions: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.a fresh lease refuses to recreate a deleted archive from a stale version: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.a locked ETag only version detects another publication without a saved fingerprint: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.a fresh lease rejects duplicate first publication even when the server ignores create only: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.finite leases use observed fingerprints when publication ETags are absent or weak: moe.ouom.neriplayer.api.sync.webdav.WebDavMissingConcurrencyTokenException: WebDAV sync requires a strong ETag to prevent concurrent data loss",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.an unreadable manifest preserves the verification error and prevents uploads: java.lang.AssertionError: expected same:<java.io.IOException: manifest verification failed> was not:<null>",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest.WsgiDAV bare and rclone decimal tokens protect requests and release before reacquisition: java.io.IOException: WebDAV archive lock token does not match",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest.rejected bare or decimal grants release the header token without trusting a different XML token: java.lang.AssertionError: expected:<[LOCK, UNLOCK]> but was:<[LOCK]>",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest.rclone refresh may canonicalize only the trailing collection slash: java.io.IOException: WebDAV archive requires an exclusive depth infinity collection lock",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest.legacy DAV grants may omit lockroot but cannot provide empty or ambiguous roots: java.io.IOException: Invalid WebDAV archive lock properties",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest.header tokens require one bounded URI or decimal token with optional brackets: java.lang.AssertionError: expected:<urn:uuid:fixture-token> but was:<null>"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.unchanged maintenance never deletes through a root without a changed strong ETag: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.a constant response ETag cannot authorize garbage collection: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.first observation retains an orphan then a later fenced publication removes it after grace: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.missing weak or malformed publication ETags cannot authorize garbage collection: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.fragment configuration preserves finite locked sync and garbage collection: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.an unchanged sync collects the replaced closure after grace without uploading data again: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.unchanged maintenance stops before deletion when its root CAS loses the condition: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.unchanged maintenance defers an invalid listing and retries the same objects later: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.invalid listing defers maintenance without losing the published version: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.unchanged maintenance preserves cancellation and a lost lease before its root barrier: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.a deferred unchanged deletion still saves its new root version before retrying: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.unchanged maintenance retains objects when the root barrier response is not a new strong ETag: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.a lost lock condition during collection does not acknowledge publication: java.io.IOException: Invalid WebDAV directory response",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest.header tokens require one bracketed bounded absolute token: java.lang.AssertionError: urn:uuid:fixture-token expected null, but was:<urn:uuid:fixture-token>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.WebDavProviderCompatibilityTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavProviderLeaseTest"
+   ],
+   "exit_code": 1,
+   "seconds": 137.9,
+   "passed": 54,
+   "failed": 11,
+   "skipped": 3,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/495/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest"
+   ],
+   "exit_code": 0,
+   "seconds": 24.8,
+   "passed": 65,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/495/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.1,
+   "passed": 40,
+   "failed": 14,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/495/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest"
+   ],
+   "exit_code": 0,
+   "seconds": 20.6,
+   "passed": 54,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/495/gradle-4.log"
+  }
+ ],
+ "stops": false
+}
