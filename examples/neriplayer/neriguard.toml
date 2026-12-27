@@ -1,0 +1,67 @@
+# The settings that reproduce the gate of NeriPlayer, an Android and iOS app.
+
+[paths]
+tests = [
+    "**/src/test/**", "**/src/*Test/**", "**/src/testFixtures/**",
+    "**/test/**", "**/tests/**", "**/*Tests/**", "**/test_*.py",
+]
+product = [
+    "**/src/main/**.kt", "**/src/main/**.java", "**/src/main/**.cpp", "**/src/main/**.cc", "**/src/main/**.c", "**/src/main/**.h", "**/src/main/**.xml",
+    "**/src/debug/**.kt", "**/src/release/**.kt", "ios/**.kt", "ios/**.swift",
+]
+build_code = ["build-logic/**", "buildSrc/**"]
+
+[tests]
+# These need a phone or a real account and never run in CI
+switched_off = ["ManualInstrumentedTest"]
+
+[gates]
+paths = [
+    "tools_pub/quality/*.py", ".github/scripts/quality_ratchets.py", ".github/workflows/change_guard.yml",
+    "build-logic/**/src/main/**uality**", "build-logic/**/src/main/**return-value**", "build-logic/**/src/main/**utation**", "build-logic/**/src/main/**rap**", "build-logic/**/src/main/**overage**",
+]
+
+[checks]
+names = [
+    'crapReport', 'testSyncIntegration',
+    '(?:usb-profile|dsp-sanitizer)[ =]\w[\w-]*',
+    '(?:[a-z]+_)*(?:check|gates|boundaries|budget|score|objects|ratchets|length|tests)\.py\b',
+]
+
+# Code that was allowed to be this bad may only get better
+[[ratchet.limits]]
+file = "config/quality/function-length.json"
+keys = ["limits.*"]
+looser = "higher"
+
+[[ratchet.limits]]
+file = "config/quality/function-length-baseline/*.json"
+looser = "higher"
+
+[[ratchet.limits]]
+file = "config/quality/maintainability.json"
+keys = ["floor"]
+looser = "lower"
+
+[[ratchet.limits]]
+file = "config/quality/maintainability.json"
+keys = ["tolerance", "fileLineLimit"]
+looser = "higher"
+
+[[ratchet.limits]]
+file = "config/quality/domain-dependency-budget.json"
+looser = "higher"
+
+[[ratchet.limits]]
+file = "config/quality/test-reflection-budget.json"
+looser = "higher"
+
+[[ratchet.lists]]
+file = "config/quality/function-length.json"
+key = "exempt"
+looser = "longer"
+
+[[verify.runner]]
+kind = "gradle"
+task = "testDebugUnitTest"
+project_root = "modules"

@@ -1,0 +1,12 @@
+# NeriGuard watches itself with these settings.
+
+[paths]
+product = ["neriguard/**.py", "action.yml"]
+tests = ["tests/**.py"]
+
+[gates]
+paths = [".github/workflows/ci.yml"]
+
+[[verify.runner]]
+kind = "pytest"
+tests = ["tests/test_*.py"]

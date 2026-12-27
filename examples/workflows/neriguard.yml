@@ -1,0 +1,25 @@
+# The static check. It runs from the default branch, so a pull request cannot change its own judge,
+# and it only reads the commits of the pull request: nothing of them is checked out or run.
+name: NeriGuard
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Without a ref this is the default branch, not the pull request. Never check the pull request out in this workflow
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: cwuom/NeriGuard@v1

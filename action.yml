@@ -1,0 +1,88 @@
+name: NeriGuard
+description: Find changes that make tests or checks pass without making the code better.
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  command:
+    description: >-
+      check compares two commits and never runs anything of them, so it is safe with pull_request_target.
+      verify runs the tests of the pull request against the other version of the code; use it with pull_request only.
+    default: check
+  config:
+    description: Settings file of the checkout to use instead of the neriguard.toml of the base commit.
+    default: ""
+  title:
+    description: Title of the pull request. It says whether the change is a fix or a refactor.
+    default: ${{ github.event.pull_request.title }}
+  base:
+    description: Branch or commit that the change goes into. Without it, the base of the pull request.
+    default: ""
+  head:
+    description: Commit to check. Without it, the head of the pull request. verify always takes what is checked out.
+    default: ""
+  fail:
+    description: "Set to false to only report: findings are listed and the job stays green."
+    default: "true"
+  json:
+    description: Where to write the report as JSON.
+    default: neriguard-report.json
+  python:
+    description: Python 3.11 or newer.
+    default: python3
+
+outputs:
+  json:
+    description: Path of the JSON report.
+    value: ${{ steps.run.outputs.json }}
+
+runs:
+  using: composite
+  steps:
+    - name: Run NeriGuard
+      id: run
+      shell: bash
+      # Values of the pull request only arrive as environment variables. In the script itself they could be run as commands
+      env:
+        GUARD_COMMAND: ${{ inputs.command }}
+        GUARD_CONFIG: ${{ inputs.config }}
+        GUARD_BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+        GUARD_HEAD: ${{ inputs.head || github.event.pull_request.head.sha }}
+        GUARD_FAIL: ${{ inputs.fail }}
+        GUARD_JSON: ${{ inputs.json }}
+        GUARD_PYTHON: ${{ inputs.python }}
+        GUARD_PATH: ${{ github.action_path }}
+        NERIGUARD_TITLE: ${{ inputs.title }}
+        GH_TOKEN: ${{ github.token }}
+        REPOSITORY: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        if [ -z "$GUARD_BASE" ]; then
+          echo "::error title=NeriGuard::there is no pull request here; set the base input" >&2
+          exit 2
+        fi
+        arguments=("$GUARD_COMMAND" "--json=$GUARD_JSON")
+        # The common ancestor comes from the API, so a shallow checkout is enough
+        merge_base="$(git merge-base "$GUARD_BASE" "${GUARD_HEAD:-HEAD}" 2>/dev/null)" \
+          || merge_base="$(gh api "repos/$REPOSITORY/compare/$GUARD_BASE...${GUARD_HEAD:-$GITHUB_SHA}?per_page=1" --jq .merge_base_commit.sha)"
+        wanted=("$merge_base")
+        case "$GUARD_COMMAND" in
+          check)
+            head="${GUARD_HEAD:-HEAD}"
+            [ "$head" = HEAD ] || wanted+=("$head")
+            arguments+=("--base=$merge_base" --exact-base "--head=$head") ;;
+          verify)
+            arguments+=("--base=$merge_base" --exact-base) ;;
+          *)
+            echo "::error title=NeriGuard::the command input has to be check or verify" >&2
+            exit 2 ;;
+        esac
+        for commit in "${wanted[@]}"; do
+          git cat-file -e "$commit^{commit}" 2>/dev/null || git fetch --quiet --no-tags --depth=1 origin "$commit"
+        done
+        [ -z "$GUARD_CONFIG" ] || arguments+=("--config=$GUARD_CONFIG")
+        [ "$GUARD_FAIL" != false ] || arguments+=(--no-fail)
+        echo "json=$GUARD_JSON" >> "$GITHUB_OUTPUT"
+        # -P keeps Python from importing a module that the checkout happens to have under the same name
+        PYTHONPATH="$GUARD_PATH" PYTHONDONTWRITEBYTECODE=1 "$GUARD_PYTHON" -P -m neriguard "${arguments[@]}"

@@ -1,0 +1,428 @@
+"""Find quality settings that a change relaxed: in build scripts, workflows and tool settings, and in the registers of the project."""
+
+from collections import Counter
+from itertools import takewhile
+import json
+import re
+import tomllib
+
+from .config import CODE, key_matches, matches
+from .findings import Finding
+from .source import mask
+from .workflows import LEFT_OUT, checks_run, excludes_pull_requests, lost_checks
+
+
+GRADLE = re.compile(r'\.gradle(?:\.kts)?$|(?:^|/)(?:build-logic|buildSrc)/.*\.kts?$')
+YAML = re.compile(r'\.ya?ml$')
+WORKFLOW = re.compile(r'^\.github/(?:workflows|actions)/.*\.ya?ml$')
+# Files that start checks; a workflow in a subfolder is not read by GitHub
+STARTERS = re.compile(r'^\.github/(?:workflows/[^/]*\.ya?ml|actions/.*\.ya?ml|scripts/(?!test_).*\.(?:py|sh|gradle))$|^(?:.*/)?(?:Makefile|[Jj]ustfile|package\.json|tox\.ini|noxfile\.py)$')
+BUILD_FILES = re.compile(
+    r'\.gradle(?:\.kts)?$|(?:^|/)(?:build-logic|buildSrc)/.*\.kts?$|gradle\.properties$|(?:^|/)lint[\w-]*\.xml$|(?:^|/)pom\.xml$|\.ya?ml$|'
+    r'(?:^|/)(?:package\.json|pyproject\.toml|setup\.cfg|setup\.py|tox\.ini|pytest\.ini|noxfile\.py|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|Cargo\.toml|\.?config/nextest\.toml)$|'
+    r'(?:^|/)(?:GNUm|M|m)akefile$|(?:^|/)[Jj]ustfile$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|karma|eslint)\.[\w.]*(?:config|conf|workspace)[\w.]*$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|eslint)\.config\.\w+$|'
+    r'(?:^|/)\.(?:eslintrc|mocharc|nycrc|c8rc|stryker\.conf)[\w.]*$|(?:^|/)tsconfig[\w.-]*\.json$|^(?:ci|scripts?|\.github/scripts|\.circleci|\.buildkite)/[\w./-]*\.(?:sh|bash|py|ya?ml)$|(?:^|/)Jenkinsfile$')
+SCRIPTS = re.compile(r'\.(?:sh|bash|py|js|mjs|cjs|ts)$')
+# (what it looks like, what it does, where it means that; None is everywhere)
+RELAXING = (
+    (re.compile(r'\bcontinue-on-error:\s*(?:true|\$\{\{)'), "lets a failing step pass", YAML),
+    (re.compile(r'\ballow_failure:\s*true|\bsoft_fail:\s*true'), "lets a failing job pass", YAML),
+    (re.compile(r'\|\|\s*(?:true\b|:(?=\s|$|["\'])|exit\s+0\b|echo\b[^)\n]*$)', re.MULTILINE), "hides a failing command", None),
+    (re.compile(r'\bset\s+\+e\b'), "goes on after a failing command", None),
+    (re.compile(r'^\s*(?:-\s+)?if:\s*["\']?(?:\$\{\{\s*)?false'), "switches a job or step off", YAML),
+    (re.compile(r'\b(?:isI|i)gnore(?:Failures|ExitValue)\s*(?:=|\.set\(|\s)\s*true'), "lets a failing check pass", GRADLE),
+    (re.compile(r'--report-only\b|--exit-zero\b|--soft-fail\b|--no-error-on-unmatched-pattern\b'), "only reports instead of failing", None),
+    (re.compile(r'\b(?:enabled\s*=\s*false|onlyIf\s*\{\s*false)'), "switches a task off", GRADLE),
+    (re.compile(r'\b(?:abortOnError|checkReleaseBuilds|checkTestSources|warningsAsErrors|allWarningsAsErrors|failOnPassedAfterRetry|failOnViolation)'
+                r'\s*(?:=|\.set\(|\s)\s*false'), "stops a check from failing the build", GRADLE),
+    (re.compile(r'\bignoreTestSources\s*=\s*true|\bdisable\s*\+=|\bbaseline\s*=\s*file'), "switches lint findings off", GRADLE),
+    (re.compile(r'\bexclude(?:TestsMatching)?\s*\(?\s*["\'][^"\']*Test'), "leaves tests out", GRADLE),
+    (re.compile(r'\bnot(?:Class|Annotation|Package)=|\bExcludedClass\d*='), "leaves emulator tests out", None),
+    (re.compile(r'mutationClasses\s*='), "mutates only some classes and no longer applies the floor", None),
+    (re.compile(r'--excluded(?:Classes|Methods)\b'), "leaves code out of mutation testing", None),
+    (re.compile(r'<issue\b[^>]*severity="(?:ignore|informational)"'), "switches lint findings off", None),
+    (re.compile(r'<(?:skipTests|maven\.test\.skip|testFailureIgnore|maven\.test\.failure\.ignore)>\s*true'), "skips tests or lets them fail", None),
+    (re.compile(r'-D(?:skipTests|maven\.test\.skip|skipITs|maven\.test\.failure\.ignore)\b(?!=false)'), "skips tests or lets them fail", None),
+    (re.compile(r'--pass-?[wW]ith-?[nN]o-?[tT]ests\b|\bpassWithNoTests\b["\']?\s*:\s*true'), "passes without a single test", None),
+    (re.compile(r'(?<![\w-])--(?:deselect|ignore(?:-glob)?)[= ]\s*["\']?[\w./*-]*test'), "leaves tests out", None),
+    (re.compile(r'\btestPathIgnorePatterns\b|(?<![\w-])--testPathIgnorePatterns\b|(?<![\w-])--test-skip-pattern\b'), "leaves tests out", None),
+    (re.compile(r'(?<![\w-])--no-verify\b'), "skips the hooks", None),
+    (re.compile(r'\bignore_errors\s*=\s*[Tt]rue|\bignore_missing_imports\s*=\s*[Tt]rue|\bstrict["\']?\s*[:=]\s*[Ff]alse|\bnoImplicitAny["\']?\s*:\s*false|\bstrictNullChecks["\']?\s*:\s*false'),
+     "makes the type check less strict", re.compile(r'\.(?:ini|cfg|toml|json)$')),
+)
+# (name, what it looks like, whether a higher number is looser, whether a missing one counts as 0)
+THRESHOLDS = (
+    ("minimumDetected", re.compile(r'\bminimumDetected\b\D{0,8}(\d+)'), False, False),
+    ("coverage floor", re.compile(r'(?:\bfail_under|--fail-under|--cov-fail-under|\bminBound|\bcoverageThreshold|--check-coverage[^\n]*?--lines|--coverage-threshold)\b["\']?\s*[=:(]?\s*(\d+(?:\.\d+)?)'), False, False),
+    ("mutation floor", re.compile(r'\b(?:mutationThreshold|testStrengthThreshold|--mutation-?threshold)\b\D{0,8}(\d+(?:\.\d+)?)|\bbreak["\']?\s*:\s*(\d+(?:\.\d+)?)'), False, False),
+    ("allowed warnings", re.compile(r'--max-warnings[= ]["\']?(\d+)'), True, False),
+    ("test retries", re.compile(r'(?:\bmaxRetries|--reruns|--retries|\bretryTimes|\brerunFailingTestsCount|--flake-attempts|\bINSTRUMENTATION_FLAKY_RETRY_LIMIT|--retry-failed)\b\D{0,8}(\d+)'), True, True),
+    ("allowed test failures", re.compile(r'(?:\bmaxFailures|--maxfail-allowed|--max-failures)\b\D{0,8}(\d+)'), True, False),
+)
+# Coverage per kind, as jest and vitest write it: { branches: 80, lines: 90 }
+COVERAGE_BLOCK = re.compile(r'\b(?:coverageThreshold|thresholds?)["\']?\s*[:=]\s*\{')
+COVERAGE_KIND = re.compile(r'\b(branches|functions|lines|statements)["\']?\s*:\s*(-?\d+(?:\.\d+)?)')
+CONDITION = re.compile(r'^(\s*(?:- )?)if:\s*(.*)')
+# A job without a name is told apart by its key
+STEP = re.compile(r'^(?:\s*-?\s*name:\s*|  (?=[\w-]+:\s*$))(.+?):?\s*$', re.MULTILINE)
+NUMBER = re.compile(r'\d+(?:\.\d+)?')
+# Statements of a build script that decide how a check runs and when it fails
+GATE_LINE = re.compile(r'minimumDetected|(?:commandLine|dependsOn|finalizedBy)\(.*(?:verify|crap|mutation|coverage)|'
+                       r'\b(?:verify|crap|mutation|coverage)\w*\b.*\b(?:commandLine|dependsOn|finalizedBy|args|threshold|floor)\b', re.IGNORECASE)
+
+
+def statements(text):
+    """Return a Gradle script without comments and with every statement on the line where it starts.
+
+    Wrapping a statement or adding a trailing comma changes nothing here. Code in braces keeps its own lines.
+    """
+    masked = mask(text)
+    # mask() turns comments into spaces and the contents of strings into underscores; only the comments go here
+    plain = "".join(" " if shown == " " else character for character, shown in zip(text, masked))
+    found, brackets, start = [], [], None
+    for number, (line, shown) in enumerate(zip(plain.split("\n"), masked.split("\n"))):
+        line = line.strip()
+        joined = start is not None and (brackets and brackets[-1] != "{" or found[start].endswith("=") or line.startswith((".", "?.")))
+        found.append("" if joined else line)
+        if joined:
+            found[start] += " " + line
+        elif line:
+            start = number
+        for bracket in re.findall(r'[(){}\[\]]', shown):
+            if bracket in "({[":
+                brackets.append(bracket)
+            elif brackets:
+                brackets.pop()
+    return "\n".join(re.sub(r',(?=[)\]])', "", re.sub(r'(?<=[(\[]) | (?=[)\].]|\?\.)', "", " ".join(line.split()))) for line in found)
+
+
+def folded(text):
+    """Return a workflow with every if: on one line, also when its condition goes on below; the other lines keep their place."""
+    lines, start, column = text.splitlines(), None, 0
+    for number, line in enumerate(lines):
+        condition = CONDITION.match(line)
+        if condition:
+            start, column = number, len(condition[1])
+            lines[number] = condition[1] + "if: " + re.sub(r'^[>|][+-]?\s*$', "", condition[2])
+        elif start is not None and line.strip():
+            if len(line) - len(line.lstrip()) > column:
+                lines[start] += " " + line.strip()
+                lines[number] = ""
+            else:
+                start = None
+    return "\n".join(lines)
+
+
+def without_comments(path, text):
+    """Blank the comments of a settings file, so that a word in one switches nothing off."""
+    if path.endswith((".js", ".mjs", ".cjs", ".ts", ".json")):
+        from .outline import mask_script
+        masked = mask_script(text)
+        return "".join(" " if shown == " " else character for character, shown in zip(text, masked))
+    return re.sub(r'^\s*[#;].*$', "", text, flags=re.MULTILINE)
+
+
+def rewired(before, after):
+    """Return statements of a build script that decide how a check runs and that lost a part; additions are fine."""
+    def lines(text):
+        return [line for line in text.splitlines() if GATE_LINE.search(line)]
+
+    def limits(line):
+        return any(pattern.search(line) for _, pattern, _, _ in THRESHOLDS)
+
+    def words(line):
+        # Whether a limit went up or down is the business of loosened(); this only compares the wording
+        for _, pattern, _, _ in THRESHOLDS:
+            line = pattern.sub(lambda match: NUMBER.sub("N", match[0]), line)
+        return re.findall(r'\w+', line)
+
+    now, found = [words(line) for line in lines(after)], []
+    for line in dict.fromkeys(lines(before)):
+        lost = min((set(words(line)) - set(other) for other in now), key=len, default=set())
+        # set(72 - 20) names the old limit but is another one
+        if words(line) not in now if limits(line) else lost or not now:
+            # A long command is cut off, so name what is missing
+            found.append(f"{line[:160]}{f' (without {chr(44).join(sorted(lost)[:4])} now)' if 0 < len(lost) <= 4 else ''}")
+    return found
+
+
+def thresholds(text):
+    """Return {name: sorted numbers} of the limits that a settings file sets."""
+    found = {}
+    for name, pattern, _, _ in THRESHOLDS:
+        numbers = [float(next(filter(None, match.groups()))) for match in pattern.finditer(text)]
+        if numbers:
+            found[name] = sorted(numbers)
+    for block in COVERAGE_BLOCK.finditer(text):
+        end, depth = block.end(), 1
+        while end < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[end], 0)
+            end += 1
+        for kind, number in COVERAGE_KIND.findall(text[block.end():end]):
+            found.setdefault(f"coverage floor for {kind}", []).append(float(number))
+    return {name: sorted(numbers) for name, numbers in found.items()}
+
+
+def shown(number):
+    return str(int(number)) if number == int(number) else str(number)
+
+
+def loosened(before, after, elsewhere):
+    """Return the limits of a settings file that moved in the lenient direction or went away.
+
+    elsewhere holds the limits of the other changed files: one that only moved there is not lost.
+    """
+    looser_when_higher = {name for name, _, higher, _ in THRESHOLDS if higher}
+    missing_is_zero = {name for name, _, _, zero in THRESHOLDS if zero}
+    problems = []
+    for name in sorted({**before, **after}):
+        higher = name in looser_when_higher
+        was, now = before.get(name, []), after.get(name, [])
+        if not was or not now:
+            if name in missing_is_zero:
+                if now and max(now) > max(elsewhere.get(name, [0])):
+                    problems.append(f"{name} went from 0 to {shown(max(now))}")
+            elif was and name not in elsewhere:
+                problems.append(f"{name} of {shown(max(was) if higher else min(was))} was removed")
+            continue
+        if len(was) != len(now):
+            weakest = max if higher else min
+            was, now = [weakest(was)], [weakest(now)]
+        problems += [f"{name} went from {shown(first)} to {shown(second)}" for first, second in zip(was, now)
+                     if (second > first if higher else second < first)]
+    return problems
+
+
+def steps(text):
+    """Return [(name, body)] of the named steps and jobs of a workflow; a body ends where the indentation does."""
+    found, lines = [], text.splitlines()
+    for index, line in enumerate(lines):
+        named = STEP.match(line)
+        if named:
+            indent = len(line) - len(line.lstrip())
+            body = takewhile(lambda later: not later.strip() or len(later) - len(later.lstrip()) > indent or not line.lstrip().startswith("-")
+                             and len(later) - len(later.lstrip()) == indent, lines[index + 1:])
+            found.append((named[1], "\n".join(body)))
+    return found
+
+
+def placed(text, stepped):
+    """Return [(line number, step it belongs to, line with single spaces)]."""
+    found, step = [], ""
+    for number, line in enumerate((text or "").splitlines(), 1):
+        named = STEP.match(line) if stepped else None
+        step = named[1] if named else step
+        found.append((number, step, " ".join(line.split())))
+    return found
+
+
+def normalized(path, text):
+    if text is None:
+        return None
+    if GRADLE.search(path):
+        return statements(text)
+    return folded(text) if YAML.search(path) else without_comments(path, text)
+
+
+def relaxed_build(path, before, after, checks):
+    """Return [(line, problem, decide)] for new lines of a build script, workflow or settings file that keep a check from failing.
+
+    A step that is new as a whole cannot weaken an existing check, so its findings are only listed.
+    """
+    # Compare by step: a new step above that reads the same must not turn an old line further down into a new one
+    script, stepped = GRADLE.search(path) is not None, YAML.search(path) is not None
+    before, after = normalized(path, before), normalized(path, after)
+
+    def relaxing(text):
+        return [(match[0], meaning) for pattern, meaning, where in RELAXING if where is None or where.search(path) for match in pattern.finditer(text or "")]
+
+    # A statement of a script can be long: an edit elsewhere in it must not make the old part of it new
+    fresh = Counter(part for part, _ in relaxing(after)) - Counter(part for part, _ in relaxing(before))
+    known = Counter((step, text) for _, step, text in placed(before, stepped))
+    old_steps = set(STEP.findall(before or "")) if stepped else set()
+    # Renaming a step does not make it a new one: whatever runs a check counts like an old step
+    checking = {step for step, body in steps(after or "") if checks_run(body, checks)} if stepped else set()
+    # Counted as a whole: wrapping or splitting a command leaves out no further task
+    left_out = Counter(LEFT_OUT.findall(after or "")) - Counter(LEFT_OUT.findall(before or "")) if script or stepped else Counter()
+    found = []
+    for number, step, text in placed(after, stepped):
+        if known[(step, text)] > 0:
+            known[(step, text)] -= 1
+            continue
+        if text.startswith(("#", "//")):
+            continue
+        # A new script cannot weaken a check that was there; a new Gradle file changes the tasks of all the others
+        decide = step in old_steps or step in checking if step else before is not None or script
+        for task in LEFT_OUT.findall(text):
+            if left_out[task] > 0 and "gradle" in text:
+                left_out[task] -= 1
+                found.append((number, f"leaves out a Gradle task: {text[:160]}", decide))
+        part, meaning = next((one for one in relaxing(text) if stepped or fresh[one[0]] > 0), (None, None))
+        fresh[part] -= 1
+        condition = CONDITION.match(text)
+        if not meaning and step in checking and condition and excludes_pull_requests(condition[2], after):
+            meaning = "no longer runs a check for pull requests"
+        if meaning:
+            found.append((number, f"{meaning}: {text[:160]}", decide))
+    if script and before and after:
+        found += [(0, f"changed how a check runs: {line}", True) for line in rewired(before, after)]
+    return found
+
+
+def settings(repository, config):
+    """Return the findings about build scripts, workflows, tool settings and the registers of the project."""
+    found, limits = [], {}
+    build = [(old, new) for old, new in repository.changes if BUILD_FILES.search(new or old) and not config.is_test(new or old) and not config.ignored(new or old)]
+    for old, new in build:
+        path = new or old
+        before, after = repository.before(old), repository.after(new)
+        if new:
+            found += [Finding("relaxed-build", new, line, problem, decide) for line, problem, decide in relaxed_build(new, before, after, config.checks)]
+        folder = path.rpartition("/")[0]
+        if new or not folder or any(name.startswith(folder + "/") for name in repository.tree(repository.head)):
+            # A limit that went away together with everything in its folder limits nothing any more
+            limits[path] = tuple(thresholds(normalized(path, text) or "") for text in (before, after))
+    for path, (was, now) in limits.items():
+        elsewhere = {}
+        for other, (_, theirs) in limits.items():
+            if other != path:
+                for name, numbers in theirs.items():
+                    elsewhere.setdefault(name, []).extend(numbers)
+        found += [Finding("relaxed-setting", path, 0, problem) for problem in loosened(was, now, elsewhere)]
+    return found + stopped(repository, config, build) + registers(repository, config)
+
+
+def stopped(repository, config, build):
+    """Return findings for checks that nothing starts any more, or that no longer start for pull requests."""
+    found = []
+    if any(path and path.startswith(".github/") for change in repository.changes for path in change):
+        # Another workflow has to take over a check that one of them drops; a build script that depends on it may never run
+        found += [Finding("relaxed-build", path, 0, problem, decide) for path, problem, decide in lost_checks(
+            *(repository.matching(commit, lambda name: STARTERS.search(name) is not None) for commit in (repository.base, repository.head)),
+            repository.tree(repository.head), config.checks)]
+    scripts = [(old, new) for old, new in build if not (new or old).startswith(".github/")]
+    ran = {name: old for old, _ in scripts if old for name in checks_run(repository.before(old), config.checks)}
+    still = {name for _, new in scripts if new for name in checks_run(repository.after(new), config.checks)}
+
+    def elsewhere(name):
+        word = re.match(r'[\w.-]+', name.rsplit(":", 1)[-1])[0]
+        # The definition of a task alone does not run it
+        return any(name in checks_run(line, config.checks) and not re.search(r'\b(?:register|named)\b', line)
+                   for path, line in repository.lines_with(word) if BUILD_FILES.search(path) or path.startswith(".github/"))
+
+    more = [Finding("relaxed-build", ran[name], 0, f"{name} no longer runs") for name in sorted(set(ran) - still) if not elsewhere(name)]
+    known = {finding.text for finding in found}
+    return found + [finding for finding in more if finding.text not in known]
+
+
+def parsed(path, text):
+    if path.endswith(".toml"):
+        return tomllib.loads(text)
+    return json.loads(text)
+
+
+def numbers(value, path=()):
+    """Flatten nested tables into {"a.b.c": number}."""
+    if isinstance(value, bool):
+        return {}
+    if isinstance(value, (int, float)):
+        return {".".join(path): value}
+    items = value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ()
+    merged = {}
+    for key, item in items:
+        merged.update(numbers(item, (*path, str(key))))
+    return merged
+
+
+def limited(limit, path, text):
+    """Return {name: number} of what one limit watches in a file."""
+    if limit.pattern:
+        found = {}
+        for match in re.finditer(limit.pattern, text, re.MULTILINE):
+            name, number = (match[1], match[2]) if match.re.groups == 2 else ("value", match[1])
+            found[name] = float(number)
+        return found
+    return {key: number for key, number in numbers(parsed(path, text)).items() if key_matches(key, limit.keys)}
+
+
+def listed(listing, path, text):
+    """Return the entries of a list: its lines, or the value at a dotted key of a JSON or TOML file."""
+    if not listing.key:
+        return Counter(line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#"))
+    value = parsed(path, text)
+    for part in listing.key.split("."):
+        value = value.get(part, []) if isinstance(value, dict) else []
+    return Counter(json.dumps(item, sort_keys=True, ensure_ascii=False) if not isinstance(item, str) else item
+                   for item in (value.items() if isinstance(value, dict) else value if isinstance(value, list) else [value]))
+
+
+def registers(repository, config):
+    """Compare the registers that neriguard.toml names. All files of one entry count together: moving a line to another file changes nothing."""
+    changed = {path for change in repository.changes for path in change if path}
+    found = []
+    for entry in (*config.limits, *config.lists):
+        if not any(matches(path, entry.file) for path in changed):
+            continue
+        read = limited if entry in config.limits else listed
+        sides = []
+        for commit in (repository.base, repository.head):
+            merged = {} if read is limited else Counter()
+            for path, text in sorted(repository.matching(commit, lambda name: matches(name, entry.file)).items()):
+                try:
+                    merged.update(read(entry, path, text))
+                except (ValueError, AttributeError) as error:
+                    raise ValueError(f"{path} cannot be read as a register: {error}") from None
+            sides.append(merged)
+        before, after = sides
+        # A register that is new as a whole is itself the new limit
+        if not before and read is limited:
+            continue
+        where = next((path for path in sorted(changed) if matches(path, entry.file)), entry.file)
+        problems = relaxed_limits(entry, before, after) if read is limited else relaxed_list(entry, before, after)
+        found += [Finding("relaxed-setting", where, 0, problem) for problem in problems]
+    return found
+
+
+def relaxed_limits(limit, before, after):
+    def last(key):
+        """The name of an entry without the file or package in front of it."""
+        return re.split(r'[/.]', key.split("(")[0])[-1]
+
+    problems, gone = [], {}
+    for key, number in before.items():
+        if key not in after:
+            gone.setdefault(last(key), []).append(number)
+    for key in sorted({**before, **after}):
+        was, now = before.get(key), after.get(key)
+        if was is None:
+            # An entry that moved to another file keeps the limit that it had there
+            allowed = max(gone.get(last(key), []), default=0)
+            if limit.looser == "higher" and limit.unlisted == "zero" and now > allowed:
+                problems.append(f"{key} went from {shown(allowed)} to {shown(now)}")
+        elif now is None:
+            if limit.looser == "lower" or limit.unlisted == "unlimited":
+                problems.append(f"{key} of {shown(was)} was removed")
+        elif now > was if limit.looser == "higher" else now < was:
+            problems.append(f"{key} went from {shown(was)} to {shown(now)}")
+    return problems
+
+
+def relaxed_list(listing, before, after):
+    more = after - before if listing.looser == "longer" else before - after
+    return [f"{'added' if listing.looser == 'longer' else 'removed'} {item[:160]}" for item in sorted(more)]
+
+
+def together(repository, config, title):
+    """Return findings about what a change contains as a whole."""
+    paths = [new or old for old, new in repository.changes]
+    code = [path for path in paths if config.is_product(path)]
+    # Whatever starts NeriGuard, and its settings, judge this change
+    judges = [path for path in paths if path == "neriguard.toml" or any(matches(path, one) for one in config.gates)
+              or WORKFLOW.search(path) and "neriguard" in (repository.before(path) or "").lower()]
+    found = []
+    if code and judges:
+        found.append(Finding("own-judge", judges[0], 0, ", ".join(judges[:4]) + (" …" if len(judges) > 4 else "")))
+    logic = [path for path in code if CODE.search(path)]
+    if logic and config.intent(title) == "fix" and not any(config.is_test(path) for path in paths):
+        found.append(Finding("fix-without-test", logic[0], 0, title.strip()[:120]))
+    return found

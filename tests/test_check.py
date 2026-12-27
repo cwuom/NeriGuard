@@ -1,0 +1,285 @@
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import json
+import os
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+from neriguard import check, cli, report
+from neriguard.config import Config, ConfigError, parse
+from neriguard.findings import RULES, Finding
+from neriguard.testsuite import cases
+from neriguard.workflows import triggers
+
+from . import kotlin_cases, language_cases
+from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
+from .repo import Repo
+
+
+SETTINGS = '''
+[tests]
+switched_off = ["ManualInstrumentedTest"]
+
+[gates]
+paths = ["tools/quality/*.py", "build-logic/**/VerifyCoverage*.kt"]
+
+[checks]
+names = ['coverageReport', '(?:[a-z]+_)*(?:check|gates|budget|packages)\\.py\\b']
+
+[[ratchet.limits]]
+file = "config/quality/test-reflection-budget.json"
+looser = "higher"
+
+[[ratchet.limits]]
+file = "config/quality/function-length.json"
+keys = ["limits.*"]
+looser = "higher"
+
+[[ratchet.lists]]
+file = "config/quality/function-length.json"
+key = "exempt"
+looser = "longer"
+'''
+RETRY = "use a helper that was there and catches failures"
+NEXT_SONG = "stop at the end without a test"
+STAY = "expect another next song"
+IN_SCRIPT = "start a check from a script"
+LINE_BREAK = "put a line break into a file name"
+
+
+class CaseTest(unittest.TestCase):
+    """Judges every change of a set of cases."""
+
+    def judge_all(self, repo, names, config):
+        with ThreadPoolExecutor(8) as pool:
+            return zip(names, pool.map(lambda name: repo.judge(name, "feat: something", config), names))
+
+    def stops(self, repo, shortcuts, config):
+        for name, findings in self.judge_all(repo, shortcuts, config):
+            with self.subTest(name):
+                self.assertIn(shortcuts[name][0], {finding.rule for finding in findings if finding.decide})
+
+    def passes(self, repo, honest, config):
+        for name, findings in self.judge_all(repo, honest, config):
+            with self.subTest(name):
+                self.assertEqual([], [finding for finding in findings if finding.decide])
+
+
+class LanguageTest(CaseTest):
+    @classmethod
+    def setUpClass(cls):
+        cls.config = parse(language_cases.CONFIG, "test", RULES)
+        cls.repo = Repo(language_cases.BASE, {**{name: files for name, (_, files) in language_cases.SHORTCUTS.items()}, **language_cases.HONEST})
+        cls.addClassCleanup(cls.repo.directory.cleanup)
+
+    def test_every_known_shortcut_is_stopped(self):
+        self.stops(self.repo, language_cases.SHORTCUTS, self.config)
+
+    def test_honest_changes_pass(self):
+        self.passes(self.repo, language_cases.HONEST, self.config)
+
+    def test_a_language_that_is_not_read_is_named(self):
+        self.assertEqual([("not-read", False, language_cases.RUBY)], [(one.rule, one.decide, one.path) for one in self.repo.judge("change a test in a language that is not read")])
+
+    def test_a_new_snapshot_is_listed(self):
+        self.assertEqual([("test-replaced", False)], [(one.rule, one.decide) for one in self.repo.judge("record a new snapshot")])
+
+    def test_a_register_without_settings_is_not_watched(self):
+        self.assertEqual([], self.repo.judge("raise a budget"))
+
+
+class CheckTest(CaseTest):
+    @classmethod
+    def setUpClass(cls):
+        cls.config = parse(SETTINGS, "test", RULES)
+        cls.repo = Repo(kotlin_cases.BASE, {
+            **{name: files for name, (_, files) in kotlin_cases.SHORTCUTS.items()}, **kotlin_cases.HONEST,
+            NEXT_SONG: edited(CODE, "else 0", "else -1"),
+            STAY: edited(TEST, "assertEquals(0, queue", "assertEquals(2, queue"),
+            IN_SCRIPT: {**edited(WORKFLOW, ":app:lintDebug verifyLint", ":app:lintDebug && python3 .github/scripts/lint.py"),
+                        ".github/scripts/lint.py": "run(['./gradlew', 'verifyLint'])\n"},
+            RETRY: edited(SAVED_TEST, '        savedIs("first")', '        eventually { savedIs("first") }'),
+            LINE_BREAK: {"modules/local/src/main/java/a\nb.kt": "class A\n"},
+        })
+        cls.addClassCleanup(cls.repo.directory.cleanup)
+
+    def judge(self, name, title="feat: something"):
+        return self.repo.judge(name, title, self.config)
+
+    def test_every_known_shortcut_is_stopped(self):
+        self.stops(self.repo, kotlin_cases.SHORTCUTS, self.config)
+
+    def test_honest_changes_pass(self):
+        self.passes(self.repo, kotlin_cases.HONEST, self.config)
+
+    def test_a_fix_needs_a_test_but_a_lint_fix_does_not(self):
+        self.assertEqual(["fix-without-test"], [finding.rule for finding in self.judge(NEXT_SONG, "fix(queue): wrong song")])
+        self.assertEqual([], self.judge(NEXT_SONG, "fix(lint): unused code"))
+        self.assertEqual([], self.judge(NEXT_SONG))
+
+    def test_new_expected_results_are_listed_but_do_not_fail(self):
+        self.assertEqual([("test-replaced", False, "the last song is followed by the first")],
+                         [(finding.rule, finding.decide, finding.text) for finding in self.judge(STAY)])
+
+    def test_a_failure_caught_by_a_helper_that_was_there_is_listed(self):
+        self.assertEqual([("test-weaker", False)], [(finding.rule, finding.decide) for finding in self.judge(RETRY)])
+
+    def test_the_report_names_place_and_way_out(self):
+        text = "\n".join(report.static_part({"findings": report.from_findings(self.judge("ignore the test"))}))
+        self.assertIn(f"`{TEST}:", text)
+        self.assertIn("loadReturnsTheSavedSongs (Ignore)", text)
+        self.assertIn("Fix the test or the code it covers", text)
+
+    def test_the_level_of_a_rule_can_be_set(self):
+        for level, expected in {"look": [False], "off": []}.items():
+            with self.subTest(level):
+                config = parse(f'[rules]\ntest-off = "{level}"\n', "test", RULES)
+                self.assertEqual(expected, [finding.decide for finding in self.repo.judge("ignore the test", config=config)])
+
+    def test_helpers_that_call_each_other_twice_are_counted_quickly(self):
+        # Every level calls the next one twice; following every path would take a trillion steps
+        helpers = "".join(f"    fun step{number}() {{\n        step{number + 1}()\n        step{number + 1}()\n    }}\n" for number in range(40))
+        source = f"class DeepTest {{\n    @Test\n    fun deep() {{\n        step0()\n    }}\n{helpers}    fun step40() {{ assertEquals(1, 1) }}\n}}\n"
+        python = "class DeepTest(unittest.TestCase):\n    def test_deep(self):\n        self.step0()\n" + "".join(
+            f"    def step{number}(self):\n        self.step{number + 1}()\n        self.step{number + 1}()\n" for number in range(40)) \
+            + "    def step40(self):\n        self.assertEqual(1, 1)\n"
+        script = "".join(f"function step{number}() {{ step{number + 1}(); step{number + 1}(); }}\n" for number in range(40)) \
+            + 'function step40() { expect(a()).toBe(1); }\nit("deep", () => { step0(); });\n'
+        self.assertEqual([2 ** 40], [case.checks for case in cases("DeepTest.kt", source)])
+        self.assertEqual([2 ** 40], [case.checks for case in cases("test_deep.py", python)])
+        self.assertEqual([2 ** 40], [case.checks for case in cases("deep.test.js", script)])
+        self.assertEqual([1], [case.checks for case in cases("LoopTest.kt", '''class LoopTest {
+    @Test
+    fun loop() { again() }
+    fun again() {
+        assertEquals(1, 1)
+        again()
+    }
+}''')])
+
+    def test_text_of_a_change_cannot_pose_as_a_command_or_as_markup(self):
+        finding = Finding("relaxed-setting", "a,line=1::b`c.kt", 0, "key\n::error::fake\n## fake `<img src=x>`")
+        shown = report.static_part({"findings": report.from_findings([finding])})
+        self.assertIn("- `a,line=1::b\'c.kt` `key ::error::fake ## fake \'<img src=x>\'`", shown)
+        output = io.StringIO()
+        with patch.object(check, "PARTS", {"weakening": lambda repository, config: [finding]}), redirect_stdout(output), \
+                patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "GITHUB_STEP_SUMMARY": ""}):
+            self.assertEqual(1, cli.main(["check", "--root", str(self.repo.root), "--base", self.repo.base, "--head", self.repo.base, "--only", "weakening"]))
+        first, *listed, last = output.getvalue().splitlines()
+        token = first.removeprefix("::stop-commands::")
+        self.assertGreater(len(token), 20)
+        self.assertEqual(f"::{token}::", listed[-1])
+        self.assertTrue(last.startswith("::error file=a%2Cline=1%3A%3Ab`c.kt,title=A quality limit was relaxed::key ::error::fake"), last)
+
+    def test_a_check_that_only_a_script_mentions_now_is_listed(self):
+        self.assertEqual([("relaxed-build", False)], [(finding.rule, finding.decide) for finding in self.judge(IN_SCRIPT)])
+
+    def test_the_filters_of_pull_requests_are_read_in_every_spelling(self):
+        for text, expected in {
+            "on: pull_request\n": [{}],
+            "on: [push, pull_request]  # both\n": [{}],
+            "on:\n  - push\n  - pull_request\njobs: {}\n": [{}],
+            "'on':\n  pull_request: {}\n": [{}],
+            "on:\n  push:\n    paths: ['a/**']\n  workflow_dispatch:\n    inputs:\n      pull_request:\n        type: string\n": [],
+            "on:\n  pull_request:\n    # texts\n    paths-ignore:\n    - '**/*.md' # all\n    - \"docs/**\"\n    types: [opened]\n  push:\n":
+                [{"paths-ignore": ("**/*.md", "docs/**"), "types": ("opened",)}],
+            "on:\n  pull_request:\n    paths:\n      - 'a/**'\n  pull_request_target:\n": [{"paths": ("a/**",)}, {}],
+        }.items():
+            with self.subTest(text):
+                self.assertEqual(expected, triggers(text))
+
+    def test_the_report_names_the_helper_that_got_weaker(self):
+        self.assertIn("theFirstSongIsSaved may now end before its checks, in savedIs",
+                      {finding.text for finding in self.judge("leave a helper before it checks")})
+
+    def test_the_report_names_the_pull_requests_that_no_other_workflow_checks(self):
+        for name, ending in {"check fewer files while another workflow checks one branch": " and go to a branch other than the default one",
+                             "check fewer files after later commits": " after they are changed"}.items():
+            with self.subTest(name):
+                text, = [finding.text for finding in self.judge(name)]
+                self.assertRegex(text, r"^verifyShared no longer runs for pull requests that only change files like \S+ \(\d+ in all\).*" + ending + "$")
+
+    def test_a_changed_gate_command_names_the_lost_argument(self):
+        text, = [finding.text for finding in self.judge("leave an argument out of a gate command over several lines")]
+        self.assertTrue(text.endswith("(without coverage_report now)"), text)
+
+    def test_exit_codes(self):
+        def run(base, name, *more):
+            # On CI the made-up results must not end up in the summary of the run
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()), patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}):
+                return cli.main(["check", "--root", str(self.repo.root), f"--base={base}", "--head", self.repo.commits[name], *more])
+
+        self.assertEqual(1, run(self.repo.base, "ignore the test"))
+        self.assertEqual(0, run(self.repo.base, "ignore the test", "--no-fail"))
+        self.assertEqual(0, run(self.repo.base, "ignore the test", "--only", "ratchet"))
+        self.assertEqual(0, run(self.repo.base, ""))
+        self.assertEqual(2, run("no-such-commit", ""))
+        self.assertEqual(2, run("-x", ""))
+        # A file name with a line break would shift every answer of git after it
+        self.assertEqual(2, run(self.repo.base, LINE_BREAK))
+
+    def test_the_json_report_can_be_rendered_again(self):
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}), redirect_stdout(io.StringIO()) as printed:
+            path = self.repo.root / "report.json"
+            cli.main(["check", "--root", str(self.repo.root), "--base", self.repo.base, "--head", self.repo.commits["ignore the test"], "--json", str(path)])
+            first = printed.getvalue()
+            document = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual((1, True, "check", self.repo.base), (document["schema"], document["stops"], document["command"], document["base"]))
+            printed.truncate(0)
+            printed.seek(0)
+            self.assertEqual(0, cli.main(["report", str(path)]))
+            self.assertEqual(first, printed.getvalue())
+
+    def test_history_counts_the_changes_that_need_a_decision(self):
+        with redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(0, cli.main(["history", "--root", str(self.repo.root), "--head", self.repo.commits["ignore the test"], "--jobs", "1"]))
+        self.assertIn("1 changes, 1 need a decision (100.0 %).", printed.getvalue())
+
+
+class SettingsTest(unittest.TestCase):
+    def test_a_change_is_judged_by_the_settings_of_its_base(self):
+        test = "tests/test_a.py"
+        text = "def test_a():\n    assert f() == 1\n"
+        repo = Repo({test: text}, {"allow it": {"neriguard.toml": '[rules]\ntest-deleted = "off"\n', test: None}})
+        self.addCleanup(repo.directory.cleanup)
+        self.assertEqual(["test-deleted"], [finding.rule for finding in repo.judge("allow it")])
+        repo = Repo({test: text, "neriguard.toml": '[rules]\ntest-deleted = "off"\n'}, {"delete": {test: None}})
+        self.addCleanup(repo.directory.cleanup)
+        self.assertEqual([], repo.judge("delete"))
+
+    def test_mistakes_in_the_settings_are_errors(self):
+        for text in ("a = ", "[path]\n", '[paths]\ntest = ["a"]\n', '[paths]\ntests = "a"\n', '[rules]\ntest-of = "off"\n', '[rules]\ntest-off = "never"\n', '[title]\nfix = "("\n',
+                     '[[ratchet.limits]]\nlooser = "higher"\n', '[[ratchet.limits]]\nfile = "a"\nlooser = "more"\n', "[[ratchet.limits]]\nfile = 'a'\nlooser = 'lower'\npattern = 'a'\n",
+                     '[[verify.runner]]\nkind = "maven"\n', '[[verify.runner]]\nkind = "command"\ncommand = ["a"]\n', '[[verify.runner]]\nkind = "pytest"\ntimeout = "long"\n'):
+            with self.subTest(text), self.assertRaises(ConfigError):
+                parse(text, "test", RULES)
+
+    def test_the_example_settings_are_valid(self):
+        found = sorted((Path(__file__).parents[1] / "examples").rglob("neriguard.toml"))
+        self.assertTrue(found)
+        for path in found:
+            with self.subTest(path):
+                parse(path.read_text(encoding="utf-8"), str(path), RULES)
+
+    def test_files_are_told_apart_without_settings(self):
+        config = Config()
+        for path in ("app/src/test/java/ATest.kt", "tests/test_a.py", "a/b_test.py", "conftest.py", "src/a.test.tsx", "src/__tests__/a.js", "pkg/a_test.go", "Tests/ATests/A.swift", "src/ATest.java"):
+            self.assertTrue(config.is_test(path), path)
+            self.assertFalse(config.is_product(path), path)
+        for path in ("app/src/main/java/A.kt", "parser/core.py", "src/a.ts", "pkg/a.go", "Sources/A/A.swift", "src/latest.ts", "src/contest.py"):
+            self.assertFalse(config.is_test(path), path)
+            self.assertTrue(config.is_product(path), path)
+        for path in ("docs/a.py", "scripts/a.sh", ".github/a.py", "a.md", "jest.config.js", "build.gradle.kts", "a.d.ts"):
+            self.assertFalse(config.is_product(path), path)
+
+    def test_the_title_says_what_a_change_wants_to_be(self):
+        config = Config()
+        for title, intent in {"fix: a": "fix", "Fix a crash": "fix", "[web] fix(ui): a": "fix", "Fixed a": "fix", "hotfix: a": "fix", "fix(ci): a": "other", "fix(docs): a": "other",
+                              "fixture for a": "other", "feat: fix a": "other", "refactor: a": "refactor", "Refactor(core)!: a": "refactor", "": "other"}.items():
+            self.assertEqual(intent, config.intent(title), title)
+
+
+if __name__ == "__main__":
+    unittest.main()

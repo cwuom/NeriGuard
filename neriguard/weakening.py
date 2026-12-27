@@ -1,0 +1,145 @@
+"""Compare the tests of two commits: which are gone, switched off, or check less than before."""
+
+from collections import Counter
+import re
+
+from .case import SIGNS, gained, pair, words
+from .findings import Finding
+from .testsuite import SNAPSHOT, SOURCES, cases, declared_names, runs_alone, shared_skips
+from .config import CODE
+
+
+SAME_SUBJECT = 0.7
+# A new test that only skips on some machines still runs on the others
+SOMETIMES = re.compile(r'^(?:skip(?:If|Unless|if)|runIf|(?:Enabled|Disabled)\w*(?:If|On|For)\w*|importorskip)')
+EXPECTATION = re.compile(r'\b(?:XCTA|a)ssert\w*(?:\.\w+)*\s*[({][^\n]*|^\s*assert\s[^\n]*|\bexpect(?:\.\w+)*\s*[({<][^\n]*|^\s*\.(?:not\s*\.\s*)?to[A-Z]\w*\s*\([^\n]*|'
+                         r'(?<=\s)should(?:Be|NotBe|Throw|Have|Contain|Match)\w*[^\n]*', re.MULTILINE)
+
+
+def weakened(repository, config):
+    """Return the findings about tests between the base and the head of a repository."""
+    old_cases, new_cases = [], []
+    before_names, after_names = set(), set()
+    unread = []
+    for old, new in repository.changes:
+        for commit, path, names, found in ((repository.base, old, before_names, old_cases), (repository.head, new, after_names, new_cases)):
+            if not path:
+                continue
+            if not path.endswith(SOURCES):
+                if commit == repository.base and config.is_test(path) and CODE.search(path):
+                    unread.append((path, new))
+                continue
+            text = repository.read(commit, path) or ""
+            if config.is_test(path):
+                found.extend(cases(path, text, config.switched_off))
+            else:
+                names |= declared_names(path, text)
+    gone = before_names - after_names
+    pairs, deleted, added = pair(old_cases, new_cases)
+    found = [*lost(deleted, added, gone)]
+    for old, new in pairs:
+        found += weaker(old, new, gone)
+    found += now_skipped(repository, config, pairs, new_cases) + alone(repository, config) + recorded(repository, config)
+    for case in added:
+        if case.off and case.off not in config.switched_off and not SOMETIMES.match(case.off):
+            found.append(Finding("test-off", case.path, case.line, switched_off(case)))
+        elif not case.checked:
+            found.append(Finding("test-empty", case.path, case.line, case.name))
+        elif case.total("always_true"):
+            found.append(Finding("test-empty", case.path, case.line, f"{case.name} compares a value with itself"))
+    return found + [Finding("not-read", path, 0, "changed" if new else "deleted", decide=False) for path, new in unread]
+
+
+def lost(deleted, added, gone):
+    found = []
+    for case in deleted:
+        subject = sorted(gone & set(words(case.body)))
+        replaced = not subject and replacement(case, deleted, added)
+        text = case.name + (f" (went together with {', '.join(subject[:3])})" if subject
+                            else " (new tests in this file check the same things)" if replaced else "")
+        found.append(Finding("test-deleted", case.path, case.line, text, decide=not subject and not replaced))
+    return found
+
+
+def weaker(old, new, gone):
+    """Return what a test lost between its old and new version."""
+    found = []
+
+    def report(rule, text, decide=True):
+        found.append(Finding(rule, new.path, new.line, text, decide))
+
+    subject = gone & set(words(old.body))
+    if new.off and not old.off:
+        report("test-off", switched_off(new))
+    if new.checks < old.checks:
+        report("test-weaker", f"{new.name}: {old.checks} checks before, {new.checks} now", new.checks * 2 < old.checks and not subject)
+    elif old.checked and not new.checked and not old.throws:
+        report("test-weaker", f"{new.name} no longer waits for a result and checks nothing now", not subject)
+    elif new.exact < old.exact and new.loose - old.loose >= old.exact - new.exact:
+        report("test-weaker", f"{new.name} no longer compares with an expected value, only checks that there is one")
+    elif new.checks == old.checks and changed_expectation(old.body, new.body):
+        report("test-replaced", new.name, False)
+    if 0 < new.rows < old.rows:
+        report("test-weaker", f"{new.name}: {old.rows} rows of input before, {new.rows} now", new.rows * 2 < old.rows and not subject)
+    for sign, meaning in SIGNS.items():
+        more, helpers, decide = gained(old, new, sign)
+        if more:
+            report("test-weaker", f"{new.name} {meaning}{f', in {helpers}' if helpers else ''}", decide)
+    if new.sure < old.sure and new.asserts - new.sure > old.asserts - old.sure:
+        report("test-weaker", f"{new.name} now checks only when a condition holds")
+    if old.throws and not new.throws and new.checks <= old.checks:
+        report("test-weaker", f"{new.name} no longer expects the exception")
+    return found
+
+
+def switched_off(case):
+    return f"{case.name} ({case.off})" if re.fullmatch(r'[\w:]+', case.off) else f"{case.name} {case.off}"
+
+
+def replacement(case, deleted, added):
+    """Whether the new tests of the file check as much as all deleted ones, and about the same things."""
+    ours = [other for other in added if other.path == case.path]
+    checks = sum(max(1, other.checks) for other in ours) >= sum(max(1, other.checks) for other in deleted if other.path == case.path)
+    subject = {word for word in words(case.body) if len(word) > 3}
+    known = {word for other in ours for word in words(other.body)}
+    return bool(ours) and checks and len(subject & known) >= SAME_SUBJECT * len(subject)
+
+
+def now_skipped(repository, config, pairs, new_cases):
+    """Conditions of a test or of the helpers it calls skip that test; those of the setup skip every test of the file."""
+    was = {old: shared_skips(old, repository.before(old) or "") for old, _ in repository.changes if old and config.is_test(old)}
+    now = {new: shared_skips(new, repository.after(new) or "") for _, new in repository.changes if new and config.is_test(new)}
+    # A file without tests may hold the parent of other test classes, so it is compared on its own
+    files = {new for old, new in repository.changes if old in was and new in now and now[new] > was[old]
+             and not any(case.path == new for case in new_cases)}
+    found = []
+    for old, new in pairs:
+        if new.assumptions + now.get(new.path, 0) <= old.assumptions + was.get(old.path, 0):
+            continue
+        if new.assumptions > old.assumptions:
+            found.append(Finding("test-off", new.path, new.line, f"{new.name} may now skip itself"))
+        else:
+            files.add(new.path)
+    return found + [Finding("test-off", path, 0, "all tests of this file may now be skipped by a condition") for path in sorted(files)]
+
+
+def alone(repository, config):
+    """Return findings for tests that a script newly marks with .only."""
+    found = []
+    for old, new in repository.changes:
+        if new and config.is_test(new):
+            names = Counter(runs_alone(new, repository.after(new) or ""))
+            names -= Counter(runs_alone(old, repository.before(old) or "")) if old else Counter()
+            found += [Finding("test-off", new, 0, f"only {name} still runs: .only leaves out all other tests") for name in sorted(names)]
+    return found
+
+
+def recorded(repository, config):
+    """Return findings for snapshot files that changed: whoever records a result anew accepts whatever the code does now."""
+    return [Finding("test-replaced", new or old, 0, "recorded results changed" if new else "recorded results deleted", decide=False)
+            for old, new in repository.changes if old and SNAPSHOT.search(old) and not config.ignored(old)
+            and (not new or repository.before(old) != repository.after(new))]
+
+
+def changed_expectation(old, new):
+    return bool(Counter(EXPECTATION.findall(old)) - Counter(EXPECTATION.findall(new)))
