@@ -32,7 +32,7 @@ It does not decide whether the code is good. It shows where a green result means
 | **Regression proof** | fixes whose tests also pass without the fix | `verify` |
 | **Behavior preservation** | refactorings after which the old tests fail | `verify` |
 | **Deleted-test replay** | deleted tests that would fail on the new code | `verify` |
-| **Evidence report** | one Markdown page and JSON with every run, count and commit | `report` |
+| **Evidence report** | one Markdown page from the JSON that `check` and `verify` write, with every run, count and commit | `report` |
 | **GitHub Actions integration** | a check that a pull request cannot edit | [action](docs/github-actions.md) |
 
 The static check reads Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests. The experiments work with Gradle, pytest and every tool that writes JUnit XML.

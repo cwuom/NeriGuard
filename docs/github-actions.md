@@ -43,7 +43,7 @@ If you prefer not to use the event at all, `on: pull_request` works as well. The
 
 ### Should it block a merge?
 
-A finding means that a person should look. Of the 610 merged changes of NeriPlayer, 71 (11.6 %) had one, and most of those were legitimate, see [the results](results.md). A required check that is often wrong is bypassed without looking. NeriPlayer does not require it. A red result costs one look, and the fix is either to change the code or to merge anyway.
+A finding means that a person should look. Of the 610 merged changes of NeriPlayer, 71 (11.6 %) had one that asks for a decision, and most of those were legitimate, see [the results](results.md). A required check that is often wrong is bypassed without looking. NeriPlayer does not require it. A red result costs one look, and the fix is either to change the code or to merge anyway.
 
 ## The experiments
 
@@ -75,7 +75,7 @@ jobs:
 
 This one uses `pull_request`: pull requests from forks get a read-only token and no secrets. `edited` is there for the same reason as above. Without it, a title that turns from `feat:` into `fix:` keeps the result of a feature.
 
-A change without shipped code or without tests is recognized in a second. To skip an expensive setup as well, ask first:
+A change without shipped code or without tests is recognized in a second. To skip an expensive setup as well, ask first. In doubt, for example when a test helper was deleted, the answer is `compare=true`:
 
 ```yaml
       - id: plan

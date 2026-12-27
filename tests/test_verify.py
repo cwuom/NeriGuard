@@ -963,6 +963,11 @@ report = "out/report.xml"
         settings = '[paths]\ntests = ["tests/*.test.js"]\nproduct = ["src/**"]\n\n[[verify.runner]]\nkind = "command"\ncommand = ["no-such-program", "{files}"]\nreport = "out.xml"\n'
         self.assertEqual((0, ["unprovable"]), self.judge("fix: price", {"neriguard.toml": settings, "src/code.txt": "1"}, {"src/code.txt": "2", "tests/a.test.js": "test a needs 2\n"}))
 
+    def test_a_fix_beside_maven_runs_with_the_old_pom(self):
+        self.assertEqual((0, ["covered"]), self.command("fix: price", {"src/code.txt": "price 1\n", "web/pom.xml": "lib 1\n"}, {
+            "src/code.txt": "price 2\n", "web/pom.xml": "lib 2\n", "tests/a.test.js": "test price needs price 2\n"}))
+        self.assertEqual("new tests on the old code and its old dependencies", self.document["runs"][0]["experiment"])
+
     def test_tests_without_a_runner_are_named(self):
         self.assertEqual((0, ["not-run"]), self.judge("fix: price", {"src/price.js": "1"}, {
             "src/price.js": "2", "src/price.test.js": 'it("price", () => { expect(price()).toBe(2) })\n'}))

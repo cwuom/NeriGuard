@@ -68,7 +68,7 @@ The two cells that nobody normally runs are the informative ones.
 
 **Experiment B, behavior preservation.** The tests that were changed or deleted run in their old version on the new code. Each failure is a behavior that is different now. In a refactoring there should be none. In a feature it may be intended, so it is listed and a person decides.
 
-**Deleted tests** are part of experiment B. A test that was deleted and would fail on the new code did not go away because it was obsolete; it went away while it was saying something. That fails the check for every kind of change.
+**Deleted tests** are part of experiment B. A test that was deleted and would fail on the new code did not go away because it was obsolete; it went away while it was saying something. That fails the check for every kind of change. It needs a language whose tests can be read; in others, the failure is listed as changed behavior.
 
 ### Which files are swapped
 
@@ -83,12 +83,12 @@ When only a helper, a fixture or a resource of the tests changed, the tests that
 This is where a naive version of the experiment goes wrong.
 
 - **A new test for a new function does not compile on the old code.** That is not a failure of the behavior. The file is left out, the others run, and the result says "not provable" instead of "covered". The same holds for a missing import, attribute or argument in Python, and for a class that a test looks up by name.
-- **A test that did not run proves nothing.** The statement "the tests of this fix also pass without it" is only made when each new or edited test has a result and all of them passed. A test that was skipped, filtered out, or never reached because the run ended early leaves the question open. So does a table of input in which some rows have no result, as long as the rows can be counted in the source: a table that comes from a variable, and tables in Go and Swift, are taken as complete when they have any result.
+- **A test that did not run proves nothing.** The statement "the tests of this fix also pass without it" is only made when each new or edited test that was recognized in the source has a result and all of them passed. A test that was skipped, filtered out, or never reached because the run ended early leaves the question open. So does a table of input in which some rows have no result, as long as the rows can be counted in the source: a table that comes from a variable, and tables in Go and Swift, are taken as complete when they have any result.
 - **A helper of the other version.** When a helper does not compile, its other version takes its place so that the remaining tests can run. Failures of the tests that use it are not counted, since the helper may be the reason.
 - **A test that fails with and without the fix** proves nothing. Every failure is repeated where test and code belong together, new tests on new code and old tests on old code. A test that fails there as well is listed as unstable and is not used as evidence.
-- **A test process that died** proves nothing either way. Test classes without a result are named.
-- **A fix may be in a library version.** When a fix also changes dependencies or build files, its tests run on the old code with the old dependencies, which is the state that users had. Old code with a new library is a mixture that nobody ever used. It is only tried when the new tests cannot run otherwise, and then a failure is not counted as proof. If the new dependencies cannot be installed again after experiment A, nothing is concluded from it, and experiment B does not run. If that happens at the very end, the results stay, and the report warns that the old dependencies are still installed. A change of the project's own version number is no change of its dependencies. A change that touches *only* dependencies and tests has no shipped code to swap, so nothing runs, and a fix of that kind is reported as `no-test`.
-- **Two tests with the same name.** A result is matched to a test by tool, module, file, class and name. When two results have the same name and only one of them failed, the deleted test counts as unclear. The same holds when a report names no files and two files have a test of that name. Python is the exception: without a file name the test is matched by its module, so the reports should have one, as those that NeriGuard asks pytest for do.
+- **A test process that died** leaves open whatever has no result. The report says how many classes that are and names one. Results that were written before count.
+- **A fix may be in a library version.** When a fix changes shipped code and also dependencies or build files, its tests run on the old code with the old dependencies, which is the state that users had. Lock files and the like need a [`setup` command](configuration.md#verify) for that; without one the result is "not provable". Old code with a new library is a mixture that nobody ever used. It is only tried when the new tests cannot run otherwise, and then a failure is not counted as proof. If the new dependencies cannot be installed again after experiment A, nothing is concluded from it, and experiment B does not run. If that happens at the very end, the results stay, and the report warns that the old dependencies are still installed. A change of the project's own version number is no change of its dependencies. A change that touches *only* dependencies and tests has no shipped code to swap, so nothing runs, and a fix of that kind is reported as `no-test`, or as `unprovable` when no runner is set up for its tests.
+- **Two tests with the same name.** A result is matched to a test by tool, module, file, class and name. When two results have the same name and only one of them failed, the deleted test counts as unclear. The same holds when a report names no files and two files have a test of that name. Python is the exception: without a file name, a function is matched by its module and a method by its class alone, so the reports should have one, as those that NeriGuard asks pytest for do.
 
 ### Results
 
@@ -107,15 +107,15 @@ For a fix the report also states one word, `regression_proof`:
 
 | Word | Meaning |
 |---|---|
-| `proven` | a test in the changed test files fails without the fix and passes with it |
+| `proven` | one of the selected tests fails without the fix and passes with it |
 | `refuted` | every new or edited test ran on the old code and passed |
-| `unprovable` | at least one of them could not say anything there, and none failed |
+| `unprovable` | at least one of them could not say anything there and none failed, or no runner is set up for them |
 | `unconfirmed` | a test fails without the fix, but `--no-control` left out the run that shows whether it passes with it |
-| `no-test` | no test that a runner knows was changed, or no shipped code |
+| `no-test` | no test was changed, or no shipped code |
 
-`proven` is a statement about one test and one fix: this test notices when this change is missing. It does not say that the fix is complete.
+`proven` is a statement about one test and one change: this test notices when the change is missing. The selected tests are the classes or files that the change touched and those that use a helper that it touched. Whether the failure is the reported bug, and whether the fix is complete, is for a reader to judge.
 
-Deleted tests are counted separately as `failed`, `passed` and `unclear`. A test with several rows of input has passed when all of them have.
+Deleted tests are counted separately as `failed`, `passed` and `unclear`. A test with several rows of input has passed when all rows that can be counted in the source have.
 
 ## The intent comes from the title
 

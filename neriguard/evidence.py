@@ -24,7 +24,7 @@ from .testsuite import JVM, SOURCES, cases
 
 
 # Besides the code itself, these change what a test does
-BUILD_INPUT = re.compile(r'(?:^|/)(?:src/debug|build-logic|buildSrc)/|^gradle/|\.gradle(?:\.kts)?$|(?:^|/)gradle\.properties$')
+BUILD_INPUT = re.compile(r'(?:^|/)(?:src/debug|build-logic|buildSrc)/|^gradle/|\.gradle(?:\.kts)?$|(?:^|/)(?:gradle\.properties|pom\.xml)$')
 DEPENDENCIES = re.compile(r'(?:^|/)(?:requirements[\w.-]*\.(?:txt|in)|pyproject\.toml|setup\.(?:py|cfg)|(?:uv|poetry|Pipfile|package-lock|npm-shrinkwrap|yarn|pnpm-lock|bun|Cargo)\.?(?:lock|json|yaml|lockb)?|package\.json|go\.(?:mod|sum)|Cargo\.toml)$')
 OWN_VERSION = re.compile(r'\s*["\']?version["\']?\s*[:=]')
 ALWAYS_SHIPPED = re.compile(r'(?:^|/)src/main/')

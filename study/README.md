@@ -4,7 +4,7 @@ Scripts and data behind [the results](../docs/results.md). The subject is [NeriP
 
 | File | Content |
 |---|---|
-| `data/pull_requests.tsv` | the merged pull requests, one line each, with the commit on the default branch |
+| `data/pull_requests.tsv` | the merged pull requests that are one commit on the default branch, up to #1233 on 27 December 2026, one line each |
 | `data/replay.jsonl` | result of the static check for each of them |
 | `data/labels.tsv` | review of the findings that need a decision: the label of each reviewer, the final one and the reason |
 | `data/samples.json` | the pull requests drawn for the experiments, so that a later change of the tool cannot change the sample |
@@ -21,7 +21,9 @@ Scripts and data behind [the results](../docs/results.md). The subject is [NeriP
 The replay needs a clone of NeriPlayer and a few minutes. The experiments compile an Android app several times for each pull request and run in GitHub Actions, in eight batches: start the workflow `Study` with the part you want.
 
 ```bash
-git clone https://github.com/cwuom/NeriPlayer /tmp/NeriPlayer
-python3 study/replay.py /tmp/NeriPlayer study/data/replay.jsonl --jobs 8
 python3 study/summarize.py
+git clone https://github.com/cwuom/NeriPlayer /tmp/NeriPlayer
+python3 study/replay.py /tmp/NeriPlayer /tmp/replay.jsonl --jobs 8
 ```
+
+The findings in the second file should be those of `data/replay.jsonl`; the times differ from machine to machine.

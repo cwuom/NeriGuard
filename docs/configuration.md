@@ -21,7 +21,7 @@ build_code = ["build-logic/**"]
 | `tests` | the usual places: `src/test`, `tests/`, `__tests__/`, `*_test.go`, `test_*.py`, `*.test.ts`, `*Test.java`, snapshots, ... |
 | `product` | every source file that is not a test, a tool, a build script or an example |
 | `ignore` | nothing. Ignored files are neither tests nor shipped code |
-| `build_code` | code that builds the project; it is neither |
+| `build_code` | code that builds the project; it is neither. `verify` swaps everything below `src/main/` together with the shipped code, also when it is listed here |
 
 `*` stays within one folder, `**/` stands for any number of folders, and `**` at the end for everything below. A list replaces the default, so it has to be complete.
 
@@ -130,7 +130,7 @@ looser = "longer"
 | `looser` | `higher` or `lower`: the direction that makes the limit weaker |
 | `keys` | which numbers of a JSON or TOML file; dots separate levels, `*` stands for anything. All by default |
 | `pattern` | a regular expression for every other file, for example YAML, with one group for the number, or two for a name and the number |
-| `unlisted` | what a missing entry means: `zero` (the default, a new entry is an exception) or `unlimited` (a new entry is a new limit) |
+| `unlisted` | only for limits with `looser = "higher"`, what a missing entry means: `zero` (the default, a new entry is an exception) or `unlimited` (a new entry is a new limit). With `lower`, a new entry is always a new limit and a removed one is reported |
 
 A list has `file`, `key` (without one, every line of the file is an entry) and `looser` (`longer` or `shorter`).
 
@@ -186,4 +186,4 @@ report = "build/report.xml"
 
 `{files}` becomes the test files to run, `{directories}` their folders (for tools such as `go test` that work on packages), `{report}` the path of the report. `timeout` is in seconds and exists for all kinds.
 
-The configured report is output: the tool overwrites it on every run, as it always does. NeriGuard only reads reports that a run has just written, and removes only those that were not there before.
+The configured report is output: the tool overwrites it on every run, as it always does. NeriGuard only reads reports that a run has just written, and removes only those that were not there before. This is about tools of the kind `command`; old Gradle reports are deleted before a run.

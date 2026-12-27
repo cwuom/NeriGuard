@@ -29,7 +29,7 @@ Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests are read. They 
 
 - Macros, code generation and tests created in a loop at run time are not seen.
 - Regular expression literals, nested templates and unusual formatting can confuse a scanner. Then a test may be read wrongly in both versions, which usually cancels out.
-- Test files in other languages (Ruby, Rust, C#, C++, PHP, ...) are listed as `not-read`, so that nobody takes silence for approval. The experiments work for them through a [command](configuration.md#any-other-tool).
+- Test files in other languages (Ruby, Rust, C#, C++, PHP, ...) are listed as `not-read` when they are changed or deleted, so that nobody takes silence for approval. New ones are not. The experiments work for them through a [command](configuration.md#any-other-tool), but a deleted test is not recognized as one; when it would fail, that appears as changed behavior.
 
 ## The experiments
 
@@ -39,7 +39,9 @@ Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests are read. They 
 - **The old test may be the wrong one.** "Behavior changed" is a fact, whether it is a mistake is not.
 - **Old tests with mocks.** When the new code asks a mocked object something that the old test did not prepare, the mock answers with nothing and the test fails. That is listed as changed behavior, and it is one, but not one that a user would see. In a refactoring it stops the change until somebody has looked.
 - **State outside of the repository** (a database, a server, the clock) is not swapped. Generated files and caches of the build tool are left to the build tool.
-- **Moved submodules** cannot be swapped. A fix next to one is reported as not provable.
+- **Moved submodules** cannot be swapped. When the tests of a fix pass next to one, the result is "not provable" instead of "refuted". A failure still counts, although the submodule may be the reason.
+- **A version in a section of its own.** `version = "1.0.1"` below `[dependencies.serde]` looks like a new version of the project itself, so the old dependency is not installed. In one line, `serde = "1.0.1"`, it is recognized.
+- **Reports of Gradle** from an earlier run are deleted before the tests start, and they are not put back.
 - **Installed programs.** A dependency is swapped by the `setup` commands of the project. Whatever they do not install, such as the version of Node or of a system library, stays the same.
 - **Names that a tool makes up.** A result is matched to a test by its name. A tool that reports other names than the source has leaves these tests as "gave no result", and the proof stays open.
 - **Working in the checkout meanwhile.** Files that the change touches are watched, and a result is taken back when one of them was edited while the tests ran. Other files are not watched. Use a separate worktree or CI.
