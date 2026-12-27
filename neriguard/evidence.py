@@ -278,12 +278,16 @@ class Verification:
 
     def holds_tests(self, path):
         text = self.repository.after(path) or self.repository.before(path) or ""
-        return bool(cases(path, text, self.config.switched_off))
+        return bool(cases(path, text, self.config.switched_off, self.config.collected(path)))
 
     def worthwhile(self):
-        """Whether there is anything to compare: shipped code and tests changed together."""
-        return bool(self.shipped) and any(tool.owns(path) for tool in self.tools for path in flat(self.tests)) or \
-            bool(self.shipped) and any(tool.choose({new for _, new in self.tests if new})[0] for tool in self.tools)
+        """Whether there is anything to compare: shipped code and tests changed together. In doubt there is."""
+        if not self.shipped:
+            return False
+        if any(tool.owns(path) for tool in self.tools for path in flat(self.tests)):
+            return True
+        # Which tests used a helper that is gone can only be seen in the old version, which is not checked out here
+        return any(new is None for _, new in self.tests) or any(tool.choose({new for _, new in self.tests})[0] for tool in self.tools)
 
     def record(self, experiment, tool, run):
         self.runs.append({
@@ -524,7 +528,7 @@ class Verification:
                 scopes = test_scopes(path, text) if isinstance(tool, Gradle) else []
                 place = tool.module_of(path) if isinstance(tool, Gradle) else ""
                 owned = [(next((name for name, first, last in scopes if first <= case.line <= last), None), case)
-                         for case in cases(path, text, self.config.switched_off)]
+                         for case in cases(path, text, self.config.switched_off, self.config.collected(path))]
                 tables = Counter(owner for owner, case in owned if case.table)
                 found += [Place(number, place, owner, path, case, case.table and tables[owner] == 1) for owner, case in owned]
         return found

@@ -4,6 +4,8 @@
 
 Every experiment starts from a clean checkout. What the build tool keeps outside of it (downloads and its build cache) stays,
 so only the first one of a shard pays the full price; the reports of the others say how long they took with a filled cache.
+When a test could not start because the download of an Android version for Robolectric failed, the experiment is repeated, up
+to twice: that says something about the network and nothing about the change. The rule does not look at the result.
 """
 
 import argparse
@@ -17,6 +19,17 @@ import sys
 
 from common import HERE, pull_requests
 from sample import SIZES, sample
+
+
+DOWNLOAD_FAILED = "Failed to fetch maven artifact"
+# Robolectric downloads Android itself, past the settings of Gradle. The CI of the subject takes it from this mirror as well
+ROBOLECTRIC = """allprojects {
+    tasks.withType(Test).configureEach {
+        def mirror = System.getenv("ROBOLECTRIC_DEPENDENCY_REPO_URL")
+        if (mirror) systemProperty "robolectric.dependency.repo.url", mirror
+    }
+}
+"""
 
 
 def git(root, *arguments):
@@ -37,6 +50,7 @@ def prepare(root, commit):
     target = Path.home() / ".gradle/init.d/mirror.init.gradle"
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(mirror, target) if mirror.is_file() else target.unlink(missing_ok=True)
+    (target.parent / "robolectric.init.gradle").write_text(ROBOLECTRIC, encoding="utf-8")
     version = root / "build-logic/convention/src/main/kotlin/Version.kt"
     ndk = re.search(r'defaultNdkVersion\s*=\s*"([^"]+)"', version.read_text(encoding="utf-8")) if version.is_file() else None
     sdk = Path(os.environ["ANDROID_HOME"])
@@ -63,14 +77,18 @@ def main():
         number = row["number"]
         print(f"::group::#{number} {row['title'][:80]}" if os.environ.get("GITHUB_ACTIONS") else f"#{number} {row['title']}", flush=True)
         report = output / f"{number}.json"
-        try:
-            prepare(root, row["commit"])
-            code = subprocess.run([sys.executable, "-m", "neriguard", "verify", "--base", "HEAD^1", "--exact-base", "--title", row["title"], "--no-fail",
-                                   "--config", str(HERE / "verify.toml"), "--json", str(report), "--logs", str(output / "logs" / str(number))],
-                                  cwd=root, env={**os.environ, "PYTHONPATH": str(HERE.parent)}).returncode
-            failure = f"exit code {code}" if code else None
-        except (subprocess.CalledProcessError, OSError) as error:
-            failure = str(error)
+        for _ in range(3):
+            try:
+                prepare(root, row["commit"])
+                code = subprocess.run([sys.executable, "-m", "neriguard", "verify", "--base", "HEAD^1", "--exact-base", "--title", row["title"], "--no-fail",
+                                       "--config", str(HERE / "verify.toml"), "--json", str(report), "--logs", str(output / "logs" / str(number))],
+                                      cwd=root, env={**os.environ, "PYTHONPATH": str(HERE.parent)}).returncode
+                failure = f"exit code {code}" if code else None
+            except (subprocess.CalledProcessError, OSError) as error:
+                failure = str(error)
+            if not (report.is_file() and DOWNLOAD_FAILED in report.read_text(encoding="utf-8")):
+                break
+            print("A download failed", flush=True)
         if os.environ.get("GITHUB_ACTIONS"):
             print("::endgroup::", flush=True)
         result = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else {}

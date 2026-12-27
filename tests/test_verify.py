@@ -623,6 +623,11 @@ class GradleTest(unittest.TestCase):
         self.write({CODE: "next = right\n", songs: "[1]\n"})
         self.commit()
         self.assertEqual("compare=true", plan())
+        # The tests that used a deleted helper run as well, so its deletion is not "nothing to compare"
+        self.base({CODE: "next = wrong\n", songs: "[2]\n"})
+        self.write({CODE: "next = right\n", songs: None})
+        self.commit()
+        self.assertEqual("compare=true", plan())
 
     def test_changes_without_tests_or_without_code_need_no_run(self):
         self.assertEqual((0, []), self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n"}))
@@ -986,6 +991,16 @@ report = "out/report.xml"
             with self.subTest(name):
                 self.setUp()
                 self.assertEqual((code, kinds), self.judge(title, old, after))
+
+    @unittest.skipUnless(importlib.util.find_spec("pytest"), "pytest is not installed")
+    def test_pytest_files_with_a_name_from_the_settings(self):
+        settings = '[paths]\ntests = ["specs/**"]\nproduct = ["shop/**"]\n\n[[verify.runner]]\nkind = "pytest"\ntests = ["specs/*_spec.py"]\n'
+        test = "import sys\nsys.path.insert(0, '.')\nimport pytest\nfrom shop.price import price\n\n\ndef test_other():\n    assert price('b') == 1\n"
+        old = {"neriguard.toml": settings, PYTEST_CODE: "def price(name):\n    return 1\n", "shop/__init__.py": "", "specs/price_spec.py": test, ".gitignore": "__pycache__/\n"}
+        new = "\n\ndef test_a():\n    if price('a') == 1:\n        pytest.skip('not yet')\n    assert price('a') == 2\n"
+        # The new test has not run on the old code, so the others passing does not refute anything
+        self.assertEqual((0, ["unprovable"]), self.judge("fix: price", old, {PYTEST_CODE: "def price(name):\n    return 2 if name == 'a' else 1\n", "specs/price_spec.py": test + new}))
+        self.assertEqual("unprovable", self.document["regression_proof"])
 
     @unittest.skipUnless(importlib.util.find_spec("pytest"), "pytest is not installed")
     def test_deleted_pytest_tests_are_told_apart_by_class_and_counted_once(self):
