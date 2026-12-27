@@ -2,9 +2,14 @@
 
 fixes: a simple random sample of the fixes merged since 1 October 2026 (the date the Android modules took their present
 shape) that change shipped code and JVM unit tests.
-deletions: a simple random sample of the pull requests of the same time in which the static check found a deleted test.
+deletions: a simple random sample of the pull requests of the same time in which the static check found a deleted JVM unit
+test, also when it only lists it because a new test checks the same things.
 
-    python3 study/sample.py fixes|deletions
+The samples were drawn once, before the first run, and are kept in data/samples.json, so that later changes to the static
+check cannot move a pull request in or out.
+
+    python3 study/sample.py fixes|deletions   print the sample
+    python3 study/sample.py draw              draw both again and compare them with the file
 """
 
 import json
@@ -30,10 +35,19 @@ def population(kind):
     return [row for row in rows if row["number"] in deleting]
 
 
-def sample(kind):
+def draw(kind):
     rows = sorted(population(kind), key=lambda row: row["number"])
-    return sorted(random.Random(SEED).sample(rows, min(SIZES[kind], len(rows))), key=lambda row: row["number"])
+    return sorted(row["number"] for row in random.Random(SEED).sample(rows, min(SIZES[kind], len(rows))))
+
+
+def sample(kind):
+    drawn = set(json.loads((DATA / "samples.json").read_text(encoding="utf-8"))[kind])
+    return [row for row in sorted(pull_requests(), key=lambda row: row["number"]) if row["number"] in drawn]
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "draw":
+        for kind in SIZES:
+            print(kind, "same as before" if draw(kind) == [row["number"] for row in sample(kind)] else draw(kind))
+        sys.exit()
     print(json.dumps([{"number": row["number"], "commit": row["commit"], "title": row["title"]} for row in sample(sys.argv[1])], ensure_ascii=False))

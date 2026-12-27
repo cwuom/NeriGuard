@@ -27,8 +27,21 @@ def interval(part, whole):
     return f"[{100 * (middle - spread) / (1 + z * z / whole):.0f}, {100 * (middle + spread) / (1 + z * z / whole):.0f}] %"
 
 
+def once(rows):
+    """Two pull requests that were merged as one commit are one change."""
+    return list({row["commit"]: row for row in reversed(rows)}.values())[::-1]
+
+
+def kappa(rows):
+    """Cohen's kappa: agreement of the two reviewers beyond what chance would give."""
+    labels = {row["claude"] for row in rows} | {row["gpt"] for row in rows}
+    same = sum(row["claude"] == row["gpt"] for row in rows) / len(rows)
+    chance = sum(sum(row["claude"] == label for row in rows) * sum(row["gpt"] == label for row in rows) for label in labels) / len(rows) ** 2
+    return (same - chance) / (1 - chance)
+
+
 def replayed():
-    records = lines(DATA / "replay.jsonl")
+    records = once(lines(DATA / "replay.jsonl"))
     done = [record for record in records if "error" not in record]
     print(f"\n# Static check over merged pull requests\n\n{len(records)} replayed, {len(records) - len(done)} could not be read, "
           f"{statistics.median(record['seconds'] for record in done):.2f} s median, {max(record['seconds'] for record in done):.1f} s at most")
@@ -58,6 +71,8 @@ def reviewed(done):
         return
     with open(path, encoding="utf-8", newline="") as source:
         rows = list(csv.DictReader(source, delimiter="\t"))
+    changes = {str(record["number"]) for record in done}
+    rows = [row for row in rows if row["number"] in changes]
     print("\n# Review of the findings\n")
     print("findings:", len(rows), dict(Counter(row["label"] for row in rows)))
     print("wrong:", share(sum(row["label"] == "wrong" for row in rows), len(rows)), interval(sum(row["label"] == "wrong" for row in rows), len(rows)))
@@ -67,7 +82,10 @@ def reviewed(done):
     only = sum(labels == {"wrong"} for labels in by_change.values())
     print("changes in which every finding is wrong:", share(only, len(by_change)), interval(only, len(by_change)))
     print("changes with at least one weakened check:", share(sum("weakened" in labels for labels in by_change.values()), len(by_change)))
-    print("both reviewers agreed:", share(sum(row["claude"] == row["gpt"] for row in rows), len(rows)))
+    print("changes with a weakened or justified finding, but no weakened check:", share(sum("weakened" not in labels and labels != {"wrong"} for labels in by_change.values()), len(by_change)))
+    print("both reviewers agreed:", share(sum(row["claude"] == row["gpt"] for row in rows), len(rows)), f"kappa {kappa(rows):.2f}")
+    weakened = sorted((int(number) for number, labels in by_change.items() if "weakened" in labels))
+    print("changes with a weakened check:", weakened, "of all changes:", share(len(weakened), len(done)))
     print("\n| Rule | Weakened | Justified | Wrong |\n|---|---:|---:|---:|")
     table = defaultdict(Counter)
     for row in rows:
@@ -95,7 +113,7 @@ def experiments(kind):
     print("changes by evidence:", dict(kinds.most_common()))
     deleted = [report["deleted_tests"] for report in reports.values()]
     print("deleted tests:", sum(one["tests"] for one in deleted), "would fail now:", sum(len(one["failed"]) for one in deleted), "still pass:", sum(one["passed"] for one in deleted),
-          "do not fit or gave no result:", sum(one["not_run"] for one in deleted))
+          "do not fit or gave no result:", sum(one["unclear"] for one in deleted))
     print("changes that deleted a test that would fail now:", [number for number, report in reports.items() if report["deleted_tests"]["failed"]])
     seconds = [report["seconds"] / 60 for report in reports.values()]
     print(f"minutes: median {statistics.median(seconds):.1f}, at most {max(seconds):.1f}")
