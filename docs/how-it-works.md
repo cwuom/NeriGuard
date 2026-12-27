@@ -64,7 +64,7 @@ Call the code before the change *old* and after it *new*; the same for the tests
 
 The two cells that nobody normally runs are the informative ones.
 
-**Experiment A, regression proof.** The changed tests run on the old code. For a bug fix at least one of them has to fail: a test that also passes without the fix would not have found the bug and will not find it when it comes back.
+**Experiment A, regression proof.** The changed tests run on the old code. For a bug fix at least one of them has to fail: a test that also passes without the fix would not have found the bug and will not find it when it comes back. Whole files or classes run, so the test that fails may also be an older one next to the new ones. The report names it.
 
 **Experiment B, behavior preservation.** The tests that were changed or deleted run in their old version on the new code. Each failure is a behavior that is different now. In a refactoring there should be none. In a feature it may be intended, so it is listed and a person decides.
 
@@ -76,19 +76,19 @@ For experiment A the checkout keeps the new tests and gets the old version of th
 
 When only a helper, a fixture or a resource of the tests changed, the tests that use it run.
 
-`verify` works in the checkout it is started in. That is simple in CI. On a workstation, use a worktree of its own (`git worktree add ../verify HEAD`) and do not edit files there while it runs. If a file does change during the run, NeriGuard copies that version into the log folder, puts its own back and withdraws the results, because nobody knows which version the tests saw.
+`verify` works in the checkout it is started in. That is simple in CI. On a workstation, use a worktree of its own (`git worktree add ../verify HEAD`) and do not edit files there while it runs. If a file of the change is edited during the run, the results are withdrawn, because nobody knows which version the tests saw. When NeriGuard has to write to that file to put it back, it copies the edited version into the log folder first.
 
 ### What does not count as proof
 
 This is where a naive version of the experiment goes wrong.
 
 - **A new test for a new function does not compile on the old code.** That is not a failure of the behavior. The file is left out, the others run, and the result says "not provable" instead of "covered". The same holds for a missing import, attribute or argument in Python, and for a class that a test looks up by name.
-- **A test that did not run proves nothing.** The statement "the tests of this fix also pass without it" is only made when each new or edited test has a result and all of them passed. A test that was skipped, filtered out, or never reached because the run ended early leaves the question open, and so does a table of input in which some rows have no result.
+- **A test that did not run proves nothing.** The statement "the tests of this fix also pass without it" is only made when each new or edited test has a result and all of them passed. A test that was skipped, filtered out, or never reached because the run ended early leaves the question open. So does a table of input in which some rows have no result, as long as the rows can be counted in the source: a table that comes from a variable, and tables in Go and Swift, are taken as complete when they have any result.
 - **A helper of the other version.** When a helper does not compile, its other version takes its place so that the remaining tests can run. Failures of the tests that use it are not counted, since the helper may be the reason.
 - **A test that fails with and without the fix** proves nothing. Every failure is repeated where test and code belong together, new tests on new code and old tests on old code. A test that fails there as well is listed as unstable and is not used as evidence.
 - **A test process that died** proves nothing either way. Test classes without a result are named.
-- **A fix may be in a library version.** When a fix also changes dependencies or build files, its tests run on the old code with the old dependencies, which is the state that users had. Old code with a new library is a mixture that nobody ever used. It is only tried when the new tests cannot run otherwise, and then a failure is not counted as proof. If the new dependencies cannot be installed again afterwards, nothing is concluded. A change of the project's own version number is no change of its dependencies.
-- **Two tests with the same name.** A result is matched to a test by tool, module, file, class and name. When two results have the same name and only one of them failed, the deleted test counts as unclear. The same holds when a report names no files and two files have a test of that name.
+- **A fix may be in a library version.** When a fix also changes dependencies or build files, its tests run on the old code with the old dependencies, which is the state that users had. Old code with a new library is a mixture that nobody ever used. It is only tried when the new tests cannot run otherwise, and then a failure is not counted as proof. If the new dependencies cannot be installed again after experiment A, nothing is concluded from it, and experiment B does not run. If that happens at the very end, the results stay, and the report warns that the old dependencies are still installed. A change of the project's own version number is no change of its dependencies. A change that touches *only* dependencies and tests has no shipped code to swap, so nothing runs, and a fix of that kind is reported as `no-test`.
+- **Two tests with the same name.** A result is matched to a test by tool, module, file, class and name. When two results have the same name and only one of them failed, the deleted test counts as unclear. The same holds when a report names no files and two files have a test of that name. Python is the exception: without a file name the test is matched by its module, so the reports should have one, as those that NeriGuard asks pytest for do.
 
 ### Results
 
@@ -107,11 +107,11 @@ For a fix the report also states one word, `regression_proof`:
 
 | Word | Meaning |
 |---|---|
-| `proven` | a test fails without the fix and passes with it |
+| `proven` | a test in the changed test files fails without the fix and passes with it |
 | `refuted` | every new or edited test ran on the old code and passed |
 | `unprovable` | at least one of them could not say anything there, and none failed |
 | `unconfirmed` | a test fails without the fix, but `--no-control` left out the run that shows whether it passes with it |
-| `no-test` | no test that a runner knows was changed |
+| `no-test` | no test that a runner knows was changed, or no shipped code |
 
 `proven` is a statement about one test and one fix: this test notices when this change is missing. It does not say that the fix is complete.
 
@@ -137,10 +137,10 @@ A check that lives in the repository can be edited by the change it judges. Thre
 
 - `check` reads its settings from the **base** commit, never from the change.
 - The recommended workflow uses `pull_request_target`, so GitHub takes the workflow from the default branch. See [GitHub Actions](github-actions.md).
-- Editing the settings, a workflow that mentions NeriGuard, or a file listed under `[gates]` together with shipped code is a finding (`own-judge`).
+- Editing the settings, a workflow that already mentioned NeriGuard before the change, or a file listed under `[gates]` together with shipped code is a finding (`own-judge`).
 
 ## The report
 
-Every command can write its result as JSON (`--json`), and `neriguard report` merges several of them into one Markdown page. The JSON contains the compared commits, the title, the intent, a hash of the settings and, for experiments, each run with its counts. It is meant to be kept: it is the evidence for the sentence "the fix is covered by a test".
+`check` and `verify` can write their result as JSON (`--json`), and `neriguard report` merges several of these files into one Markdown page (`--output`). `history --json` writes a list of its own, which `report` does not read. The JSON contains the compared commits, the title, the intent, a hash of the settings and, for experiments, each run with its counts. It is meant to be kept: it is the evidence for the sentence "the fix is covered by a test".
 
 Text of a pull request ends up in these reports. File names, test names and titles are escaped, shortened and never printed where the runner would read them as a command.

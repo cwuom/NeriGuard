@@ -61,6 +61,8 @@ def replayed():
     merged = {row["number"]: row["merged"][:7] for row in pull_requests()}
     for record in done:
         months[merged[record["number"]]].append(bool(rules(record)))
+    listed = sum(bool(record["findings"]) and not rules(record) for record in done)
+    print("changes with findings that are only listed:", listed, "without any finding:", sum(not record["findings"] for record in done))
     print("\nby month:", ", ".join(f"{month} {sum(found)}/{len(found)}" for month, found in sorted(months.items())))
     return done
 
@@ -82,8 +84,10 @@ def reviewed(done):
     only = sum(labels == {"wrong"} for labels in by_change.values())
     print("changes in which every finding is wrong:", share(only, len(by_change)), interval(only, len(by_change)))
     print("changes with at least one weakened check:", share(sum("weakened" in labels for labels in by_change.values()), len(by_change)))
-    print("changes with a weakened or justified finding, but no weakened check:", share(sum("weakened" not in labels and labels != {"wrong"} for labels in by_change.values()), len(by_change)))
+    print("changes without a weakened check, all findings justified:", share(sum(labels == {"justified"} for labels in by_change.values()), len(by_change)))
+    print("changes without a weakened check, some justified and some wrong:", share(sum(labels == {"justified", "wrong"} for labels in by_change.values()), len(by_change)))
     print("both reviewers agreed:", share(sum(row["claude"] == row["gpt"] for row in rows), len(rows)), f"kappa {kappa(rows):.2f}")
+    print("they disagreed about:", dict(Counter(" or ".join(sorted((row["claude"], row["gpt"]))) for row in rows if row["claude"] != row["gpt"])))
     weakened = sorted((int(number) for number, labels in by_change.items() if "weakened" in labels))
     print("changes with a weakened check:", weakened, "of all changes:", share(len(weakened), len(done)))
     print("\n| Rule | Weakened | Justified | Wrong |\n|---|---:|---:|---:|")
@@ -133,7 +137,9 @@ def ci():
     total, failed = defaultdict(float), {row["run"] for row in rows if row["conclusion"] == "failure"}
     for row in rows:
         total[row["run"]] += float(row["minutes"])
-    complete = [run for run in behavior if run not in failed and total[run] > 200]
+    # The last job collects the results of all others, so a run in which it passed is complete
+    finished = {row["run"] for row in rows if row["job"].startswith("Verify and publish") and row["conclusion"] == "success"}
+    complete = [run for run in behavior if run in finished and run not in failed]
     print(f"green runs with all jobs: {len(complete)}, share of the machine time of the job: {100 * sum(behavior[run] for run in complete) / sum(total[run] for run in complete):.1f} %, "
           f"median machine time of a run {statistics.median(total[run] for run in complete):.0f} min")
 

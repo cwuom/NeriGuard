@@ -82,7 +82,7 @@ Names of suppressions that need a decision, in addition to the built-in list of 
 paths = ["tools/quality/*.py", ".github/workflows/quality.yml"]
 ```
 
-Files that judge others. Changing one together with shipped code is reported as `own-judge`. `neriguard.toml` and the workflows that mention NeriGuard are always included.
+Files that judge others. Changing one together with shipped code is reported as `own-judge`. `neriguard.toml` and the workflows that mention NeriGuard are always included, the latter from the change after the one that adds NeriGuard to them.
 
 ## `[checks]`
 

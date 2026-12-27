@@ -10,7 +10,7 @@ The first part is told in detail, in Chinese, in the maintainer's article [How I
 |---|---|---|
 | 28 September | No file with 2,000 lines or more | Files over the limit went from 18 to 0 on the same day. The code moved into extension functions of the same object: its extension members rose from 265 to 375 in the same commit. A rule against exactly that was written down in the contribution guide in that commit, without a script, and was broken at once |
 | 28 September | Complexity against coverage (CRAP) at most 9 per function | Tests that reach private state through reflection rose from 10 to 235 places by 3 December. That the gate caused it is a guess, the order in time is not |
-| 2 December | No function over 120 lines | A function of 415 lines became 19 calls, and extension members rose again, from 465 to 505 |
+| 2 December | No function over 120 lines, 200 for a screen function, older ones listed as exceptions | A function of 415 lines became 19 calls, and extension members rose again, from 465 to 505 |
 | 3 December | Numbers may only go down ("ratchet") | The first gate that worked on an old project. Moving a `var` from the body of a class into its constructor passed it until five such gaps were closed ([#839](https://github.com/cwuom/NeriPlayer/pull/839)) |
 | 23 December | | Two functions turned out never to have been measured: the coverage tool reported a complexity of 1 for functions with 158 and 118 branches |
 | 27 December | Mutation tests | 8,229 mutants, 75 % found. 1,188 lines were run by a test that did not notice the mistake |
@@ -52,7 +52,7 @@ What the reviews found, in order:
 | 6 | Python tests got the same treatment as Kotlin ones: conditions, early returns, swallowed failures | A build statement that was only wrapped over several lines; `if (a != b) fail()` |
 | 7 | Checks inside a function that nothing calls; a test class that the framework never loads; `if:` conditions with negations | `return@label` in a loop or listener |
 
-The tricks got rarer from round to round, and the script had grown from 936 lines of tests to 2,066. At that point the maintainer drew a line: **false alarms and shortcuts that an agent would plausibly take are fixed, rare ones are written down** in the list of [what the guard cannot see](limits.md). A guard that nobody understands any more is not maintained, and one that is not maintained is switched off.
+The tricks got rarer from round to round, and the guard had grown from 936 lines to 2,066, and its tests from 395 to 1,055. At that point the maintainer drew a line: **false alarms and shortcuts that an agent would plausibly take are fixed, rare ones are written down** in the list of [what the guard cannot see](limits.md). A guard that nobody understands any more is not maintained, and one that is not maintained is switched off.
 
 ## From NeriPlayer to NeriGuard
 
@@ -77,7 +77,7 @@ Before the release, gpt-6.3-astra reviewed the whole repository in several round
 | 2 | 109 | 45 | 3 | 27 | 15 |
 | 3 | 109 | 46 | 0 | 30 | 16 |
 
-The first column says nothing about progress: each reviewer was asked for at most twelve findings per round, the most important ones. The severities are those of the reviewers.
+The first column says nothing about progress: each reviewer was asked for the twelve most important ones at most, and nearly all of them named twelve or thirteen. The severities are those of the reviewers.
 
 The first review found that a tool for finding fake proofs handed out fake proofs itself. Its regression proof said "refuted" when the only new test had been skipped, and "proven" when a helper from the other version had made the test fail. The second one found that repairs had opened new gaps: one new line did not even parse on Python 3.11, and with it no command started. The third one found no critical problem any more, but thirty that the reviewers called high. Most of them were narrower versions of earlier ones: a table of input in which only some rows had a result, a file whose name changes only its case. A static reader of seven languages and of shell commands does not reach an end this way, and a fourth round would probably have found more. So the review stopped here on purpose. What is known and rare stands in [the limits](limits.md), and the experiments, which run the tests instead of reading them, are the part to rely on.
 

@@ -79,9 +79,15 @@ A change without shipped code or without tests is recognized in a second. To ski
 
 ```yaml
       - id: plan
-        run: python3 -m neriguard verify --base "$BASE" --plan | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PYTHONPATH: ${{ runner.temp }}/NeriGuard
+        run: |
+          git clone -q --depth 1 --branch v1 https://github.com/cwuom/NeriGuard "$PYTHONPATH"
+          python3 -m neriguard verify --base "$BASE" --plan | tee -a "$GITHUB_OUTPUT"
       - if: steps.plan.outputs.compare == 'true'
-        # ...
+        # ... the expensive setup, and the same condition on the step that verifies
 ```
 
 ## Inputs
