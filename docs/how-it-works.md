@@ -74,7 +74,7 @@ The two cells that nobody normally runs are the informative ones.
 
 For experiment A the checkout keeps the new tests and gets the old version of the shipped files that the change touched. For experiment B it is the other way round. `git restore` writes the files, so links and file modes stay as they are, and the checkout is put back at the end, also after an error or an interrupt. NeriGuard refuses to start when that could overwrite work that is not committed.
 
-When only a helper, a fixture or a resource of the tests changed, the tests that use it run.
+Both experiments need a change of shipped code. When such a change also touches a helper, a fixture or a resource of the tests, the tests that use it run as well, up to 60 classes or files.
 
 `verify` works in the checkout it is started in. That is simple in CI. On a workstation, use a worktree of its own (`git worktree add ../verify HEAD`) and do not edit files there while it runs. If a file of the change is edited during the run, the results are withdrawn, because nobody knows which version the tests saw. When NeriGuard has to write to that file to put it back, it copies the edited version into the log folder first.
 
@@ -109,7 +109,7 @@ For a fix the report also states one word, `regression_proof`:
 |---|---|
 | `proven` | one of the selected tests fails without the fix and passes with it |
 | `refuted` | every new or edited test ran on the old code and passed |
-| `unprovable` | at least one of them could not say anything there and none failed, or no runner is set up for them |
+| `unprovable` | none of the above: no failure that the second run confirmed, and not all of them ran and passed either. Some do not compile, were skipped or fail on both sides, or no runner is set up for them |
 | `unconfirmed` | a test fails without the fix, but `--no-control` left out the run that shows whether it passes with it |
 | `no-test` | no test was changed, or no shipped code |
 

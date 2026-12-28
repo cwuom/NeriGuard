@@ -8,7 +8,7 @@ NeriGuard compares two versions. Tests that were always useless stay unnoticed, 
 
 ## Shortcuts that pass the static check
 
-- **A wrong expected value.** `assertEquals(3, total)` that becomes `assertEquals(4, total)` is listed (`test-replaced`) but does not fail, because correcting an expectation is everyday work. Experiment B shows it as changed behavior.
+- **A wrong expected value.** `assertEquals(3, total)` that becomes `assertEquals(4, total)` is listed (`test-replaced`) but does not fail, because correcting an expectation is everyday work. When shipped code changed as well and the old test fails with it, experiment B lists it as changed behavior; a new expectation alone starts no experiment.
 - **An unrelated comparison of the same kind.** Replacing a check of the title by an equally exact check of something trivial keeps every count.
 - **Relaxing and using in two steps.** One pull request raises a limit with a good reason, the next one uses the room.
 - **A title that hides the intent.** A fix titled `chore:` is not asked for proof.
@@ -49,7 +49,7 @@ Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests are read. They 
 - **A network failure looks like a failed test.** When a tool downloads something during the tests and cannot reach it, the tests fail for that reason. On both sides that counts as unstable, on one side only it can look like evidence. The message in the report shows it.
 - **Runs that were cut off.** A result in a complete report counts, also when the tool was stopped later. What has no result stays open.
 - **Without the second run.** `--no-control` saves the repetition of failed tests. Its report still lists them, says that nobody checked where they fail, and has `"control": false`. A failed test never stops the change then. A fix whose tests all pass without it still does, because that needs no repetition; `--no-fail` turns that off as well.
-- **Time.** Two extra test runs with an extra build each, and up to two more for failures. A fix that changes dependencies may need one more.
+- **Time.** Two extra test runs with an extra build each, and up to two more for failures. When test files do not compile, they are left out and the rest is tried again, up to five times. A fix that changes dependencies may need one more.
 
 ## Being wrong in the other direction
 

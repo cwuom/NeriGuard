@@ -104,14 +104,19 @@ def reviewed(done):
         print(f"| `{rule}` | {labels['weakened']} | {labels['justified']} | {labels['wrong']} |")
 
 
-def experiments(kind):
-    chosen = sample(kind)
-    print(f"\n# Experiments: {kind}\n\npopulation {len(population(kind))} since {SINCE}, sample {len(chosen)}")
+def reports_of(chosen):
     reports = {}
     for row in chosen:
         path = DATA / "experiments" / f"{row['number']}.json"
         if path.is_file():
             reports[row["number"]] = json.loads(path.read_text(encoding="utf-8"))
+    return reports
+
+
+def experiments(kind):
+    chosen = sample(kind)
+    print(f"\n# Experiments: {kind}\n\npopulation {len(population(kind))} since {SINCE}, sample {len(chosen)}")
+    reports = reports_of(chosen)
     print("finished:", len(reports), "missing:", [row["number"] for row in chosen if row["number"] not in reports])
     if not reports:
         return
@@ -126,9 +131,13 @@ def experiments(kind):
             print("nothing shows that the named problem is gone:", share(len(reports) - named, len(reports)), interval(len(reports) - named, len(reports)))
             aside = [int(row["number"]) for row in read if row["label"] == "other"]
             print("proven, but by something else in the same change:", aside)
-            print("  of these, with a new test class that does not compile on the old code:",
+            print("  of these, with a new or edited test file that does not compile on the old code:",
                   sum(any(run["not_compiling"] for run in reports[number]["runs"] if run["experiment"].startswith("new tests on the old code")) for number in aside))
             print("both reviewers agreed:", share(sum(row["claude"] == row["gpt"] for row in read), len(read)), f"kappa {kappa(read):.2f}")
+    replayed_tests(reports)
+
+
+def replayed_tests(reports):
     kinds = Counter(name for report in reports.values() for name in {item["kind"] for item in report["evidence"]})
     print("changes by evidence:", dict(kinds.most_common()))
     deleted = [report["deleted_tests"] for report in reports.values()]
@@ -180,5 +189,8 @@ if __name__ == "__main__":
         reviewed(replayed())
         experiments("fixes")
         experiments("deletions")
+        both = reports_of(sample("fixes")) | reports_of(sample("deletions"))
+        print(f"\n# Experiments: both samples together\n\npull requests: {len(both)}")
+        replayed_tests(both)
     ci()
     versions()

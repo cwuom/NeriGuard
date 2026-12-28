@@ -178,14 +178,14 @@ NeriGuard reported `refuted`. The fix is right. Its author had even reproduced t
 
 ### Proven, but not what the title says
 
-[#601](https://github.com/cwuom/NeriPlayer/pull/601), "keep artwork size stable during track changes", counts as `proven`. The test that fails on the old code is this one:
+[#601](https://github.com/cwuom/NeriPlayer/pull/601), "keep artwork size stable during track changes", counts as `proven`. Three tests fail on the old code, and all three compare spacings. This is the shortest:
 
 ```diff
 -        assertEquals(12.dp, resolveNowPlayingWideLayoutSpec(1280.dp, 800.dp).coverVerticalPadding)
 +        assertEquals(8.dp, resolveNowPlayingWideLayoutSpec(1280.dp, 800.dp).coverVerticalPadding)
 ```
 
-The change also moved some spacings, and the test compares them with their new values. Any test for a changed constant fails without the change. The size of the artwork during a track change is checked by two new classes that need an emulator, and those did not run here.
+The change also moved some spacings, and the test compares them with their new values. Any test for a changed constant fails without the change. The size of the artwork during a track change is checked by tests that need an emulator, among them two new classes, and those did not run here.
 
 [#480](https://github.com/cwuom/NeriPlayer/pull/480), "refresh last sync time during playback", is similar. The classes that check the sync time did not compile on the old code, because they use what the fix adds. One other test failed there, since it lists the keys of a settings file and the change added one.
 
@@ -193,7 +193,7 @@ So `proven` answers "does a test notice when this change is missing?" and not "d
 
 ### Deleted, would fail, and rightly gone
 
-[#917](https://github.com/cwuom/NeriPlayer/pull/917) deleted four tests, and all four fail on the new code: "Continue and Radar must have the same card width, expected 389, was 526". That sounds like a broken layout. It was the purpose of the change to make the first row wider, and four new tests with nearly the same names say what is expected now.
+[#917](https://github.com/cwuom/NeriPlayer/pull/917) deleted four tests, and all four fail on the new code: "Continue and Radar must have the same card width, expected 389, was 526". That sounds like a broken layout. The purpose of the change was to show four playlists in the first section instead of two, in columns that follow the width of the screen, so the two sections no longer share a width. Four new tests with similar names say what is expected now.
 
 [#781](https://github.com/cwuom/NeriPlayer/pull/781) shows the same with less obvious numbers. `audio playback starts after one second` became `audio playback and user seeks start after six hundred milliseconds`, and `refillBeforeRoomStartWaitsForThePublishedAnchor` became `refillBeforeRoomStartRepreparesTheUnplayedAnchorForEveryone`, because the devices of a room now prepare again together instead of one catching up.
 
@@ -209,4 +209,4 @@ The same pull request shows why every failure is repeated on the side where test
 
 ### Old tests that fail because of their own stand-ins
 
-In [#480](https://github.com/cwuom/NeriPlayer/pull/480), 27 old tests fail on the new code with a `NullPointerException`. The behavior is fine. The new code asks a collaborator one more question, and the stand-in in the old tests answers unknown questions with `null`. The report lists them as `changed-behavior`, which is all that can be said from the outside. For a `fix:` they are only listed; for a `refactor:` they would block, and there a person should indeed look.
+In [#480](https://github.com/cwuom/NeriPlayer/pull/480), 27 old tests fail on the new code. Three of them compare the stored settings, which got a new key. The other 24 end in a `NullPointerException` that has nothing to do with the behavior: the new code asks a collaborator one more question, and the stand-in in the old tests answers unknown questions with `null`. The report lists all of them as `changed-behavior`, which is all that can be said from the outside. For a `fix:` they are only listed; for a `refactor:` they would block, and there a person should indeed look.
