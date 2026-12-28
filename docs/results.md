@@ -10,7 +10,7 @@ What NeriGuard says about the history of one real project, how often it is wrong
 | How often is a finding wrong? | 46 of the 217 findings that need a decision (21 %) are false. In 14 of the 71 flagged changes (20 %) none of these is true. The 2,150 findings that are only listed were not reviewed | [review of all 217 that need a decision](#review-of-the-findings) |
 | How many tests of a fix also pass without the fix? | In 1 of 60 fixes (2 %) all of them do. In 44 (73 %) at least one test fails without the fix, in 15 (25 %) none failed and some do not compile there | [experiments with 60 fixes](#do-the-tests-of-a-fix-fail-without-it) |
 | How many deleted tests would fail on the new code? | The tool found 134 deleted tests in 76 pull requests. 17 could run and 13 of them fail; for each of the 13 there is a test of the new behavior. 117 no longer compile | [experiments with both samples, 76 pull requests](#would-the-deleted-tests-fail) |
-| How often is "fixed" claimed without evidence? | For 29 of 60 fixes (48 %) the experiments found no test that shows the problem that the title names. That does not mean that the fix is wrong | [the same 60 fixes](#claimed-and-proven) |
+| How often is "fixed" claimed without evidence? | For 29 of 60 fixes (48 %) the experiments found no test that shows the problem that the title names (or the commit message, where the title is only a summary). That does not mean that the fix is wrong | [the same 60 fixes](#claimed-and-proven) |
 | What does it cost? | Seconds for the static check, 4.3 minutes (median) for the experiments of a pull request. In the CI of NeriPlayer the original of the experiments takes 0.8 % of the machine time | [CI records](#what-it-costs) |
 | Which model takes fewer shortcuts? | **Not measured** | [why not](#models) |
 
@@ -107,13 +107,13 @@ A random sample of 60 of the 242 fixes since October 2026 that changed shipped c
 | `refuted`: all of them pass without the fix as well | 1 | 2 % | 0–9 % |
 
 - **The one that was refuted** is [#649](case-studies.md#the-test-of-a-right-fix-that-cannot-fail). The fix is right, but its problem only exists in the optimized build, and the tests run on another one.
-- **All 15 unprovable ones have the same cause.** New or edited tests use something that comes with the fix, such as a function, a parameter or a text resource, so they do not compile without it, and the experiment could not see them fail. The authors may have: the descriptions of #985 and #1065 say that tests failed before the fix, probably on a version in between. In 14 of the 15 nothing else could run; in #1065 two other tests ran and passed. A test that only uses what was there before runs on both sides.
+- **All 15 unprovable ones have the same cause.** New or edited tests use something that comes with the fix, such as a function, a parameter or a text resource, so they do not compile without it, and the experiment could not see them fail. The authors may have: the descriptions of #985 and #1065 say that tests failed before the fix, probably on a version in between. In 14 of the 15 nothing else could run; in #1065 two other tests ran and passed. A test file that only uses what was there before runs on both sides; one test in it that needs something new takes the whole file along.
 
 `proven` is not the end of it. Both models read the 44 proofs and answered one more question: does one of the failing tests check a problem that the title names? Where the title is a summary, such as "address open review findings" in #954, a problem from the list in the commit message counted as well.
 
 | Of the 44 proven fixes | Fixes | Share |
 |---|---:|---:|
-| a failing test checks the problem in the title | 31 | 70 % |
+| a failing test checks the problem in the title, or in the message of a summary | 31 | 70 % |
 | the failing tests only check something else in the same change | 13 | 30 % |
 
 The other things are a [changed spacing](case-studies.md#proven-but-not-what-the-title-says), a new settings key, the order of two values in a label, or a follow-up from the review. In 12 of the 13 changes there also are new or edited test files that did not compile on the old code, in 9 of them a whole new class, and often that is the one about the title. The reports of these experiments have them only in the list of runs. Since then the tool lists these files, and new tests without a result, beside every proof.
@@ -189,4 +189,4 @@ python3 -m neriguard verify --base <commit before the task> --title "fix: <the t
 - **Findings come in groups.** One change can have dozens. The interval for single findings ignores that; the one for changes is the better one.
 - **Only tests that run without a device** took part in the experiments. Fixes that changed no such test were left out of the sample, and of those that also have emulator tests only the others were run, as in #601.
 - **"Not shown" depends on the split.** Whether a fix counts as proven depends on what its tests call. A project that tests through stable entry points gets more proofs for fixes of the same quality.
-- **No repetition against chance.** A failure is repeated once where test and code belong together. Tests that passed also run again, but only as a side effect: the repetition takes whole classes, and when files do not compile the rest is started once more. Nobody looked for tests that change their result.
+- **No repetition against chance.** A failure is repeated once where test and code belong together. Tests that passed also run again, but only as a side effect: the repetition takes whole classes, and when files do not compile the rest is started again. Nobody looked for tests that change their result.
