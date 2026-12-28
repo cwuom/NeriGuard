@@ -22,7 +22,7 @@ Scripts and data behind [the results](../docs/results.md). The subject is [NeriP
 
 The replay needs a clone of NeriPlayer and a few minutes. The experiments compile an Android app several times for each pull request and run in GitHub Actions, in eight batches: start the workflow `Study` with the part you want.
 
-The reports in `data/experiments/` were made on 27 December 2026 with the commits `1634778` and `a9e1c91` (869, 917 and 943, which were repeated because a download had failed the first time). Version 1.0.0 adds one entry to such a report: new tests without a result are also named when another test proves the fix. The table of the runs in these reports has them as `not_compiling`.
+The reports in `data/experiments/` were made on 27 December 2026 with the commits `1634778` and `a9e1c91` (869, 917 and 943, which were repeated because a download had failed the first time). Version 1.0.0 adds one entry to such a report: files that do not compile and new tests without a result are also listed when another test proves the fix. The table of the runs in these reports has them as `not_compiling`.
 
 ```bash
 python3 study/summarize.py

@@ -104,10 +104,10 @@ On [NeriPlayer](https://github.com/cwuom/NeriPlayer), where coding agents write 
 | Question | Answer |
 |---|---|
 | How many of 610 merged changes weaken tests? | 43 (7.0 %) are flagged for their tests, 71 (11.6 %) for anything. After review 10 (1.6 %) are real |
-| How often is the static check wrong? | 21 % of 217 findings; in 14 of the 71 flagged changes nothing is right |
+| How often is the static check wrong? | 21 % of the 217 findings that ask for a decision; in 14 of the 71 flagged changes all of these are wrong |
 | Do the tests of a fix fail without it? | 60 fixes: yes for 44 (73 %); for 15 nothing failed and some tests do not compile there; 1 has only tests that pass without it |
-| And do they show the problem in the title? | For 31 of the 60 (52 %). In 13 of the 44 the failing test checks something else |
-| Would the deleted tests fail now? | 13 of 134, and for each of the 13 there is a test of the new behavior. 117 no longer compile, so nothing is known about them |
+| And do they show the problem that the title names? | For 31 of the 60 (52 %), according to two AI models that read the proofs. In 13 of the 44 the failing tests check something else |
+| Would the deleted tests fail now? | Of 134 that the tool found deleted, 13 would, and for each of the 13 there is a test of the new behavior. 117 no longer compile, so nothing is known about them |
 | What does it cost? | Seconds for `check`; for `verify` 4.3 minutes in the median of 76 pull requests of a large Android project |
 
 These come from one project, and the rules were tuned on part of it. The findings were reviewed by two AI models and not by independent people. [All results, with intervals and what may be wrong with them](docs/results.md)
@@ -130,7 +130,7 @@ In the order in which it is worth reading:
 
 ## Related work
 
-Mutation testing measures how much a test suite notices; NeriGuard measures whether a *change* made it notice less, or whether a new test notices the thing it was written for. The two complement each other.
+Mutation testing measures how much a test suite notices; NeriGuard looks at whether a *change* made it notice less, and whether a new test notices when the change is missing. The two complement each other.
 
 Work on coding agents that game their tests mostly builds benchmarks: [EvilGenie](https://arxiv.org/abs/2511.21654), [the Reward Hacking Benchmark](https://arxiv.org/abs/2605.02964), [SpecBench](https://arxiv.org/abs/2605.21384), [RewardHackingAgents](https://arxiv.org/abs/2603.11337), and [BenchJack](https://arxiv.org/abs/2605.12673), which audits the benchmarks themselves. They ask how often a model takes a shortcut in a prepared task. NeriGuard sits at the other end, in the pull requests of a project, where nobody knows in advance which change took one.
 

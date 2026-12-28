@@ -127,7 +127,7 @@ def experiments(kind):
         read = [row for row in table_of("proofs.tsv") if int(row["number"]) in reports]
         if read:
             named = sum(row["label"] == "title" for row in read)
-            print("proven, and the failing tests check what the title names:", share(named, len(read)), "of the proven,", share(named, len(reports)), interval(named, len(reports)), "of the fixes")
+            print("proven, and a failing test checks what the title names (for a summary as title: what the commit message names):", share(named, len(read)), "of the proven,", share(named, len(reports)), interval(named, len(reports)), "of the fixes")
             print("nothing shows that the named problem is gone:", share(len(reports) - named, len(reports)), interval(len(reports) - named, len(reports)))
             aside = [int(row["number"]) for row in read if row["label"] == "other"]
             print("proven, but by something else in the same change:", aside)

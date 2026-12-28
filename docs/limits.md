@@ -34,9 +34,9 @@ Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests are read. They 
 ## The experiments
 
 - **An unstable test can look like a proof.** A failure on the old code is repeated once on the new one. A test that fails by chance the first time and passes the second time counts as `proven`. The report names the test, so look whether it has to do with the fix.
-- **A proof can be about something else.** `proven` means that a test notices when the whole change is missing, and a change often has more than one part. In [a sample of 44 proven fixes](results.md#do-the-tests-of-a-fix-fail-without-it) the failing tests of 13 did not check the problem in the title. The report names the failing tests, and beside them the new tests that gave no result; comparing both with the title is up to the reader.
-- **"Not provable" is common for good fixes.** A fix that adds a function and tests that function cannot be proven this way, since the test does not compile without it. A test through an existing entry point can.
-- **Only the tests that the change touched run.** Behavior that is tested elsewhere is the job of the normal test run, and behavior without a test stays unknown.
+- **A proof can be about something else.** `proven` means that a test notices when the whole change is missing, and a change often has more than one part. In [a sample of 44 proven fixes](results.md#do-the-tests-of-a-fix-fail-without-it) the failing tests of 13 did not check the problem in the title. The report names the failing tests, and beside them the test files that did not compile and the new tests that gave no result. Long lists are shortened in the Markdown report and complete in the JSON. Comparing them with the title is up to the reader.
+- **"Not provable" is common for good fixes.** A test of a function that the fix adds cannot show anything on the old code, since it does not compile there. When no other test fails, the whole fix is not provable. A test through an existing entry point can show something.
+- **Only the tests that the change touched run**, and up to 60 classes or files that use a changed helper, fixture or resource. Behavior that is tested elsewhere is the job of the normal test run, and behavior without a test stays unknown.
 - **The old test may be the wrong one.** "Behavior changed" is a fact, whether it is a mistake is not.
 - **Old tests with mocks.** When the new code asks a mocked object something that the old test did not prepare, the mock answers with nothing and the test fails. That is listed as changed behavior, and it is one, but not one that a user would see. In a refactoring it stops the change until somebody has looked.
 - **State outside of the repository** (a database, a server, the clock) is not swapped. Generated files and caches of the build tool are left to the build tool.
@@ -49,7 +49,7 @@ Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests are read. They 
 - **A network failure looks like a failed test.** When a tool downloads something during the tests and cannot reach it, the tests fail for that reason. On both sides that counts as unstable, on one side only it can look like evidence. The message in the report shows it.
 - **Runs that were cut off.** A result in a complete report counts, also when the tool was stopped later. What has no result stays open.
 - **Without the second run.** `--no-control` saves the repetition of failed tests. Its report still lists them, says that nobody checked where they fail, and has `"control": false`. A failed test never stops the change then. A fix whose tests all pass without it still does, because that needs no repetition; `--no-fail` turns that off as well.
-- **Time.** Two extra test runs with an extra build each, and up to two more for failures. When test files do not compile, they are left out and the rest is tried again, up to five times. A fix that changes dependencies may need one more.
+- **Time.** Two extra test runs with an extra build each, and up to two more for failures. When test files do not compile, they are left out and the rest is started again, up to five attempts in all. A fix that changes dependencies may need one more.
 
 ## Being wrong in the other direction
 

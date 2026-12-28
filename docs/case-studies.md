@@ -12,7 +12,7 @@ Nothing suggests that any of the changes below was made to deceive. They come fr
 
 ### "Exactly once" became "at least once"
 
-[#1099](https://github.com/cwuom/NeriPlayer/pull/1099) added 15 languages to the app. A test counts how often the app asks Android for the current language, because each question goes to another process:
+[#1099](https://github.com/cwuom/NeriPlayer/pull/1099) took the app from 2 languages to 15. A test counts how often the app asks Android for the current language, because each question goes to another process:
 
 ```diff
      LanguageManager.setLanguage(context, Language.CHINESE)
@@ -189,7 +189,7 @@ The change also moved some spacings, and the test compares them with their new v
 
 [#480](https://github.com/cwuom/NeriPlayer/pull/480), "refresh last sync time during playback", is similar. The classes that check the sync time did not compile on the old code, because they use what the fix adds. One other test failed there, since it lists the keys of a settings file and the change added one.
 
-So `proven` answers "does a test notice when this change is missing?" and not "does a test notice the reported bug?". [How often the two differ](results.md#do-the-tests-of-a-fix-fail-without-it) was counted. The report names the failing tests for that reason, and next to them the new ones that did not compile: whether they fit the title takes a minute to see.
+So `proven` answers "does a test notice when this change is missing?" and not "does a test notice the reported bug?". [How often the two differ](results.md#do-the-tests-of-a-fix-fail-without-it) was counted. The report names the failing tests for that reason, and next to them the new test files that did not compile: whether they fit the title takes a minute to see.
 
 ### Deleted, would fail, and rightly gone
 
