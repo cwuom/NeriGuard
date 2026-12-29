@@ -218,12 +218,9 @@ class Workspace:
             (self.root / path).write_text(text, encoding="utf-8", newline="")
         self.remember(texts)
 
-    def writable(self, path, new):
-        """Whether a text can be put at a path: at the place of a plain file, or for a file that is gone, where nothing is."""
-        target = self.root / path
-        if self.behind_link(path) or any((self.root / parent).is_file() for parent in Path(path).parents):
-            return False
-        return target.is_file() and not target.is_symlink() if new else not os.path.lexists(target)
+    def free(self, path):
+        """Whether a file that is gone could come back: nothing else has its place, or the place of a folder above it."""
+        return not self.behind_link(path) and not os.path.lexists(self.root / path) and not any((self.root / parent).is_file() for parent in Path(path).parents)
 
     def restore(self):
         self.mixed = set()
@@ -513,8 +510,9 @@ class Verification:
     def take_out(self, new_tests):
         """Run the new tests on the new code without what is inside of its changed functions."""
         until, name = time.monotonic() + self.config.parts, "new tests without the inside of the change"
-        files = [(old, new) for old, new in self.shipped if new or self.workspace.writable(old, new=False)]
-        self.mixture = Mixture(files, lambda path, new: self.repository.before(path) if not new else self.repository.after(path) if self.workspace.writable(path, new) else None)
+        files = [(old, new) for old, new in self.shipped if new or self.workspace.free(old)]
+        # Whatever is written to a link ends up in another file
+        self.mixture = Mixture(files, lambda path, new: self.repository.before(path) if not new else None if (self.root / path).is_symlink() else self.repository.after(path))
         if not self.mixture.parts:
             self.no_parts = "Nothing could be taken out to try them without it: no function or value that was there before differs inside."
             return

@@ -1,6 +1,7 @@
 """Tests of a fix that do not compile on the old code run on the new code without the inside of the fix."""
 
 import json
+import re
 from unittest.mock import patch
 
 from neriguard import evidence
@@ -33,6 +34,7 @@ WITHOUT = "new tests without the inside of the change"
 class TakenOutTest(FakeGradle):
     def setUp(self):
         super().setUp()
+        self.linked = {}
         self.base({CODE: QUEUE, TESTS + "OldTest.kt": kotlin_test("OldTest", "class Queue")})
 
     def outcome(self, files, *more, title="fix: next song"):
@@ -40,6 +42,15 @@ class TakenOutTest(FakeGradle):
         code, _ = self.judge(title, files, *more)
         self.found = {one["kind"]: one for one in self.document["evidence"]}
         return code, list(self.found), self.document["regression_proof"]
+
+    def gradle(self, command, root, log, timeout):
+        """Some texts are missing because a class or function is, which is noticed at the last moment."""
+        done = super().gradle(command, root, log, timeout)
+        for report in root.glob("modules/*/build/test-results/*/*.xml"):
+            for text, file in self.linked.items():
+                written = report.read_text(encoding="utf-8")
+                report.write_text(re.sub(f'(message="missing {text}"[^>]*>)at x', rf"\1java.lang.NoSuchMethodError: {text}\n\tat a.A.t0({file}:5)", written), encoding="utf-8")
+        return done
 
     def experiments(self):
         return [run["experiment"] for run in self.document["runs"]]
@@ -84,6 +95,16 @@ class TakenOutTest(FakeGradle):
         self.assertEqual((0, ["covered-in-part"], "proven-in-part"), self.outcome({CODE: FIXED, GONE: None, NEW: kotlin_test("NewTest", "return right") + NEEDS}))
         self.assertEqual(1, self.experiments().count(WITHOUT))
         self.assertFalse((self.root / GONE).exists())
+
+    def test_a_deleted_file_whose_place_is_taken_stays_away(self):
+        self.base({GONE: "package a\n\nfun gone() = wrong\n", CODE: QUEUE.replace("return wrong", "return gone()")})
+        for name, more in (("by a folder", {GONE + "/Queue.txt": "x"}), ("by a link", {})):
+            with self.subTest(name):
+                self.git("checkout", "-q", "-B", "change", "base")
+                (self.root / GONE).unlink()
+                if not more:
+                    (self.root / GONE).symlink_to("Nowhere.kt")
+                self.assertEqual("proven-in-part", self.outcome({CODE: FIXED, **more, NEW: kotlin_test("NewTest", "return right") + NEEDS})[2])
 
     def test_a_fix_of_new_files_and_new_names_has_nothing_to_take_out(self):
         for name, files in (("only a new file", {OTHER: "package a\n\nfun wrap() = right\n"}), ("another name", {CODE: FIXED.replace("fun next(", "fun following(")})):
@@ -189,6 +210,18 @@ class TakenOutTest(FakeGradle):
         self.outcome({CODE: FIXED, OTHER: "package a\n\nfun part() = fixed\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "class Queue") + "// 2\n", NEW: kotlin_test("NewTest", "class Queue") + NEEDS})
         chosen = [run["command"] for run in self.document["runs"] if run["experiment"] == WITHOUT]
         self.assertEqual([True], ["NewTest" in command and "OldTest" not in command for command in chosen])
+
+    def test_a_passed_test_does_not_count_next_to_one_of_its_class_that_was_open(self):
+        self.linked = {"wrap: Boolean": "NewTest.kt"}
+        self.base({CODE: QUEUE.replace("next()", "next(magic: Int)")})
+        # What only the old declaration and the new inside have is missing in between
+        fixed = FIXED.replace("right", "magic")
+        self.assertEqual((1, ["not-covered"], "refuted"), self.outcome({CODE: fixed, NEW: kotlin_test("NewTest", "magic", "wrap: Boolean")}))
+        self.assertEqual([(1, 1)], [(run["passed"], run["failed"]) for run in self.document["runs"] if run["experiment"] == WITHOUT])
+
+    def test_two_versions_that_do_not_fit_together_are_no_failure(self):
+        self.linked = {"return right": "Queue.kt"}
+        self.assertEqual("unprovable", self.outcome({CODE: FIXED, NEW: kotlin_test("NewTest", "return right") + NEEDS})[2])
 
     def test_a_test_without_a_result_leaves_it_open(self):
         tests = kotlin_test("NewTest", "class Queue") + NEEDS + "class DyingTest {\n    @Test fun t() { check(\"class Queue\") }\n}\n"

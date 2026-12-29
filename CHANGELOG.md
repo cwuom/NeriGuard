@@ -11,6 +11,7 @@ New rules may turn a check red that was green before. Set them to `look` in `[ru
 - `test-off` also covers tests that no tool starts.
 - `test-weaker` also covers larger tolerances, lost order, partial comparisons and shorter expected texts.
 - `audit`: the same questions about every test of a commit, not only about those that a change touched.
+- `verify` no longer stops at a test that does not compile without the fix: it takes the fix out of the new code part by part and runs the test on that. New results are `proven-in-part` and `unnoticed`, and `refuted` also covers a new parameter that hides a test which proves nothing. `[verify] parts` sets the time for it.
 - Fewer false alarms, see [the results](docs/results.md).
 - `study/tricks`: 135 made-up changes with a known answer, 85 shortcuts and 50 honest ones, to measure the rules on.
 
