@@ -99,7 +99,7 @@ class GradleTest(unittest.TestCase):
             elif option == "--tests":
                 selected[module].append(value)
         self.runs.append(selected)
-        code = "".join((root / path).read_text(encoding="utf-8") for path in (CODE, VERSIONS) if (root / path).is_file())
+        code = "".join((root / path).read_text(encoding="utf-8") for path in (CODE, VERSIONS, "gradlew") if (root / path).is_file())
         output, failed = "", False
         for module, names in selected.items():
             directory = root / "modules" / module[1:]
@@ -371,6 +371,11 @@ class GradleTest(unittest.TestCase):
                 self.assertEqual(([], [name]), self.failures(kind, "org.example.ReflectionKt.open(Reflection.kt:3)"))
         self.assertEqual(([], ["org.example.QueueTest.initializationError"]),
                          self.failures("java.lang.Exception", "org.example.Queue.start(Queue.kt:12)", "initializationError"))
+
+    def test_the_old_wrapper_scripts_come_back_with_the_old_build(self):
+        self.base({"gradlew": "wrapper = old\n", TESTS + "WrapperTest.kt": kotlin_test("WrapperTest", "wrapper = old")})
+        code, found = self.judge("refactor: next song", {CODE: "next = right\nkeep = yes\n", "gradlew": "wrapper = new\n", TESTS + "WrapperTest.kt": kotlin_test("WrapperTest", "wrapper = new")})
+        self.assertEqual((1, True, False), (code, "Behavior that changed" in found, "Old tests that already failed before" in found))
 
     def test_a_fix_in_a_library_version_is_measured_against_the_old_version(self):
         self.base({VERSIONS: "sound = off\n"})
