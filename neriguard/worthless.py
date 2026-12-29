@@ -67,6 +67,8 @@ LISTENS = re.compile(r'^(?:on[A-Z]\w*|(?:set|add)\w*(?:Listener|Callback|Handler
 ANOTHER_THREAD = re.compile(r'\b(?:backgroundScope|GlobalScope)\s*\.\s*(?:launch|async)\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])thread\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])Thread\s*(?=[({])')
 # Something fails the test, or waits, when the code in a callback never ran
 NOTICED = re.compile(r'\b(?:done|latch|\w*Latch|fulfill|expectation\w*|wait|await\w*|join|joinAll|advance\w*|runCurrent|hasAssertions|assertions|confirmation|Waiter|receive|poll|take|get|resolve|semaphore|barrier|error|failure|thrown)\b', re.IGNORECASE)
+# For root every file can be written, so a test that takes rights away has nothing to see there
+RIGHTS = re.compile(r'\bset_permissions\s*\(')
 MACHINE = re.compile(r'\benv\s*::\s*var\w*|\boption_env\s*!|\bcfg\s*!|\bgeteuid\b|\b(?:\w+_)?(?:available|installed|supported)\b|\bSDK_INT\b|\bBuild\.|\bgetenv\b|\bgetArguments\b|\benviron\w*|\w*[eE]nvironment\b|\bprocess\.(?:env|platform)\b|\bsys\.platform\b|#available|\bos\.name\b|\bisAvailable\b|\bhasSystemFeature\b')
 LOOP = re.compile(r'\b(?:for|while|repeat)\b|\.\s*forEach')
 LAZY_STEP = re.compile(r'\.\s*(peek|onEach|map|filter)\s*(?=[({])')
@@ -818,7 +820,7 @@ def never_runs(case, masked, text, whole, helpers, machines=frozenset()):
     assumed = [(re.fullmatch(r'(\w+)\s*(?:==|>|<|>=|<=)\s*[\w.]+', value.strip()) or [None, value.strip()])[1] for value in assumed]
     if case.path.endswith(JVM) and any(NAME.fullmatch(value) and value in asked and not CONSTANT.fullmatch(value) for value in assumed):
         return "skips itself when the result that it checks is wrong"
-    left = first_leaving(masked, machines) if not case.path.endswith(".rs") else next(((match.start(), asks_machine(masked, match.start(), machines)) for match in LEAVE.finditer(masked)), (-1, False))
+    left = first_leaving(masked, machines) if not case.path.endswith(".rs") else next(((match.start(), asks_machine(masked, match.start(), machines) or RIGHTS.search(masked, 0, match.start()) is not None) for match in LEAVE.finditer(masked)), (-1, False))
     if case.signs.get("leaves") and all(offset > left[0] >= 0 for offset in checks):
         return Problem("test-empty", f"{case.name} {'does nothing on some machines and passes there; an assumption would show that it was skipped' if left[1] else 'may end before it checks anything'}", not left[1], True)
     held = [holding(masked, offset, helpers) for offset in checks]

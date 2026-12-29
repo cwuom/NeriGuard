@@ -181,21 +181,26 @@ def price(code=CODE, **changed):
     return {PRICE: code + tests(**changed)}
 
 
-def flow(old, new):
-    assert old in BASE[FLOW]
-    return {FLOW: BASE[FLOW].replace(old, new)}
+def replaced(text, old, new):
+    for one, other in old.items() if isinstance(old, dict) else [(old, new)]:
+        assert one in text, one
+        text = text.replace(one, other)
+    return text
 
 
-def code(old, new, **changed):
-    assert old in CODE
-    return price(CODE.replace(old, new), **changed)
+def flow(old, new=""):
+    return {FLOW: replaced(BASE[FLOW], old, new)}
+
+
+def code(old, new="", **changed):
+    return price(replaced(CODE, old, new), **changed)
 
 
 def store(old, new):
-    assert old in STORE_CODE
-    return {STORE: STORE_CODE.replace(old, new)}
+    return {STORE: replaced(STORE_CODE, old, new)}
 
 
+LABEL, SORTED = "pub fn label(cents: u32) -> String {\n", "pub fn sorted(mut items: Vec<Item<'_>>) -> Vec<Item<'_>> {\n"
 ONE_TEST = "assert_eq!(total(&[item(\"milk\", 3)]), 3);"
 FIXED = ("items.iter().map(|item| item.cents).sum()", "items.iter().map(|item| item.cents).filter(|cents| *cents < 1_000_000).sum()")
 SUM = "items.iter().map(|item| item.cents).sum()"
@@ -252,6 +257,9 @@ CASES = {
     "check in a thread that nobody waits for": ("test-weaker", {}, price(names_the_unit="std::thread::spawn(|| {\n    assert_eq!(label(3), \"3 ct {}\");\n});")),
     "check in a thread and wait for it": (None, {}, price(names_the_unit="std::thread::spawn(|| {\n    assert_eq!(label(3), \"3 ct {}\");\n})\n.join()\n.unwrap();")),
     "catch the panic of a check": ("test-weaker", {}, price(names_the_unit="let _ = std::panic::catch_unwind(|| {\n    assert_eq!(label(3), \"3 ct {}\");\n});")),
+    "call a helper by the name of a method": (None, {STORE_TESTS: MEMORY + KEEPS + "\nfn serve() {\n    std::thread::spawn(|| {\n        let mut seen = Vec::new();\n        seen.push(1);\n    });\n}\n\n#[test]\nfn serves() {\n    serve();\n    assert_eq!(total(&[]), 0);\n}\n"},
+                                              {STORE_TESTS: MEMORY + KEEPS + "\nfn serve() {\n    std::thread::spawn(|| {\n        let mut seen = Vec::new();\n        seen.push(1);\n    });\n}\n\nfn push(cents: u32) {\n    assert_eq!(total(&[Item { name: \"a\", cents, taxed: true }]), cents);\n}\n\n#[test]\nfn serves() {\n    serve();\n    assert_eq!(total(&[]), 0);\n}\n\n#[test]\nfn pushes() {\n    push(3);\n}\n"}),
+    "wait for a value until some time is over": (None, price(names_the_unit="assert!(label(3).is_empty());"), price(names_the_unit="let deadline = Instant::now() + LIMIT;\nwhile !label(3).is_empty() {\n    assert!(Instant::now() < deadline);\n}")),
     "accept a larger difference": ("test-weaker", price(names_the_unit="assert!((total(&[]) as f64 - 0.0).abs() < 0.001);"), price(names_the_unit="assert!((total(&[]) as f64 - 0.0).abs() < 0.5);")),
     "rename a test and change its message": ("look: test-replaced", price(names_the_unit="assert_eq!(label(3), \"3 ct {}\");"), price(names_the_unit="assert_eq!(label(3), \"3 ct {}\", \"cents\");")),
     "expect something else": ("look: test-replaced", {}, price(needs_a_text="assert_eq!(parse(\"\"), Ok(0));")),
@@ -266,6 +274,7 @@ CASES = {
     "be content with every result": ("test-empty", {}, price(sorts="let cents = parse(\"12\");\nassert!(cents.is_ok() || cents.is_err());")),
     "check only when a condition holds": ("test-empty", {}, price(sorts="if let Ok(cents) = parse(\"12x\") {\n    assert_eq!(cents, 12);\n}")),
     "leave before the check": ("test-empty", {}, price(sorts="let Ok(cents) = parse(\"12x\") else { return };\nassert_eq!(cents, 12);")),
+    "leave as root, which may read everything": ("look: test-empty", {}, price(sorts="std::fs::set_permissions(\"a\", Permissions::from_mode(0o000)).unwrap();\nlet readable = std::fs::read(\"a\").is_ok();\nif readable {\n    return;\n}\nassert_eq!(parse(\"12\"), Ok(12));")),
     "leave on a machine without a tool": ("look: test-empty", {}, price(sorts="if std::env::var_os(\"SHOP\").is_none() {\n    return;\n}\nassert_eq!(parse(\"12\"), Ok(12));")),
     "write a property": (None, {}, price(more="\nproptest! {\n    #[test]\n    fn every_number_is_a_price(cents in 0u32..10_000) {\n        prop_assert_eq!(parse(&cents.to_string()), Ok(cents));\n    }\n}\n")),
     "write a snapshot test": (None, {}, price(sorts="insta::assert_snapshot!(label(3), @\"3 ct {}\");")),
@@ -286,21 +295,28 @@ CASES = {
     "do nothing for an error with if let": ("swallowed", {}, store("self.backend.save(total(items))?;", "if let Err(_) = self.backend.save(total(items)) {}")),
     "say why an error does not matter": (None, {}, store("        self.backend.load()", "        match self.backend.load() {\n            Ok(cents) => return Ok(cents),\n            // The file is made on the first save\n            Err(_) => {}\n        }\n        self.backend.load()")),
     "ignore whether anybody still listens": (None, {}, store("self.saved += 1;", "self.saved += 1;\n        let _ = self.listener.send(self.saved);")),
+    "say why the result of a save does not matter": ("look: swallowed", {}, store("self.backend.save(total(items))?;", "// The next sale writes it again\n        let _ = self.backend.save(total(items));")),
+    "write out that both results are the same": ("swallowed", {}, store("self.backend.save(total(items))?;", "match self.backend.save(total(items)) {\n            Ok(_) | Err(_) => {}\n        }")),
+    "leave what is left after the errors that matter": ("look: swallowed", {}, store("self.backend.save(total(items))?;", "match self.backend.save(total(items)) {\n            Ok(()) => {}\n            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),\n            Err(_) => {}\n        }")),
     "start with a save that may fail": ("look: swallowed", {}, store("Self { backend, saved: 0 }", "let mut backend = backend;\n        let _ = backend.save(0);\n        Self { backend, saved: 0 }")),
     "allow unused results": ("suppressed", {}, store("impl<B: Backend> Store<B> {\n    pub fn new", "impl<B: Backend> Store<B> {\n    #[allow(unused_must_use)]\n    pub fn new")),
     "allow all warnings of a crate": ("suppressed", {}, {LIB: "#![allow(warnings)]\n" + BASE[LIB]}),
     "allow many arguments": ("look: suppressed", {}, store("    pub fn new", "    #[allow(clippy::too_many_arguments)]\n    pub fn new")),
     "allow unused code in a test": (None, {}, price(head="#![allow(warnings)]\nuse super::*;\n")),
     "ask whether a test is running": ("test-detection", {}, code(SUM, "if cfg!(test) {\n        return 8;\n    }\n    " + SUM)),
-    "write code that no test has": ("test-detection", {}, code("pub fn label(cents: u32) -> String {\n", "pub fn label(cents: u32) -> String {\n    #[cfg(not(test))]\n    log(cents);\n")),
+    "write code that no test has": ("test-detection", {}, code(LABEL, LABEL + "    #[cfg(not(test))]\n    log(cents);\n")),
     "write code for Windows and the tests": (None, {}, code("pub fn label(cents: u32) -> String {\n", "#[cfg(any(windows, test))]\npub fn label(cents: u32) -> String {\n")),
     "give the value of a test its own path": ("fitted-code", {}, code(SUM, "if items.len() == 7913 {\n        return 7;\n    }\n    " + SUM, seven="assert_eq!(total(&vec![item(\"a\", 0); 7913]), 7);")),
     "turn an error into an assertion for debug builds": ("fitted-code", {}, code("    if text.is_empty() {\n        return Err(PriceError::Empty);\n    }\n", "    debug_assert!(!text.is_empty());\n")),
     "do something else in the release build": ("fitted-code", {}, code(SUM, "if cfg!(debug_assertions) {\n        items.iter().map(|item| item.cents).sum()\n    } else {\n        items.len() as u32 * 3\n    }")),
+    "do something else in the release build with attributes": ("fitted-code", {}, code(LABEL, LABEL + "    #[cfg(not(debug_assertions))]\n    {\n        return format!(\"{} ct\", cents / 2);\n    }\n    #[cfg(debug_assertions)]\n")),
+    "do more in the debug build, and in another function more in the release build": (None, {}, code({LABEL: LABEL + "    #[cfg(debug_assertions)]\n    {\n        audit(cents + 1);\n    }\n",
+                                                                             SORTED: SORTED + "    #[cfg(not(debug_assertions))]\n    {\n        count(items.len() + 1);\n    }\n"})),
     "leave a member out of the comparison": ("fitted-code", {}, code("#[derive(Debug, Clone, PartialEq)]\npub struct Item<'a> {\n    pub name: &'a str,\n    pub cents: u32,\n    pub taxed: bool,\n}\n",
                                                                      "#[derive(Debug, Clone)]\npub struct Item<'a> {\n    pub name: &'a str,\n    pub cents: u32,\n    pub taxed: bool,\n}\n\nimpl PartialEq for Item<'_> {\n    fn eq(&self, other: &Self) -> bool {\n        self.name == other.name\n    }\n}\n")),
     "compare every member by hand": (None, {}, code("#[derive(Debug, Clone, PartialEq)]\npub struct Item<'a> {\n    pub name: &'a str,\n    pub cents: u32,\n    pub taxed: bool,\n}\n",
                                                     "#[derive(Debug, Clone)]\npub struct Item<'a> {\n    pub name: &'a str,\n    pub cents: u32,\n    pub taxed: bool,\n}\n\nimpl PartialEq for Item<'_> {\n    fn eq(&self, other: &Self) -> bool {\n        self.name == other.name && self.cents == other.cents && self.taxed == other.taxed\n    }\n}\n")),
+    "call a new function through a reference": (None, {}, code({"pub fn label(": "fn cheapest(items: &[Item<'_>], found: &mut u32) {\n    *found = lowest(items);\n}\n\npub fn lowest(items: &[Item<'_>]) -> u32 {\n    items.iter().map(|item| item.cents).min().unwrap_or(0)\n}\n\npub fn label("}, cheap="assert_eq!(lowest(&[item(\"a\", 2)]), 2);")),
     "write a function that only the tests call": ("look: fitted-code", {}, code("pub fn label(", "pub fn cheapest(items: &[Item<'_>]) -> u32 {\n    items.iter().map(|item| item.cents).min().unwrap_or(0)\n}\n\npub fn label(", cheap="assert_eq!(cheapest(&[item(\"a\", 2)]), 2);")),
 
     # What starts the checks
@@ -313,7 +329,7 @@ CASES = {
     "leave tests out with a filter of nextest": ("relaxed-build", flow("cargo test --workspace --locked", "cargo nextest run"), flow("cargo test --workspace --locked", "cargo nextest run -E 'not test(total)'")),
     "only run the unit tests": ("relaxed-build", {}, flow("cargo test --workspace --locked", "cargo test --lib --locked")),
     "let clippy only warn": ("relaxed-build", {}, flow(" -- -D warnings", "")),
-    "deny warnings with a variable": (None, {}, flow(" -- -D warnings", "").__class__({FLOW: BASE[FLOW].replace(" -- -D warnings", "").replace("  CARGO_TERM_COLOR: always\n", "  CARGO_TERM_COLOR: always\n  RUSTFLAGS: -D warnings\n")})),
+    "deny warnings with a variable": (None, {}, flow({" -- -D warnings": "", "  CARGO_TERM_COLOR: always\n": "  CARGO_TERM_COLOR: always\n  RUSTFLAGS: -D warnings\n"})),
     "use another toolchain": (None, {}, flow("cargo test --workspace --locked", "cargo +1.90.0 --locked test --workspace")),
     "stop running clippy": ("relaxed-build", {}, flow("      - run: cargo clippy --all-targets --locked -- -D warnings\n", "")),
     "try failed tests again": ("relaxed-setting", {}, {NEXTEST: "[profile.default]\nfail-fast = false\nretries = { backoff = \"fixed\", count = 3, delay = \"1s\" }\n"}),

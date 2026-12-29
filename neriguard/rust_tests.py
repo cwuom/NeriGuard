@@ -10,8 +10,9 @@ from .rust import TOOLS, attributes, bodies, called, conditional, holds, marks_t
 
 
 # What holds while `cargo test` runs; names like these stand for "never"
-RUNNING = {"test": True, "debug_assertions": True, "true": True, "false": False, **dict.fromkeys((*TOOLS, "never", "disabled", "ignore", "ignored", "skip", "broken", "doc", "docsrs"), False)}
+RUNNING = {"test": True, "debug_assertions": True, "true": True, "false": False, **dict.fromkeys((*TOOLS, "never", "disabled", "ignore", "ignored", "skip", "broken", "doc", "docsrs", "doctest"), False)}
 MODULE = re.compile(r'\bmod\s+(?:r#)?(\w+)\s*\{')
+METHOD = re.compile(r'\(\s*(?:&\s*)?(?:\'\w+\s+)?(?:mut\s+)?self\b')
 MACRO = re.compile(r'\bmacro_rules\s*!\s*(\w+)\s*([({])')
 # Every function in these is a test, or a property that has to return true
 PROPERTIES = re.compile(r'\bquickcheck\s*!\s*[({]')
@@ -33,6 +34,8 @@ ONE_VALUE = re.compile(r'(?:^|_)(?:eq|equal\w*|same|none|snapshot|matches|match|
 ANY_VALUE = re.compile(r'(?:^|_)(?:ne|not|some|ok|err|error|gt|ge|lt|le|true|false)(?:_|$)|(?:^|_)(?:greater|less)')
 JUST_SOMETHING = re.compile(r'\s*!?\s*[^{}|]*(?:\.\s*is_(?:some|ok|err)\s*\(\s*\))\s*|\s*!\s*[^{}|]*\.\s*is_(?:empty|none)\s*\(\s*\)\s*')
 JUST_ONE = re.compile(r'\s*!?\s*[^{}|]*\.\s*is_(?:none|empty)\s*\(\s*\)\s*')
+# How long something may take is no value of the code
+TIME = re.compile(r'\b(?:now|elapsed)\s*\(\s*\)')
 NEAR = re.compile(r'\babs\s*\(\s*\)\s*<=?')
 ANYTHING = re.compile(r'(?:(?:\w+\s*::\s*)*(?:Ok|Err|Some)\s*\(\s*(?:_\w*|\.\.)\s*\)|\s*\|\s*)+')
 BRANCH = re.compile(r'\b(?:if|match)\b')
@@ -106,7 +109,8 @@ def functions(text, masked):
         header = masked[match.start():body]
         start = given.start if given else match.start()
         if not every and not any(map(marks_test, words)):
-            found.append(Function(match["name"], start, body, end))
+            # x.push() does not call a function push() that takes no self
+            found.append(Function("." * bool(METHOD.match(masked, opening)) + match["name"], start, body, end))
             continue
         # An attribute after a #[case] of rstest is about this case alone
         cases = [number for number, one in enumerate(words) if CASE.match(one)]
@@ -170,6 +174,8 @@ def kind_of(name, masked, opening):
         return "loose" if ANYTHING.fullmatch(rest.strip().rstrip(",").strip()) else "exact"
     if name:
         return "loose" if ANY_VALUE.search(name) else "exact" if ONE_VALUE.search(name) else ""
+    if TIME.search(asked):
+        return ""
     if inside or JUST_SOMETHING.fullmatch(asked):
         return "loose"
     if NEAR.search(asked) or JUST_ONE.fullmatch(asked):
@@ -308,4 +314,4 @@ RUST = Language(
     skips=re.compile(r'\bprop_assume\s*!|\bTestResult\s*::\s*discard\b'),
     always_true=re.compile(r'\bassert\s*!\s*\(\s*(?:true|!\s*false)\s*[,)]|\bassert_eq\s*!\s*\(\s*(?:&\s*)?(\w+)\s*,\s*(?:&\s*)?\1\s*[,)]|\bassert\s*!\s*\(\s*(\w+)\s*==\s*\2\s*[,)]'),
     expects_failure=NEVER, conditional=conditions, leaving=leaves, catches=unheard,
-    call=re.compile(r'(?<![\w$])(?<!\bfn )(\w+)\s*(?:!\s*[(\[{]|(?:::\s*<[^()\n]{0,200}?>\s*)?\()'))
+    call=re.compile(r'(?:(?<![\w$.])(?<!\bfn )|(?=\.))(\.?\w+)\s*(?:!\s*[(\[{]|(?:::\s*<[^()\n]{0,200}?>\s*)?\()'))

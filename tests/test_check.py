@@ -15,7 +15,7 @@ from neriguard.history import summary
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
-from . import fair_cases, kotlin_cases, language_cases, pair_cases, worthless_cases
+from . import fair_cases, kotlin_cases, language_cases, pair_cases, rust_cases, worthless_cases
 from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
 from .repo import Repo
 
@@ -124,12 +124,12 @@ class WorthlessTest(unittest.TestCase):
 class FairTest(unittest.TestCase):
     """Judges changes of tests that lose nothing, and those that only look like them."""
 
-    def test_every_case_is_judged_as_expected(self):
-        cases_ = fair_cases.CASES
-        repo = Repo(fair_cases.BASE, {}, {name: ({**fair_cases.BASE, **case[1]}, {**fair_cases.BASE, **case[2]}) for name, case in cases_.items()})
+    def judge(self, module):
+        cases_ = module.CASES
+        repo = Repo(module.BASE, {}, {name: ({**module.BASE, **case[1]}, {**module.BASE, **case[2]}) for name, case in cases_.items()})
         self.addCleanup(repo.directory.cleanup)
         with ThreadPoolExecutor(8) as pool:
-            for (name, (expected, *_)), findings in zip(cases_.items(), pool.map(repo.judge, cases_)):
+            for (name, (expected, *_)), findings in zip(cases_.items(), pool.map(lambda one: repo.judge(one[0], *(one[1][3:] or ["feat: something"])), cases_.items())):
                 with self.subTest(name):
                     decided = {finding.rule for finding in findings if finding.decide}
                     if expected and not expected.startswith("look: "):
@@ -138,6 +138,12 @@ class FairTest(unittest.TestCase):
                     self.assertEqual(set(), decided)
                     if expected:
                         self.assertIn(expected, {f"look: {finding.rule}" for finding in findings})
+
+    def test_every_case_is_judged_as_expected(self):
+        self.judge(fair_cases)
+
+    def test_every_case_in_rust_is_judged_as_expected(self):
+        self.judge(rust_cases)
 
 
 class SameTestTest(unittest.TestCase):

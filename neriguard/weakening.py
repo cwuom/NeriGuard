@@ -211,7 +211,7 @@ def weaker(old, new, gone, confirmed=(True, True)):
     signs = {sign: gained(old, new, sign) for sign in SIGNS}
     for sign, (more, helpers, decide) in signs.items():
         if more:
-            report("test-weaker", f"{new.name} {SIGNS[sign]}{f', in {helpers}' if helpers else ''}", decide)
+            report("test-weaker", f"{new.name} {SIGNS[sign]}{f', in {helpers.replace('.', '')}' if helpers else ''}", decide)
     if new.hushed and new.checked and old.checked and not old.hushed and not signs["caught"][0]:
         report("test-weaker", f"{new.name} caught some failures before, and now it catches all of them")
     if new.sure < old.sure and new.asserts - new.sure > old.asserts - old.sure:

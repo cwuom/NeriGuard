@@ -7,7 +7,7 @@ import re
 
 from .config import CODE
 from .findings import Finding
-from .outline import LANGUAGES, SCRIPT, suffix
+from .outline import LANGUAGES, SCRIPT, closing, suffix
 from . import rust
 from .source import mask
 
@@ -46,12 +46,13 @@ DANGEROUS = {
 RUST_ALLOWS = re.compile(r'(?:allow|expect)\s*\(([\w\s:,]*)')
 RUST_ONLY = re.compile(r'\bcfg\s*!\s*\(\s*(?:not\s*\(\s*)?test\b|\bNEXTEST(?:_\w+)?\b')
 # What a call does with an error: nothing. Whoever sends, closes or cleans up often cannot do more
-RUST_DROPS = re.compile(r'(?:\blet\s+_\s*(?::[^=;]+)?|(?<=[;{}])\s*_\s*)=(?![=>])\s*(?P<value>[^;]*);|(?<=[;{}])(?P<statement>[^;{}]*)\.\s*ok\s*\(\s*\)\s*;')
+RUST_DROPS = re.compile(r'(?:\blet\s+_\s*(?::[^=;]+)?|(?<=[;{}])\s*_\s*)=(?![=>])\s*(?P<value>[^;]*);|(?<=[;{}])(?P<statement>[^;{}]*)\.\s*ok\s*\(\s*\)\s*;|'
+                        r'\bmatch\b(?P<either>[^{};]*)\{\s*(?:Ok\s*\(\s*_\w*\s*\)\s*\|\s*Err\s*\(\s*_\w*\s*\)|Err\s*\(\s*_\w*\s*\)\s*\|\s*Ok\s*\(\s*_\w*\s*\)|_)\s*=>\s*(?:\{\s*\}|\(\s*\))\s*,?\s*\}')
 RUST_CALL = re.compile(r'(?<!\bfn )\b([a-z_]\w*)\s*(?:::\s*<[^()]{0,200}?>\s*)?\(')
 BEST_EFFORT = re.compile(r'(?:try_|blocking_)?send\w*|emit\w*|notify\w*|remove_(?:file|dir)\w*|join|wait\w*|close\w*|shutdown|kill|abort|cancel\w*|stop\w*|set_\w+|set|flush|destroy|show|hide|write_all|write_fmt|swap|fetch_\w+|compare_exchange\w*|'
                          r'insert|replace|take|unwrap\w*|await|ok|map\w*|and_then|timeout|lock|spawn\w*|catch_unwind|drop|new|into|clone')
 KEEPS = re.compile(r'(?:^|_)(?:save|write|persist|commit|store|rename|copy|upload|backup|restore|migrate|sync|import|export)(?:_|$)')
-RUST_EMPTY = re.compile(r'\bErr\s*\((?P<arm>[^()]*(?:\([^()]*\))?[^()]*)\)\s*=>\s*(?:\{\s*\}|\(\s*\))|\bif\s+let\s+Err\s*\((?P<let>[^()]*(?:\([^()]*\))?[^()]*)\)\s*=[^{};]*\{\s*\}(?!\s*else)')
+RUST_EMPTY = re.compile(r'(?<!\|)(?<!\| )\bErr\s*\((?P<arm>[^()]*(?:\([^()]*\))?[^()]*)\)\s*=>\s*(?:\{\s*\}|\(\s*\))|\bif\s+let\s+Err\s*\((?P<let>[^()]*(?:\([^()]*\))?[^()]*)\)\s*=[^{};]*\{\s*\}(?!\s*else)')
 TARGET = re.compile(r'\b(class|interface|object|fun|val|var|constructor|get|set)\b|[;{}]')
 EMPTY_CATCH = re.compile(r'\bcatch\s*\(([^()]*(?:\([^()]*\))?[^()]*)\)\s*\{\s*\}')
 EMPTY_BLOCK = re.compile(r'\bcatch\s*(?:\(([^()]*)\)|(?:let\s+)?([\w. ]*?))\s*\{\s*\}')
@@ -137,10 +138,11 @@ def swallowed(path, text):
     elif ending == ".rs":
         for match in RUST_EMPTY.finditer(masked):
             caught = " ".join((match["arm"] or match["let"] or "").split())
-            # The line in front of the arm or behind it may hold the comment
-            lines = text[text.rfind("\n", 0, max(0, text.rfind("\n", 0, match.start()))) + 1:(text + "\n").find("\n", match.end())]
             anything = re.fullmatch(r'_\w*|\w+|\.\.', caught) is not None
-            found.append(("any error" if anything else caught, line_at(text, match.start()), anything, re.search(r'//|/\*', lines) is not None))
+            # What is left after Err(e) if e.kind() == NotFound => ... somebody did think about
+            some = anything and bool(match["arm"]) and re.search(r'\bErr\s*\([^()]*(?:\([^()]*\))?[^()]*\)\s*if\b', masked[opening_of(masked, match.start()):match.start()]) is not None
+            anything = anything and not some
+            found.append(("any other error" if some else "any error" if anything else caught, line_at(text, match.start()), anything, commented(text, masked, match.start(), match.end())))
     elif ending in (*SCRIPT, ".swift"):
         for match in EMPTY_BLOCK.finditer(masked):
             # A promise: .catch(() => {}) is a call and not matched here
@@ -150,8 +152,25 @@ def swallowed(path, text):
     return found
 
 
+def commented(text, masked, first, end):
+    """Whether a comment stands in the lines of something, or right above them."""
+    start = text.rfind("\n", 0, first) + 1
+    above = text[text.rfind("\n", 0, max(0, start - 1)) + 1:start].strip()
+    return above.startswith(("//", "/*", "*")) or any(masked[match.start()] == " " for match in re.compile(r'//|/\*').finditer(text, start, (text + "\n").find("\n", end)))
+
+
+def opening_of(masked, offset):
+    """Return where the braces around an offset open."""
+    depth = 0
+    for match in re.finditer(r'[{}]', masked[:offset][::-1]):
+        depth += 1 if match[0] == "}" else -1
+        if depth < 0:
+            return offset - match.end()
+    return 0
+
+
 def dropped(text):
-    """Return ({(function, what it calls): how often it does something with the result}, [(function, call, line)] of the results that a Rust source throws away)."""
+    """Return ({(function, what it calls): how often it does something with the result}, [(function, call, line, whether a comment says why)] of the results that a Rust source throws away)."""
     masked, used, found = rust.mask(text), Counter(), []
     spans = sorted((match.start(), end, match["name"]) for match, _, body, end in rust.bodies(masked) if body is not None)
     starts = [first for first, _, _ in spans]
@@ -164,14 +183,16 @@ def dropped(text):
             used[(around(match.start()), match[1])] += 1
     for match in RUST_DROPS.finditer(masked):
         # The last call at the end of the chain is the one whose result goes
-        plain, before = match["value"] or match["statement"] or "", None
-        while plain != before:
-            before, plain = plain, re.sub(r'\((?!\0)[^()]*\)|\{[^{}]*\}|\[[^\[\]]*\]', lambda one: "(\0)" if one[0][0] == "(" else "", plain)
-        names = [name for name in re.findall(r'\b([a-z_]\w*)\s*(?:::\s*<[^()]*>\s*)?\(\0\)', plain) if name not in ("await", "map_err", "unwrap", "expect", "ok", "context", "with_context")]
-        if names and not BEST_EFFORT.fullmatch(names[-1]):
-            place = around(match.start())
-            used[(place, names[-1])] -= 1
-            found.append((place, names[-1], line_at(text, match.start())))
+        name, (at, last) = "", match.span(match.lastgroup)
+        while at < last:
+            call = RUST_CALL.match(masked, at, last)
+            if call and call[1] not in ("map_err", "unwrap", "expect", "ok", "context", "with_context"):
+                name = call[1]
+            at = closing(masked, call.end() - 1) if call else closing(masked, at) if masked[at] in "([{" else at + 1
+        if name and not BEST_EFFORT.fullmatch(name):
+            place, start = around(match.start()), match.end() - len(masked[match.start():match.end()].lstrip())
+            used[(place, name)] -= 1
+            found.append((place, name, line_at(text, start), commented(text, masked, start, match.end())))
     return used, found
 
 
@@ -213,7 +234,7 @@ def concealed(repository, config):
     dangerous = DANGEROUS | set(config.dangerous)
     certain = set()
     # Rust: what a function did with the results of its calls
-    heeded = {repository.base: Counter(), repository.head: Counter()}
+    heeded, reasoned = {repository.base: Counter(), repository.head: Counter()}, set()
     for old, new in repository.changes:
         for commit, path, counter in ((repository.base, old, before), (repository.head, new, after)):
             ending = suffix(path or "")
@@ -248,13 +269,16 @@ def concealed(repository, config):
             if ending == ".rs":
                 used, thrown_away = dropped(text)
                 heeded[commit].update(used)
-                for place, name, line in thrown_away:
+                for place, name, line, reason in thrown_away:
+                    if reason and commit == repository.head:
+                        reasoned.add((place, name))
                     note(("swallowed", f"the result of {name}() in {place}" if place else f"the result of {name}()"), line)
                 for match in RUST_ONLY.finditer(masked):
                     note(("test-detection", " ".join(match[0].split()) + ")" * match[0].count("(")), line_at(text, match.start()))
                 for one in rust.attributes(masked, text):
                     if any(rust.called(said, "cfg") and rust.holds(rust.called(said, "cfg"), {"test": True}) is False for said in one.said) and not re.compile(r'(?:pub(?:\([^)]*\))?\s+)?use\b').match(masked, one.end):
-                        note(("test-detection", "#[cfg(not(test))]"), line_at(text, one.start))
+                        what = re.compile(r'(?:pub(?:\([^)]*\))?\s+)?(?:\w+\s+)*?(?:fn|const|static|struct|mod|let)\s+(\w+)').match(masked, one.end)
+                        note(("test-detection", f"#[cfg(not(test))]{f' for {what[1]}' if what else ''}"), line_at(text, one.start))
             for match in TEST_ENVIRONMENT.finditer(text):
                 if not in_comment(path, text, masked, match.start()):
                     note(("test-detection", match[0]), line_at(text, match.start()))
@@ -266,7 +290,7 @@ def concealed(repository, config):
         call = re.fullmatch(r'the result of (\w+)\(\)(?: in (\w+))?', name) if rule == "swallowed" else None
         if call:
             place = call[2] or "", call[1]
-            decide = heeded[repository.head][place] < heeded[repository.base][place]
+            decide = heeded[repository.head][place] < heeded[repository.base][place] and place not in reasoned
             if not decide and not KEEPS.search(call[1]):
                 continue
         fresh, seen = [], known.copy()

@@ -42,6 +42,8 @@ DECLARED = {
     ".rs": re.compile(r'^[ \t]*(?:pub(?:\([^)]*\))?\s+)?(?:(?:async|const|unsafe)\s+)*fn\s+(\w+)\s*[(<]', re.MULTILINE),
     ".py": re.compile(r'^[ \t]*(?:async\s+)?def\s+([a-z]\w*)\s*\(', re.MULTILINE),
 }
+# A comment or an import; *kept = price() and #[serde(with = "price")] are code
+NO_CODE = re.compile(r'\s*(?:\*(?!\w)|//|#(?!\[)|import )')
 # Whoever calls these is no part of the project
 NO_FUNCTION = {"main", "equals", "hashCode", "toString", "finalize"}
 
@@ -181,11 +183,14 @@ def debug_only_in_rust(path, text, masked, added):
         said = next((inside for inside in (rust.called(said, "cfg") for said in one.said) if inside and "debug_assertions" in inside), "")
         side = rust.holds(said, {"debug_assertions": True}) if said else None
         if side is not None:
-            what = masked[one.end:rust.extent(masked, one.end)]
+            end = rust.extent(masked, one.end)
+            what = masked[one.end:end]
             name = (re.match(r'(?:pub(?:\([^)]*\))?\s+)?(?:\w+\s+)*?(?:fn|const|static|let|type|mod|struct)\s+(\w+)', what) or [None, ""])[1]
-            if (name, not side) in kept:
-                found.append((one.start, [what, kept[(name, not side)]]))
-            kept[(name, side)] = what
+            # A block without a name belongs to the one that ends right in front of it
+            other = kept.get((name or len(masked[:one.start].rstrip()), not side))
+            if other is not None:
+                found.append((one.start, [what, other]))
+            kept[(name or end, side)] = what
     return [Finding("fitted-code", path, text.count("\n", 0, offset) + 1, "the debug build, which the tests run, does something else than the release build") for offset, parts in found
             if len(parts) == 2 and all(part.strip(" {}()\n") for part in parts) and not any(SPEAKS.search(part) for part in parts)
             # Two values, two addresses or two imports are no logic
@@ -303,7 +308,7 @@ def only_tested(config, functions, places):
         used = names & set(re.findall(r'\w+', line))
         if config.is_test(path):
             tested |= used
-        elif not line.lstrip().startswith(("*", "//", "#", "import ")):
+        elif not NO_CODE.match(line):
             shipped.update(used)
     declared = Counter(name for _, _, name in functions)
     return [Finding("fitted-code", path, place + 1, f"{name} is new and only the tests call it", False)

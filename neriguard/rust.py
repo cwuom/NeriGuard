@@ -76,15 +76,15 @@ def mask(text):
             first = text.index("'", start)
             out.append(" " * (first - start) + "'" + "_" * (end - first - 2) + "'")
         else:
+            # last is the place of the quote at the end, and a text without one hides the rest
             if match["hashes"] is None:
                 rest = REST_OF_TEXT.match(text, end)
-                last = rest.end() if rest else size
-                close = last
+                last = rest.end() - 1 if rest else size
             else:
                 last = text.find('"' + match["hashes"], end)
-                last = size if last < 0 else last + 1
-                close = min(size, last + len(match["hashes"]))
-            out.append(" " * (end - 1 - start) + '"' + blank(text[end:last - 1]) + text[last - 1:last] * (last > end) + " " * (close - last))
+                last = size if last < 0 else last
+            close = min(size, last + 1 + len(match["hashes"] or ""))
+            out.append(" " * (end - 1 - start) + '"' + blank(text[end:last]) + text[last:last + 1] + " " * (close - last - 1))
             end = close
         index = end
     out.append(text[index:])
