@@ -15,6 +15,8 @@ New rules may turn a check red that was green before. Set them to `look` in `[ru
 - `verify` tells a run that broke off for a reason outside of the change (no network, a killed process, a full disk) from one that proves nothing, and ends with exit code 2. A refactoring stops when an old test fails and nobody could see whether it did before.
 - A limit that became `true`, `null` or a text, and one that was removed as a whole, count as relaxed.
 - `verify` no longer stops at a test that does not compile without the fix: it takes the fix out of the new code part by part and runs the test on that. New results are `proven-in-part` and `unnoticed`, and `refuted` also covers a new parameter that hides a test which proves nothing. `[verify] parts` sets the time for it.
+- `verify` runs new tests while the functions that they call give wrong answers, also for a change that only adds tests. New results are `indifferent` and `never-asked`, which need a decision, and `indifferent-listed`. `[verify] wrong_answers` sets the time for it, `0` switches it off. Kotlin, Java and Python.
+- Taking a fix out handles a property whose first value became a getter, or the other way round, as a whole. It says when its time was up instead of calling that a version that does not compile, and it reads the compile errors of Maven, Ant and plain `javac` or `kotlinc` behind a command of the project.
 - Fewer false alarms, see [the results](docs/results.md).
 - `study/tricks`: 170 made-up changes with a known answer, 105 shortcuts and 65 honest ones, to measure the rules on, and twelve fixes for `verify`.
 

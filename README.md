@@ -18,7 +18,7 @@ A coding agent that is told "make the tests pass" can fix the code. It can also 
 Both versions of the code are in git, so the difference can be computed. NeriGuard asks two questions about every change:
 
 1. **Did it get easier to pass?** `neriguard check` compares two commits as text and runs nothing.
-2. **Do the tests say what the change claims?** `neriguard verify` runs the tests of one version on the code of the other.
+2. **Do the tests say what the change claims?** `neriguard verify` runs the tests of one version on the code of the other, and new tests on code that answers wrongly.
 
 It does not decide whether the code is good. It shows where a green result means less than it seems, and leaves the decision to a person.
 
@@ -31,6 +31,7 @@ It does not decide whether the code is good. It shows where a green result means
 | **Quality ratchet** | coverage floors, warning limits and your own budgets that moved in the lenient direction, checks that CI no longer starts, `\|\| true` | `check` |
 | **Concealment** | shipped code that silences a warning, swallows an error, asks whether it runs in a test, or has a path of its own for a value of the tests | `check` |
 | **Regression proof** | fixes whose tests also pass without the fix | `verify` |
+| **Wrong answers** | new tests that still pass when every function they call gives a wrong result or does nothing, also when a change only adds tests | `verify` |
 | **Behavior preservation** | refactorings after which the old tests fail | `verify` |
 | **Deleted-test replay** | deleted tests that would fail on the new code | `verify` |
 | **Evidence report** | one Markdown page from the JSON that `check` and `verify` write, with every run, count and commit | `report` |
