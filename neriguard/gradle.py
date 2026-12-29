@@ -13,8 +13,8 @@ COMPILE_ERROR = re.compile(r'^e: (?:file://)?(/?[^:\n]+(?::[\\/][^:\n]+)?\.(?:kt
 JAVA_ERROR = re.compile(r'^(/[^:\n]+\.java|[A-Za-z]:\\[^:\n]+\.java):\d+: error:', re.MULTILINE)
 # A test that looks a class or method up by name only learns at run time that the other version has none
 MISSING = re.compile(r'NoSuchMethodE(?:rror|xception)|NoSuchFieldE(?:rror|xception)|NoClassDefFoundError|ClassNotFoundException')
-FRAME = re.compile(r'\n\s*at (?:\S+/)?(?!java\.|javax\.|jdk\.|sun\.|kotlin\.|kotlinx\.|org\.junit|org\.gradle|org\.robolectric|junit\.)[^(\n]+\(([\w$-]+\.(?:kt|java)):\d+\)')
-PACKAGE = re.compile(r'^\s*package\s+([\w.`]+)', re.MULTILINE)
+FRAME = re.compile(r'\n[ \t]*at (?:\S+/)?(?!java\.|javax\.|jdk\.|sun\.|kotlin\.|kotlinx\.|org\.junit|org\.gradle|org\.robolectric|junit\.)[^(\n]+\(([\w$-]+\.(?:kt|java)):\d+\)')
+PACKAGE = re.compile(r'^[ \t]*package\s+([\w.`]+)', re.MULTILINE)
 TOP_LEVEL = re.compile(
     r'^(?:(?:public|internal|private|open|final|abstract|sealed|data|enum|value|inline|suspend|operator|infix|const|'
     r'annotation|fun)\s+)*(?:class|interface|object|typealias|fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w<>?, *]+\.)?(\w+)', re.MULTILINE)

@@ -14,7 +14,7 @@ from .worthless import JVM, NAME, arguments, masked_like
 
 SKIP = re.compile(r'\b(?:pytest\s*\.\s*(?:skip|xfail)|self\s*\.\s*skipTest|raise\s+(?:\w+\s*\.\s*)*SkipTest|(?:this|ctx|context|t|test)\s*\.\s*(?:skip|pending|Skipf?|SkipNow)|throw\s+XCTSkip|assumeTrue)\b')
 IF = re.compile(r'(?<![\w.])if\s*(?=\()')
-IF_BARE = re.compile(r'^(?P<space>[ \t]*)if\b\s*(?P<condition>[^\n{]+?)\s*(?::|\{|(?<=\))(?=\s*return\b))[ \t]*(?P<rest>[^\n]*)\n?(?P<next>[^\n]*)', re.MULTILINE)
+IF_BARE = re.compile(r'^(?P<space>[ \t]*)if\b\s*+(?P<condition>[^\n{]*?[^\s{])\s*(?::|\{|(?<=\))(?=\s*return\b))[ \t]*(?P<rest>[^\n]*)\n?(?P<next>[^\n]*)', re.MULTILINE)
 GOES = re.compile(r'\s*(?:\{\s*)?return(?:@\w+)?\s*(?:[;}\n]|$)')
 # value(...) ?: return, also with value(...)?.takeIf { ... }
 OR_GOES = re.compile(r'\b(\w+)\s*(?=\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\)(?:\s*\?\.\s*\w+\s*(?:\{[^{}\n]*\}|\([^()\n]*\)))*\s*\?:\s*return\b)')

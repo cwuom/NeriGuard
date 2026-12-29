@@ -26,10 +26,10 @@ GO = re.compile(r'^(?:func\s+(?:\([^)]*\)\s*)?|type\s+|var\s+|const\s+)(\w+)|^\t
 WANTED = r'^.{0,3}[[:space:]]*package[[:space:]]|(class|interface|object|typealias|enum|record)[[:space:]]+[A-Za-z_]|^(fun|val|var)[[:space:]]|^[^[:space:]/*].*[[:space:]](fun|val|var)[[:space:]]'
 WANTED_SWIFT = r'(class|struct|enum|actor|protocol|typealias|func)[[:space:]]+[A-Za-z_]'
 WANTED_GO = r'^(func|type|var|const)[[:space:]]|^	[A-Za-z_]+[[:space:]]+(=|struct|interface)'
-IMPORT = re.compile(r'^\s*import\s+(?:static\s+)?([\w.`]+?)(\.\*)?(?:\s+as\s+(\w+))?\s*;?\s*$', re.MULTILINE)
+IMPORT = re.compile(r'^[ \t]*import\s+(?:static\s+)?([\w.`]+?)(\.\*)?(?:\s+as\s+(\w+))?[ \t\r]*+;?[ \t\r]*+$', re.MULTILINE)
 SCRIPT_IMPORT = re.compile(r'\bimport\s+(?:type\s+)?([^;"\']*?)\s*from\s*["\']([^"\']+)["\']|\bimport\s*["\']([^"\']+)["\']|'
                            r'(?:\b(?:const|let|var)\s+([^=;]+?)\s*=\s*(?:await\s+)?)?\b(?:require|import)\s*\(\s*["\']([^"\']+)["\']\s*\)')
-GO_IMPORT = re.compile(r'^\s*(?:import\s+)?(?:(\w+|\.)\s+)?"([^"\n]+)"\s*$', re.MULTILINE)
+GO_IMPORT = re.compile(r'^[ \t]*(?:import\s+)?(?:(\w+|\.)\s+)?"([^"\n]+)"[ \t\r]*$', re.MULTILINE)
 PYTHON_IMPORT = re.compile(r'^[ \t]*(?:from\s+([.\w]+)\s+import\s+(\([^)]*\)|[^\n#]+)|import\s+([\w., \t]+))', re.MULTILINE)
 EVERYTHING = "*"
 
@@ -251,7 +251,7 @@ class Subjects:
                     # An alias of the project that leads to a file nobody can name from here
                     found[EVERYTHING] = ""
                 continue
-            bound = re.findall(r'[\w$]+(?=\s*(?:[,}]|$))', re.sub(r'\b(?:type|default)\b', " ", names)) if names else []
+            bound = re.findall(r'(?<![\w$])[\w$]++(?=\s*+(?:[,}]|$))', re.sub(r'\b(?:type|default)\b', " ", names)) if names else []
             found.update(dict.fromkeys(bound or [EVERYTHING], ""))
         return found
 

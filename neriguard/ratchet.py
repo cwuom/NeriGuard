@@ -99,7 +99,7 @@ TEST_TOOL = re.compile(r'test|jest|mocha|playwright|cypress|cargo|gradle', re.IG
 PROSE = re.compile(r'(?:^|/)(?:README|CHANGELOG|LICENSE)[^/]*$|\.(?:md|rst|adoc)$')
 FILTERS = ("leaves tests out", "runs only some tests", "leaves emulator tests out")
 QUOTED = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
-PATH = re.compile(r'[\w./-]+\.\w+')
+PATH = re.compile(r'(?<![\w./-])[\w./-]+\.\w+')
 NUMBER = re.compile(r'\d+(?:\.\d+)?')
 # Statements of a build script that decide how a check runs and when it fails
 DEPENDS = re.compile(r'\b(?:dependsOn|finalizedBy)\b')
@@ -138,7 +138,7 @@ def without_comments(path, text):
         from .outline import mask_script
         masked = mask_script(text)
         return "".join(" " if shown == " " else character for character, shown in zip(text, masked))
-    return "\n".join(map(uncommented, re.sub(r'^\s*[#;].*$', "", text, flags=re.MULTILINE).split("\n")))
+    return "\n".join(map(uncommented, re.sub(r'^[ \t]*[#;].*$', "", text, flags=re.MULTILINE).split("\n")))
 
 
 def rewired(path, before, after, elsewhere):
@@ -359,7 +359,7 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
             meaning = "no longer runs a check for pull requests"
         if not meaning and part.step and ONLY_REPORTS.match(text) and any(OUR_ACTION.match(line) for line in part.lines.values()):
             meaning = "only reports instead of failing"
-        if not meaning and part.step and PIPED.search(text) and not re.search(r'\bpipefail\b|\bPIPESTATUS\b', body) and not re.search(r'^\s*shell:\s*["\']?bash\b', after, re.MULTILINE):
+        if not meaning and part.step and PIPED.search(text) and not re.search(r'\bpipefail\b|\bPIPESTATUS\b', body) and not re.search(r'^[ \t]*shell:\s*["\']?bash\b', after, re.MULTILINE):
             meaning = "passes when the check fails, because the shell only looks at the last command of a pipe"
         if meaning:
             harmless = argument and meaning in FILTERS[:2] and divided(before or "", after, argument, elsewhere.usual) or script and meaning == "only reports instead of failing" and elsewhere.is_new_program(text)

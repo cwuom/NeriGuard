@@ -93,7 +93,7 @@ Files that judge others. Changing one together with shipped code is reported as 
 
 ```toml
 [checks]
-names = ['(?:[a-z]+_)*(?:check|budget)\.py\b']
+names = ['\b(?:[a-z]+_)*(?:check|budget)\.py\b']
 ```
 
 Regular expressions for commands that count as checks, in addition to the common ones (test runners, linters, type checkers, tasks named `verify...`, and NeriGuard itself). When a workflow no longer starts one, `relaxed-build` reports it. They are joined with the built-in ones, so a flag for the whole expression has to be written as a group: `(?i:my_check)`, not `(?i)my_check`.

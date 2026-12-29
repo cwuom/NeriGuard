@@ -156,7 +156,7 @@ def debug_only(path, text, masked, added):
     else:
         for match in DEBUG.finditer(masked):
             before = masked[masked.rfind("\n", 0, match.start()) + 1:match.start()]
-            opening = re.search(r'\bif\s*\($', before.rstrip(" !")) or re.search(r'\bif\s*\($', re.sub(r'[!\s]+$', "", before) + "")
+            opening = re.search(r'\bif\s*\($', before.rstrip(" !")) or re.search(r'\bif\s*\($', before.rstrip("! \t\r\n"))
             if not opening or text.count("\n", 0, match.start()) not in added:
                 continue
             after = jvm.closing(masked, masked.rfind("(", 0, match.start()))
@@ -166,7 +166,7 @@ def debug_only(path, text, masked, added):
                 continue
             alternative = masked[slice(*branch(masked, other.end()))]
             # Two texts or two addresses are no logic
-            named = [re.fullmatch(r'[\s{]*[\w.]*[\s})]*', part) for part in (masked[first:last], alternative)]
+            named = [re.fullmatch(r'[\s{]*+[\w.]*+[\s})]*', part) for part in (masked[first:last], alternative)]
             if not SPEAKS.search(alternative) and alternative.strip(" {}\n") and not (all(named) and re.search(r'\bR\s*\.', alternative)):
                 found.append((match.start(), True))
     return [Finding("fitted-code", path, text.count("\n", 0, offset) + 1, "the debug build, which the tests run, does something else than the release build", decide) for offset, decide in found]
@@ -209,7 +209,7 @@ def narrower(repository, config, path, text, masked, added, tested):
             if not header or header[-1][1] == "class":
                 continue
             inside = masked[header[-1].end():jvm.closing(masked, header[-1].end() - 1)]
-            members = MEMBER.findall(inside) if header[-1][1] != "record" else re.findall(r'(\w+)\s*(?=[,)])', inside)
+            members = MEMBER.findall(inside) if header[-1][1] != "record" else re.findall(r'\b(\w++)\s*+(?=[,)])', inside)
             compare(match.start(), header[-1][2], members, masked[match.end():branch(masked, body_of(masked, match.end() - 1))[1]])
     elif path.endswith(".swift"):
         for match in SWIFT_EQUALITY.finditer(masked):
@@ -235,7 +235,7 @@ def narrower(repository, config, path, text, masked, added, tested):
 def body_of(masked, opening):
     """Return where the body of a function starts, behind its parameters, its result type and an equals sign."""
     end = jvm.closing(masked, opening)
-    return re.compile(r'\s*(?::\s*\w+\??)?\s*=?\s*').match(masked, end).end()
+    return re.compile(r'\s*+(?::\s*+\w++\??\s*+)?(?:=\s*+)?').match(masked, end).end()
 
 
 def asserted(repository, old, new, lines, shown, added):

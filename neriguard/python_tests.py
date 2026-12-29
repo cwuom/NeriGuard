@@ -16,7 +16,7 @@ EXACT_NAME = re.compile(r'assert(?!Not|Almost|Greater|Less)\w*Equals?$|assertIs(
 LOOSE_NAME = re.compile(r'assert(?:IsNotNone|NotEquals?|IsNot|Greater(?:Equal)?|Less(?:Equal)?)$')
 # pytest functions that fail the test when the expected exception or warning does not come
 RAISES = ("raises", "warns", "deprecated_call")
-NAME = re.compile(r'^\s*(?:async\s+)?(?:def|class)\s+(\w{4,})', re.MULTILINE)
+NAME = re.compile(r'^[ \t]*(?:async\s+)?(?:def|class)\s+(\w{4,})', re.MULTILINE)
 # What pytest and unittest collect; conftest.py is read because its helpers belong to the tests
 COLLECTED = re.compile(r'^(?:test.*|.*_tests?|conftest)\.py$')
 DATA = re.compile(r'^test_?data\w*\.py$')

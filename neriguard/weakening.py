@@ -25,7 +25,7 @@ LOOP = re.compile(r'\b(?:for|while|forEach\w*|repeat|map|each|subTest)\b')
 GUARD = re.compile(r'\b(?:check|require)(?:NotNull)?\s*(?:<[^>()]*>)?\s*[({]')
 TEXT = re.compile(r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
 COMMENT = re.compile(r'/\*[\s\S]*?\*/|//.*|(?:^|(?<=\s))#.*', re.MULTILINE)
-EXPECTATION = re.compile(r'\b(?:XCTA|a)ssert\w*(?:\.\w+)*\s*[({][^\n]*|^\s*assert\s[^\n]*|\bexpect(?:\.\w+)*\s*[({<][^\n]*|^\s*\.(?:not\s*\.\s*)?to[A-Z]\w*\s*\([^\n]*|'
+EXPECTATION = re.compile(r'\b(?:XCTA|a)ssert\w*(?:\.\w+)*\s*[({][^\n]*|^[ \t]*assert\s[^\n]*|\bexpect(?:\.\w+)*\s*[({<][^\n]*|^[ \t]*\.(?:not\s*\.\s*)?to[A-Z]\w*\s*\([^\n]*|'
                          r'(?<=\s)should(?:Be|NotBe|Throw|Have|Contain|Match)\w*[^\n]*', re.MULTILINE)
 
 

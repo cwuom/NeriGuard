@@ -31,7 +31,7 @@ OWN_VERSION = re.compile(r'\s*["\']?version["\']?\s*[:=]')
 ALWAYS_SHIPPED = re.compile(r'(?:^|/)src/main/')
 ROUNDS = 5
 # A report without file names may still name the file in the class of a test
-FILE_NAME = re.compile(r'[\w./\\-]*\.(?:[cm]?[jt]sx?|go|swift)\b')
+FILE_NAME = re.compile(r'(?<![\w./\\-])[\w./\\-]*\.(?:[cm]?[jt]sx?|go|swift)\b')
 # What a title of a test with a table leaves open: "adds %i", "adds $a", "adds ${a}"
 PLACEHOLDER = re.compile(r'%[a-zA-Z%#]|\$\{[^}]*\}|\$[\w.]+')
 

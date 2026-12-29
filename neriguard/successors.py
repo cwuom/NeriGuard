@@ -23,7 +23,7 @@ INPUT = re.compile(rf'{LITERAL.pattern}|\b(?:true|false|null|True|False|None|nil
 
 # Where a test gets its rows from: parametrize("a, b", [...]), @ValueSource(ints = [...]), test.each([...])
 FILLED = re.compile(r'\b(parametrize|\w*Source|Parameters|each|for)\s*(?:<[^()]*>)?\s*(?=\()')
-LIST = re.compile(r'\s*(?:\w*[aA]rrayOf|listOf)?\s*(?=[\[({])')
+LIST = re.compile(r'\s*+(?:(?:\w*[aA]rrayOf|listOf)\s*+)?(?=[\[({])')
 SIGNED = re.compile(rf'(?:(?<![\w)\]])-\s*)?(?:{LITERAL.pattern})')
 
 

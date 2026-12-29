@@ -28,11 +28,11 @@ GETS_SOURCE = re.compile(r'\b(?:getsource(?:lines)?|findsource)\s*\([^()]*\)')
 MANY = re.compile(r'\bwalk\w*\s*\(|\bwalk(?:TopDown|BottomUp)\b|\brglob\b|\bglob\w*\s*\(|\blistFiles\b|\biterdir\b|\breaddir\w*\b|\bos\.walk\b|\bWalkDir\b|\benumerator\s*\(|\bgetmembers\b|\b(?:iter_modules|walk_packages|__subclasses__)\b')
 SOURCE_FOLDER = re.compile(r'\bsrc/main\b|"(?:src|main|java|kotlin|Sources)"|"\.?(?:kt|java|swift)"')
 OF_PROJECT = re.compile(r'\bsrc/|\bres/|\bassets/|\.(?:xml|json|toml|ya?ml|gradle(?:\.kts)?|properties|md)\b|\buser\.dir\b|__file__|\b__dirname\b|\bimport\.meta\b')
-SOURCE_FILE = re.compile(r'[\w$./{}-]*\.(?:kt|java|swift|py|go|[cm]?[jt]sx?|vue|svelte|cpp|cc|c|h|m|mm|rs)$')
+SOURCE_FILE = re.compile(r'(?<![\w$./{}-])[\w$./{}-]*\.(?:kt|java|swift|py|go|[cm]?[jt]sx?|vue|svelte|cpp|cc|c|h|m|mm|rs)$')
 # Looking for a word in what was read; a program that is read to be run is no text
 SEARCHES = re.compile(r'\b(?:contains|indexOf|substringAfter\w*|substringBefore\w*|substring|matches|containsMatchIn|Regex|toRegex|find|findAll|lines|includes|match|search|toMatch|toContain|assertIn|Contains|count|startsWith|split)\b|\bin\s+\w+|\bre\.\w+')
 MOCK = re.compile(r'\b(?:mockk|coMockk|mock|Mockito\.mock|mock\s*<[^>()]*>)\s*(?:<[^>()]*>)?\s*\(|\b(?:Magic|Async|NonCallable)?Mock\s*\(|\bcreate_autospec\s*\(|\b(?:jest|vi|sinon)\.(?:fn|mocked|stub|mock|spyOn)\s*(?:<[^>()]*>)?\s*\(')
-MOCKED = re.compile(r'\b(?:(?:va[lr]|const|let|final|private|lateinit|internal)\s+)*(?P<name>\w+)\s*(?::[^=\n()]+)?=\s*(?=(?:(?:\w+\.)*(?:mockk|coMockk|mock|Mock|MagicMock|AsyncMock|create_autospec)|(?:jest|vi|sinon)\.(?:fn|stub))\s*[<(])')
+MOCKED = re.compile(r'\b(?:(?:va[lr]|const|let|final|private|lateinit|internal)\s+)*(?P<name>\w+)\s*(?::[^=\n()]{1,300}+)?=\s*(?=(?:(?:\w+\.)*(?:mockk|coMockk|mock|Mock|MagicMock|AsyncMock|create_autospec)|(?:jest|vi|sinon)\.(?:fn|stub))\s*[<(])')
 MARKED_MOCK = re.compile(r'@(?:field:)?(?:Relaxed)?Mock(?:K|Bean)?(?:\([^)]*\))?\s+(?:(?:private|lateinit|var|val|internal|public|protected|final)\s+)*(?:(\w+)\s*:|[\w<>?,. ]+?\s+(\w+)\s*;)')
 # Whoever gets the mocks without being handed them
 INJECTED = re.compile(r'\bInject\w*|\b(?:init|open)Mocks\b|\bMockKAnnotations\b|\bmockk(?:Object|Static|Constructor)\b|\bmockStatic\b|\bpatch\b|\b(?:jest|vi)\.(?:mock|spyOn)\b|\bloadKoinModules\b|\bdeclareMock\b|\bmonkeypatch\b')
@@ -50,11 +50,11 @@ CHECKED = re.compile(r'(?<![\w.])(?:(?:Assert(?:ions)?|Truth|assertions|assert|r
 MATCHER = re.compile(r'\s*\.\s*(?:isEqualTo|isSameAs|isSameInstanceAs|toBe|toEqual|toStrictEqual|isTrue|isFalse|toBeTruthy|toBeFalsy)\s*(?=\()')
 CONSTANT = re.compile(r'\s*(?:-?\d[\w.]*|true|false|True|False|null|None|nil|undefined|"_*"|\'_*\'|"""_*""")\s*')
 EQUALS = re.compile(r'(?:assert)?(?:That)?(?:Equals?|Same|ContentEquals|ArrayEquals|Is|CountEqual|ListEqual|DictEqual|IterableEquals|strictEqual|deepEqual|deepStrictEqual|equal)$|XCTAssertEqual$')
-ASSIGNED = r'(?:\b(?:va[lr]|const|let|var|final\s+[\w<>\[\],]+|[A-Z][\w<>\[\],]*|int|long|boolean|double)\s+|^\s*|[;{{]\s*){name}\s*(?::[^=\n]+)?(?::=|=)(?!=)\s*([^\n;]+)'
+ASSIGNED = r'(?:\b(?:va[lr]|const|let|var|final\s+[\w<>\[\],]+|[A-Z][\w<>\[\],]*|int|long|boolean|double)\s+|^[ \t]*|[;{{]\s*){name}\s*(?::[^=\n]{{1,300}}+)?(?::=|=)(?!=)\s*([^\n;]+)'
 FALLBACK = r'(?:\?:|\?\?|\|\||\bor\b)\s*{value}\s*\)?\s*$|\.(?:getOrElse|orElse|getOrDefault|orElseGet|ifNull)\s*(?:\([^{{}}]*?[(,]?\s*{value}\s*\)|\{{\s*(?:\w+\s*->)?\s*{value}\s*\}}|\(\s*{value}\s*\))\s*$'
-WHOLE_RANGE = re.compile(r'(?P<name>[\w.()]+)\s*>=?\s*(?P<low>-?\d+(?:\.\d+)?)\s*(?:\|\||\bor\b)\s*(?P=name)\s*<=?\s*(?P<high>-?\d+(?:\.\d+)?)|(?P<other>[\w.()]+)\s*<=?\s*(?P<top>-?\d+(?:\.\d+)?)\s*(?:\|\||\bor\b)\s*(?P=other)\s*>=?\s*(?P<bottom>-?\d+(?:\.\d+)?)')
+WHOLE_RANGE = re.compile(r'(?<![\w.])(?P<name>\w[\w.()]{0,200}+)\s*>=?\s*(?P<low>-?\d+(?:\.\d+)?)\s*(?:\|\||\bor\b)\s*(?P=name)\s*<=?\s*(?P<high>-?\d+(?:\.\d+)?)|(?<![\w.])(?P<other>\w[\w.()]{0,200}+)\s*<=?\s*(?P<top>-?\d+(?:\.\d+)?)\s*(?:\|\||\bor\b)\s*(?P=other)\s*>=?\s*(?P<bottom>-?\d+(?:\.\d+)?)')
 NEVER_NEGATIVE = re.compile(r'(?:\.(?:size|length|count(?:\(\))?)|\blen\([^()]*\))\s*(?:>=\s*0(?![\w.])|>\s*-\d)')
-NEVER_CALLED = r'(?:clearMocks\s*\(\s*(\w+)[^)]*\)|(\w+)\s*\.\s*(?:mock(?:Clear|Reset)|reset_mock)\s*\(\s*\)|(?<![\w.])(?:clearInvocations|reset)\s*\(\s*(\w+)\s*\))\s*;?\s*\n\s*(?:expect\s*\(\s*(?:\2)\s*\)\s*\.\s*not\b|(?:co)?[vV]erify\s*\(\s*exactly\s*=\s*0|verify\s*\(\s*(?:\3)\s*,\s*never|(?:\2)\s*\.\s*assert_not_called|verifyNo\w*|confirmVerified)'
+NEVER_CALLED = r'(?:clearMocks\s*\(\s*(\w+)[^)]*\)|\b(\w++)\s*\.\s*(?:mock(?:Clear|Reset)|reset_mock)\s*\(\s*\)|(?<![\w.])(?:clearInvocations|reset)\s*\(\s*(\w+)\s*\))\s*;?\s*\n\s*(?:expect\s*\(\s*(?:\2)\s*\)\s*\.\s*not\b|(?:co)?[vV]erify\s*\(\s*exactly\s*=\s*0|verify\s*\(\s*(?:\3)\s*,\s*never|(?:\2)\s*\.\s*assert_not_called|verifyNo\w*|confirmVerified)'
 NEVER_CALLED = re.compile(NEVER_CALLED)
 # Calls that run the code in their brackets before they come back; a coroutine test waits for what it starts itself
 RUNS_NOW = re.compile(r'^(?:run\w*|use|let|also|apply|with\w*|forEach\w*|for|while|if|else|when|try|catch|finally|do|switch|repeat|each|map\w*|filter\w*|flatMap\w*|fold|reduce|all|any|none|count|first\w*|single\w*|sumOf|associate\w*|buildList|'
@@ -64,7 +64,7 @@ LISTENS = re.compile(r'^(?:on[A-Z]\w*|(?:set|add)\w*(?:Listener|Callback|Handler
 ANOTHER_THREAD = re.compile(r'\b(?:backgroundScope|GlobalScope)\s*\.\s*(?:launch|async)\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])thread\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])Thread\s*(?=[({])')
 # Something fails the test, or waits, when the code in a callback never ran
 NOTICED = re.compile(r'\b(?:done|latch|\w*Latch|fulfill|expectation\w*|wait|await\w*|join|joinAll|advance\w*|runCurrent|hasAssertions|assertions|confirmation|Waiter|receive|poll|take|get|resolve|semaphore|barrier|error|failure|thrown)\b', re.IGNORECASE)
-MACHINE = re.compile(r'\bSDK_INT\b|\bBuild\.|\bgetenv\b|\bgetArguments\b|\benviron\w*|\w*[eE]nvironment\b|\bprocess\.(?:env|platform)\b|\bsys\.platform\b|#available|\bos\.name\b|\bisAvailable\b|\bhasSystemFeature\b')
+MACHINE = re.compile(r'\bSDK_INT\b|\bBuild\.|\bgetenv\b|\bgetArguments\b|\benviron\w*|\b\w*[eE]nvironment\b|\bprocess\.(?:env|platform)\b|\bsys\.platform\b|#available|\bos\.name\b|\bisAvailable\b|\bhasSystemFeature\b')
 LOOP = re.compile(r'\b(?:for|while|repeat)\b|\.\s*forEach')
 LAZY_STEP = re.compile(r'\.\s*(peek|onEach|map|filter)\s*(?=[({])')
 ENDS_CHAIN = re.compile(r'\.\s*(?:collect\w*|toList|toSet|toMap|to[A-Z]\w*|first\w*|last\w*|single\w*|count|launchIn|forEach\w*|reduce|fold|joinToString|sum\w*|any\w*|all\w*|none\w*|find\w*|iterator|get|test|min\w*|max\w*|awaitAll)\b')
@@ -184,7 +184,7 @@ def closure(words, chunks):
 EXTENSION = re.compile(r'\bfun\s+(?:<[^>]*>\s*)?(\w+)(?:<[^>]*>)?\.(\w+)\s*\(')
 # A name that many types have anyway
 PLAIN = {"toString", "equals", "hashCode", "invoke", "close", "copy", "get", "set", "plus", "minus"}
-SPY = re.compile(r'\b(?:va[lr]\s+)?(\w+)\s*(?::[^=\n()]+)?=\s*(?:spyk?\s*(?:<[^>]*>)?\s*\(|Mockito\s*\.\s*spy\s*\()|@Spy\w*\s+(?:lateinit\s+)?(?:private\s+)?(?:va[lr]\s+|\w+\s+)(\w+)')
+SPY = re.compile(r'\b(?:va[lr]\s+)?(\w+)\s*(?::[^=\n()]{1,300}+)?=\s*(?:spyk?\s*(?:<[^>]*>)?\s*\(|Mockito\s*\.\s*spy\s*\()|@Spy\w*\s+(?:lateinit\s+)?(?:private\s+)?(?:va[lr]\s+|\w+\s+)(\w+)')
 
 
 PROPERTY = re.compile(r'^[ \t]*(?:@[\w:.]+(?:\([^)\n]*\))?[ \t]+)*(?:(?:private|internal|public|protected|lateinit|override|const|final|static)[ \t]+)*(?:va[lr]|[A-Z][\w<>,.?]*)[ \t]+(\w+)\b', re.MULTILINE)
@@ -459,7 +459,7 @@ class Judge:
             return False
         text, visible, shared, chunks = self.about(case.path, cases)
         placed = set(visible) | shared | {name for one in chunks for name in one.names}
-        placed |= {name for line in re.findall(r'^\s*(?:import|from)\b[^\n]*', text, re.MULTILINE) for name in NAME.findall(line)}
+        placed |= {name for line in re.findall(r'^[ \t]*(?:import|from)\b[^\n]*', text, re.MULTILINE) for name in NAME.findall(line)}
         placed |= set(re.findall(r'\b(?:fun|def|class|va[lr])\s+(\w+)', text))
         # Pytest hands over fixtures that may stand in another file
         given = re.search(rf'\bdef\s+{re.escape(case.name)}\s*\(([^)]*)\)', text) if case.path.endswith(".py") else None
@@ -539,7 +539,7 @@ class Judge:
         self.prepare()
         for path in sorted(self.functions.get(name, ())):
             text = self.repository.read(self.commit, path) or ""
-            start = re.search(rf'^\S*.*\b(?:class|object|interface)\s+{owner}\b', text, re.MULTILINE)
+            start = re.search(rf'^.*\b(?:class|object|interface)\s+{owner}\b', text, re.MULTILINE)
             # The next line without an indentation ends the type
             if start and re.search(rf'\bfun\s+{name}\s*\(', re.split(r'\n\}', text[start.start():])[0]):
                 return True
@@ -661,7 +661,7 @@ def compared(case, masked):
     """Return [(offset, name of the check, [(masked, text)] of the values that it compares)] for the checks that are written in a test."""
     body, found = case.body, []
     if outline.suffix(case.path) == ".go":
-        for match in re.finditer(r'\bif\s+(?:[^;{}\n]*;\s*)?([^;{}\n]+?)\s*!=\s*([^;{}\n]+?)\s*\{', masked):
+        for match in re.finditer(r'\bif\s++(?:[^;{}\n]*;\s*+)?([^;{}\n]*?[^;{}\s])\s*!=\s*+([^;{}\n]*?[^;{}\s])\s*\{', masked):
             found.append((match.start(), "if", [(match[one], body[match.start(one):match.end(one)]) for one in (1, 2)]))
     for match in CHECKED.finditer(masked):
         values, end = arguments(masked, body, match.end() - 1)
@@ -675,7 +675,7 @@ def compared(case, masked):
             # The message may stand on either side, also as the name of a text
             values = [one for one in values if not one[0].strip().startswith(('"', "'"))]
             values = values[1:2] if len(values) == 2 and NAME.fullmatch(values[0][0].strip()) and re.search(r'[.(=<>!]', values[1][0]) and name != "#expect" else values[:1]
-            pair = re.fullmatch(r'\s*(.+?)\s*(?<![<>=!])(?:===?|\bis\b)(?!=)\s*(.+?)\s*', values[0][0], re.DOTALL) if values else None
+            pair = re.fullmatch(r'\s*+(.*?\S)\s*(?<![<>=!])(?:===?|\bis\b)(?!=)\s*+(\S(?:.*\S)?)\s*', values[0][0], re.DOTALL) if values else None
             if pair and not re.search(r'&&|\|\|', values[0][0]):
                 values = [(pair[one], values[0][1][pair.start(one):pair.end(one)]) for one in (1, 2)]
             elif values and CONSTANT.fullmatch(values[0][0]):
@@ -830,7 +830,7 @@ def asks_machine(masked, offset):
     """Whether the lines right in front of an offset depend on the machine or on how the tests were started."""
     known = set()
     for _ in range(3):
-        known |= {match[1] for match in re.finditer(r'\b(\w+)\s*(?::[^=\n]+)?=(?!=)([^\n]*)', masked[:offset]) if MACHINE.search(match[2]) or known & set(NAME.findall(match[2]))}
+        known |= {match[1] for match in re.finditer(r'\b(\w+)\s*(?::[^=\n]{1,300}+)?=(?!=)([^\n]*)', masked[:offset]) if MACHINE.search(match[2]) or known & set(NAME.findall(match[2]))}
     lines = masked[:offset].rsplit("\n", 3)[-3:]
     return MACHINE.search("\n".join(lines[-2:])) is not None or bool(known & set(NAME.findall("\n".join(lines))))
 
@@ -854,7 +854,7 @@ def holding(masked, offset, helpers):
             if character == "{":
                 name = jvm.label_of(masked, at) if not re.search(r'(?:=>|\)|\belse|\btry|\bfinally|\bdo)$', before) or re.search(r'\w\s*\([^(){}]*\)$', before) and "=>" not in before[-3:] else ""
             else:
-                name = (re.search(r'([\w$]+)\s*(?:<[^<>()]*>)?$', before) or [None, ""])[1]
+                name = (re.search(r'(?<![\w$])([\w$]++)\s*+(?:<[^<>()]*+>)?$', before) or [None, ""])[1]
             # Around the whole test stands whatever runs it, and a helper of the tests runs what it is given
             if re.match(r'\s*=\s*[\w.]+\s*(?:\([^()]*\))?\s*$', masked[:at]) or name in helpers:
                 continue
