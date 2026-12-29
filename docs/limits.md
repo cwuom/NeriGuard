@@ -24,6 +24,7 @@ A guard that hides its gaps is worse than none, because people rely on it. This 
 - **A deleted test whose subject seems to be gone.** When shipped code loses a name that a deleted test uses, the test counts as gone together with its subject. An unrelated name that is spelled the same excuses it as well. Experiment B still runs the deleted test.
 - **Settings over several lines.** Options of a test tool are read where they stand on one line or in a list of known names. A list that is put together somewhere else is not followed.
 - **Failures that are asked for and then ignored.** Catching an assertion and only printing it is found; storing it in a variable that nobody reads afterwards is not.
+- **What a Gradle task brings along.** Only what the text of the scripts says is followed: `dependsOn` and `finalizedBy` with names, variables and lists of modules, plugins and scripts of the repository. A task class, a plugin from elsewhere or a task that is only connected through its inputs is not. A check that moved there is reported as gone.
 
 ## Languages
 
