@@ -3,10 +3,12 @@
 A name that sounds alike says nothing here. Another test takes over when it checks the same values of the same calls."""
 
 from collections import defaultdict
+from dataclasses import replace
 import re
 
 from .case import LITERAL, words
-from .claims import CALLS, WRAPS, claims
+from .claims import CALLS, WRAPS, claims, statement
+from .worthless import JVM, masked_like
 
 
 # So many of the longer words of a test, when its checks do not say by themselves what they are about
@@ -94,6 +96,20 @@ class Successors:
             elif case.path == other.path and len(same) >= MOST * everything:
                 best = f"{other.name} has {len(same)} of its {everything} checks", kept
         return best[0]
+
+    def rest(self, case):
+        """Return (the name of a test that has some of the checks word for word, a Kotlin or Java test without those), or ("", None)."""
+        near = defaultdict(list)
+        for claim in self.claims_of(case) if case.path.endswith(JVM) else ():
+            for other, said, _ in self.index().get(claim.asked, ()) if self_contained(claim) else ():
+                if claim.said == said.said and said.sure >= claim.sure:
+                    near[id(other)].append((other, claim))
+        if not near:
+            return "", None
+        most, masked, body = max(near.values(), key=len), masked_like(case.path, case.body), case.body
+        for first, end in sorted({statement(masked, claim.at) for _, claim in most}, reverse=True):
+            body = body[:first] + body[end:]
+        return most[0][0].name, replace(case, body=body)
 
     def same_values(self, case, asked):
         """Look for a new test that calls the same functions with the same values and wants the same answers, wherever it stands and however it is built."""

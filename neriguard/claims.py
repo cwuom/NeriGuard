@@ -1,7 +1,7 @@
 """What a test asks, as text that two tests can be compared by: the value that a check looks at, and the answer that it wants."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import re
 
 from . import jvm
@@ -44,6 +44,8 @@ class Claim:
     sure: bool = True
     # A helper that checks something on the way to a value; the test itself asks something else
     by_the_way: bool = False
+    # Where it stands
+    at: int = field(default=0, compare=False)
 
     def __str__(self):
         return f"{self.asked} -> {self.wanted}"
@@ -133,7 +135,7 @@ def claims(path, body, checkers=frozenset()):
         return short(filled(shown, said, values))
 
     def add(offset, asked, wanted, exact, by_the_way=False):
-        found.append(Claim(asked, wanted, exact, skipped is None or not skipped[offset], by_the_way))
+        found.append(Claim(asked, wanted, exact, skipped is None or not skipped[offset], by_the_way, offset))
 
     for offset, name, sides in python_compared(case) if python else compared(case, masked):
         if not python and not sides:

@@ -149,6 +149,11 @@ def lost(repository, deleted, added, gone, successors, nothing_proved):
     for case in deleted:
         subject = sorted(gone & names_in(case.body))
         reason = f"went together with {', '.join(subject[:3])}" if subject else replacement(case, deleted, added, repository) or successors.find(case) or nothing_proved(case)
+        if not reason:
+            # Checks of the code beside a search in the source
+            other, rest = successors.rest(case)
+            why = nothing_proved(rest) if other else ""
+            reason = f"{other} has its checks of the code, and the rest {why}" if why else ""
         found.append(Finding("test-deleted", case.path, case.line, f"{case.name} ({reason})" if reason else case.name, decide=not reason))
     return found
 
