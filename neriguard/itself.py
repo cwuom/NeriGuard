@@ -146,7 +146,7 @@ class Itself:
                 return []
             head = re.search(rf'^([ \t]*)class\s+{re.escape(name)}\b[^\n]*\n', made.file, re.MULTILINE)
             inside = re.split(rf'\n(?=[ \t]{{0,{len(head[1])}}}\S)', made.file[head.end():])[0]
-            return re.findall(r'^[ \t]+(\w+)[ \t]*:', re.split(r'^\s*(?:async\s+)?def\b|^\s*@', inside, maxsplit=1, flags=re.MULTILINE)[0], re.MULTILINE)
+            return re.findall(r'^[ \t]+(\w+)[ \t]*:', re.split(r'^[ \t]*(?:async\s+)?def\b|^[ \t]*@', inside, maxsplit=1, flags=re.MULTILINE)[0], re.MULTILINE)
         if self.ending == ".swift":
             return re.findall(r'\b(?:let|var)\s+(\w+)\s*:\s*[^={}\n]+(?=\n|=|\})', masked) if masked.startswith("struct") and not re.search(r'\binit\s*[?(]', masked) and not method else []
         if self.ending == ".go":
@@ -237,7 +237,7 @@ def left_out_in_ci(asked):
             condition = said[match.end():closing(said, match.end() - 1) - 1].split(", reason")[0]
             if around.search(condition) and in_ci(condition) is leaves:
                 return "is left out in CI"
-    for match in re.finditer(r'\bif\b\s*\(?([^{}\n]{0,200}?)\)?\s*(?:\{\s*)?(?:return\b|(?:\w+\.)?(?:[sS]kip\w*)\s*\(|throw\s+XCTSkip\b)', scene.text):
+    for match in re.finditer(r'\bif\b\s*+\(?+([^{}\n]{0,200}?)\)?(?<!\s)[ \t]*+\n?[ \t]*+(?:\{\s*+)?(?:return\b|(?:\w+\.)?(?:[sS]kip\w*)\s*\(|throw\s+XCTSkip\b)', scene.text):
         if around.search(match[1]) and in_ci(match[1]):
             return "is left out in CI"
     return ""
