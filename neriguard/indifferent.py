@@ -139,7 +139,9 @@ class WrongAnswers:
         before = self.changed_files()
         try:
             first = self.round(1, self.classes(self.entries), until)
-            still = [entry for entry in self.entries if first and self.passed(entry, first)]
+            # A test that has just written what it compares with has said enough
+            self.put_back(self.changed_files() - before)
+            still = [entry for entry in self.entries if first and self.passed(entry, first) and not self.writes(entry)]
             second = self.round(2, self.classes(still), until) if still else []
         finally:
             self.put_back(self.changed_files() - before)
@@ -152,7 +154,11 @@ class WrongAnswers:
     def changed_files(self):
         """Return the files of the tests that are no longer what HEAD says."""
         changed = set(run_git(self.verification.root, "diff", "--name-only", "-z", "HEAD").split("\0"))
-        return {path for path in changed - {""} - self.verification.workspace.touched if self.config.is_test(path)}
+        return {path for path in changed - {""} - (self.verification.workspace.touched - set(self.written)) if self.config.is_test(path)}
+
+    def writes(self, entry):
+        """Return the file with its expected values that a test writes itself, or ""."""
+        return next((path for path, entries in self.written.items() if entry in entries), "")
 
     def put_back(self, paths):
         """A test that writes its expected values itself wrote wrong ones now. Whatever else changed may be somebody's work, and stays."""
@@ -266,7 +272,7 @@ class WrongAnswers:
             if entry in skipped:
                 self.indifferent.append((entry, [], "only runs when the answers are right, and is skipped otherwise"))
                 continue
-            if not self.passed(entry, first) or not self.passed(entry, second):
+            if not self.passed(entry, first) or not self.writes(entry) and not self.passed(entry, second):
                 results = self.of(entry, first) + self.of(entry, second)
                 if not results and self.never_runs(entry) and any(result.owner == owner.split("$")[0] for result in first):
                     self.never.append((entry, [], "stands in an inner class without @Nested, so it never runs"))
@@ -319,7 +325,7 @@ class WrongAnswers:
         others = f"other tests notice when {answers.targets[min(meant & seen)].slot.called} does nothing" if ran and meant & seen else ran and self.known(entry, ran)
         only = "it was only edited" if entry not in self.verification.added else "it only says that the code gets through" if ends_well(entry.case) \
             else f"it may be right that nothing happens, and {others}" if others and (modest or made) else ""
-        itself = next((f"it writes {Path(path).name} itself" for path, entries in self.written.items() if entry in entries), "")
+        itself = f"it writes {Path(self.writes(entry)).name} itself" if self.writes(entry) else ""
         if only and not itself:
             self.listed.append((entry, functions, only))
         else:

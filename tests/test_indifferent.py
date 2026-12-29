@@ -98,10 +98,15 @@ class JavaTest(Shop):
                 self.assertEqual([f"shop.NewTest.asks: {functions or 'Cart.add'}"], *found.values())
 
     def test_a_test_that_writes_what_it_compares_with(self):
-        test = java_test("NewTest", FULL + 'java.nio.file.Path golden = java.nio.file.Path.of("src/test/resources/label.txt"); java.nio.file.Files.writeString(golden, cart.label()); '
-                                           'assertEquals(java.nio.file.Files.readString(golden), cart.label());')
-        self.assertEqual((1, {"indifferent": ["shop.NewTest.asks: Cart.add, Cart.label (it writes label.txt itself)"]}), self.java({"Cart": CART}, {"NewTest": test}, files={"src/test/resources/label.txt": "Cart of 2"}))
-        self.assertEqual("Cart of 2", (self.root / "src/test/resources/label.txt").read_text(encoding="utf-8"))
+        # The second one fails by chance when the code answers with nothing at all
+        for compared in ("cart.label()", 'cart.label().isEmpty() ? "nothing" : cart.label()'):
+            with self.subTest(compared):
+                self.setUp()
+                test = java_test("NewTest", FULL + 'java.nio.file.Path golden = java.nio.file.Path.of("src/test/resources/label.txt"); java.nio.file.Files.writeString(golden, cart.label()); '
+                                                   f'assertEquals(java.nio.file.Files.readString(golden), {compared});')
+                self.assertEqual((1, {"indifferent": ["shop.NewTest.asks: Cart.add, Cart.label (it writes label.txt itself)"]}),
+                                 self.java({"Cart": CART}, {"NewTest": test, "OtherTest": OLD.replace("OldTest", "OtherTest")}, files={"src/test/resources/label.txt": "Cart of 2"}))
+                self.assertEqual("Cart of 2", (self.root / "src/test/resources/label.txt").read_text(encoding="utf-8"))
 
     def test_a_test_in_a_class_that_nobody_runs(self):
         inner = java_test("NewTest", "assertEquals(4, Cart.twice(2));").removesuffix("}\n") + "    %s class Later {\n        @Test public void asksLater() {\n            assertEquals(6, Cart.twice(3));\n        }\n    }\n}\n"
