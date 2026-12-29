@@ -67,6 +67,12 @@ MACHINE = re.compile(r'\bSDK_INT\b|\bBuild\.|\bgetenv\b|\bgetArguments\b|\benvir
 LOOP = re.compile(r'\b(?:for|while|repeat)\b|\.\s*forEach')
 LAZY_STEP = re.compile(r'\.\s*(peek|onEach|map|filter)\s*(?=[({])')
 ENDS_CHAIN = re.compile(r'\.\s*(?:collect\w*|toList|toSet|toMap|to[A-Z]\w*|first\w*|last\w*|single\w*|count|launchIn|forEach\w*|reduce|fold|joinToString|sum\w*|any\w*|all\w*|none\w*|find\w*|iterator|get|test|min\w*|max\w*|awaitAll)\b')
+# What pytest and its common plugins hand to a test, and none of it is the code
+OF_PYTEST = {"tmp_path", "tmp_path_factory", "tmpdir", "tmpdir_factory", "monkeypatch", "capsys", "capsysbinary", "capfd", "capfdbinary", "caplog", "request", "recwarn", "pytestconfig",
+             "record_property", "record_xml_attribute", "record_testsuite_property", "cache", "doctest_namespace", "subtests", "mocker", "benchmark", "self", "cls"}
+PATCHES = re.compile(r'@(?:\w+\.)*patch(?:\.\w+)?\s*\(')
+FILLED = re.compile(r'@(?:\w+\.)*given\b')
+FIXTURE = re.compile(r'@(?:\w+\.)*fixture\b')
 FLOW = re.compile(r'\bimport\s+kotlinx\.coroutines\.flow\.(?:onEach|map|filter|\*)|\basSequence\s*\(')
 
 
@@ -357,6 +363,35 @@ class Judge:
         # What is named like a check or an assumption counts as one by its name
         return [one for one in taken if not TYPE.match(one.masked) and not any(kind.match(f"{one.names[0]}(") for kind in (jvm.CHECK, jvm.ASSUME))]
 
+    def handed(self, case, parts):
+        """Return ([declarations of conftest.py files that hand something to a Python test], what these files can use of the code, whether something comes from a place that nobody can see)."""
+        folders = case.path.split("/")[:-1]
+        files = [path for length in range(len(folders), -1, -1) if (path := "/".join((*folders[:length], "conftest.py"))) in self.subjects.files]
+        own = {name for one in self.about(case.path, [])[3] for name in one.names}
+        waiting = list(case.asks) + [name for part in parts if FIXTURE.search(part.masked) for name in python_tests.handed_to(part.text)]
+        done, taken, visible, unseen = own | OF_PYTEST, [], {}, set()
+        while waiting:
+            name = waiting.pop()
+            if name in done:
+                continue
+            done.add(name)
+            for path in files:
+                _, theirs, shared, chunks = self.about(path, [])
+                fixture = next((one for one in chunks if name in one.names and FIXTURE.search(one.masked)), None)
+                if fixture:
+                    # It needs other declarations of its file and other fixtures
+                    more = [fixture, *closure(fixture.words, [replace(one, always=False) for one in chunks if one is not fixture])]
+                    taken += more
+                    visible.update(theirs)
+                    waiting += [word for one in more if FIXTURE.search(one.masked) for word in python_tests.handed_to(one.text)]
+                    if shared & set().union(*(one.words for one in more)) or name in python_tests.handed_to(fixture.text):
+                        unseen.add(name)
+                    break
+            else:
+                unseen.add(name)
+        # Decorators fill in arguments as well
+        return taken, visible, bool(unseen) and not FILLED.search(case.head) and len(unseen) > len(PATCHES.findall(case.head))
+
     def functions_of(self, case, cases):
         """Return {name: text} of a test, under the name "", and of the helpers that it uses, also from other test files."""
         found = {"": case.body}
@@ -442,6 +477,10 @@ class Judge:
             # A body is kept without the brace that ends it
             case, body = replace(case, body=case.body + "}"), body + "}"
         parts = closure(NAME.findall(head) + NAME.findall(body), chunks)
+        unseen = False
+        if case.path.endswith(".py") and (case.asks or any(FIXTURE.search(part.masked) for part in parts)):
+            lent, theirs, unseen = self.handed(case, parts)
+            parts, visible = parts + lent, {**theirs, **visible}
         whole, masked = ("\n".join((one, other, *more)) for one, other, more in ((case.head, case.body, [part.text for part in parts]), (head, body, [part.masked for part in parts])))
         source, many = self.searched(case, whole, parts)
         if source:
@@ -452,7 +491,7 @@ class Judge:
         vain = in_vain(case, body) or never_runs(case, body, text, masked, {name for one in chunks for name in one.names} | shared)
         if vain:
             return vain if isinstance(vain, Problem) else Problem("test-empty", f"{case.name} {vain}")
-        return self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None) or careless(case, body, masked, visible)
+        return not unseen and self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None) or careless(case, body, masked, visible)
 
     def shadowed(self, chunks, used):
         """Return the name of an extension in the test file that takes the place of a shipped function."""

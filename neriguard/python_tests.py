@@ -450,6 +450,14 @@ def given(nodes):
             if isinstance(one, ast.Constant) and isinstance(one.value, str) for part in one.value.split(",")}
 
 
+def handed_to(text):
+    """Return the arguments of the functions in a piece of a file."""
+    try:
+        return {name for node in ast.walk(ast.parse(textwrap.dedent(text))) if isinstance(node, FUNCTION) for name in arguments_of(node)}
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return set()
+
+
 def named_fixtures(nodes):
     """Return the names in pytest.mark.usefixtures("db")."""
     return {argument.value for node in nodes for decorator in node.decorator_list if isinstance(decorator, ast.Call) and name_of(decorator.func) == "usefixtures"
