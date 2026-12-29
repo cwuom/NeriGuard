@@ -77,7 +77,9 @@ public class Run {
         System.exit(failed ? 1 : 0);
     }
 }'''}
-SETTINGS = f'[[verify.runner]]\nkind = "command"\nname = "java"\ncommand = [{json.dumps(sys.executable)}, "tool.py", "{{files}}"]\nreport = "out/report.xml"\n'
+STRICT = '\n[rules]\nindifferent = "decide"\nnever-asked = "decide"\n'
+PLAIN = f'[[verify.runner]]\nkind = "command"\nname = "java"\ncommand = [{json.dumps(sys.executable)}, "tool.py", "{{files}}"]\nreport = "out/report.xml"\n'
+SETTINGS = PLAIN + STRICT
 CODE, TEST = "src/main/java/shop/{}.java", "src/test/java/shop/{}.java"
 
 
@@ -168,7 +170,7 @@ pathlib.Path("out").mkdir(exist_ok=True)
 pathlib.Path("out/report.xml").write_text(f"<testsuite>{''.join(said)}</testsuite>")
 sys.exit(failed)
 '''
-PYTHON_SETTINGS = f'[[verify.runner]]\nkind = "command"\nname = "python"\ncommand = [{json.dumps(sys.executable)}, "tool.py", "{{files}}"]\nreport = "out/report.xml"\n'
+PYTHON_SETTINGS = f'[[verify.runner]]\nkind = "command"\nname = "python"\ncommand = [{json.dumps(sys.executable)}, "tool.py", "{{files}}"]\nreport = "out/report.xml"\n{STRICT}'
 
 
 class PythonShop(Shop):

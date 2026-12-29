@@ -70,6 +70,8 @@ Without a setting a rule decides for itself: a clear case fails, a doubtful one 
 | `test-detection` | shipped code that asks whether it runs in a test |
 | `fitted-code` | shipped code that was made for the values, the build or the comparisons of the tests |
 | `not-read` | a changed test file in a language that is not read; only listed |
+| `indifferent` | from `verify`: a new test that passes [whatever the code answers](how-it-works.md#wrong-answers); only listed |
+| `never-asked` | from `verify`: a new test that names functions of the code and never runs them; only listed |
 
 ## `[suppressed]`
 

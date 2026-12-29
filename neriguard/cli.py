@@ -15,7 +15,7 @@ import time
 from . import __version__
 from . import audit, check, evidence, history, report
 from .config import NAME, ConfigError, parse
-from .findings import RULES
+from .findings import LEVELED
 from .gitrepo import GitError, commit_of, merge_base, run_git
 
 
@@ -63,7 +63,7 @@ def arguments_of(argv):
 
 
 def chosen_config(arguments):
-    return parse(arguments.config.read_text(encoding="utf-8"), str(arguments.config), RULES) if arguments.config else None
+    return parse(arguments.config.read_text(encoding="utf-8"), str(arguments.config), LEVELED) if arguments.config else None
 
 
 def top_of(root):

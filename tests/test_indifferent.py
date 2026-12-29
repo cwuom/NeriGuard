@@ -8,7 +8,7 @@ from neriguard import wrong
 from neriguard.wrong import java
 
 from . import wrong_repo
-from .wrong_repo import CODE, JAVA, SETTINGS, Shop, java_test
+from .wrong_repo import CODE, JAVA, PLAIN, SETTINGS, Shop, java_test
 
 
 CART = '''package shop;
@@ -213,6 +213,19 @@ class JavaTest(Shop):
         self.assertIn("## ❌ Tests that pass whatever the code answers", self.printed)
         self.assertIn("**Wrong answers of the code:** 5 functions were made to give the new and edited tests wrong answers. 1 test failed then, as it should, and 1 still passed. Nobody knows about 1 more test, for example `asks: ", self.printed)
         self.assertNotIn("nothing to compare", self.printed)
+
+    def test_it_only_stops_a_change_where_the_project_asks_for_that(self):
+        useless = {"NewTest": java_test("NewTest", FULL + "cart.label();"),
+                   "OtherTest": java_test("OtherTest", 'assertThrows(ArithmeticException.class, () -> { int none = 1 / (int) Math.floor(0.5); assertEquals(4, Cart.twice(none)); });')}
+        for name, rules, expected in (("without a word about it", "", (0, ["indifferent", "never-asked"])),
+                                      ("one of them", '\n[rules]\nnever-asked = "decide"\n', (1, ["indifferent", "never-asked"])),
+                                      ("not at all", '\n[rules]\nindifferent = "off"\nnever-asked = "off"\n', (0, []))):
+            with self.subTest(name):
+                self.setUp()
+                with patch.object(wrong_repo, "SETTINGS", PLAIN + rules):
+                    code, found = self.java({"Cart": CART}, useless)
+                self.assertEqual(expected, (code, sorted(found)))
+                self.assertEqual("never-asked = " in rules and "decide" in rules, "❌" in self.printed)
 
     def test_the_plan_knows_that_new_tests_alone_are_worth_a_run(self):
         for name, seconds, more, expected in (("new tests", 600, (), "true"), ("switched off", 0, (), "false"), ("without a second run", 600, ("--no-control",), "false")):

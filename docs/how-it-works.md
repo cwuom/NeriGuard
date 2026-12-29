@@ -204,7 +204,7 @@ It looks up the shipped functions that new and edited tests call themselves, and
  }
 ```
 
-A test that passes every time has shown that it does not depend on any of these functions, and needs a decision (`indifferent`). The same holds for a test that is skipped when the answers are wrong and runs when they are right, and for one that writes the file that it compares with. A test that names functions of the code, although none of them ever runs, is reported as `never-asked`: its checks stand in a block that nobody calls, a double or a copy in the test answers in place of the code, or the class is one that no tool runs.
+A test that passes every time has shown that it does not depend on any of these functions, and is reported (`indifferent`). The same holds for a test that is skipped when the answers are wrong and runs when they are right, and for one that writes the file that it compares with. A test that names functions of the code, although none of them ever runs, is reported as `never-asked`: its checks stand in a block that nobody calls, a double or a copy in the test answers in place of the code, or the class is one that no tool runs.
 
 Some details decide whether the answer can be trusted:
 
@@ -213,7 +213,9 @@ Some details decide whether the answer can be trusted:
 - **A wrong answer contains what went in.** A test that a password does not appear in a text would be content with any other text.
 - **An object without another value stays as it is.** Its own functions answer wrongly as well. When the test reads a value of such an object instead, nothing can be concluded. The same when the right answer is all there is, such as `null` from a function that otherwise gives back a lambda, which nobody can make up: then the test has seen no wrong answer.
 
-A test is only listed (`indifferent-listed`) when it may be right all the same:
+**The report lists these tests, and does not stop the change by itself.** In a trial on 30 pull requests of NeriPlayer, all six tests that first needed a decision were good ones. The causes are repaired, but too few unseen pull requests have run since to call it reliable. A project that wants to be stopped sets the [levels](configuration.md#rules) `indifferent` and `never-asked` to `decide`.
+
+A test is listed as `indifferent-listed`, whatever the level, when it may be right all the same:
 
 - It looks for something that is not there, or whether something stayed as it was (`assertEquals(before, cart.items())`), and other tests call the same functions. "Removing an unknown song changes nothing" is also true for a function that never does anything. That is no fault as long as another test looks at the rest.
 - Its name says that it only wants the code to get through (`doesNotCrashWithoutItems`), and it compares nothing. The same for one that only measures time.
@@ -252,8 +254,8 @@ This is where a naive version of the experiment goes wrong.
 | `deleted-fails` | Deleted tests that would fail now | every change |
 | `incomparable` | Old tests that do not fit the new code | |
 | `unstable` | Tests that also fail where they belong | |
-| `indifferent` | New tests that pass although all functions that they call give wrong answers, or do nothing | every change |
-| `never-asked` | New tests that name functions of the code, and none of them ever runs | every change |
+| `indifferent` | New tests that pass although all functions that they call give wrong answers, or do nothing | only with the level `decide` |
+| `never-asked` | New tests that name functions of the code, and none of them ever runs | only with the level `decide` |
 | `indifferent-listed` | The same for tests that may be right all the same | |
 | `not-run` | Tests that no runner is set up for | |
 | `interrupted` | A run broke off, mostly for a reason outside of the change | every change, with exit code 2 |

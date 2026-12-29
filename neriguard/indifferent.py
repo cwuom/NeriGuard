@@ -376,11 +376,13 @@ class WrongAnswers:
             return [f"{self.owner(entry).removesuffix('.py')}.{entry.case.name}: {' '.join(filter(None, (listed(functions), why and f'({why})' if functions else why)))}" for entry, functions, why in found]
 
         found = []
-        if self.indifferent:
-            found.append(("indifferent", True, "Tests that pass whatever the code answers", "Every function of the code that these tests call gave another result, and then did nothing at all. "
+        # Six of the first six that stopped a real pull request were wrong, so a project has to ask for that
+        levels = {kind: self.config.level(kind, False) for kind in ("indifferent", "never-asked")}
+        if self.indifferent and levels["indifferent"] != "off":
+            found.append(("indifferent", levels["indifferent"] == "decide", "Tests that pass whatever the code answers", "Every function of the code that these tests call gave another result, and then did nothing at all. "
                           "The tests still pass, so they will also pass when the code is broken. Compare the result, or what the function is there for, with what it has to be.", tests(self.indifferent)))
-        if self.never:
-            found.append(("never-asked", True, "Tests that never run the code that they are about", "None of these functions ran while the tests did. Look for a block that nobody calls, "
+        if self.never and levels["never-asked"] != "off":
+            found.append(("never-asked", levels["never-asked"] == "decide", "Tests that never run the code that they are about", "None of these functions ran while the tests did. Look for a block that nobody calls, "
                           "for a double or a copy of the function that answers in place of the code, or for a class that the tool does not run.", tests(self.never)))
         if self.listed:
             found.append(("indifferent-listed", False, "Tests that pass whatever the code answers, for a reason", "They passed as well when the functions gave other results or did nothing. That can be right for such tests. "

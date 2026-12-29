@@ -24,6 +24,8 @@ RULES = {
     "test-replaced": ("Expected results of existing tests changed", "Check that the new behavior is wanted, not just what the code happens to do now."),
     "not-read": ("Test files in a language that NeriGuard does not read", "Review these by hand: nothing here says whether they check less."),
 }
+# What verify finds out with wrong answers has a level as well
+LEVELED = (*RULES, "indifferent", "never-asked")
 
 
 @dataclass(frozen=True)
