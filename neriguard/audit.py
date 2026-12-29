@@ -3,12 +3,13 @@
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
+import multiprocessing
 
 from .check import settings_at
 from .findings import Finding
 from .gitrepo import Repository
 from .testsuite import SOURCES, cases
-from .worthless import Judge
+from .worthless import JVM, Judge
 
 
 # {settings of a process: Judge}: a process looks at many files, and what the code declares is the same for all of them
@@ -49,7 +50,13 @@ def audit(root, commit, config=None, jobs=4):
     if jobs == 1 or len(work) < 2:
         done = [look_at(one) for one in work]
     else:
-        with ProcessPoolExecutor(jobs) as pool:
+        # Processes that start as a copy of this one do not have to read the code again
+        judge = judge_of(root, commit, config)
+        if any(path.endswith(JVM) for path in paths):
+            judge.prepare()
+            judge.subjects.of("jvm")
+        ways = multiprocessing.get_all_start_methods()
+        with ProcessPoolExecutor(jobs, multiprocessing.get_context("fork" if "fork" in ways else ways[0])) as pool:
             done = list(pool.map(look_at, work))
     levels = [(one, config.level(one.rule, one.decide)) for _, found in done for one in found]
     return sum(count for count, _ in done), [replace(one, decide=level == "decide") for one, level in levels if level != "off"]

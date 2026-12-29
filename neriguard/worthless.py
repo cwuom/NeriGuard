@@ -2,6 +2,7 @@
 read the source as text, compare a value with itself, or keep their checks where nothing runs them."""
 
 import ast
+from collections import defaultdict
 from dataclasses import dataclass, replace
 import re
 import textwrap
@@ -250,6 +251,9 @@ def reads_source(text, code):
     return "", False
 
 
+PUBLIC_FUNCTION = re.compile(r'^(?!.*\bprivate\b).*\bfun\s+(\w+)\s*\(')
+
+
 class Judge:
     """Looks at single tests with the code of one commit in mind."""
 
@@ -257,7 +261,8 @@ class Judge:
         self.subjects = Subjects(repository, commit, config)
         self.repository, self.commit = repository, commit
         self.code = {path.rsplit("/", 1)[-1] for path in self.subjects.files if self.subjects.code(path)}
-        self.seen = {}
+        # {name of a function: files with a member of this name that is not private}, collected when it is first needed
+        self.seen, self.functions = {}, None
 
     def about(self, path, cases):
         if path not in self.seen:
@@ -304,10 +309,19 @@ class Judge:
                 return match[2]
         return ""
 
+    def prepare(self):
+        """Collect which functions the code has, once for all tests."""
+        if self.functions is None:
+            self.functions = defaultdict(set)
+            for path, line in self.repository.lines_with("fun"):
+                match = PUBLIC_FUNCTION.search(line)
+                if match and self.subjects.code(path):
+                    self.functions[match[1]].add(path)
+
     def member(self, owner, name):
         """Whether a shipped type has a function with this name that a test can call."""
-        files = {path for path, line in self.repository.lines_with(name) if self.subjects.code(path) and re.search(rf'^(?!.*\bprivate\b).*\bfun\s+{name}\s*\(', line)}
-        for path in files:
+        self.prepare()
+        for path in sorted(self.functions.get(name, ())):
             text = self.repository.read(self.commit, path) or ""
             start = re.search(rf'^\S*.*\b(?:class|object|interface)\s+{owner}\b', text, re.MULTILINE)
             # The next line without an indentation ends the type

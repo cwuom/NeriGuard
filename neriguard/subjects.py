@@ -63,13 +63,15 @@ class Subjects:
     """The names that the code of one commit declares outside of its tests."""
 
     def __init__(self, repository, commit, config):
-        self.repository, self.commit, self.config, self.known = repository, commit, config, {}
+        self.repository, self.commit, self.config, self.known, self.judged = repository, commit, config, {}, {}
         self.files = {path for path in repository.tree(commit) if CODE.search(path)}
         # Code of a submodule is not in the repository; its packages mostly begin like those of the project
         self.foreign = any(name == ".gitmodules" for name in repository.tree(commit))
 
     def code(self, path):
-        return not self.config.is_test(path) and not self.config.ignored(path)
+        if path not in self.judged:
+            self.judged[path] = not self.config.is_test(path) and not self.config.ignored(path)
+        return self.judged[path]
 
     def of(self, language):
         if language not in self.known:

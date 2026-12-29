@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
+from functools import lru_cache
 import hashlib
 import re
 import tomllib
@@ -25,10 +26,14 @@ class ConfigError(ValueError):
     pass
 
 
+@lru_cache(maxsize=1000)
+def expression_of(pattern):
+    return re.compile(re.escape(pattern).replace(r'\*\*/', "(?:.*/)?").replace(r'\*\*', ".*").replace(r'\*', "[^/]*"))
+
+
 def matches(path, pattern):
     """"*" stays in one directory, "**/" covers any number of them."""
-    expression = re.escape(pattern).replace(r'\*\*/', "(?:.*/)?").replace(r'\*\*', ".*").replace(r'\*', "[^/]*")
-    return re.fullmatch(expression, path) is not None
+    return expression_of(pattern).fullmatch(path) is not None
 
 
 @dataclass(frozen=True)
