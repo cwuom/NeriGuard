@@ -132,7 +132,7 @@ class MixtureTest(unittest.TestCase):
                                          ("another number", new.replace("index: Int", "index: Int, more: Int"), "if (at..at == last.at) onEnd()\n        go(at = at + 1, onEnd)")):
             with self.subTest(name):
                 found = mixture(old, declared.replace("last.at)", "last.at + 1)"))
-                self.assertIn(expected, found.texts(found.parts)[A])
+                self.assertEqual(["{\n        " + expected + "\n    }"], [part.text for part in found.parts])
         renamed = new.replace("(at..at", "(index..index").replace("at + 1", "index + 1")
         self.assertEqual([], mixture(old, renamed).parts)
 
