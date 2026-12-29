@@ -107,7 +107,9 @@ def looser(old, new, whole):
         if cut_short(now[1]) > cut_short(was[1]):
             found.append(Finding("test-weaker", new.path, new.line, f"{new.name} compares two lists only up to the end of the shorter one now"))
         whole = {sides for sides, how in halves(was[1], was[0], was[2]) if not how}
-        if part := next((how for sides, how in halves(now[1], now[0], now[2]) if how and sides in whole), ""):
+        # Whoever compares the length first may go through the values afterwards
+        looped = re.search(r'\bfor\b|\bfor_each\b|\.\s*all\s*\(', now[1]) is not None
+        if part := next((how for sides, how in halves(now[1], now[0], now[2]) if how and sides in whole and not (looped and how in ("len", "count"))), ""):
             found.append(Finding("test-weaker", new.path, new.line, f"{new.name} compares only what {part}() says about both sides now"))
     return found
 

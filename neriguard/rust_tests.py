@@ -229,12 +229,12 @@ def expectations(body):
 
 def cut_short(masked):
     """Count the comparisons of two lists value by value that end with the shorter one, while nothing asks for their length."""
-    count = 0
+    count, asserted = 0, [(match.end(), closing(masked, match.end())) for match in CHECK.finditer(masked) if match["macro"]] if ZIPPED.search(masked) else []
     for match in ZIPPED.finditer(masked):
         opening = masked.find("{", closing(masked, match.end() - 1)) if match["loop"] else match.end() - 1
         end = closing(masked, opening) if match["loop"] else masked.find(";", opening)
-        count += opening >= 0 and any(kind != "weak" for _, kind in checks(masked, opening if match["loop"] else match.start(), end if end >= 0 else len(masked)))
-    return 0 if count and any(SIZE.search(masked, match.end(), closing(masked, match.end())) for match in CHECK.finditer(masked) if match["macro"]) else count
+        count += any(first < match.start() < last for first, last in asserted) or opening >= 0 and any(kind != "weak" for _, kind in checks(masked, opening if match["loop"] else match.start(), end if end >= 0 else len(masked)))
+    return 0 if any(SIZE.search(masked, first, last) for first, last in asserted) else count
 
 
 def halves(masked, text, arguments):

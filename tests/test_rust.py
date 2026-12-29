@@ -4,6 +4,7 @@ import unittest
 
 from neriguard import rust
 from neriguard.config import Config
+from neriguard.rust_tests import cut_short
 from neriguard.testsuite import cases
 
 
@@ -217,6 +218,12 @@ type Name = String;"""
             with self.subTest(source):
                 case, = cases("tests/a.rs", f"#[test]\nfn a() -> R {{ {source} }}\nfn looks(x: bool) {{ assert!(x); }}\nfn says(x: bool) -> R {{ if !x {{ return Err(1); }} Ok(()) }}\nfn starts(x: bool) -> R {{ go(x) }}\n")
                 self.assertEqual(caught, case.total("caught"))
+
+    def test_comparisons_that_end_with_the_shorter_list(self):
+        for source, count in (("for (a, b) in x.iter().zip(y) { assert_eq!(a, b); }", 1), ("assert!(x.iter().zip(y).all(|(a, b)| a == b));", 1), ("x.iter().zip(y).for_each(|(a, b)| assert_eq!(a, b));", 1),
+                              ("for (a, b) in x.iter().zip(y) { assert_eq!(a, b); } assert_eq!(x.len(), y.len());", 0), ("for (a, b) in x.iter().zip(y) { go(a, b); } assert!(z);", 0), ("for (n, a) in (0..).zip(x) { assert_eq!(a, n); }", 0)):
+            with self.subTest(source):
+                self.assertEqual(count, cut_short(rust.mask(source)))
 
     def test_the_rows_of_a_test(self):
         for source, rows in (
