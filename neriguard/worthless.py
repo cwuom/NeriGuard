@@ -89,6 +89,20 @@ def chunk(names, text, masked, always=False):
     return Chunk(tuple(names), text, masked, always, frozenset(NAME.findall(masked)))
 
 
+def own_head(path, head):
+    """Return the annotations of a Kotlin or Java test without the declarations in front of them, which the first test of a class has in its head."""
+    if not path.endswith(JVM):
+        return head
+    lines, depth, first = head.split("\n"), 0, 0
+    for number in range(len(lines) - 1, -1, -1):
+        line = lines[number].strip()
+        depth += sum(map(line.count, ")]}")) - sum(map(line.count, "([{"))
+        if depth <= 0 and line and not line.startswith(("@", "//", "*", "/*")) and not re.search(r'\bfun\b|\bvoid\b', line) and any(one.strip().startswith("@") for one in lines[number + 1:]):
+            first = number + 1
+            break
+    return "\n".join(lines[first:])
+
+
 def arguments(masked, text, opening):
     """Return ([(masked, text) of each argument], end) of the brackets that open at an offset."""
     depth, first, found = 0, opening + 1, []
@@ -252,13 +266,14 @@ class Judge:
     def whole(self, case, cases):
         """Return (text, masked text) of a test together with whatever it uses of its file."""
         *_, chunks = self.about(case.path, cases)
-        head, body = masked_like(case.path, case.head), masked_like(case.path, case.body)
+        head, body = masked_like(case.path, own_head(case.path, case.head)), masked_like(case.path, case.body)
         parts = closure(NAME.findall(head) + NAME.findall(body), chunks)
         return "\n".join((case.body, *(part.text for part in parts))), "\n".join((body, *(part.masked for part in parts)))
 
     def problem(self, case, cases):
         """Return what makes a test worthless, or None."""
         text, visible, shared, chunks = self.about(case.path, cases)
+        case = replace(case, head=own_head(case.path, case.head))
         head, body = masked_like(case.path, case.head), masked_like(case.path, case.body)
         if body.count("{") > body.count("}"):
             # A body is kept without the brace that ends it
@@ -313,8 +328,9 @@ class Judge:
             if mocks and asked:
                 return Problem("test-detached", f"{case.name} only asks its own mock of {', '.join(asked[:3])}")
             return Problem("test-detached", f"{case.name} uses nothing that the project ships" + (f", only its own stand-in for {asked[0]}" if asked else ""))
-        if all(visible[name] == "interface" for name in reached):
-            return Problem("test-detached", f"{case.name} only checks its own version of {sorted(reached)[0]}")
+        own = {name for name in reached if visible[name] == "interface"}
+        if own and all(visible[name] for name in reached) and re.search(rf'(?::|\bimplements\b|,)\s*(?:{"|".join(sorted(own))})\b(?:<[^>]*>)?\s*(?:\{{|,|by\b)', masked) or own == reached:
+            return Problem("test-detached", f"{case.name} only checks its own version of {sorted(own)[0]}")
         if mocks and all(visible[name] for name in reached) and only_mocks(mocks, case, body):
             return Problem("test-detached", f"{case.name} only asks its own mock")
         if mocks and not INJECTED.search(whole):
@@ -356,7 +372,7 @@ def nothing_there(case, masked):
         return ""
     name = lists[0]
     said = re.search(ASSIGNED.format(name=re.escape(name)), masked, re.MULTILINE)
-    if not said or not re.search(r'\w\s*[({]', said[1]) or re.match(r'\s*(?:listOf|setOf|arrayOf|mapOf|sequenceOf|List\s*\(|\[|\()', said[1]) and not re.search(r'\bfilter|\bif\b', said[1]):
+    if not said or not re.search(r'\w\s*[({]', said[1]) or re.match(r'\s*(?:listOf|setOf|arrayOf|mapOf|sequenceOf|List\s*\(|\[|\()', said[1]) and not re.search(r'\bfilter|\bif\b|\bfor\b', said[1]):
         return ""
     return "" if re.search(rf'\b{name}\s*\.\s*(?:size|count|length|isNotEmpty|isEmpty|first|last|single)\b|\blen\s*\(\s*{name}|\b{name}\s*\[', masked) else name
 
@@ -541,7 +557,8 @@ def never_runs(case, masked, text, whole, helpers):
         return ""
     assumed = [value for match in jvm.ASSUME.finditer(masked) for value, _ in arguments(masked, case.body, match.end() - 1)[0]]
     asked = [" ".join(shown.split()) for _, _, values in compared(case, masked) for shown, _ in values]
-    if case.path.endswith(JVM) and any(NAME.fullmatch(value.strip()) and value.strip() in asked and not CONSTANT.fullmatch(value) for value in assumed):
+    assumed = [(re.fullmatch(r'(\w+)\s*(?:==|>|<|>=|<=)\s*[\w.]+', value.strip()) or [None, value.strip()])[1] for value in assumed]
+    if case.path.endswith(JVM) and any(NAME.fullmatch(value) and value in asked and not CONSTANT.fullmatch(value) for value in assumed):
         return "skips itself when the result that it checks is wrong"
     left = first_leaving(masked)
     if case.signs.get("leaves") and all(offset > left[0] >= 0 for offset in checks):

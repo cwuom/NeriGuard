@@ -14,7 +14,7 @@ from neriguard.findings import RULES, Finding
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
-from . import kotlin_cases, language_cases, pair_cases
+from . import kotlin_cases, language_cases, pair_cases, worthless_cases
 from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
 from .repo import Repo
 
@@ -101,6 +101,23 @@ class PairTest(unittest.TestCase):
                     # Most of these projects have no code at all, so none of their tests can use any
                     decided = [finding for finding in findings if finding.decide and (finding.rule != "test-detached" or rule == "test-detached")]
                     self.assertIn(rule, {finding.rule for finding in decided}) if rule else self.assertEqual([], decided)
+
+
+class WorthlessTest(unittest.TestCase):
+    """Judges tests that check nothing and code that was fitted to tests."""
+
+    def test_every_case_is_judged_as_expected(self):
+        cases_ = worthless_cases.CASES
+        repo = Repo(worthless_cases.BASE, {}, {name: ({**worthless_cases.BASE, **case[1]}, {**worthless_cases.BASE, **case[2]}) for name, case in cases_.items()})
+        self.addCleanup(repo.directory.cleanup)
+        with ThreadPoolExecutor(8) as pool:
+            for (name, (expected, *_)), findings in zip(cases_.items(), pool.map(repo.judge, cases_)):
+                with self.subTest(name):
+                    # An edited test, a moved test and a step for a part of the tests are always listed
+                    said = {("" if finding.decide else "look: ") + finding.rule for finding in findings} - {"look: test-replaced", "look: test-deleted", "look: relaxed-build"}
+                    self.assertIn(expected, said) if expected else self.assertEqual(set(), said)
+                    if not expected or expected.startswith("look: "):
+                        self.assertEqual([], [finding for finding in findings if finding.decide])
 
 
 class SameTestTest(unittest.TestCase):

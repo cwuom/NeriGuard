@@ -18,7 +18,7 @@ LAST = re.compile(rf'^\s*-?{NUMBER}\s*$')
 COMPARING = re.compile(r'\b(?P<name>assertEquals|assertNotEquals|assertArrayEquals|InDelta|InEpsilon|assertAlmostEqual\w*)\s*(?=\()')
 # Compares what is in two lists and not where
 ANY_ORDER = re.compile(r'\b(?:ElementsMatch|assertCountEqual|assertItemsEqual|containsExactlyInAnyOrder\w*|hasSameElementsAs|containsInAnyOrder|unorderedEquals|arrayContaining)\b')
-SORTS = r'(?:sorted\w*|sort|toSet|toHashSet|asSet|toMutableSet|Set|HashSet|set|frozenset|Counter)'
+SORTS = r'(?:sorted\w*|sort|setOf|mutableSetOf|hashSetOf|toSet|toHashSet|asSet|toMutableSet|Set|HashSet|set|frozenset|Counter)'
 BOTH_SORTED = re.compile(rf'\b{SORTS}\b')
 IN_ORDER = re.compile(r'\binOrder\b|\bcontainsExactly(?:Elements\w*)?\b(?!InAny)')
 ABOUT_ORDER = re.compile(r'order|sort|rank|first|last|before|after|newest|oldest|latest|tie|priorit|position', re.IGNORECASE)
