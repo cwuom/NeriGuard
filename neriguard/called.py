@@ -135,7 +135,8 @@ class Shipped:
                     lost.append(name)
         for place in places:
             known = packages.get(place, {})
-            found += [path for word in words if word in known for path in known[word]]
+            # In a fixed order, for only the first FILES of them count
+            found += [path for word in sorted(words & known.keys()) for path in known[word]]
         return list(dict.fromkeys(found)), lost
 
     def modules(self, path, text, words=None):

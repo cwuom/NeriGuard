@@ -53,6 +53,12 @@ class CalledTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual([one.removeprefix("Cart.") if one == "Cart.isFull" else one for one in expected], names(asked(body, imports=imports)))
 
+    def test_the_order_is_always_the_same(self):
+        """Only the first ones count when there are too many, and the words of a test come in another order in every process."""
+        files = {f"src/main/kotlin/shop/cart/Part{number}.kt": f"package shop.cart\nfun part{number}() = {number}\n" for number in range(40)}
+        found = asked("; ".join(f"part{number}()" for number in range(40)), files=files, imports="")
+        self.assertEqual(sorted(f"part{number}" for number in range(40))[:30], names(found))
+
     def test_an_import_that_leads_nowhere(self):
         """Code of a build script or another repository may be behind it, and nobody knows what the test is about then."""
         files = {**FILES, "src/main/kotlin/com/acme/shop/Price.kt": "package com.acme.shop.price\nfun price() = 1\n"}
