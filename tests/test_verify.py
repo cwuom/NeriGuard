@@ -11,13 +11,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import tomllib
 import unittest
 from unittest.mock import patch
 
 from neriguard import cli, gradle, report
 from neriguard.config import Config, Runner, parse
-from neriguard.runners import arguments_of, tools
+from neriguard.evidence import results_in_rust
+from neriguard.runners import Result, arguments_of, tools
 
 
 CODE = "modules/local/src/main/java/Queue.kt"
@@ -1025,6 +1027,23 @@ sys.exit(100 * ("<failure" in said))
             with self.subTest(name):
                 self.setUp()
                 self.assertEqual((expected, proof), (self.cargo(title, {"src/price.rs": inside if "beside" in name else old, **before}, {"src/price.rs": new, **after}, cases_), self.document["regression_proof"]))
+
+    def test_a_rust_test_is_found_by_its_module_and_its_program(self):
+        for path, scope, name, seen, expected in (
+                ("crates/shop-core/src/price/tests.rs", "", "costs", [("shop-core", "price::tests::costs"), ("shop-ui", "price::tests::costs")], [0]),
+                ("crates/shop-core/src/price/tests.rs", "", "costs", [("shop_core", "price::tests::costs"), ("shop_core", "price::tests::costs_more"), ("shop_core", "other::price::tests::costs")], [0]),
+                ("src/price/tests.rs", "", "costs", [("any-name", "price::tests::costs::case_1"), ("any-name", "price::tests::costs::case_2_two")], [0, 1]),
+                ("src/price/tests.rs", "", "costs", [("one", "price::tests::costs"), ("two", "price::tests::costs")], []),
+                ("src/price/tests/mod.rs", "deep", "costs", [("shop", "price::tests::deep::costs"), ("shop", "price::tests::costs")], [0]),
+                ("src/tests.rs", "", "costs", [("shop", "tests::costs"), ("shop", "price::tests::costs")], [0]),
+                ("src/bin/tool/tests.rs", "", "costs", [("shop::bin/tool", "tests::costs"), ("shop", "tests::costs")], [0]),
+                ("tests/shop.rs", "", "costs", [("app::shop", "costs"), ("app::other", "costs")], [0]),
+                ("tests/shop.rs", "", "costs", [("app::other", "costs")], []),
+                ("crates/a/tests/shop/cart.rs", "", "costs", [("a::shop", "cart::costs"), ("a::shop", "costs")], [0])):
+            with self.subTest(path, seen=seen):
+                results = [Result(owner, test, "passed") for owner, test in seen]
+                entry = SimpleNamespace(path=path, case=SimpleNamespace(scope=scope, name=name))
+                self.assertEqual([results[number] for number in expected], results_in_rust(entry, results))
 
     def test_tests_without_a_runner_are_named(self):
         self.assertEqual((0, ["not-run"]), self.judge("fix: price", {"src/price.js": "1"}, {
