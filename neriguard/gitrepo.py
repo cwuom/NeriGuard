@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+from subprocess import Popen
 import weakref
 
 from . import rust
@@ -51,7 +52,7 @@ class Reader:
     """A git process that gives out one file after the other. The rules often ask for a single file, and starting git takes longer than reading it."""
 
     def __init__(self, root):
-        self.process = subprocess.Popen(["git", "-C", str(root), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.process = Popen(["git", "-C", str(root), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         weakref.finalize(self, Reader.end, self.process)
 
     @staticmethod
