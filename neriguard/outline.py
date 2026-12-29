@@ -20,13 +20,13 @@ TOKEN = re.compile(r'//|/\*|["\'`{}/]')
 BEFORE_REGEX = re.compile(r'(?:^|[(,=:\[!&|?{};+\-*%~^<>\n]|\b(?:return|typeof|case|in|of|delete|void|throw|new|do|else|yield|await))\s*$')
 REGEX_LITERAL = re.compile(r'/(?![/*])(?:[^\\/\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*')
 BRACKET = re.compile(r'[(){}\[\]]')
-NAMED_BEFORE = re.compile(r'(\w+)\s*$')
+NAMED_BEFORE = re.compile(r'\b(\w++)\s*+$')
 
 SCRIPT_TEST = re.compile(r'(?<![\w.$])(?P<word>[xf]?(?:it|test|specify)|[xf]?describe|[xf]?context|suite)(?P<parts>(?:\s*\.\s*\w+)*)\s*(?=[(`<])')
 SCRIPT_GROUPS = ("describe", "context", "suite")
 SCRIPT_OFF = ("skip", "todo", "fixme", "failing", "fails", "fail", "skipIf", "runIf")
 SCRIPT_FUNCTION = re.compile(
-    r'\bfunction\s*\*?\s*(?P<a>[\w$]+)\s*(?:<[^>()]*>)?\s*\(|\b(?:const|let|var)\s+(?P<b>[\w$]+)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?=\(|function\b|[\w$]+\s*=>)')
+    r'\bfunction\s*\*?\s*(?P<a>[\w$]+)\s*(?:<[^>()]*>)?\s*\(|\b(?:const|let|var)\s+(?P<b>[\w$]+)\s*(?::[^=\n]{1,300}+)?=\s*(?:async\s*)?(?=\(|function\b|[\w$]+\s*=>)')
 SCRIPT_CHECK = re.compile(
     r'(?<![\w.$])(?P<expect>expect(?:TypeOf)?(?:\s*\.\s*(?:soft|poll))?)\s*(?:<[^>()]*>)?\s*\(|(?<![\w.$])assert(?:\s*\.\s*(?P<assert>\w+))*\s*\(|'
     r'(?<![\w$])(?:t|tap)\s*\.\s*(?P<tap>is|not|deepEqual|notDeepEqual|like|true|false|truthy|falsy|assert|throws\w*|notThrows\w*|regex|snapshot|equal|same|ok|notOk|match|rejects|pass|fail)\s*\(|'
@@ -318,7 +318,7 @@ def go_functions(text, masked):
             for table in GO_TABLE.finditer(masked, brace, end):
                 # Only what a loop goes through is a table; other slices are values that the test uses or expects
                 before = masked[max(brace, table.start() - 200):table.start()]
-                kept = re.search(r'(\w+)\s*(?::=|=)\s*$', before)
+                kept = re.search(r'\b(\w++)\s*+:?=\s*+$', before)
                 if not re.search(r'\brange\s*$', before) and not (kept and re.search(rf'\brange\s+{kept[1]}\b', masked[table.end():end])):
                     continue
                 tables = True

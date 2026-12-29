@@ -22,11 +22,11 @@ SORTS = r'(?:sorted\w*|sort|setOf|mutableSetOf|hashSetOf|toSet|toHashSet|asSet|t
 BOTH_SORTED = re.compile(rf'\b{SORTS}\b')
 IN_ORDER = re.compile(r'\binOrder\b|\bcontainsExactly(?:Elements\w*)?\b(?!InAny)')
 # Questions about a list that have the same answer in any order, unless they ask for the element at a place
-ANYWHERE = re.compile(r'\s*!?\s*(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:all|any|none|allMatch|anyMatch|noneMatch|contains\w*|isEmpty|isNotEmpty)\s*[({]|\s*[^{]*?\s!?in\s+(?P<in>[\w.]+)\s*$')
-HOW_MANY = re.compile(r'\s*(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:size|length|count\s*\(\s*\)|sum\w*\s*[({][^{}]*[)}])\s*$')
+ANYWHERE = re.compile(r'\s*+(?:!\s*+)?(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:all|any|none|allMatch|anyMatch|noneMatch|contains\w*|isEmpty|isNotEmpty)\s*[({]|[^{]*?\s!?in\s+(?P<in>[\w.]+)\s*$')
+HOW_MANY = re.compile(r'\s*+(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:size|length|count\s*\(\s*\)|sum\w*\s*[({][^{}]*[)}])\s*$')
 PLACE = re.compile(r'\b(?:first|last|get|getValue|elementAt|indexOf|zip|single|take|drop|component\d)\w*\b|\[')
 ASKS = re.compile(r'\bassert(?:True|False|Equals)\s*(?=\()')
-ASKS_PYTHON = re.compile(r'^\s*assert\s+(?:not\s+)?(?:(?:all|any|len|sum)\s*\(|[^=\n]*\bin\s+[\w.]+\s*$)[^\n]*', re.MULTILINE)
+ASKS_PYTHON = re.compile(r'^[ \t]*assert\s+(?:not\s+)?(?:(?:all|any|len|sum)\s*\(|[^=\n]*\bin\s+[\w.]+\s*$)[^\n]*', re.MULTILINE)
 ABOUT_ORDER = re.compile(r'order|sort|rank|first|last|before|after|newest|oldest|latest|tie|priorit|position', re.IGNORECASE)
 
 
@@ -60,7 +60,7 @@ def accepted(match):
 
 def alike(one, other):
     """Whether two checks compare the same thing."""
-    sides = [{part for part in CONVERTED.sub("", check).split("\0") if re.search(r'[A-Za-z]\w*\s*[.(]', part)} for check in (one, other)]
+    sides = [{part for part in CONVERTED.sub("", check).split("\0") if re.search(r'\b(?=\w*[A-Za-z])\w++\s*+[.(]', part)} for check in (one, other)]
     return bool(sides[0] & sides[1]) or SequenceMatcher(None, one, other, autojunk=False).ratio() >= 0.75
 
 
@@ -70,7 +70,7 @@ def in_any_order(text, masked, arguments):
     for match in COMPARING.finditer(masked):
         values = [shown for shown, _ in arguments(masked, text, match.end())[0] if not shown.strip().startswith(('"', "'"))]
         count += len(values) >= 2 and all(BOTH_SORTED.search(value) for value in values[:2])
-    for match in re.finditer(r'^\s*assert\s+(.+?)\s*==\s*(.+)$', masked, re.MULTILINE):
+    for match in re.finditer(r'^[ \t]*assert\s++(.*?\S)\s*==\s*(.+)$', masked, re.MULTILINE):
         count += all(re.match(rf'{SORTS}\s*\(', side.strip()) for side in match.groups())
     return count
 

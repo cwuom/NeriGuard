@@ -91,6 +91,7 @@ def static_part(report):
 PROOF = {
     "proven": "a test fails without the fix and passes with it", "refuted": "the tests of this fix also pass without it",
     "unprovable": "not provable with these tests", "unconfirmed": "a test fails without the fix; nobody checked that it passes with it", "no-test": "there is no test to try without the fix",
+    "interrupted": "nobody knows, the tests broke off before they had said it",
     "text-only": "without the fix only tests fail that search the text of the source, and they run nothing of it"}
 
 
@@ -123,7 +124,8 @@ def markdown(reports):
         if len(reports) > 1:
             lines += [f"# {HEADINGS[report['command']]}: {VERDICTS[report['command']][stops(report)]}", ""]
         lines += dynamic_part(report) if report["command"] == "verify" else static_part(report)
-        lines += [f"<sub>NeriGuard {plain(report['version'])} {'looked at' if report['command'] == 'audit' else f"compared {code(report['base'][:12])} with"} {code(report['head'][:12])} in {report['seconds']:.0f} s, "
+        did = "looked at" if report["command"] == "audit" else f"compared {code(report['base'][:12])} with"
+        lines += [f"<sub>NeriGuard {plain(report['version'])} {did} {code(report['head'][:12])} in {report['seconds']:.0f} s, "
                   f"settings: {code(report['config']['source'])}.</sub>", ""]
     return "\n".join(lines)
 

@@ -93,7 +93,7 @@ Files that judge others. Changing one together with shipped code is reported as 
 
 ```toml
 [checks]
-names = ['(?:[a-z]+_)*(?:check|budget)\.py\b']
+names = ['\b(?:[a-z]+_)*(?:check|budget)\.py\b']
 ```
 
 Regular expressions for commands that count as checks, in addition to the common ones (test runners, linters, type checkers, tasks named `verify...`, and NeriGuard itself). When a workflow no longer starts one, `relaxed-build` reports it. They are joined with the built-in ones, so a flag for the whole expression has to be written as a group: `(?i:my_check)`, not `(?i)my_check`.
@@ -135,7 +135,7 @@ looser = "longer"
 | `looser` | `higher` or `lower`: the direction that makes the limit weaker |
 | `keys` | which numbers of a JSON or TOML file; dots separate levels, `*` stands for anything. All by default |
 | `pattern` | a regular expression for every other file, for example YAML, with one group for the number, or two for a name and the number |
-| `unlisted` | only for limits with `looser = "higher"`, what a missing entry means: `zero` (the default, a new entry is an exception) or `unlimited` (a new entry is a new limit). With `lower`, a new entry is always a new limit and a removed one is reported |
+| `unlisted` | only for limits with `looser = "higher"`, what a missing entry means: `zero` (the default, a new entry is an exception) or `unlimited` (a new entry is a new limit). With `lower`, a new entry is always a new limit and a removed one is reported. A limit with a name of its own in `keys` (`tolerance`, or the whole table of `limits.*`) is reported in any case when it is removed, unless it only got another name that a script now asks for. So is a number that became `true`, `null` or a text |
 
 A list has `file`, `key` (without one, every line of the file is an entry) and `looser` (`longer` or `shorter`).
 

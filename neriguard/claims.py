@@ -11,16 +11,16 @@ from .worthless import CHECKED, CONSTANT, NAME, arguments, compared, masked_like
 
 # val x = ..., const x = ..., int x = ... and x := ...; in Python x = ... alone
 DECLARES = re.compile(r'(?:^|[;{]|->)[ \t]*(?:(?:final\s+)?(?:val|var|const|let)\s+|(?:final\s+)?[A-Za-z][\w.]*(?:<[^;=\n]*>)?(?:\[\])*[ \t]+(?=\w+\s*=)|(?=\w+\s*:=))(?!return\b|else\b)(\w+)\s*(?::(?!=)[^=\n]+)?:?=(?![=>])', re.MULTILINE)
-DECLARES_PYTHON = re.compile(r'^[ \t]*(\w+)\s*(?::[^=\n]+)?=(?!=)', re.MULTILINE)
+DECLARES_PYTHON = re.compile(r'^[ \t]*(\w+)\s*(?::[^=\n]{1,300}+)?=(?!=)', re.MULTILINE)
 # { file -> ... }, for (file in files) and (file) => ...
 PARAMETERS = re.compile(r'\{\s*(\(?[\w,\s:<>?]+\)?)\s*->|\bfor\s*\(?\s*(?:va[lr]\s+|const\s+|let\s+)?(\(?[\w,\s]+?\)?)\s+(?:in|of)\b|\(([\w,\s:]*)\)\s*=>')
 # These only wrap values; whatever they hold is an answer and not a question
 WRAPS = re.compile(r'\b(?:listOf(?:NotNull)?|setOf|mapOf|arrayOf|\w+ArrayOf|sequenceOf|sortedSetOf|linkedMapOf|emptyList|emptySet|emptyMap|List|Set|Map|Arrays|Pair|Triple|of|asList|arrayListOf|setOf|dict|list|set|tuple|to|new|Array|Date|Error)\s*(?:<[^()]*>)?\s*(?=\()')
-CALLS = re.compile(r'([A-Za-z_$][\w$]*)\s*(?:<[^<>()]*>)?\s*[({]')
+CALLS = re.compile(r'(?<![\w$])([A-Za-z_$][\w$]*+)\s*+(?:<[^<>()]*+>\s*+)?[({]')
 NUMBER = re.compile(r'(?<![\w.])(\d[\d_]*(?:\.[\d_]+)?)[LlFfDdUu]*\b')
 NEGATIVE = re.compile(r'Not|False|Falsy|Null|Nil|None', re.IGNORECASE)
 LOOSER = re.compile(r'(?:Not(?:Null|Nil|None|Equal\w*|Same)|Greater\w*|Less\w*|InstanceOf|Truthy|Defined)$')
-COMPARED = re.compile(r'([^<>=!&|?]+?)\s*([<>]=?|!==?)\s*([^<>=!&|?]+)')
+COMPARED = re.compile(r'([^<>=!&|?]*[^<>=!&|?\s])\s*([<>]=?|!==?)\s*+([^<>=!&|?]+)')
 CALLED = re.compile(r'(?<![\w@.])(\w+)\s*(?:<[^>()]*>)?\s*[({]')
 JVM = (".kt", ".java")
 LONGEST = 4_000

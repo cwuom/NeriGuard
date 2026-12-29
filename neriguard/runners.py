@@ -14,6 +14,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from .config import Runner, matches
+from .interrupted import STOPPED, interruption
 
 
 # A helper can be used by hundreds of test files; running all of them twice takes too long. What was left out is reported
@@ -27,6 +28,8 @@ PYTHON_FRAME = re.compile(r'^(\S[^:\n]*\.py):\d+: ', re.MULTILINE)
 SCRIPT_FRAME = re.compile(r'\bat (?:.*?\()?(?:file://)?((?!node:)[^()\s:]+\.[cm]?[jt]sx?):\d+')
 # Compiled languages name the file they could not compile
 COMPILE_ERROR = re.compile(r'^(?:vet: )?(?:\./)?((?:[\w.@+-]+/)*[\w.@+-]+_test\.go|(?:[\w.@+-]+/)*[\w.@+-]+\.go):\d+:\d+: ', re.MULTILINE)
+# tests/test_cart.py:12: AssertionError, at shop.CartTest.total(CartTest.kt:12) and cart_test.go:12: got 3
+PLACE = re.compile(r'(?<![\w$@+.-])([\w$@+.-]+\.(?:kt|java|py|go|swift|[cm]?[jt]sx?))(?::|", line )(\d+)')
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,8 @@ class Result:
     file: str = ""
     # Position of the tool that ran it
     tool: int = 0
+    # (name of a file, line) of the places that a failure names
+    places: tuple = ()
 
     @property
     def id(self):
@@ -58,9 +63,8 @@ class Run:
     # Files that do not compile against this version of the code; the tests next to them did not run either
     broken: set = field(default_factory=set)
     problem: str = ""
-
-
-STOPPED = 124
+    # Why there is no full answer, when the reason lies outside of the code
+    interrupted: str = ""
 
 
 def execute(command, root, log, timeout, environment=None):
@@ -110,14 +114,15 @@ def read_results(paths, only_fits_the_other, place="", file_of=lambda case: "", 
         for case in suite.iter("testcase"):
             owner, name = case.get("classname") or "", case.get("name") or ""
             problem = next((one for one in (case.find("failure"), case.find("error")) if one is not None), None)
-            status, message = "passed", ""
+            status, message, places = "passed", "", ()
             if case.find("skipped") is not None:
                 status = "skipped"
             elif problem is not None:
                 text = f"{problem.get('type') or ''} {problem.get('message') or ''}\n{problem.text or ''}"
                 status = "unusable" if only_fits_the_other(text, case) else "failed"
                 message = (problem.get("message") or problem.get("type") or "").strip().split("\n")[0][:200]
-            found.append(Result(owner, name, status, message, place, file_of(case)))
+                places = tuple((file, int(line)) for file, line in PLACE.findall(text))
+            found.append(Result(owner, name, status, message, place, file_of(case), places=places))
     return found
 
 
@@ -210,11 +215,12 @@ class Pytest(Tool):
             results = read_results([report], other, file_of=file_of)
         run = Run(command, code, seconds, str(log), results)
         # 5 means that there was no test in these files, for example because all of them were deleted
-        if code not in (0, 1, 5) and not results:
+        if code not in (0, 5) and not results:
             run.problem = "pytest failed before any test ran\n" + "\n".join(output.splitlines()[-30:])
         elif code not in (0, 1, 5):
             # 2 is an interruption: files that cannot be collected alone do not end like that
             run.problem = f"pytest ended with code {code}, so some tests may not have run"
+        run.interrupted = interruption(code, "" if results else output) if run.problem else ""
         return run
 
 
@@ -274,6 +280,7 @@ class Command(Tool):
         elif code == STOPPED or code and not run.broken and not any(one.status in ("failed", "unusable") for one in run.results):
             # A file whose tests could not even be loaded is missing from many reports; only the exit code tells
             run.problem = ended if code == STOPPED else f"{ended} although no test in its report failed"
+        run.interrupted = interruption(code, "" if run.results else output) if run.problem else ""
         return run
 
 
@@ -302,9 +309,9 @@ def arguments_of(line, windows=os.name == "nt"):
 
 
 def prepare(config, root, logs):
-    """Run the setup commands of a project, for example to install the dependencies of the commit that is checked out now. Return a problem or ""."""
+    """Run the setup commands of a project, for example to install the dependencies of the commit that is checked out now. Return (problem, what interrupted them), both may be ""."""
     for number, line in enumerate(config.setup, 1):
         code, output, _ = execute(arguments_of(line), root, logs / f"setup-{number}.log", 1800)
         if code:
-            return f"`{line}` failed with code {code}: " + " ".join(output.splitlines()[-3:])[:300]
-    return ""
+            return f"`{line}` failed with code {code}: " + " ".join(output.splitlines()[-3:])[:300], interruption(code, output)
+    return "", ""

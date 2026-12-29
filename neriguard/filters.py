@@ -5,7 +5,7 @@ import re
 
 from .elsewhere import commands_that_fail
 from .steps import lanes, parts_of
-from .workflows import checks_run, commands
+from .workflows import INSTALLED, checks_run, commands
 
 
 RUNS_TESTS = re.compile(r'\b(?:pytest|go\s+test|swift\s+test|cargo\s+(?:test|nextest)|jest|vitest|playwright\s+test|mvnw?\b[^\n]*\b(?:test|verify)|gradlew?\b[^\n]*[tT]est|(?:npm|yarn|pnpm)\s+(?:run\s+)?test)\b')
@@ -19,11 +19,15 @@ KINDS = {
     "package": (re.compile(rf'\bnotPackage={NAME}'), re.compile(rf'\bpackage={NAME}')),
     "suite": (re.compile(rf'-skip-testing:{NAME}'), re.compile(rf'-only-testing:{NAME}')),
     "path": (re.compile(rf'(?<![\w-])--(?:ignore|deselect)[ =]{NAME}'), re.compile(r'(?<!\S)(?<!--ignore )(?<!--deselect )(?<!--ignore-glob )["\']?(?!-)([\w./:-]+)')),
+    "pattern": (re.compile(rf'(?<![\w-])--(?:testPathIgnorePatterns|test-skip-pattern)[ =]{NAME}'), re.compile(r'(?<!\S)(?<!Patterns )(?<!-pattern )["\']?(?!-)([\w./:-]+)')),
     "mark": (re.compile(r'(?<![\w-])-m[ =]?["\']?not\s+(\w+)["\']?(?=\s|$)'), re.compile(r'(?<![\w-])-m[ =]?["\']?(\w+)["\']?(?=\s|$)')),
     "word": (re.compile(r'(?<![\w-])-k[ =]?["\']?not\s+(\w+)["\']?(?=\s|$)'), re.compile(r'(?<![\w-])-k[ =]?["\']?(\w+)["\']?(?=\s|$)')),
 }
 # Whatever makes a run of the tests smaller
 NARROWS = re.compile(r'\btestInstrumentationRunnerArguments\.\w+=\S+|(?<![\w-])(?:-(?:m(?![ =]?pytest\b)|k)[ =]?|--(?:ignore(?:-glob)?|deselect|tests)[ =]|-(?:skip|only)-testing:)(?:"[^"]*"|\'[^\']*\'|\S+)')
+# The same, also where nobody can tell what is left out
+PARTLY = re.compile(NARROWS.pattern + r'|(?<!\S)(?:-short\b|(?:-run|-t|--testNamePattern|--testPathPatterns?|--testPathIgnorePatterns|--test-skip-pattern|--filter|--skip|-Dtest)[ =](?:"[^"]*"|\'[^\']*\'|\S+))')
+RUN = re.compile(r'^\s*(?:-\s+)?(?:run:)?')
 DEPENDS_ON_LANE = re.compile(r'^\s*(?:-\s+)?(?:if|continue-on-error):')
 LANE_VALUE = re.compile(r'\bmatrix\.([\w-]+)')
 
@@ -75,7 +79,7 @@ def runs_just(target, text, beside):
 
     if kind in ("path", "mark", "word") and "pytest" not in text or target in left_out(text) or not named(text):
         return False
-    return all(kind != "path" and named(match[0]) or has(beside, match[0]) and "shard" not in match[0].lower() for match in NARROWS.finditer(text))
+    return all(kind not in ("path", "pattern") and named(match[0]) or has(beside, match[0]) and "shard" not in match[0].lower() for match in (PARTLY if kind == "pattern" else NARROWS).finditer(text))
 
 
 def same_footing(steps, job, key, lane, other):
@@ -107,13 +111,36 @@ def apart(text, number, argument, checks, usual):
                 lane, key = values, numbers[number]
         beside = lane.get(key, "")
         needed = set().union(*(step.checks for step in steps if key and key in LANE_VALUE.findall(step.raw)))
-    needed = {check for check in needed if "test" in check.lower()}
+    needed = {check for check in needed if re.search(r'test|jest', check, re.IGNORECASE)}
     for target in targets:
         found = {True} if any(other is not lane and runs_just(target, other.get(key, ""), beside) and same_footing(steps, part, key, lane, other) for other in others) else set()
         if needed:
             found |= {always for command, always in commands_that_fail(text, text, usual) if needed <= checks_run(command, checks) and runs_just(target, command, beside)}
         answers.append("for sure" if True in found else "maybe" if found else "")
     return "" if "" in answers else "maybe" if "maybe" in answers else "for sure"
+
+
+def divided(before, after, argument, usual):
+    """Whether pull requests run the same tests more often now, each time only some of them: together that may still be all.
+
+    A filter that names what it leaves out needs a command that runs just that, see apart."""
+    def runs(text):
+        return [command for command, always in commands_that_fail(text, text, usual) if always and RUNS_TESTS.search(INSTALLED.sub("", command))]
+
+    def tested(command):
+        return sorted(word for word in WORD.findall(RUN.sub("", PARTLY.sub(" ", command))) if not word.startswith("-"))
+
+    def limits(command):
+        return {" ".join(match[0].split()) for match in PARTLY.finditer(command)}
+
+    if left_out(argument):
+        return False
+    was, now = runs(before), runs(after)
+    for ours in now:
+        same = [command for command in now if tested(command) == tested(ours)] if has(ours, argument) else []
+        if any(limits(command) != limits(ours) for command in same) and len(same) > sum(tested(command) == tested(ours) for command in was):
+            return True
+    return False
 
 
 def no_longer_apart(before, after, tree, checks, usual):

@@ -123,6 +123,9 @@ def run_verify(arguments):
 def finish(arguments, done):
     done["stops"] = report.stops(done)
     report.publish(done, report.markdown([done]), arguments.json)
+    # Nothing was found out, which is neither a pass nor something to decide
+    if any(one["kind"] == "interrupted" for one in done.get("evidence", ())):
+        return 2
     return 1 if done["stops"] and not arguments.no_fail else 0
 
 

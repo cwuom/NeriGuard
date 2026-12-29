@@ -11,7 +11,7 @@ TOOL, ENDS = r'(?<![\w.-])', r'(?![\w-]|\.\w)'
 # Gradle tasks keep their module path: checking one module less is checking less
 CHECKS = (
     # Gradle and Maven
-    r'(?:(?::[\w-]+)+:)?\b(?:verify[A-Z]\w+|\w*[tT]est\w*UnitTest|(?<=:)(?:test|check|lint|integrationTest)|'
+    r'(?:(?<![\w:-])(?::[\w-]+)+:)?\b(?:verify[A-Z]\w+|\w*[tT]est\w*UnitTest|(?<=:)(?:test|check|lint|integrationTest)|'
     r'lint(?:Debug|Release|VitalRelease)|connected\w*AndroidTest|(?:mutation|integration)Test|pitest|detekt|ktlintCheck|spotlessCheck|koverVerify|jacocoTestCoverageVerification)\b',
     r'\bmvnw? (?:-\S+ )*(?:test|verify|install|package)\b',
     # Python
@@ -50,7 +50,7 @@ MENTIONS = re.compile(r'^\s*(?:#|//|\*|\[|(?:-\s*)?(?:name|description):|-\s*["\
                       r'(?:-\s*)?["\']?[\w.-]+(?:\[[\w,]+\])?\s*(?:[=<>~!]=|[<>])\s*\d)')
 PRINTED = re.compile(r'\b(?:echo|printf)\b(?:"[^"]*"|\'[^\']*\'|[^&|;"\'])*|\s-f\s+\S+')
 MATRIX_MODULE = re.compile(r'\$\{\{\s*matrix\.module\s*\}\}')
-USES = re.compile(r'^\s*(?:-\s*)?uses:\s*["\']?\./([\w./-]+)', re.MULTILINE)
+USES = re.compile(r'^[ \t]*(?:-\s*)?uses:\s*["\']?\./([\w./-]+)', re.MULTILINE)
 EVENTS = ("pull_request", "pull_request_target")
 # The default without types; without synchronize nobody checks later pushes
 TYPES = {"opened", "synchronize", "reopened"}
@@ -176,7 +176,7 @@ def entries(lines, index):
 
 def triggers(text):
     """Return one {key: values} with the filters of every pull request event that starts this workflow."""
-    lines = [re.sub(r'\s+#.*', "", line) for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    lines = [re.sub(r'(?<!\s)\s++#.*', "", line) for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
     start = next((index for index, line in enumerate(lines) if re.match(r'["\']?on["\']?\s*:', line)), None)
     if start is None:
         return []
@@ -293,13 +293,13 @@ def narrowed(before, after, reached):
 
 
 UNKNOWN = object()
-EXPRESSION = re.compile(r"\s*(?:'((?:[^']|'')*)'|(&&|\|\||[=!<>]=|[!<>(),\[\]])|([\w.*-]+))")
+EXPRESSION = re.compile(r"(?<!\s)\s*+(?:'((?:[^']|'')*)'|(&&|\|\||[=!<>]=|[!<>(),\[\]])|([\w.*-]+))")
 TEXT_FUNCTIONS = {"contains": lambda text, part: part in text, "startswith": str.startswith, "endswith": str.endswith}
 
 
 def answers(condition, workflow):
     """Return what an if: of a workflow says for each pull request event that starts it. What depends on anything but the event is not known."""
-    started = [event for event in EVENTS if re.search(rf'^\s*(?:-\s*)?{event}\s*(?::|$)|^on:.*\b{event}\b', workflow, re.MULTILINE)]
+    started = [event for event in EVENTS if re.search(rf'^[ \t]*(?:-\s*)?{event}\s*(?::|$)|^on:.*\b{event}\b', workflow, re.MULTILINE)]
     # Remove YAML comments and quotes, then ${{ }}
     text = re.sub(r'\s#.*$', "", condition).strip()
     text = text[1:-1] if text[:1] == '"' == text[-1:] else text

@@ -25,7 +25,7 @@ LOOP = re.compile(r'\b(?:for|while|forEach\w*|repeat|map|each|subTest)\b')
 GUARD = re.compile(r'\b(?:check|require)(?:NotNull)?\s*(?:<[^>()]*>)?\s*[({]')
 TEXT = re.compile(r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
 COMMENT = re.compile(r'/\*[\s\S]*?\*/|//.*|(?:^|(?<=\s))#.*', re.MULTILINE)
-EXPECTATION = re.compile(r'\b(?:XCTA|a)ssert\w*(?:\.\w+)*\s*[({][^\n]*|^\s*assert\s[^\n]*|\bexpect(?:\.\w+)*\s*[({<][^\n]*|^\s*\.(?:not\s*\.\s*)?to[A-Z]\w*\s*\([^\n]*|'
+EXPECTATION = re.compile(r'\b(?:XCTA|a)ssert\w*(?:\.\w+)*\s*[({][^\n]*|^[ \t]*assert\s[^\n]*|\bexpect(?:\.\w+)*\s*[({<][^\n]*|^[ \t]*\.(?:not\s*\.\s*)?to[A-Z]\w*\s*\([^\n]*|'
                          r'(?<=\s)should(?:Be|NotBe|Throw|Have|Contain|Match)\w*[^\n]*', re.MULTILINE)
 
 
@@ -78,19 +78,12 @@ def weakened(repository, config):
     found += now_skipped(repository, config, judge, pairs, old_cases, new_cases) + alone(repository, config) + recorded(repository, config)
     fresh = []
     for case in added:
-        if not case.checked and not case.off:
-            case = judge(repository.head).with_borrowed(case, new_cases)
         if case.off and case.off not in config.switched_off and not SOMETIMES.match(case.off):
             found.append(Finding("test-off", case.path, case.line, switched_off(case)))
-        elif not case.checked:
-            alarmed = judge(repository.head).alarmed(case, new_cases)
-            found.append(Finding("test-empty", case.path, case.line, f"{case.name}{' only fails when a callback runs that should not' if alarmed else ''}", not alarmed))
-        elif case.total("always_true") >= max(1, case.checks):
-            found.append(Finding("test-empty", case.path, case.line, f"{case.name} compares a value with itself"))
-        elif case.hushed:
-            found.append(Finding("test-empty", case.path, case.line, f"{case.name} catches its own failures"))
-        elif case.rows == 0 or case.rows and case.rows_off >= case.rows:
-            found.append(Finding("test-empty", case.path, case.line, f"{case.name} has no row of input{' that is switched on' if case.rows else ''}, so it never runs"))
+            continue
+        case, problem = judge(repository.head).empty(case, new_cases)
+        if problem:
+            found.append(Finding(problem.rule, case.path, case.line, problem.text, problem.decide))
         else:
             fresh.append(case)
     found += worthless(repository, judge, fresh, [(old, new) for old, new in pairs if old.body != new.body], old_cases, new_cases)
@@ -102,11 +95,14 @@ def less_exact(repository, config, judge, pairs, old_cases, new_cases):
     """Return findings for tests that accept a larger difference than before, or any order."""
     def signs(path, text):
         masked = masked_like(path, text)
-        return tolerances(text, masked, arguments), in_any_order(text, masked, arguments)
+        return Counter(tolerances(text, masked, arguments)), in_any_order(text, masked, arguments)
+
+    def touched(old, new):
+        (was, before), (now, after) = signs(old, repository.before(old) or ""), signs(new, repository.after(new) or "")
+        return after > before or any(accepts for _, accepts in now - was)
 
     # Most changes touch none of this, and looking at whole files is quick
-    files = {new for old, new in repository.changes if old and new and config.is_test(new) and new.endswith(SOURCES)
-             and any(now > was for was, now in zip(signs(old, repository.before(old) or ""), signs(new, repository.after(new) or "")))}
+    files = {new for old, new in repository.changes if old and new and config.is_test(new) and new.endswith(SOURCES) and touched(old, new)}
     found = []
     for old, new in pairs:
         if new.path in files:
@@ -293,12 +289,14 @@ def now_skipped(repository, config, judge, pairs, old_cases, new_cases):
             files.add(new.path)
     # A file that only lends helpers is fine when all of them are new and everybody who uses them says so
     tested = {case.path for case in new_cases}
-    for path in files - tested:
+    for path in sorted(files - tested):
         names = new_helpers(repository, path)
         names = names and passed_on(repository, config, names, tested)
-        if names and all(honest(old, new) for old, new in pairs if names & set(judge(repository.head).functions_of(new, new_cases))):
+        # A test that is new loses nothing when it skips itself, wherever that is written
+        users = [(old, new) for old, new in pairs if names & set(judge(repository.head).functions_of(new, new_cases))] if names else []
+        if names and all(honest(old, new) for old, new in users):
             files.remove(path)
-            found.append(Finding("test-off", path, 0, "tests say now that they were skipped, where they passed without a check before", False))
+            found.append(Finding("test-off", path, 0, "tests say now that they were skipped, where they passed without a check before" if users else "new helpers may skip the new tests that call them", False))
     return found + [Finding("test-off", path, 0, "all tests of this file may now be skipped by a condition") for path in sorted(files)]
 
 
@@ -307,8 +305,11 @@ def new_helpers(repository, path):
     old = next((old for old, new in repository.changes if new == path), None)
     known = {name for one in jvm_chunks(path, repository.before(old) or "") for name in one.names}
     skipping = [one for one in jvm_chunks(path, repository.after(path) or "") if ASSUME.search(one.masked)]
-    names = {name for one in skipping for name in one.names}
-    return names if not names & known and sum(len(ASSUME.findall(one.masked)) for one in skipping) == len(ASSUME.findall(masked_like(path, repository.after(path) or ""))) and not any(
+    names, masked = {name for one in skipping for name in one.names}, masked_like(path, repository.after(path) or "")
+    # What takes the place of a function of the parent class is called by tests that nobody edited
+    if any(re.search(rf'\boverride\b[^;{{}}=]*\b{re.escape(name)}\s*\(', masked, re.IGNORECASE) for name in names):
+        return set()
+    return names if not names & known and sum(len(ASSUME.findall(one.masked)) for one in skipping) == len(ASSUME.findall(masked)) and not any(
         one.always or not FUNCTION.match(one.masked) for one in skipping) else set()
 
 

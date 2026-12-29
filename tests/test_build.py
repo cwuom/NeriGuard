@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import json
+import time
 import unittest
 
 from neriguard.config import parse
@@ -149,6 +150,13 @@ CASES = {
     "leave a check out that only a comment of a script names": (
         STOPPED, {FLOW: flow(job("quick", f"python3 {SCRIPT}"), job("tests", "./gradlew verifyAll")), SCRIPT: "# tools/score.py\nrun()\n"},
         {FLOW: flow(job("quick", f"python3 {SCRIPT}"), job("tests", "./gradlew verifyAll -x verifyScore")), SCRIPT: "# tools/score.py\nrun()\n"}),
+    "leave one module out of the tests of all": (STOPPED, {FLOW: flow(job("tests", "./gradlew test"))}, {FLOW: flow(job("tests", "./gradlew test -x :app:test"))}),
+    "leave one module out of the tests of all and run another one": (
+        STOPPED, {FLOW: flow(job("tests", "./gradlew test"))}, {FLOW: flow(job("tests", "./gradlew test -x :app:test"), job("core", "./gradlew :core:test"))}),
+    "leave one module out of the tests of all and run it in a job of its own": (
+        NOTHING, {FLOW: flow(job("tests", "./gradlew test"))}, {FLOW: flow(job("tests", "./gradlew test -x :app:test"), job("app", "./gradlew :app:test"))}),
+    "divide the tests of all modules between two jobs": (
+        NOTHING, {FLOW: flow(job("tests", "./gradlew test"))}, {FLOW: flow(job("tests", "./gradlew test -x :app:test"), job("app", "./gradlew test -x :core:test"))}),
     # What a task depends on
     "split the dependencies of a task": (NOTHING, {}, edited(ROOT, ('dependsOn(verifyScore, ":app:verifyCoverage", verifyLint)', 'dependsOn(verifyScore)\n    dependsOn(":app:verifyCoverage")\n    dependsOn(verifyLint)'))),
     "put a dependency into a task of its own": (NOTHING, {}, edited(ROOT, ('dependsOn(verifyScore, ":app:verifyCoverage", verifyLint)', 'dependsOn(verifyApp, verifyLint)'), (
@@ -226,6 +234,24 @@ CASES = {
     "leave a folder out twice": (STOPPED, {FLOW: flow(job("tests", "pytest tests"), job("slow", "pytest tests/slow"))}, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"), job("slow", "pytest --ignore tests/slow"))}),
     "drop the job of a folder that is left out": (
         STOPPED, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"), job("slow", "pytest tests/slow"))}, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"), job("slow", "pytest tests/fast"))}),
+    "install the test tool in front of a new filter": (
+        STOPPED, {FLOW: flow(job("tests", "pytest tests"))}, {FLOW: flow(job("tests", "pip install -U pytest", "pytest tests --ignore=tests/slow"))}),
+    "run another file next to a new filter": (
+        STOPPED, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pytest --ignore=tests/slow", "pytest tests/test_other.py"))}),
+    "install the test tool and run only some tests": (
+        STOPPED, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pip install pytest", "pytest -k cart"))}),
+    "run only some tests twice": (STOPPED, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pytest -k cart", "pytest -k cart -v"))}),
+    "run the tests in two parts by their names": (LISTED, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pytest -k cart", "pytest -v -k shelf"))}),
+    "run only some tests and print how to run the others": (
+        STOPPED, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pytest -k cart", 'echo "pytest -k shelf"'))}),
+    "run the other part of the tests only for pushes": (
+        STOPPED, {FLOW: flow(job("tests", "go test ./..."))}, {FLOW: flow(job("tests", "go test -short ./..."), job("slow", "go test -run Slow ./...", more="    if: github.event_name == 'push'\n"))}),
+    "run the other part of the tests and let it fail": (
+        STOPPED, {FLOW: flow(job("tests", "go test ./..."))}, {FLOW: flow(job("tests", "go test -short ./...", "go test -run Slow ./... || true"))}),
+    "run ignored files in a job of their own": (
+        NOTHING, {FLOW: flow(job("tests", "npx jest"))}, {FLOW: flow(job("tests", "npx jest --testPathIgnorePatterns slow"), job("slow", "npx jest slow"))}),
+    "run other files than the ignored ones in a job of their own": (
+        STOPPED, {FLOW: flow(job("tests", "npx jest"))}, {FLOW: flow(job("tests", "npx jest --testPathIgnorePatterns slow"), job("slow", "npx jest fast"))}),
     "run marked tests in a job of its own": (NOTHING, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pytest -m 'not slow'"), job("slow", "pytest -m slow"))}),
     "only print the command for marked tests": (STOPPED, {FLOW: flow(job("tests", "pytest"), job("slow", "pytest -m slow"))}, {FLOW: flow(job("tests", "pytest -m 'not slow'"), job("slow", 'echo "pytest -m slow"'))}),
     "rename a job and let it fail": (
@@ -257,6 +283,18 @@ class BuildTest(unittest.TestCase):
                 with self.subTest(name):
                     said = STOPPED if any(finding.decide for finding in findings) else LISTED if findings else NOTHING
                     self.assertEqual(expected, said, [(finding.rule, finding.text, finding.decide) for finding in findings])
+
+
+class WaitingTest(unittest.TestCase):
+    def test_jobs_that_all_wait_for_each_other_take_no_longer(self):
+        jobs = [job(f"j{number}", "echo ok", more=f"    needs: [{', '.join(f'j{other}' for other in range(number))}]\n" if number else "") for number in range(60)]
+        first, last = (flow(*jobs, job("tests", command, more="    needs: j59\n")) for command in ("pytest tests", "pytest tests --ignore=tests/slow"))
+        repo = Repo(BASE, {}, {"leave a folder out": ({FLOW: first}, {FLOW: last})})
+        self.addCleanup(repo.directory.cleanup)
+        begun = time.perf_counter()
+        self.assertEqual(["relaxed-build"], [finding.rule for finding in repo.judge("leave a folder out")])
+        # Following every path would take longer than the universe is old
+        self.assertLess(time.perf_counter() - begun, 5)
 
 
 class TasksTest(unittest.TestCase):

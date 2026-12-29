@@ -99,7 +99,7 @@ class GradleTest(unittest.TestCase):
             elif option == "--tests":
                 selected[module].append(value)
         self.runs.append(selected)
-        code = "".join((root / path).read_text(encoding="utf-8") for path in (CODE, VERSIONS) if (root / path).is_file())
+        code = "".join((root / path).read_text(encoding="utf-8") for path in (CODE, VERSIONS, "gradlew") if (root / path).is_file())
         output, failed = "", False
         for module, names in selected.items():
             directory = root / "modules" / module[1:]
@@ -117,12 +117,14 @@ class GradleTest(unittest.TestCase):
             shared = dict(re.findall(r'^fun (\w+)\(\) = check\("([^"]+)"\)', "\n".join(
                 path.read_text(encoding="utf-8") for path in sorted(root.glob("modules/*/src/test*/java/*.kt"))), re.MULTILINE))
             for name in names:
-                source = next(text.split(f"class {name} ")[1].split("\nclass ")[0] for text in sources.values() if f"class {name} " in text)
+                file, whole = next((path.name, text) for path, text in sources.items() if f"class {name} " in text)
+                source = whole.split(f"class {name} ")[1].split("\nclass ")[0]
                 cases = []
                 for test, text, called in re.findall(r'(?:fun|void) (\w+)\(\) \{ (?:check\("([^"]+)"\)|(\w+)\(\))', source):
                     text = text or shared[called]
                     failed |= text not in code
-                    problem = "" if text in code else f'<failure message="missing {text}" type="AssertionError">at x</failure>'
+                    line = whole.count("\n", 0, whole.find(f'check("{text}")')) + 1
+                    problem = "" if text in code else f'<failure message="missing {text}" type="AssertionError">at {name}.{test}({file}:{line})</failure>'
                     cases.append(f'<testcase classname="{name}" name="{test}">{problem}</testcase>')
                 if "DyingTest" in name:
                     # The test process dies on the way: no report, or half of one, and Gradle fails
@@ -149,11 +151,11 @@ class GradleTest(unittest.TestCase):
         self.printed = printed.getvalue()
         return code
 
-    def judge(self, title, files, *more):
+    def judge(self, title, files, *more, start=None):
         self.write(files)
         self.commit()
         output = self.root / "out.json"
-        code = self.main("--title", title, "--json", str(output), *more)
+        code = self.main("--title", title, "--json", str(output), *more, start=start)
         self.assertEqual("", self.git("status", "--porcelain"), "the checkout was not put back")
         self.document = json.loads(output.read_text(encoding="utf-8"))
         return code, [finding["title"] for finding in self.document["evidence"]]
@@ -172,6 +174,16 @@ class GradleTest(unittest.TestCase):
         search = kotlin_test("NewTest", "next = right").replace(" }", f'; assertTrue("right" in File("{CODE}").readText()) }}', 1)
         code, found = self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": search})
         self.assertEqual((0, ["Only the wording of the source is checked"], "text-only"), (code, found, self.document["regression_proof"]))
+
+    def test_a_test_that_also_searches_the_source_proves_what_its_failure_is_about(self):
+        body = f"class NewTest {{\n    @Test fun t() {{ check(\"next = right\")\n        play()\n        val source = File(\"{CODE}\").readText()\n        assertTrue(\"right\" in source)\n    }}\n}}\n"
+        cases = {"the result": (body, "proven"), "the text": (body.replace('check("next = right")', 'assertTrue(source.contains(check("next = right")))').replace("t() { assert", "t() { check(\"next = right\"); assert"), "text-only")}
+        for name, (test, proof) in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                self.base({CODE: "next = wrong\nkeep = yes\nfun play() {}\n"})
+                self.judge("fix: next song", {CODE: "next = right\nkeep = yes\nfun play() {}\n", TESTS + "NewTest.kt": test})
+                self.assertEqual(proof, self.document["regression_proof"])
 
     def test_the_same_test_does_not_stop_a_feature(self):
         files = {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "keep = yes")}
@@ -359,6 +371,94 @@ class GradleTest(unittest.TestCase):
                 self.assertEqual(([], [name]), self.failures(kind, "org.example.ReflectionKt.open(Reflection.kt:3)"))
         self.assertEqual(([], ["org.example.QueueTest.initializationError"]),
                          self.failures("java.lang.Exception", "org.example.Queue.start(Queue.kt:12)", "initializationError"))
+
+    def broken_off(self, number, code, output):
+        """Return a Gradle whose run of this number ends without any report."""
+        def start(command, root, log, timeout):
+            result = self.gradle(command, root, log, timeout)
+            if len(self.runs) != number:
+                return result
+            for report in root.glob("modules/*/" + RESULTS.partition("/local/")[2] + "/*.xml"):
+                report.unlink()
+            return code, output, 0.1
+        return start
+
+    def test_a_run_that_broke_off_is_no_pass(self):
+        failed = "\n* What went wrong:\n%s\n\n* Try:\n> Run with --scan\n"
+        offline = failed % "Could not resolve org.example:a:1.\n  > Could not GET 'https://repo.example.org/a-1.pom'.\n     > Connect to repo.example.org:443 failed: Connection refused"
+        worker = failed % "Execution failed for task ':local:testDebugUnitTest'.\n> Process 'Gradle Test Executor 1' finished with non-zero exit value %d"
+        # The first run is the new test on the old code, the second the new test on the new code, the third the old test on the new code
+        cases = {
+            "no network for the old code": (1, 1, offline, 2, "interrupted"),
+            "no network for the second look": (2, 1, offline, 2, "interrupted"),
+            "no network for the old tests": (3, 1, offline, 2, "proven"),
+            "killed": (1, -9, "", 2, "interrupted"),
+            "killed below a shell": (1, 137, "", 2, "interrupted"),
+            "a killed test process": (1, 1, worker % 137, 2, "interrupted"),
+            "a full disk": (1, 1, failed % "java.io.IOException: No space left on device", 2, "interrupted"),
+            "no memory": (3, 1, failed % "Execution failed for task ':local:compileDebugKotlin'.\n> Java heap space", 2, "proven"),
+            "a lost daemon": (1, 1, "Gradle build daemon disappeared unexpectedly (it may have been killed or may have crashed)\n", 2, "interrupted"),
+            "no Gradle at all": (1, 127, "gradlew could not be started: no such file", 2, "interrupted"),
+            # The old code may be what hangs or crashes: that is an error to fix
+            "the new test hangs on the old code": (1, 124, "", 0, "unprovable"),
+            "the new test crashes the old code": (1, 1, worker % 134, 0, "unprovable"),
+            "the new test hangs on its own code": (2, 124, "", 2, "interrupted"),
+            "an old test crashes the new code": (3, 1, worker % 139, 2, "proven"),
+            # None of these comes from outside
+            "a test ends the process": (1, 1, worker % 1, 0, "unprovable"),
+            "a file that nobody has any more": (1, 1, failed % "Could not resolve org.example:a:1.\n  > Could not GET 'https://repo.example.org/a-1.pom'. Received status code 404 from server: Not Found", 0, "unprovable"),
+            "a test that prints a network error": (1, 1, "java.net.UnknownHostException: api.example.org\n" + failed % "Execution failed for task ':local:testDebugUnitTest'.\n> There were failing tests", 0, "unprovable"),
+        }
+        for name, (number, status, output, code, proof) in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                self.write({TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes") + "// more\n"})
+                found = self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")},
+                                   start=self.broken_off(number, status, output))
+                kinds = [one["kind"] for one in self.document["evidence"]]
+                self.assertEqual((code, proof, code == 2), (found[0], self.document["regression_proof"], "interrupted" in kinds))
+                if code == 2:
+                    self.assertFalse({"unprovable", "incomparable"} & set(kinds))
+                    self.assertTrue(self.document["runs"][number - 1]["interrupted"])
+
+    def test_a_refactoring_answers_for_every_old_test_that_fails(self):
+        for title, code in (("refactor: next song", 1), ("feat: next song", 0)):
+            with self.subTest(title):
+                self.setUp()
+                # The second run of the failed test, on the old code, gives no result
+                found = self.judge(title, {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = no")},
+                                   start=self.broken_off(4, 1, "\n* What went wrong:\nThe build script of the old version does not fit\n"))
+                self.assertEqual((code, "unconfirmed" in [one["kind"] for one in self.document["evidence"]]), (found[0], title.startswith("refactor")))
+        # A test that fails on both sides is known to be no fault of the refactoring
+        self.setUp()
+        self.base({TESTS + "OldTest.kt": kotlin_test("OldTest", "gone")})
+        self.assertEqual((0, ["The changed tests also pass without the change", "Old tests that already failed before"]),
+                         self.judge("refactor: next song", {CODE: "next = wrong\nkeep = yes\nmore\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes")}))
+
+    def test_only_a_new_or_edited_test_for_a_device_leaves_a_fix_open(self):
+        device = "app/src/androidTest/java/PlayTest.kt"
+        play = "import org.junit.Test\nimport shop.play\n\nclass PlayTest {\n    @Test\n    fun plays() {\n        assertEquals(1, play(2, 3))\n    }\n\n    @Test\n    fun stops() {\n        assertEquals(0, stop())\n    }\n}\n"
+        cases = {
+            "another import": (play, play.replace("import shop.play", "import shop.audio.play"), "refuted"),
+            "another layout and a comment": (play, play.replace("play(2, 3)", "play(\n            2,\n            3,\n        )").replace("    @Test\n    fun stops", "    // Later\n    @Test\n    fun stops"), "refuted"),
+            "one test less": (play, play.replace("    @Test\n    fun stops() {\n        assertEquals(0, stop())\n    }\n", ""), "refuted"),
+            "the file is gone": (play, None, "refuted"),
+            "another result": (play, play.replace("assertEquals(1", "assertEquals(2"), "unprovable"),
+            "another text": (play.replace("stop()", 'stop("a b")'), play.replace("stop()", 'stop("a  b")'), "unprovable"),
+            "another helper": (play + "\nfun stop() = 1\n", play + "\nfun stop() = 0\n", "unprovable"),
+            "a new test": (play, play.replace("}\n}\n", "}\n\n    @Test\n    fun waits() {\n        assertEquals(1, wait())\n    }\n}\n"), "unprovable"),
+        }
+        for name, (before, after, proof) in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                self.base({device: before})
+                code, _ = self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", device: after, TESTS + "NewTest.kt": kotlin_test("NewTest", "keep = yes")})
+                self.assertEqual((int(proof == "refuted"), proof), (code, self.document["regression_proof"]))
+
+    def test_the_old_wrapper_scripts_come_back_with_the_old_build(self):
+        self.base({"gradlew": "wrapper = old\n", TESTS + "WrapperTest.kt": kotlin_test("WrapperTest", "wrapper = old")})
+        code, found = self.judge("refactor: next song", {CODE: "next = right\nkeep = yes\n", "gradlew": "wrapper = new\n", TESTS + "WrapperTest.kt": kotlin_test("WrapperTest", "wrapper = new")})
+        self.assertEqual((1, True, False), (code, "Behavior that changed" in found, "Old tests that already failed before" in found))
 
     def test_a_fix_in_a_library_version_is_measured_against_the_old_version(self):
         self.base({VERSIONS: "sound = off\n"})
@@ -973,9 +1073,34 @@ report = "out/report.xml"
         self.assertEqual((0, ["unprovable"]), self.command("fix: price", {"src/code.txt": "price 1\n"}, {
             "src/code.txt": "price 2 function cost\n", "tests/a.test.js": "test price needs function cost\n"}))
 
+    def test_a_command_that_breaks_off_is_no_pass(self):
+        ends = "import sys, os, signal\n%s\n"
+        cases = {
+            "without a network": (ends % "sys.exit('npm error network getaddrinfo ENOTFOUND registry.example.org')", 2),
+            "killed": (ends % "os.kill(os.getpid(), signal.SIGKILL)", 2),
+            "with a server of its own that is not there": (ends % "sys.exit('Error: connect ECONNREFUSED 127.0.0.1:5432')", 0),
+            "for a reason of its own": (ends % "sys.exit('SyntaxError: Unexpected token')", 0),
+        }
+        for name, (tool, code) in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                found, kinds = self.command("fix: price", {"src/code.txt": "price 1\n", "tool.py": tool}, {"src/code.txt": "price 2\n", "tests/a.test.js": "test price needs price 2\n"})
+                self.assertEqual((code, ["interrupted"] if code else ["unprovable"]), (found, kinds))
+
+    def test_dependencies_that_could_not_be_downloaded_are_no_pass(self):
+        code, library, test = ("code 1\n", "code 2\n"), ("lib 1\n", "lib 2\n"), "test a needs lib 2\n"
+        for name, reason, expected in (("no network", "getaddrinfo EAI_AGAIN registry.example.org", (2, ["interrupted"])), ("does not exist any more", "404 Not Found", (0, ["unprovable"]))):
+            with self.subTest(name):
+                self.assertEqual(expected, self.dependencies("fix: price", code, library, test, f"import sys\nsys.exit({reason!r}) if text == 'lib 1\\n' else None"))
+
     def test_a_command_that_does_not_start_proves_nothing(self):
         settings = '[paths]\ntests = ["tests/*.test.js"]\nproduct = ["src/**"]\n\n[[verify.runner]]\nkind = "command"\ncommand = ["no-such-program", "{files}"]\nreport = "out.xml"\n'
-        self.assertEqual((0, ["unprovable"]), self.judge("fix: price", {"neriguard.toml": settings, "src/code.txt": "1"}, {"src/code.txt": "2", "tests/a.test.js": "test a needs 2\n"}))
+        self.assertEqual((2, ["interrupted"]), self.judge("fix: price", {"neriguard.toml": settings, "src/code.txt": "1"}, {"src/code.txt": "2", "tests/a.test.js": "test a needs 2\n"}))
+
+    def test_pytest_that_is_not_installed_proves_nothing(self):
+        settings = f'[paths]\ntests = ["tests/**"]\nproduct = ["shop/**"]\n\n[[verify.runner]]\nkind = "pytest"\ncommand = [{json.dumps(sys.executable)}, "-I", "-S", "-m", "pytest"]\n'
+        self.assertEqual((2, ["interrupted"]), self.judge("fix: price", {"neriguard.toml": settings, PYTEST_CODE: "def price():\n    return 1\n"}, {
+            PYTEST_CODE: "def price():\n    return 2\n", PYTEST_TEST: "from shop.price import price\n\n\ndef test_a():\n    assert price() == 2\n"}))
 
     def test_a_fix_beside_maven_runs_with_the_old_pom(self):
         self.assertEqual((0, ["covered"]), self.command("fix: price", {"src/code.txt": "price 1\n", "web/pom.xml": "lib 1\n"}, {
@@ -1010,6 +1135,31 @@ report = "out/report.xml"
             with self.subTest(name):
                 self.setUp()
                 self.assertEqual((code, kinds), self.judge(title, old, after))
+
+    @unittest.skipUnless(importlib.util.find_spec("pytest"), "pytest is not installed")
+    def test_only_a_failure_over_behavior_proves_a_fix(self):
+        start = "import inspect\nfrom pathlib import Path\nfrom shop.price import price\n\n\n"
+        reads = "def test_a():\n    source = Path('shop/price.py').read_text()\n"
+        shelf, other = "from pathlib import Path\n\n\ndef ready():\n    return %r in Path('shop/price.py').read_text()\n", "from tests.shelf import ready\n\n\ndef test_a():\n    assert ready()\n"
+        cases = {
+            "asks for the source of a function": ({}, start + "def test_a():\n    assert '2 if' in inspect.getsource(price)\n", "text-only"),
+            "only edits the helper of a test": (start + "def ready():\n    return 'price' in Path('shop/price.py').read_text()\n\n\ndef test_a():\n    assert ready()\n",
+                                                start + "def ready():\n    return '2 if' in Path('shop/price.py').read_text()\n\n\ndef test_a():\n    assert ready()\n", "text-only"),
+            "only edits a helper in another file": ({"tests/shelf.py": shelf % "price", "tests/__init__.py": "", PYTEST_TEST: other}, {"tests/shelf.py": shelf % "2 if"}, "text-only"),
+            "looks at the source and then checks a result": ({}, start + reads + "    assert 'def price' in source\n    assert price('a') == 2\n", "proven"),
+            "keeps the result and checks it over several lines": ({}, start + reads + "    assert 'def price' in source\n    found = price('a')\n    assert (\n        found\n        == 2\n    )\n", "proven"),
+            "checks a result and then looks at the source": ({}, start + reads + "    assert price('b') == 1\n    assert '2 if' in source\n", "text-only"),
+            "looks at the source over several lines": ({}, start + reads + "    assert price('b') == 1\n    lines = [\n        line for line in source.splitlines()\n    ]\n    assert any('2 if' in line for line in lines)\n", "text-only"),
+            "lets a helper look at the source": ({}, start + "def text():\n    return Path('shop/price.py').read_text()\n\n\ndef test_a():\n    assert price('b') == 1\n    assert '2 if' in text()\n", "text-only"),
+            "lets a helper check the result": ({}, start + "def check(name, want):\n    assert price(name) == want\n\n\n" + reads + "    assert 'def price' in source\n    check('a', 2)\n", "proven"),
+        }
+        for name, (before, after, proof) in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                old = {PYTEST_CODE: "def price(name):\n    return 1\n", "shop/__init__.py": "", "tests/conftest.py": "import sys\nsys.path.insert(0, '.')\n", ".gitignore": "__pycache__/\n"}
+                before, after = ({PYTEST_TEST: one} if isinstance(one, str) else one for one in (before, after))
+                self.judge("fix: price", {**old, **before}, {PYTEST_CODE: "def price(name):\n    return 2 if name == 'a' else 1\n", **after})
+                self.assertEqual(proof, self.document["regression_proof"])
 
     @unittest.skipUnless(importlib.util.find_spec("pytest"), "pytest is not installed")
     def test_pytest_files_with_a_name_from_the_settings(self):
