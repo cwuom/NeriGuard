@@ -1,6 +1,6 @@
 """Find out whether pull requests still run a check that a change took out of one place: through another Gradle task, in another step, or in a script."""
 
-from functools import cached_property
+from functools import cache, cached_property
 import re
 
 from .gradle_tasks import ALL, SCRIPT, UNKNOWN, Tasks
@@ -48,9 +48,15 @@ def commands_that_fail(text, workflow, usual):
     alone = {part.job: steady(part) for part in parts if not part.step}
     needed = {part.job: NEEDS.findall(part.raw) and set(re.findall(r'[\w-]+', NEEDS.search(part.raw)[1])) & alone.keys() for part in parts if not part.step}
 
-    def started(job, above=()):
+    @cache
+    def started(job):
         """Return the answers for a job and all the jobs that it waits for: it is skipped together with them."""
-        return {alone[job]}.union(*(started(other, (*above, job)) for other in needed[job] or () if other not in above))
+        found, waiting = {job}, [job]
+        while waiting:
+            more = set(needed[waiting.pop()] or ()) - found
+            found |= more
+            waiting += more
+        return {alone[one] for one in found}
 
     elsewhere = {part.job for part in parts if not part.step and OTHER_FOLDER.search(part.raw)}
     for part in parts:

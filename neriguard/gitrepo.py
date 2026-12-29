@@ -14,9 +14,10 @@ class GitError(RuntimeError):
     pass
 
 
-def run_git(root, *arguments, text=True, **options):
+def run_git(root, *arguments, text=True, nothing=0, **options):
+    """Return what git prints. nothing is the exit code that only says that there is no result; 1 for git grep."""
     done = subprocess.run(["git", "-C", str(root), *arguments], capture_output=True, **options)
-    if done.returncode:
+    if done.returncode not in (0, nothing):
         raise GitError(f"git {arguments[0]}: {done.stderr.decode('utf-8', 'replace').strip()[:400]}")
     return done.stdout.decode("utf-8", "replace") if text else done.stdout
 
@@ -110,9 +111,8 @@ class Repository:
         """Return [(path, line)] of the new commit that contain one of these words."""
         # One expression for all words: git goes through a file once per pattern
         expression = r"(^|[^[:alnum:]_])(" + "|".join(re.sub(r'([][\\.^$*+?(){}|])', r'\\\1', word) for word in sorted(words)) + r")($|[^[:alnum:]_])"
-        done = subprocess.run(["git", "-C", str(self.root), "grep", "-zE", "-I", "-e", expression, self.head], capture_output=True)
         found = []
-        for line in done.stdout.decode("utf-8", "replace").splitlines():
+        for line in run_git(self.root, "grep", "-zE", "-I", "-e", expression, self.head, nothing=1).splitlines():
             name, separator, text = line.partition("\0")
             if separator:
                 found.append((name.partition(":")[2], text))

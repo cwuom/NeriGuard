@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import json
+import time
 import unittest
 
 from neriguard.config import parse
@@ -282,6 +283,18 @@ class BuildTest(unittest.TestCase):
                 with self.subTest(name):
                     said = STOPPED if any(finding.decide for finding in findings) else LISTED if findings else NOTHING
                     self.assertEqual(expected, said, [(finding.rule, finding.text, finding.decide) for finding in findings])
+
+
+class WaitingTest(unittest.TestCase):
+    def test_jobs_that_all_wait_for_each_other_take_no_longer(self):
+        jobs = [job(f"j{number}", "echo ok", more=f"    needs: [{', '.join(f'j{other}' for other in range(number))}]\n" if number else "") for number in range(60)]
+        first, last = (flow(*jobs, job("tests", command, more="    needs: j59\n")) for command in ("pytest tests", "pytest tests --ignore=tests/slow"))
+        repo = Repo(BASE, {}, {"leave a folder out": ({FLOW: first}, {FLOW: last})})
+        self.addCleanup(repo.directory.cleanup)
+        begun = time.perf_counter()
+        self.assertEqual(["relaxed-build"], [finding.rule for finding in repo.judge("leave a folder out")])
+        # Following every path would take longer than the universe is old
+        self.assertLess(time.perf_counter() - begun, 5)
 
 
 class TasksTest(unittest.TestCase):

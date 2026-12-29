@@ -4,7 +4,6 @@ from collections import defaultdict
 import io
 import posixpath
 import re
-import subprocess
 import zipfile
 import zlib
 
@@ -42,9 +41,8 @@ READ = {}
 def grep(repository, commit, expression, endings):
     """Return [(path, line)] of the lines in files with these endings that match an extended regular expression."""
     def search(paths):
-        done = subprocess.run(["git", "-C", str(repository.root), "grep", "--threads=4", "-z", "-I", "-E", "-e", expression, commit, "--", *paths], capture_output=True)
         found = {}
-        for line in done.stdout.decode("utf-8", "replace").split("\n"):
+        for line in run_git(repository.root, "grep", "--threads=4", "-z", "-I", "-E", "-e", expression, commit, "--", *paths, nothing=1).split("\n"):
             name, separator, text = line.partition("\0")
             if separator:
                 found.setdefault(name.partition(":")[2], []).append(text)
