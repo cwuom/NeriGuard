@@ -11,6 +11,7 @@ from .config import CODE
 from .jvm import ASSUME
 from .rust_tests import cut_short, expectations, halves
 from .strictness import in_any_order, looser, order_lost, tolerances
+from .overloads import beside_the_new_one
 from .successors import Successors
 from .unrun import unrun
 from .skips import says_so
@@ -89,6 +90,7 @@ def weakened(repository, config):
             fresh.append(case)
     found += worthless(repository, judge, fresh, [(old, new) for old, new in pairs if old.body != new.body], old_cases, new_cases)
     found += less_exact(repository, config, judge, pairs, old_cases, new_cases) + unrun(repository, config, old_cases, new_cases)
+    found += beside_the_new_one(repository, config, new_cases, {(case.path, case.name) for case in fresh} | {(new.path, new.name) for old, new in pairs if old.body != new.body})
     return found + [Finding("not-read", path, 0, "changed" if new else "deleted", decide=False) for path, new in unread]
 
 

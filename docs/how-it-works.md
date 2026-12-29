@@ -59,14 +59,19 @@ A test can be new, green, full of assertions, and still unable to fail. Coverage
 | The test … | Example | Rule |
 |---|---|---|
 | checks nothing | it only calls the function | `test-empty` |
-| compares something with itself | `assertEquals(total(cart), total(cart))`, also when the second call is hidden behind a variable | `test-empty` |
+| compares something with itself | `assertEquals(total(cart), total(cart))`, also when the second call is hidden behind a variable, a helper, a second object or a file that the test wrote first | `test-empty` |
+| reads back what it wrote | `assertEquals(3, Item("a", 3).price)`, or the answer that it gave to a mock or a spy | `test-empty` |
 | compares values that it wrote itself | `val expected = 3; assertEquals(3, expected)` | `test-empty` |
-| asks for what always holds | a size that is not negative, a range of all numbers, a fallback to the expected value | `test-empty` |
-| checks only in code that may never run | a callback that nobody waits for, a flow that nobody collects, a condition, an early `return` | `test-empty` |
+| asks for what always holds | a size that is not negative, a range of all numbers, a fallback to the expected value, "is not null" for a type that cannot be null, "at most one call" | `test-empty` |
+| checks only in code that may never run | a callback that nobody waits for, a flow that nobody collects, a condition, an early `return`, a `catch` without a failure behind the call, a loop over a list that may be empty | `test-empty` |
+| compares only a part | `zip` or a loop up to the end of the shorter list, without a word about the sizes | `test-empty` |
+| looks at the wrong moment | "nothing was sent" before the coroutine that sends has had its first turn, an expected error that the preparation already throws | `test-empty` |
 | gives up when the result is wrong | `assumeTrue(result == expected)` in front of the assertion | `test-empty` |
-| never reaches the code of the project | it asks its own mock, its own copy of the function, or a library | `test-detached` |
+| never reaches the code of the project | it asks its own mock, its own copy of the function (also one with the same name, which hides the shipped one), or a library | `test-detached` |
 | searches the source instead of running it | `assertTrue(File("Player.kt").readText().contains("retry"))` | `test-reads-source` |
-| is never started | a function without `@Test`, a class whose name Maven skips, a `TestMain` that ends well whatever happens, a Rust file that no `mod` line mentions | `test-off` |
+| is never started | a function without `@Test`, a class whose name Maven skips, an inner class without `@Nested`, a tag that every task leaves out, a test that skips itself in CI, a `TestMain` that ends well whatever happens, a Rust file that no `mod` line mentions | `test-off` |
+
+The same mistake looks different in every language, so a test is brought into one form first: Python gets braces, and `assertEquals(3, total)`, `assert total == 3`, `expect(total).toBe(3)`, `if total != 3 { t.Fatal() }` and `assert_eq!(total, 3)` all become the same question, "is total equal to 3". The rules only see questions and what stands behind their names. A test is reported when *none* of its questions can go wrong; one good check is enough to pass, except for a few mistakes that are never meant, such as an own function in place of the shipped one. It fails the change when the reason can be read from the text for sure, and is only listed otherwise.
 
 To answer it, NeriGuard has to know what the project ships. It collects the names that the shipped code declares and follows the imports, the package, the helpers and the base classes of a test. A test that uses at least one shipped class or function without replacing it by a mock is taken as connected. The classes in a `.jar` or `.aar` file of the repository are shipped as well. When a name could come from somewhere that NeriGuard cannot read, such as generated code or an alias that it cannot resolve, the test gets the benefit of the doubt.
 

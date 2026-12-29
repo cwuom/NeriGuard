@@ -79,7 +79,7 @@ class Successors:
     def find(self, case):
         """Return what to say about the test that took over, or ""."""
         asked = self.claims_of(case)
-        return self.same_questions(case, asked) or self.same_values(case, asked) if asked else ""
+        return self.same_questions(case, asked) or self.same_values(case, asked) or self.same_rows(case, asked) if asked else ""
 
     def same_questions(self, case, asked):
         index, near = self.index(), defaultdict(list)
@@ -141,6 +141,26 @@ class Successors:
             if kept >= SAME_VALUES * len(ours) and kept > best[1] and len(wanted & said) >= SAME_VALUES * len(wanted) and 2 * len(calls & set(words(text))) >= len(calls):
                 best = f"{other.name} uses the same values", kept
         return best[0]
+
+    def same_rows(self, case, asked):
+        """Look for a new test that has each question of a deleted one, with its answer, as a row of a table: charge(1, 0, null) == 180 became (1, 0, null, 180)."""
+        wanted = []
+        for claim in asked:
+            call = CALLED.search(claim.asked)
+            given = [short(said) for _, said in arguments(claim.asked, claim.asked, call.end() - 1)[0]] if call else []
+            answer = [short(one) for one in (SIGNED.findall(claim.wanted) or INPUT.findall(claim.wanted))]
+            if not claim.exact or not given or len(answer) != 1 or not all(CONSTANT.fullmatch(one) or SIGNED.fullmatch(one) for one in given):
+                return ""
+            wanted.append((call[1], given, answer))
+        for other in self.added:
+            if other.off or not other.exact or inputs(case):
+                continue
+            text = self.whole(other)
+            masked = masked_like(other.path, text)
+            rows = [[re.sub(r'^\w+[:=](?!=)', "", short(said)) for _, said in arguments(masked, text, match.start())[0]] for match in re.finditer(r'[(\[{]', masked)]
+            if all(name in words(text) and any(row[-len(given) - 1:] in (given + answer, answer + given) for row in rows) for name, given, answer in wanted):
+                return f"{other.name} has the same values in a row"
+        return ""
 
     def kept(self, old, new):
         """Return which decisions about a test that got weaker stand when its single checks are compared: (whether a value is no longer compared, whether a check may now be left out)."""

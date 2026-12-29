@@ -46,13 +46,13 @@ RUST_PLAIN = set("""new default clone from into try_from try_into iter iter_mut 
 EVERYTHING = "*"
 
 
-# {(folder, what is asked for): (commit, {path: answer})}: going through many changes, only the files that differ are read again
+# {(folder, what is asked for, endings): (commit, {path: answer})}: going through many changes, only the files that differ are read again
 READ = {}
 
 
 def through_files(repository, commit, asked, endings, search):
     """Return {path: what search found} for the files with these endings; search gets the names of files, or None for all of them."""
-    key = (str(repository.root), asked)
+    key = (str(repository.root), asked, tuple(endings))
     known, found = READ.get(key, (None, {}))
     changed = [path for path in repository.git("diff", "--no-renames", "--name-only", "-z", known, commit).split("\0") if path.endswith(tuple(endings))] if known else []
     if known and len(changed) < 1000:
