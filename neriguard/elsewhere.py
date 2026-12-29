@@ -64,10 +64,10 @@ def commands_that_fail(text, workflow, usual):
 
 
 class Elsewhere:
-    """What the head of a change still runs."""
+    """What the head of a change still runs; build holds the [(old path, new path)] of its build files."""
 
-    def __init__(self, repository):
-        self.repository = repository
+    def __init__(self, repository, build=()):
+        self.repository, self.build = repository, build
 
     def tasks(self, commit):
         """Return the Gradle tasks of a commit; reading them takes a while, and most changes never need them."""
@@ -170,6 +170,14 @@ class Elsewhere:
         return bool(links and folders) and all(
             link.owner and not link.everywhere and before.meant(folder, link, script) <= after.reached([(folder, link.owner)])
             for link in links for folder in folders)
+
+    def is_new_program(self, statement):
+        """Whether a statement runs a program that came with this change, while no program that a build file ran before is gone."""
+        before, after = (set(self.repository.tree(commit)) for commit in (self.repository.base, self.repository.head))
+        programs = {name for name in PROGRAM.findall(statement) if name in after}
+        was, now = (set(PROGRAM.findall("\n".join(self.repository.read(commit, path) or "" for path in side if path)))
+                    for commit, side in zip((self.repository.base, self.repository.head), zip(*self.build)))
+        return bool(programs) and not programs & before and not (was & before) - now
 
 
 def command_line(words):

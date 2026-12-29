@@ -158,6 +158,23 @@ CASES = {
     "depend on a check only under a condition": (STOPPED, {}, edited(ROOT, ('dependsOn(verifyScore, ":app:verifyCoverage", verifyLint)', 'dependsOn(verifyScore, verifyLint)\n    if (full) dependsOn(":app:verifyCoverage")'))),
     "move a dependency to another task": (STOPPED, {}, edited(ROOT, ('dependsOn(verifyScore, ":app:verifyCoverage", verifyLint)', "dependsOn(verifyScore, verifyLint)"), (
         "tasks.register(\"verifyAll\")", 'tasks.register("later") {\n    dependsOn(":app:verifyCoverage")\n}\ntasks.register("verifyAll")'))),
+    # The arguments of a check
+    "read the settings of a check from a folder": (LISTED, {}, {**edited(APP, ("quality/limits.json", "quality/limits")), "quality/limits.json": None, "quality/limits/app.json": "{}\n"}),
+    "read the sources of a check from a copy with more of them": (LISTED, {}, edited(APP, ('layout.projectDirectory.dir("src/main/java").asFile', "sources.get().destinationDir"))),
+    "read other settings than before": (STOPPED, {}, edited(APP, ("quality/limits.json", "quality/loose.json"))),
+    "rename the settings of a check to something else": (STOPPED, {}, {**edited(APP, ("quality/limits.json", "quality/few.json")), "quality/limits.json": None, "quality/few.json": "{}\n"}),
+    "drop an option next to a path that moved": (STOPPED, {}, {**edited(APP, ("quality/limits.json", "quality/limits"), ('        "--strict",\n', "")), "quality/limits.json": None, "quality/limits/app.json": "{}\n"}),
+    "read the sources of a check from a copy that a loop puts together": (LISTED, {}, edited(APP, ('layout.projectDirectory.dir("src/main/java").asFile', "sources.get().destinationDir"), (
+        'from(layout.projectDirectory.dir("src/main/java"), project(":core").layout.projectDirectory.dir("src/main/java"))', 'listOf("java", "kotlin").forEach { from("src/main/$it") }'))),
+    "read the sources of a check from a copy without them": (STOPPED, {}, edited(APP, ('layout.projectDirectory.dir("src/main/java").asFile', "sources.get().destinationDir"), (
+        'from(layout.projectDirectory.dir("src/main/java"), project(":core").layout.projectDirectory.dir("src/main/java"))', 'listOf("kotlin").forEach { from("src/main/$it") }'))),
+    "read the sources of a check from a part of them": (
+        STOPPED, {}, edited(APP, ('layout.projectDirectory.dir("src/main/java").asFile', "few.asFile"), ("val coverageData", 'val few = layout.projectDirectory.dir("src/main/java/tiny")\nval coverageData'))),
+    "read a value that the script does not explain": (STOPPED, {}, edited(APP, ('layout.projectDirectory.dir("src/main/java").asFile', "coverageData.get().destinationDir"))),
+    # A task that only reports
+    "add a report beside a new check": (LISTED, {APP: ""}, {APP: 'tasks.register<Exec>("sizeReport") {\n    commandLine("python3", "tools/size.py", "--report-only")\n}\n', "tools/size.py": "LIMIT = 1\n"}),
+    "let a check only report": (STOPPED, {}, edited(APP, ('        "--strict",\n', '        "--strict", "--report-only",\n'))),
+    "put a new program that only reports in the place of a check": (STOPPED, {}, {**edited(APP, ("tools/coverage.py", "tools/cover.py"), ('        "--strict",\n', '        "--strict", "--report-only",\n')), "tools/cover.py": "LIMIT = 9\n"}),
     # Filters that were there before
     "split a filtered command in two": (NOTHING, {FLOW: flow(job("device", DEVICE + NOT_MANUAL))}, {FLOW: flow(job("device", f"./gradlew :local:connectedDebugAndroidTest {NOT_MANUAL} && ./gradlew :app:connectedDebugAndroidTest {NOT_MANUAL} --stacktrace"))}),
     "add checks in front of a filtered one": (

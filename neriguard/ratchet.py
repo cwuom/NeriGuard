@@ -10,7 +10,7 @@ from .config import CODE, key_matches, matches
 from .elsewhere import Elsewhere
 from .filters import RUNS_TESTS, apart, filtered_before, no_longer_apart, option
 from .findings import Finding
-from .gradle_tasks import COMMAND
+from .gradle_tasks import COMMAND, LITERAL, parts, script_of
 from .source import mask
 from .steps import CONDITION, Part, compared, folded
 from .testsuite import JVM
@@ -141,7 +141,7 @@ def without_comments(path, text):
 
 
 def rewired(path, before, after, elsewhere):
-    """Return statements of a build script that decide how a check runs and that lost a part; additions are fine."""
+    """Return [(statement, decide)] for those of a build script that decide how a check runs and that lost a part; additions are fine."""
     def lines(text):
         return [line for line in text.splitlines() if GATE_LINE.search(line)]
 
@@ -154,16 +154,17 @@ def rewired(path, before, after, elsewhere):
             line = pattern.sub(lambda match: NUMBER.sub("N", match[0]), line)
         return re.findall(r'\w+', line)
 
-    now, found = [words(line) for line in lines(after)], []
+    now, found = [(words(line), line) for line in lines(after)], []
     for line in dict.fromkeys(lines(before)):
-        lost = min((set(words(line)) - set(other) for other in now), key=len, default=set())
+        lost, closest = min(((set(words(line)) - set(other), text) for other, text in now), key=lambda one: len(one[0]), default=(set(), ""))
         # set(72 - 20) names the old limit but is another one
-        if not (words(line) not in now if limits(line) else lost or not now):
+        if not (all(words(line) != other for other, _ in now) if limits(line) else lost or not now):
             continue
         if DEPENDS.search(line) and not COMMAND.search(line) and elsewhere.still_brought(path, places(before, line)):
             continue
         # A long command is cut off, so name what is missing
-        found.append(f"{line[:160]}{f' (without {chr(44).join(sorted(lost)[:4])} now)' if 0 < len(lost) <= 4 else ''}")
+        found.append((f"{line[:160]}{f' (without {chr(44).join(sorted(lost)[:4])} now)' if 0 < len(lost) <= 4 else ''}",
+                      limits(line) or not same_command(line, closest, script_of(after), elsewhere.repository)))
     return found
 
 
@@ -174,6 +175,44 @@ def places(text, statement):
         inside = line == statement if line else inside
         found |= {number} if inside else set()
     return found
+
+
+def same_command(old, new, script, repository):
+    """Whether a command still gets every argument, and only looks for a file or folder at another place."""
+    def arguments(statement):
+        match = COMMAND.search(statement)
+        masked = mask(statement)[match.end():].rstrip(" )}") if match else ""
+        return parts(statement[match.end() + 1:match.end() + len(masked)], masked[1:]) if masked.startswith("(") else []
+
+    was, now = arguments(old), arguments(new)
+    for place, value in enumerate(was):
+        option = was[place - 1] if place else ""
+        if value not in now and not (re.match(r'["\']-', option) and option in now[:-1] and same_place(value, now[now.index(option) + 1], script, repository)):
+            return False
+    return bool(was)
+
+
+def same_place(old, new, script, repository):
+    """Whether a new path stands for the old one: its file moved, or the value that the script names now contains it."""
+    was, now = ([one[0] or one[1] for one in LITERAL.findall(value)] for value in (old, new))
+    if len(was) != 1:
+        return False
+    if len(now) == 1 and LITERAL.sub("", old) == LITERAL.sub("", new):
+        def there(commit, name):
+            return any(f"/{path}/".find(f"/{name.strip('/')}/") >= 0 for path in repository.tree(commit))
+
+        def stem(name):
+            return name.rstrip("/").rsplit("/", 1)[-1].split(".")[0]
+
+        return stem(was[0]) == stem(now[0]) and there(repository.base, was[0]) and not there(repository.head, was[0]) and there(repository.head, now[0])
+
+    def contains(definition):
+        # It has to name exactly the old place and not one below it, or have it from a loop: "src/main/$language"
+        texts = [one[0] or one[1] for one in LITERAL.findall(definition)]
+        found = [re.fullmatch("(.+)".join(map(re.escape, re.split(r'\$\w+|\$\{\w+\}', text))), was[0]) for text in texts]
+        return any(match and set(match.groups()) <= set(texts) for match in found)
+
+    return any(contains(script.values[word]) for word in re.findall(r'\w+', mask(new)) if word in script.values and word not in old)
 
 
 def thresholds(path, text):
@@ -324,7 +363,7 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
         if not meaning and part.step and PIPED.search(text) and not re.search(r'\bpipefail\b|\bPIPESTATUS\b', body) and not re.search(r'^\s*shell:\s*["\']?bash\b', after, re.MULTILINE):
             meaning = "passes when the check fails, because the shell only looks at the last command of a pipe"
         if meaning:
-            harmless = split and meaning in FILTERS[:2]
+            harmless = split and meaning in FILTERS[:2] or script and meaning == "only reports instead of failing" and elsewhere.is_new_program(text)
             found.append((number + 1, f"{meaning}: {text[:160]}", part.decide and not harmless and not (seen and instead)))
     if stepped and before and after:
         found += [(number + 1, f"still leaves out {name}, and nothing runs just that any more", True)
@@ -332,7 +371,7 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
     more = excluded(path, after) - excluded(path, before)
     found += [(1 + next((number for number, line in enumerate(lines) if entry in line), 0), f"leaves tests out: {entry}", before is not None or replaces) for entry in sorted(more)]
     if script and before and after:
-        found += [(0, f"changed how a check runs: {line}", True) for line in rewired(path, before, after, elsewhere)]
+        found += [(0, f"changed how a check runs: {line}", decide) for line, decide in rewired(path, before, after, elsewhere)]
     return found
 
 
@@ -340,7 +379,7 @@ def settings(repository, config):
     """Return the findings about build scripts, workflows, tool settings and the registers of the project."""
     found, limits = [], {}
     build = [(old, new) for old, new in repository.changes if BUILD_FILES.search(new or old) and not config.is_test(new or old) and not config.ignored(new or old)]
-    elsewhere = Elsewhere(repository)
+    elsewhere = Elsewhere(repository, build)
     for old, new in build:
         path = new or old
         before, after = repository.before(old), repository.after(new)
