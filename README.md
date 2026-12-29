@@ -36,7 +36,7 @@ It does not decide whether the code is good. It shows where a green result means
 | **Evidence report** | one Markdown page from the JSON that `check` and `verify` write, with every run, count and commit | `report` |
 | **GitHub Actions integration** | a check that a pull request cannot edit | [action](docs/github-actions.md) |
 
-The static check reads Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests. The experiments work with Gradle, pytest and every tool that writes JUnit XML.
+The static check reads Kotlin, Java, Python, JavaScript, TypeScript, Go, Swift and Rust tests, in Rust also those that stand beside the code. The experiments work with Gradle, pytest and every tool that writes JUnit XML.
 
 ## An example
 

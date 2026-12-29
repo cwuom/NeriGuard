@@ -22,7 +22,7 @@ A guard that hides its gaps is worse than none, because people rely on it. This 
 - **Unusual ways to write a command.** The commands of workflows are recognized by their text. `pip --log pip.log install pytest` still looks like a run of pytest, and a check whose name is put together from variables is not seen.
 - **A skip in a shared `conftest.py`.** A fixture that skips is followed within one file. In `conftest.py` it is not connected to the tests that use it.
 - **A fix with a trivial test.** `fix-without-test` asks for a test file that changed in more than its comments. Whether that test has to do with the fix is only known after an experiment.
-- **A new test that returns before its only check.** Python tests are read with a parser, so this is found there. In the other languages an early `return` is only noticed when an existing test gets one.
+- **A new test that returns before its only check.** Python tests are read with a parser, so this is found there, and in Rust the blocks are followed. In the other languages an early `return` is only noticed when an existing test gets one.
 - **A deleted test whose subject seems to be gone.** When shipped code loses a name that a deleted test uses, the test counts as gone together with its subject. An unrelated name that is spelled the same excuses it as well. Experiment B still runs the deleted test.
 - **Settings over several lines.** Options of a test tool are read where they stand on one line or in a list of known names. A list that is put together somewhere else is not followed.
 - **Failures that are asked for and then ignored.** Catching an assertion and only printing it is found; storing it in a variable that nobody reads afterwards is not.
@@ -30,11 +30,15 @@ A guard that hides its gaps is worse than none, because people rely on it. This 
 
 ## Languages
 
-Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests are read. They are read by small hand-written scanners and not by a compiler, except Python, for which the standard library has a parser. That keeps the tool free of dependencies and able to read a commit that does not build. The price:
+Kotlin, Java, Python, JavaScript, TypeScript, Go, Swift and Rust tests are read. They are read by small hand-written scanners and not by a compiler, except Python, for which the standard library has a parser. That keeps the tool free of dependencies and able to read a commit that does not build. The price:
 
 - Macros, code generation and tests created in a loop at run time are not seen.
 - Regular expression literals, nested templates and unusual formatting can confuse a scanner. Then a test may be read wrongly in both versions, which usually cancels out.
-- Test files in other languages (Ruby, Rust, C#, C++, PHP, ...) are listed as `not-read` when they are changed or deleted, so that nobody takes silence for approval. New ones are not. The experiments work for them through a [command](configuration.md#any-other-tool), but a deleted test is not recognized as one; when it would fail, that appears as changed behavior.
+- Rust tests that a macro of the project writes (`macro_rules!`), doc tests, and tests that come in with `include!` are not seen. The common test attributes, `rstest`, `test_case`, `proptest!`, `quickcheck!` and `insta` are known.
+- `#[cfg(...)]` is read for what it says about tests, debug builds and conditions that never hold. Whether a feature or a system is on in CI is not known. A new test under such a condition gets the benefit of the doubt, and an old one that gets one is reported.
+- Rust has no way to say at run time that a test was skipped. A test that returns because something is missing looks green, and that is what the finding says; the repair is `#[ignore]` with a reason, or a job that has what the test needs.
+- A Rust module may have a test of the same name as another one, and helpers are found by name within a file. Two helpers of the same name in two modules of one file are taken for one.
+- Test files in other languages (Ruby, C#, C++, PHP, ...) are listed as `not-read` when they are changed or deleted, so that nobody takes silence for approval. New ones are not. The experiments work for them through a [command](configuration.md#any-other-tool), but a deleted test is not recognized as one; when it would fail, that appears as changed behavior.
 
 ## The experiments
 
@@ -49,6 +53,7 @@ Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests are read. They 
 - **A version in a section of its own.** `version = "1.0.1"` below `[dependencies.serde]` looks like a new version of the project itself, so the old dependency is not installed. In one line, `serde = "1.0.1"`, it is recognized.
 - **Reports of Gradle** from an earlier run are deleted before the tests start, and they are not put back.
 - **Installed programs.** A dependency is swapped by the `setup` commands of the project. Whatever they do not install, such as the version of Node or of a system library, stays the same.
+- **Rust tests in the file of their code.** The experiments swap files, so these tests cannot be tried on the old code. A fix that has no other test is "not provable". A test in `tests/` or in a module with a file of its own (`src/price/tests.rs`) can be tried. When such a module does not compile with the old code, its file is left out, and since `mod tests;` still asks for it, nothing of that crate runs.
 - **Names that a tool makes up.** A result is matched to a test by its name. A tool that reports other names than the source has leaves these tests as "gave no result", and the proof stays open.
 - **Working in the checkout meanwhile.** Files that the change touches are watched, and a result is taken back when one of them was edited while the tests ran. Other files are not watched. Use a separate worktree or CI.
 - **A network failure looks like a failed test.** When a tool downloads something during the tests and cannot reach it, the tests fail for that reason. On both sides that counts as unstable, on one side only it can look like evidence. The message in the report shows it.

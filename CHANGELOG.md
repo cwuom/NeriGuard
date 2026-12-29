@@ -11,6 +11,7 @@ New rules may turn a check red that was green before. Set them to `look` in `[ru
 - `test-off` also covers tests that no tool starts.
 - `test-weaker` also covers larger tolerances, lost order, partial comparisons and shorter expected texts.
 - `audit`: the same questions about every test of a commit, not only about those that a change touched.
+- Rust tests are read, in files of their own and beside the code: a file with `#[cfg(test)] mod tests` counts as shipped code and as a test, each for its part. All rules apply to them, `relaxed-build` and `relaxed-setting` know cargo, clippy and nextest, and `verify` finds the results of nextest.
 - Fewer false alarms, see [the results](docs/results.md).
 - `study/tricks`: 135 made-up changes with a known answer, 85 shortcuts and 50 honest ones, to measure the rules on.
 

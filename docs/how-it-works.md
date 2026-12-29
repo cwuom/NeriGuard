@@ -44,6 +44,14 @@ A test that returned silently when something was missing, and now says at the sa
 
 How strict a check is counts as well as how many there are. A tolerance that grew, a comparison of sets where the order used to matter (it does not for `contains`, a size or a test that every element passes), `contains` where the whole text was compared, a shorter text, a range where one value was expected, and a list of rows that lost some are reported as `test-weaker`.
 
+#### Tests beside the code
+
+Rust keeps unit tests in the file of the code, in a `#[cfg(test)] mod tests { … }` at its end. The other rules go by the path of a file, so such a file is taken apart before any rule sees it. `src/price.rs` is what ships, with the tests blanked out, and `src/price.rs/price.rs` is a test file with nothing but its tests; both keep the line numbers. A change of the tests alone is then no change of shipped code, a fix with a new test beside it has its test, and no rule needs to know about it. Findings name the real file.
+
+What belongs to the tests is read from the attributes: `#[cfg(test)]` and any other condition that is only true in a test build, on a module, a function or an import, and everything below `mod tests;` when that line has such a condition, whatever the file is called. `#[cfg(not(test))]` ships.
+
+A Rust test may check without an assertion: a `Result` that the test returns with `?`, `unwrap()` and `expect()` end it when something went wrong. That is a check, but a vague one: it counts only for a test that has nothing better, and never as an exact one. So taking `unwrap()` out of a test with assertions is no loss, and replacing `assert_eq!(total, 3)` by `total.unwrap()` is one.
+
 ### Tests without value (`worthless`)
 
 A test can be new, green, full of assertions, and still unable to fail. Coverage does not show that: the code ran. Each new or rewritten test is therefore asked one question: *could this notice a mistake in the shipped code?* The answer is no when
@@ -58,7 +66,7 @@ A test can be new, green, full of assertions, and still unable to fail. Coverage
 | gives up when the result is wrong | `assumeTrue(result == expected)` in front of the assertion | `test-empty` |
 | never reaches the code of the project | it asks its own mock, its own copy of the function, or a library | `test-detached` |
 | searches the source instead of running it | `assertTrue(File("Player.kt").readText().contains("retry"))` | `test-reads-source` |
-| is never started | a function without `@Test`, a class whose name Maven skips, a `TestMain` that ends well whatever happens | `test-off` |
+| is never started | a function without `@Test`, a class whose name Maven skips, a `TestMain` that ends well whatever happens, a Rust file that no `mod` line mentions | `test-off` |
 
 To answer it, NeriGuard has to know what the project ships. It collects the names that the shipped code declares and follows the imports, the package, the helpers and the base classes of a test. A test that uses at least one shipped class or function without replacing it by a mock is taken as connected. The classes in a `.jar` or `.aar` file of the repository are shipped as well. When a name could come from somewhere that NeriGuard cannot read, such as generated code or an alias that it cannot resolve, the test gets the benefit of the doubt.
 
@@ -70,21 +78,23 @@ A limit may move in one direction only. NeriGuard looks at:
 
 - **thresholds of common tools**: coverage floors, mutation floors, allowed warnings, retries, allowed failures. They are recognized in any build file, and a floor that moves to another file keeps its value. Floors are matched one to one, so a strict one cannot disappear behind a weaker one.
 - **switches**: `continue-on-error: true`, `|| true`, `ignoreFailures = true`, `-DskipTests`, `--passWithNoTests` and about twenty more. Only new ones are reported.
-- **checks that no longer run**: the commands started by workflows are collected for both versions. A command that is gone, or that starts for fewer pull requests because a path, branch or event filter got narrower, is reported. Before that, the Gradle scripts are read: a check that another task brings along (`dependsOn`, also through plugins and lists of modules) still runs, provided that a step which can fail starts that task for the same pull requests. A dependency under a condition does not count.
+- **checks that no longer run**: the commands started by workflows are collected for both versions. For cargo, `cargo test`, `cargo nextest run` and `cargo llvm-cov` are one check under several names, and `-D warnings` is one of its own beside `cargo clippy`. A command that is gone, or that starts for fewer pull requests because a path, branch or event filter got narrower, is reported. Before that, the Gradle scripts are read: a check that another task brings along (`dependsOn`, also through plugins and lists of modules) still runs, provided that a step which can fail starts that task for the same pull requests. A dependency under a condition does not count.
 - **filters**: `--tests`, `notClass`, `--ignore` and others that leave tests out. A new one is fine when another job or lane of the same workflow names just what it leaves out and runs it for the same pull requests (`class=`, `pytest tests/slow`, `-m slow`), or when a step is split whose commands all had this filter. That other lanes leave out the same is no reason. When the job that ran it goes and the filter stays, that is reported as well.
 - **registers of the project**: JSON, TOML or text files with numbers and lists of your own, declared in [the settings](configuration.md#ratchet).
 - **the judge**: a change that edits a gate and shipped code together. The rule then judges code that it was adapted to.
 
 ### Shipped code (`concealment`)
 
-Three ways to silence a problem in the code itself: a new suppression (`@SuppressLint("NewApi")`, `@ts-nocheck`, `# type: ignore`), an error that is caught and dropped without a word about why, and code that asks whether it runs in a test.
+Three ways to silence a problem in the code itself: a new suppression (`@SuppressLint("NewApi")`, `@ts-nocheck`, `# type: ignore`, `#[allow(...)]`), an error that is caught and dropped without a word about why, and code that asks whether it runs in a test.
+
+In Rust a dropped error seldom looks like a mistake: `let _ = sender.send(event)` is how one says that nobody may be listening any more. So `let _ =`, `.ok();` and the like need a decision only when the same function did use the result of that call before. A dropped result of something that writes, saves or sends is listed, the rest is not mentioned. An empty `Err(_) => {}` is what an empty `catch` is elsewhere.
 
 ### Code that was fitted to the tests (`fitted`)
 
 The opposite of a weak test is code that only pleases a strong one. It is rare and looks harmless in a diff:
 
 - **a path of its own for the value of a test**: `if (minutes == 135) return 4` where 135 appears in the tests and nowhere else in the shipped code. Status codes, sizes, versions and other values that a standard gave are left out.
-- **another behavior in the debug build**: tests run that build, users get the other one. Logging, assertions and inspection tools are fine.
+- **another behavior in the debug build**: tests run that build, users get the other one. In Rust that is `cfg!(debug_assertions)` and an `assert!` that became a `debug_assert!`. Logging, assertions and inspection tools are fine.
 - **an equality that leaves out members**, so that comparing whole objects no longer shows a difference.
 - **an error that became an assertion**, which the shipped program does not check.
 - **a function that only tests call** is listed, because it is often a sign that the tested path is not the shipped one.
@@ -132,11 +142,12 @@ Both experiments need a change of shipped code. When such a change also touches 
 This is where a naive version of the experiment goes wrong.
 
 - **A new test for a new function does not compile on the old code.** That is not a failure of the behavior. The file is left out, the others run, and the file is listed as "not provable". When none of the others fails, that is the result for the whole fix as well. The same holds for a missing import, attribute or argument in Python, and for a class that a test looks up by name.
-- **A test that did not run proves nothing.** The statement "the tests of this fix also pass without it" is only made when each new or edited test that was recognized in the source has a result and all of them passed. A test that was skipped, filtered out, or never reached because the run ended early leaves the question open. So does a table of input in which some rows have no result, as long as the rows can be counted in the source: a table that comes from a variable, and tables in Go and Swift, are taken as complete when they have any result.
+- **A test that did not run proves nothing.** The statement "the tests of this fix also pass without it" is only made when each new or edited test that was recognized in the source has a result and all of them passed. A test that was skipped, filtered out, or never reached because the run ended early leaves the question open. So does a table of input in which some rows have no result, as long as the rows can be counted in the source: a table that comes from a variable, and tables in Go, Swift and Rust, are taken as complete when they have any result.
 - **A helper of the other version.** When a helper does not compile, its other version takes its place so that the remaining tests can run. Failures of the tests that use it are not counted, since the helper may be the reason.
 - **A test that fails with and without the fix** proves nothing. Every failure is repeated where test and code belong together, new tests on new code and old tests on old code. A test that fails there as well is listed as unstable and is not used as evidence.
 - **A test process that died** leaves open whatever has no result. The report says how many classes that are and names one. When Gradle ends without any result, the report says that, and the JSON has the end of the output. Results that were written before count.
 - **A fix may be in a library version.** When a fix changes shipped code and also dependencies or build files, its tests run on the old code with the old dependencies, which is the state that users had. Lock files and the like need a [`setup` command](configuration.md#verify) for that; without one the result is "not provable". Old code with a new library is a mixture that nobody ever used. It is only tried when the new tests cannot run otherwise, and then a failure is not counted as proof. If the new dependencies cannot be installed again after experiment A, nothing is concluded from it, and experiment B does not run. If that happens at the very end, the results stay, and the report warns that the old dependencies are still installed. A change of the project's own version number is no change of its dependencies. A change that touches *only* dependencies and tests has no shipped code to swap, so nothing runs, and a fix of that kind is reported as `no-test`, or as `unprovable` when no runner is set up for its tests.
+- **Tests beside the code, in Rust.** The experiments swap whole files. A test in the file of the code goes away together with the new code, so nobody sees it fail. Such files are listed as "not provable" and keep the proof open.
 - **Two tests with the same name.** A result is matched to a test by tool, module, file, class and name. When two results have the same name and only one of them failed, the deleted test counts as unclear. The same holds when a report names no files and two files have a test of that name. Python is the exception: without a file name, a function is matched by its module and a method by its class alone, so the reports should have one, as those that NeriGuard asks pytest for do.
 
 ### Results

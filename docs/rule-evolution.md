@@ -92,7 +92,7 @@ Running `verify` on [76 pull requests](results.md#do-the-tests-of-a-fix-fail-wit
 
 ## Adding a rule
 
-1. Write the shortcut as a case in `tests/pair_cases.py` (two small versions of a file), `tests/language_cases.py` or `tests/kotlin_cases.py`, and see it pass unnoticed.
+1. Write the shortcut as a case in `tests/pair_cases.py` (two small versions of a file), `tests/language_cases.py`, `tests/rust_cases.py` or `tests/kotlin_cases.py`, and see it pass unnoticed.
 2. Write the honest change that looks most like it.
 3. Change the rule until both are right.
 4. Run `neriguard history` on a real repository before and after. Look at every change that is new in the list.

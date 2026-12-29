@@ -18,7 +18,7 @@ build_code = ["build-logic/**"]
 
 | Key | Without it |
 |---|---|
-| `tests` | the usual places: `src/test`, `tests/`, `__tests__/`, `*_test.go`, `test_*.py`, `*.test.ts`, `*Test.java`, snapshots, ... |
+| `tests` | the usual places: `src/test`, `tests/`, `__tests__/`, `*_test.go`, `test_*.py`, `*.test.ts`, `*Test.java`, snapshots, ... In Rust also what stands below `#[cfg(test)]` in any file, whatever is set here |
 | `product` | every source file that is not a test, a tool, a build script or an example |
 | `ignore` | nothing. Ignored files are neither tests nor shipped code |
 | `build_code` | code that builds the project; it is neither. `verify` swaps everything below `src/main/` together with the shipped code, also when it is listed here |
@@ -78,7 +78,7 @@ Without a setting a rule decides for itself: a clear case fails, a doubtful one 
 dangerous = ["MyLintRule"]
 ```
 
-Names of suppressions that need a decision, in addition to the built-in list of those that end in crashes, wrong results or leaked data (`NewApi`, `MissingPermission`, `@ts-nocheck`, `eslint-disable` without a rule, ...).
+Names of suppressions that need a decision, in addition to the built-in list of those that end in crashes, wrong results or leaked data (`NewApi`, `MissingPermission`, `@ts-nocheck`, `eslint-disable` without a rule, `unused_must_use`, ...).
 
 ## `[gates]`
 
@@ -186,6 +186,29 @@ tests = ["**/*.test.ts"]
 command = ["npx", "vitest", "run", "--reporter=junit", "--outputFile={report}", "{files}"]
 report = "build/report.xml"
 ```
+
+For Rust, [nextest](https://nexte.st) writes such a report. Its place is set in `.config/nextest.toml`, and it lies below `target/nextest/` and the name of the profile:
+
+```toml
+# .config/nextest.toml
+[profile.ci]
+fail-fast = false
+
+[profile.ci.junit]
+path = "junit.xml"
+```
+
+```toml
+# neriguard.toml
+[[verify.runner]]
+kind = "command"
+name = "nextest"
+tests = ["**/tests/**/*.rs", "**/tests.rs"]
+command = ["cargo", "nextest", "run", "--workspace", "--profile", "ci"]
+report = "target/nextest/ci/junit.xml"
+```
+
+Cargo selects tests by name and not by file, so the command has no `{files}` and all tests run. A filter such as `"-p", "shop"` or `"--lib"` keeps that short. Tests in the file of their code [cannot be tried on the old code](limits.md#the-experiments).
 
 `tests` says which test files this tool runs, seen from `root`. Without it, a tool of the kind `command` runs all test files below its `root`.
 
