@@ -311,6 +311,10 @@ class Tasks:
             task = waiting.pop()
             if task in found or task in apart or (ALL, task[1]) in apart or any(one.fullmatch(task[1]) for one in short):
                 continue
+            if task[0] == ALL and any(name == task[1] for _, name in apart):
+                # All modules but one are no longer all of them
+                waiting += [(folder, task[1]) for folder in self.folders]
+                continue
             found.add(task)
             waiting += self.brought(task)
         return found

@@ -149,6 +149,13 @@ CASES = {
     "leave a check out that only a comment of a script names": (
         STOPPED, {FLOW: flow(job("quick", f"python3 {SCRIPT}"), job("tests", "./gradlew verifyAll")), SCRIPT: "# tools/score.py\nrun()\n"},
         {FLOW: flow(job("quick", f"python3 {SCRIPT}"), job("tests", "./gradlew verifyAll -x verifyScore")), SCRIPT: "# tools/score.py\nrun()\n"}),
+    "leave one module out of the tests of all": (STOPPED, {FLOW: flow(job("tests", "./gradlew test"))}, {FLOW: flow(job("tests", "./gradlew test -x :app:test"))}),
+    "leave one module out of the tests of all and run another one": (
+        STOPPED, {FLOW: flow(job("tests", "./gradlew test"))}, {FLOW: flow(job("tests", "./gradlew test -x :app:test"), job("core", "./gradlew :core:test"))}),
+    "leave one module out of the tests of all and run it in a job of its own": (
+        NOTHING, {FLOW: flow(job("tests", "./gradlew test"))}, {FLOW: flow(job("tests", "./gradlew test -x :app:test"), job("app", "./gradlew :app:test"))}),
+    "divide the tests of all modules between two jobs": (
+        NOTHING, {FLOW: flow(job("tests", "./gradlew test"))}, {FLOW: flow(job("tests", "./gradlew test -x :app:test"), job("app", "./gradlew test -x :core:test"))}),
     # What a task depends on
     "split the dependencies of a task": (NOTHING, {}, edited(ROOT, ('dependsOn(verifyScore, ":app:verifyCoverage", verifyLint)', 'dependsOn(verifyScore)\n    dependsOn(":app:verifyCoverage")\n    dependsOn(verifyLint)'))),
     "put a dependency into a task of its own": (NOTHING, {}, edited(ROOT, ('dependsOn(verifyScore, ":app:verifyCoverage", verifyLint)', 'dependsOn(verifyApp, verifyLint)'), (
