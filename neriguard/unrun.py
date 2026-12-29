@@ -5,6 +5,7 @@ import re
 import tomllib
 
 from . import jvm, rust
+from .discovery import passed_over
 from .findings import Finding
 from .outline import mask_script
 from .rust_tests import attributes_of, checks, switched_off
@@ -43,7 +44,7 @@ def unrun(repository, config, old_cases, new_cases):
             found += unmarked_rust(repository, new, text, known, before)
             if not old and ours and rust.file_of(new) == new:
                 found += undeclared(repository, new, len(ours))
-    return found + left_out_modules(repository, config) + left_out_targets(repository, config)
+    return found + passed_over(repository, config, new_cases) + left_out_modules(repository, config) + left_out_targets(repository, config)
 
 
 def unmarked(repository, path, text, known, before):

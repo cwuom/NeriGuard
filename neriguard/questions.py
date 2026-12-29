@@ -221,7 +221,7 @@ class Scene:
             conditions = self.conditions(start)
             return Check(start, end, conditions, None, not conditions)
         tree = self.read(start, end)
-        return Check(start, end, asks(tree) if tree and not fails else None, tree, fails)
+        return Check(start, end, simple(asks(tree)) if tree and not fails else None, tree, fails)
 
     def conditions(self, offset):
         """Return what has to hold in Go so that a test does not come to this place, or None."""
@@ -255,13 +255,16 @@ class Scene:
     def bracket(self, at):
         before = self.masked[max(0, at - 300):at]
         name = re.search(r'(?<![\w$])([\w$]++)\s*+(?:<[^<>()]*+>)?\s*$', before)
-        if not name or name[1] in ("if", "for", "while", "when", "switch", "catch", "return", "func", "function", "in", "of"):
+        if not name or not before[:name.start()].endswith(".") and name[1] in ("if", "for", "while", "when", "switch", "catch", "return", "func", "function", "in", "of"):
             return None
         return Frame("call", at, closing(self.masked, at), name[1], (self.statement(at), at))
 
     def brace(self, at):
         """Say what the block is that opens at an offset."""
         start, last = self.statement(at), closing(self.masked, at)
+        while self.ending == ".go" and self.masked[start - 1:start] == ";":
+            # if got := f(); got != want {
+            start = self.statement(start - 1)
         head = self.masked[start:at]
         said = head.strip()
         opening = start + len(head) - len(head.lstrip())
@@ -321,6 +324,15 @@ class Scene:
 
 
 OPPOSITE = {"==": "!=", "!=": "==", "<": ">=", ">": "<=", "<=": ">", ">=": "<", "in": "not in", "not in": "in"}
+
+
+def simple(tree):
+    """Return a question without == true and == false."""
+    if tree and tree[0] == "both" and tree[1] in ("==", "!="):
+        for one, other in ((tree[2], tree[3]), (tree[3], tree[2])):
+            if other[0] == "constant" and isinstance(other[1], bool) and one[0] in ("both", "one", "call"):
+                return one if other[1] is (tree[1] == "==") else negated(one)
+    return tree
 
 
 def negated(tree):

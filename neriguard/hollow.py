@@ -2,10 +2,12 @@
 
 import re
 
+from . import jvm
+from .echoes import Echoes
 from .expression import Unknown, called, evaluate, parts
 from .outline import SCRIPT
-from .questions import FAILS, JVM, NOTHING, Scene, negated
-from .shipped import NO_RESULT, Shipped
+from .questions import FAILS, JVM, NOTHING, Scene, about, negated
+from .shipped import NO_RESULT, Shipped, declared_in
 from .worthless import LISTENS, NOTICED, RUNS_NOW, Problem
 
 
@@ -40,7 +42,18 @@ class Asked:
         self.file, self.visible, self.shared, self.chunks = judge.about(case.path, cases)
         self.scene = Scene(case.path, case.body, self.file)
         self.shipped = shipped_by(judge)
-        self.own = {name for one in self.chunks for name in one.names}
+        self.declared = {}
+        self.echoes = Echoes(self)
+
+    def mine(self, name):
+        """Return the functions with this name that the test file declares."""
+        if name not in self.declared:
+            self.declared[name] = [one for one in declared_in(self.case.path, self.file, name) if one.kind == "function"] if re.search(rf'(?<!\w){re.escape(name)}\b', self.file) else []
+        return self.declared[name]
+
+    def extends(self, name):
+        """Whether the test file declares an extension with this name."""
+        return re.search(rf'\bfun\s+(?:<[^>]*>\s*)?[\w.]+(?:<[^()]*?>)?\??\s*\.\s*{re.escape(name)}\s*\(', self.scene.mask(self.file)) is not None
 
     # What the values are
 
@@ -65,9 +78,16 @@ class Asked:
         if not tree or tree[0] != "call" or tree[1][0] not in ("name", "dot"):
             return []
         name = called(tree)
-        if tree[1][0] == "name" and name in self.own:
+        if self.mine(name) and (tree[1][0] == "name" or self.extends(name)) or tree[1][0] == "dot" and self.foreign(tree[1][1]):
             return []
         return self.shipped.functions(self.case.path, name, self.owner(tree[1][1]) if tree[1][0] == "dot" else "")
+
+    def foreign(self, tree):
+        """Whether something is a module or a class of a library."""
+        if tree[0] != "name" or tree[1] in self.visible or tree[1] in self.scene.assigned or tree[1] in self.scene.outside:
+            return False
+        name = re.escape(tree[1])
+        return re.search(rf'^\s*(?:import|from)\b[^\n]*(?<!\w){name}(?!\w)|^\s*(?:\w+\s+)?"(?:[\w./-]+/)?{name}"\s*$', self.file, re.MULTILINE) is not None
 
     def from_code(self, tree, depth=0):
         """Whether a value comes out of the code: a function of the project made it."""
@@ -146,10 +166,9 @@ class Asked:
 
     def nothing_in(self, tree):
         """Return why a check of every element says nothing, as (reason, whether that is sure), or None."""
-        paired = self.paired(tree)
-        if paired:
-            return paired
         filled = self.filled(tree)
+        if filled is not False and any(one[0] == "call" and called(one) in ("zip", "zipped") for one in parts(self.resolved(tree))):
+            return self.paired(tree)
         if filled is False:
             return "goes through a list that has nothing in it", True
         if filled == "asked" and not self.counted(tree):
@@ -212,6 +231,8 @@ class Asked:
         if question[0] == "both":
             _, sign, left, right = question
             if sign in ("and", "or"):
+                if sign == "or" and any(one and one[:2] == ("both", "==") and NOTHING in one[2:] and any(re.search("err|fail", said, re.IGNORECASE) and said in about(other) for said in about(one)) for one, other in ((left, right), (right, left))):
+                    return "passes as well when no error comes", True
                 found = [self.pointless(left), self.pointless(right)]
                 return next(filter(None, found)) if all(found) or sign == "or" and any(one and one[1] for one in found) else None
             if sign == "!=" and NOTHING in (left, right):
@@ -355,8 +376,10 @@ class Asked:
             return None
         if tree[0] == "range" and any(one[0] == "call" and called(one) in ("minOf", "min") and sum(self.is_size(given) for given in one[2]) > 1 for one in parts(tree[2])):
             return "compares two lists only up to the end of the shorter one", True
-        if tree[0] == "call" and called(tree) in ("enumerate", "withIndex", "entries", "iter", "range") and tree[2]:
-            tree = tree[2][0] if not (tree[2][0][0] == "call" and called(tree[2][0]) == "len") else tree[2][0][2][0]
+        if tree[0] == "call" and tree[2] and (called(tree) == "enumerate" or called(tree) == "range" and len(tree[2]) == 1):
+            tree = tree[2][0]
+            if tree[0] == "call" and called(tree) == "len" and tree[2]:
+                tree = tree[2][0]
         left = self.nothing_in(tree)
         return left or self.sorted_out(frame, tree, conditions)
 
@@ -444,20 +467,25 @@ class Asked:
         if re.fullmatch(r'launch|async', name) and re.search(r'\bLAZY\b', scene.masked[frame.span[0]:frame.first]):
             kept = re.search(r'\b(\w+)\s*(?::[^=\n]*)?=(?!=)', scene.masked[frame.span[0]:frame.first].split("(")[0])
             return None if kept and re.search(rf'\b{kept[1]}\b', scene.masked[frame.last:]) or re.match(r'\s*\.\s*(?:start|join|await)', scene.masked[frame.last:]) else ("checks something in a coroutine that nobody starts", True)
-        if GOES_THROUGH.match(name):
+        if GOES_THROUGH.match(name) and not self.shipped.functions(self.case.path, name):
             subject = self.subject(frame)
             return self.nothing_in(subject) if subject else None
-        if NOTICED.search(scene.masked) or TELLS.search(scene.masked) or "<-" in scene.masked:
-            return None
         if WHEN_PRESENT.match(name):
             return f"only checks something in {name}, and nothing fails when there is no value", True
         if AFTER_AN_ERROR.match(name):
             return "passes as well when no error comes: it only checks something for the error", True
+        if self.waits():
+            return None
         if LATER.match(name) or name == "async" and self.case.path.endswith(".swift"):
             return "only checks something in code that runs on its own, and nothing waits for it", True
-        if RUNS_NOW.match(name) or name in self.own or name in self.shared:
+        if self.mine(name) or name in self.shared or RUNS_NOW.match(name) and not self.shipped.functions(self.case.path, name):
             return None
-        return self.kept_by_the_code(name, frame)
+        return self.kept_by_the_code(name)
+
+    def waits(self):
+        """Whether something in the test waits for code that runs on its own, or fails when it never ran."""
+        said = FAILS.sub(" ", self.scene.masked)
+        return NOTICED.search(said) is not None or TELLS.search(said) is not None or "<-" in said
 
     def subject(self, frame):
         """Return the tree of the list whose elements a call goes through."""
@@ -477,9 +505,11 @@ class Asked:
             return None
         if not waited:
             return "checks something behind a promise that nobody waits for", True
-        second = name == "then" and "," in re.sub(r'\([^()]*\)|\{[^{}]*\}', "", scene.masked[frame.first + 1:check.at])
-        chain = scene.masked[start:frame.last]
-        if (name == "catch" or second) and not FAILS.search(chain):
+        given = jvm.split(scene.masked, frame.first)
+        second = name == "then" and len(given) > 1 and check.at > frame.first + 1 + len(given[0])
+        # What fails when the promise is kept
+        kept_ = [given[0]] if second else [scene.masked[match.end():self.closing(match.end() - 1)] for match in re.compile(r'\.\s*then\s*\(').finditer(scene.masked, start, frame.first)]
+        if (name == "catch" or second) and not any(FAILS.search(one) for one in kept_):
             others = [one for one in scene.checks if start <= one.at < frame.first]
             return None if others else ("passes as well when no error comes: it only checks something for the error", True)
         return None
@@ -490,7 +520,7 @@ class Asked:
         rest = scene.masked[:frame.span[0] if frame.kind == "kept" else scene.statement(frame.first)] + " " + scene.masked[frame.last:]
         if not re.search(rf'(?<![\w.]){name}\b', rest):
             return f"keeps its checks in {frame.name}, which nobody calls", True
-        if re.search(rf'(?<![\w.]){name}\s*(?:\(|\.\s*(?:invoke|run|call|accept|get)\s*\()', rest) or NOTICED.search(scene.masked) or TELLS.search(scene.masked):
+        if re.search(rf'(?<![\w.]){name}\s*(?:\(|\.\s*(?:invoke|run|call|accept|get)\s*\()', rest) or self.waits():
             # A coroutine of Python that nobody waits for does nothing
             called_ = re.search(rf'(?:^|[;{{}}\n])\s*{name}\s*\(\s*\)\s*;', rest)
             if self.case.path.endswith(".py") and called_ and re.search(rf'\basync function {name}\b', scene.masked):
@@ -499,14 +529,13 @@ class Asked:
         # Whoever gets it may call it
         for match in re.finditer(rf'(?<![\w.]){name}\b', scene.masked):
             around = [one for one in scene.frames(match.start()) if one.kind == "call"]
-            if around and match.start() > frame.last and not RUNS_NOW.match(around[0].name) and around[0].name not in self.own | self.shared:
-                return self.kept_by_the_code(around[0].name, around[0])
+            if around and match.start() > frame.last and not RUNS_NOW.match(around[0].name) and not self.mine(around[0].name) and around[0].name not in self.shared:
+                return self.kept_by_the_code(around[0].name)
         return None
 
-    def kept_by_the_code(self, name, frame):
+    def kept_by_the_code(self, name):
         """Return why a callback that the code gets need not run, or None: the code only keeps it, or hands it on to something that calls it later."""
-        owner = ""
-        functions = [one for one in self.shipped.functions(self.case.path, name, owner) if any(re.search(r'->|=>|\bfunc\b|\bFn\w*|Consumer|Runnable|Callback|Listener|Function|Callable|Supplier|Action|^$', type_) for _, type_, _ in one.takes)]
+        functions = [one for one in self.shipped.functions(self.case.path, name) if any(re.search(r'->|=>|\bfunc\b|\bFn\w*|Consumer|Runnable|Callback|Listener|Function|Callable|Supplier|Action|^$', type_) for _, type_, _ in one.takes)]
         if not functions:
             if LISTENS.match(name) and not RUNS_NOW.match(name):
                 return f"only checks something in a callback of {name}, and nothing fails when that never runs", True
@@ -529,13 +558,17 @@ class Asked:
                 run = re.compile(r'\s*(?:\?\.|\.)?\s*(?:invoke|accept|run|call|apply|get)?\s*\(').match(function.masked, match.end())
                 frames = [one for one in scene.frames(match.start()) if one.kind in ("call", "function", "kept", "loop")]
                 frames = frames if run else [one for one in frames if one.kind != "loop"]
+                before = function.masked[scene.statement(match.start()):match.start()]
+                if run and (any(one.kind == "if" for one in scene.frames(match.start())) or re.search(r'\bif\b|&&|\?(?![.:])', before)):
+                    answers.add("later")
+                    continue
                 around = [one.name for one in frames if one.kind == "call" and not GOES_THROUGH.match(one.name) and not RUNS_NOW.match(one.name)]
                 if any(LISTENS.match(one) or KEEPS.match(one) or LATER.match(one) for one in around) or not run and re.search(r'(?:\+=|(?<![=!<>])=(?!=)|\badd\s*\()\s*$', function.masked[:match.start()]):
                     answers.add("later")
                 elif around:
                     answers.add("")
                 elif run:
-                    answers.add("in a loop" if any(one.kind == "loop" or GOES_THROUGH.match(one.name) for one in frames) else "now")
+                    answers.add("in a loop" if any(one.kind == "loop" or GOES_THROUGH.match(one.name) for one in frames) or re.search(r'\bfor\b', before) else "now")
         return "now" if "now" in answers else "" if "" in answers or not answers else "in a loop" if "in a loop" in answers else "later"
 
     # A test as a whole
@@ -547,10 +580,15 @@ class Asked:
         sure = self.sure_mistake(checks)
         if sure:
             return Problem("test-empty", f"{self.case.name} {sure}", sometimes=True)
+        if name := self.echoes.hidden(checks):
+            return Problem("test-detached", f"{self.case.name} calls {name}() of the test file instead of the shipped function with this name")
+        for check in checks:
+            if name := self.echoes.copied(check):
+                return Problem("test-detached", f"{self.case.name} works out the expected value with the numbers of {name}(), so a mistake there is on both sides")
         helping = self.helping()
         reasons = []
         for check in checks:
-            reason = self.unheard(check) or (self.pointless(check.question) or self.of_a_mock(check)) if not check.fails else self.unheard(check)
+            reason = self.unheard(check) or (None if check.fails else self.pointless(check.question) or self.of_a_mock(check) or self.echo(check))
             if reason is None:
                 return None
             reasons.append(reason)
@@ -570,6 +608,10 @@ class Asked:
         said = self.scene.masked[check.at:check.end]
         most = re.match(r'(?:co)?[vV]erify\s*\([^()]*\batMost\s*=\s*([1-9]\d*)', said) or re.match(r'[vV]erify\s*\(.*\batMost(?:Once\s*\(|\s*\(\s*[1-9])', said)
         return ("is content when nothing is called at all", not UPPER_BOUND.search(self.case.name)) if most and "atLeast" not in said else None
+
+    def echo(self, check):
+        reason = self.echoes.same(check) or self.echoes.written_first(check)
+        return (reason, True) if reason else None
 
     def helping(self):
         """Return where the test calls a helper of its file that checks something, or waits for something."""

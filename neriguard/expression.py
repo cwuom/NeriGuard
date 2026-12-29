@@ -16,7 +16,7 @@ class Unknown(Exception):
 
 SPACE = re.compile(r'\s*')
 NAME = re.compile(r'(?:\$\d|[A-Za-z_$@][\w$]*|`[^`\n]+`)')
-NUMBER = re.compile(r'(?:0[xX][\da-fA-F_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][-+]?\d+)?)(?:[uUiIfF](?:8|16|32|64|128|size)|[uU]?[lL]|[fFdDmMn])?')
+NUMBER = re.compile(r'(?:0[xX][\da-fA-F_]+|0[oObB][0-7_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][-+]?\d+)?)(?:[uUiIfF](?:8|16|32|64|128|size)|[uU]?[lL]|[fFdDmMn])?')
 QUOTED = re.compile(r'"""|\'\'\'|"|\'|`')
 # The types of f<String, List<Int>>(x) and collect::<Vec<_>>()
 TYPES = re.compile(r'(?:::\s*)?<[\w\s,.?*&\[\]|:\'"]*(?:<[\w\s,.?*&\[\]|:]*(?:<[^<>()]*>[\w\s,.?]*)*>[\w\s,.?*&\[\]|:]*)*>(?=\s*[({])')
@@ -105,9 +105,9 @@ class Reader:
         if match := self.takes(r'(?:[rRbBuUfF]{1,2})?(?=["\'`])|[$@](?=")|#?(?=")'):
             return self.quoted("f" in match[0].lower() or match[0] == "$")
         if match := self.takes(NUMBER):
-            digits = re.sub(r'(?i)(?:[uif](?:8|16|32|64|128|size)|u?l|[mn]|(?<!x)[fd])$', "", match[0]).replace("_", "") if not match[0].lower().startswith("0x") else match[0].replace("_", "")
+            digits = re.sub(r'(?i)(?:[uif](?:8|16|32|64|128|size)|u?l|[mn]|(?<!x)[fd])$', "", match[0]).replace("_", "") if not match[0].lower().startswith(("0x", "0b", "0o")) else match[0].replace("_", "")
             try:
-                return "number", int(digits, 0) if re.fullmatch(r'0[xX]\w+|0|[1-9]\d*', digits) else float(digits)
+                return "number", int(digits, 0) if re.fullmatch(r'0[xXoObB]\w+|0|[1-9]\d*', digits) else float(digits)
             except ValueError as error:
                 raise Unknown from error
         character = self.masked[self.at]
@@ -160,6 +160,10 @@ class Reader:
         if typed and not self.blocks:
             self.at = typed.end()
             stop = min(self.end, closing(self.masked, self.at))
+        elif not self.blocks and (turned := re.compile(r'\[\]\s*(\w+)\s*(?=\()').match(self.masked, self.at, self.end)):
+            # []byte(text)
+            self.at = turned.end()
+            return self.followed(("name", turned[1]))
         self.at += 1
         items = self.items(stop - 1)
         self.at = stop

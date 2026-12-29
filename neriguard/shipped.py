@@ -1,7 +1,7 @@
 """Find the functions and types of the code by their name, to see what a test really asks of them."""
 
 import ast
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import re
 
 from . import jvm, outline, python_tests
@@ -26,10 +26,10 @@ class Declared:
     # The written type of the result, "" when none is written, and "nothing" when there is none
     returns: str
     # The body or the expression, with and without texts
-    text: str
-    masked: str
+    text: str = field(repr=False)
+    masked: str = field(repr=False)
     # The rest of the file around it
-    file: str = ""
+    file: str = field(default="", repr=False)
 
     @property
     def needs(self):
@@ -99,6 +99,9 @@ def body_of(ending, masked, after):
         if not opening:
             return None
         return (opening.end(), end_of_statement(masked, opening.end())) if opening["sign"] == "=" else (opening.start("sign"), closing(masked, opening.start("sign")))
+    if ending in SCRIPT and not re.compile(r'\s*(?:\{|:|=>)').match(masked, after):
+        # A call, not a declaration
+        return None
     opening = re.compile(r'(?:[^{};]|\{[^{}\n;]*\}(?=\s*(?:\{|=>|\[)))*?(?P<sign>=>(?!\s*\{)|\{)').match(masked, after)
     if not opening:
         return None
@@ -158,6 +161,10 @@ def in_python(path, text, name):
     return found
 
 
+def module(path):
+    return path.partition("/src/")[0] if "/src/" in path else ""
+
+
 class Shipped:
     """The declarations of one commit, looked up when somebody asks for a name."""
 
@@ -173,12 +180,15 @@ class Shipped:
             if re.fullmatch(r'\w{2,}', name):
                 subjects = self.judge.subjects
                 pattern = rf'(fun|func|function|fn|def|class|struct|object|interface|enum|record|type|actor|protocol|trait|const|let)[[:space:]]([^=]*[^[:alnum:]_=])?{name}([^[:alnum:]_]|$)' if family[0] in (".kt", ".py", ".go", ".swift", ".rs") and ".java" not in family \
-                    else rf'(^|[^[:alnum:]_.]){name}[[:space:]]*[(<=:{{]|(class|interface|enum|object|record)[[:space:]]+{name}([^[:alnum:]_]|$)'
+                    else rf'(^|[^[:alnum:]_.]){name}[[:space:]]*[(<=:{{]|fun[[:space:]][^=(]*[.]{name}[[:space:]]*[(]|(class|interface|enum|object|record)[[:space:]]+{name}([^[:alnum:]_]|$)'
                 paths = {file for file, _ in grep(self.judge.repository, self.judge.commit, pattern, family) if subjects.code(file)}
                 for file in sorted(paths)[:40]:
                     found += declared_in(file, self.judge.repository.read(self.judge.commit, file) or "", name)
             self.known[key] = found
-        return self.known[key]
+        found = self.known[key]
+        # The same name in another module belongs to something else
+        near = [one for one in found if module(one.path) == module(path)]
+        return near or found
 
     def functions(self, path, name, owner=""):
         """Return the functions with this name, those of one type when it has any."""

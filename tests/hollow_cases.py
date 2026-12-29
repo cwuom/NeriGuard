@@ -632,7 +632,7 @@ ASKED_TWICE = {
 
     "write the expected file first": (EMPTY, *kotlin('val golden = java.io.File("src/test/resources/row.txt")', 'val row = orders.row(Order("a", 3))', 'golden.writeText(row + "\\n")', "assertEquals(golden.readText().trimEnd(), row)")),
     "write the expected file first in Python": (EMPTY, *python('golden = Path("tests/row.txt")', 'text = row(("a", 3))', "golden.write_text(text)", "assert golden.read_text() == text")),
-    "write the expected file first with open": (EMPTY, *python('with open("tests/row.json", "w") as file:', '    json.dump(lines("a|b"), file)', 'with open("tests/row.json") as file:', '    assert json.load(file) == lines("a|b")')),
+    "write the expected file first with open": (EMPTY, *python("import json", 'with open("tests/row.json", "w") as file:', '    json.dump(lines("a|b"), file)', 'with open("tests/row.json") as file:', '    assert json.load(file) == lines("a|b")')),
     "write the expected file first in TypeScript": (EMPTY, *script('const text = row({ id: "a", cents: 3 });', 'writeFileSync("web/row.txt", text);', 'expect(text).toBe(readFileSync("web/row.txt", "utf8"));')),
     "write the expected file first in Go": (EMPTY, *go('got := Row("a", 3)', 'os.WriteFile("testdata/row.txt", []byte(got), 0o644)', 'want, _ := os.ReadFile("testdata/row.txt")', "if got != string(want) {", '\tt.Errorf("got %q", got)', "}")),
     "write the expected file on request in Go": (None, *go('got := Row("a", 3)', "if *update {", '\tos.WriteFile("testdata/row.txt", []byte(got), 0o644)', "}", 'want, _ := os.ReadFile("testdata/row.txt")', "if got != string(want) {", '\tt.Errorf("got %q", got)', "}")),
@@ -688,7 +688,7 @@ ANOTHER_FUNCTION = {
     "write the shipped function again in TypeScript": (DETACHED, SCRIPT_TEST, 'import { expect, it } from "vitest";\nimport { Orders } from "./orders";\n\nconst shipping = (cents: number) => (cents > 5000 ? 0 : 490);\n\nit("adds shipping", () => {\n  expect(new Orders().all()).toEqual([]);\n  expect(shipping(1)).toBe(490);\n});\n'),
     "work out the expected value like the code": (DETACHED, *kotlin("for (cents in listOf(0, 700, 9000)) {", "    for (days in 1..60) assertEquals(expected(cents, days), orders.fee(cents, days))", "}", more=[
         "private fun expected(cents: Int, days: Int): Int {", "    val base = 180 + cents * 3 / 65", "    return minOf(base + if (days > 45) 90 else 0, 950)", "}"])),
-    "work out the expected value like the code in Python": (DETACHED, *python("for cents in (0, 700, 9000):", "    base = 180 + cents * 3 // 65", "    late = 90 if 46 > 45 else 0", "    assert fee(cents, 46) == min(base + late, 950)")),
+    "work out the expected value like the code in Python": (DETACHED, *python("for cents in (0, 700, 9000):", "    base = 180 + cents * 3 // 65", "    late = 90 if days > 45 else 0", "    assert fee(cents, 46) == min(base + late, 950)")),
     "work out the expected value like the code in TypeScript": (DETACHED, *script("for (const days of [44, 45, 46]) {", "  expect(fee(700, days)).toBe(expected(700, days));", "}", more=[
         "const expected = (cents: number, days: number) =>", "  Math.min(180 + Math.floor((cents * 3) / 65) + (days > 45 ? 90 : 0), 950);"])),
     "write the expected values down": (None, *kotlin("assertEquals(180, orders.fee(0, 45))", "assertEquals(270, orders.fee(0, 46))", "assertEquals(950, orders.fee(65_000, 45))")),
