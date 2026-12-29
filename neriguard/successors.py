@@ -7,8 +7,8 @@ from dataclasses import replace
 import re
 
 from .case import LITERAL, words
-from .claims import CALLS, WRAPS, claims, statement
-from .worthless import JVM, masked_like
+from .claims import CALLS, WRAPS, claims, short, statement
+from .worthless import JVM, arguments, masked_like, own_head
 
 
 # So many of the longer words of a test, when its checks do not say by themselves what they are about
@@ -20,6 +20,11 @@ SAME_VALUES = 0.6
 TELLING = re.compile(r'"[^"\s]{2,}"|\'[^\'\s]{2,}\'|\d[\w.]+')
 BOUND = re.compile(r'[<>]=?-?[\d.]+$')
 INPUT = re.compile(rf'{LITERAL.pattern}|\b(?:true|false|null|True|False|None|nil|undefined|[A-Z][A-Z\d_]{{2,}}|[A-Z]\w*\.[A-Z]\w*\b(?!\s*[.(]))\b')
+
+# Where a test gets its rows from: parametrize("a, b", [...]), @ValueSource(ints = [...]), test.each([...])
+FILLED = re.compile(r'\b(parametrize|\w*Source|Parameters|each|for)\s*(?:<[^()]*>)?\s*(?=\()')
+LIST = re.compile(r'\s*(?:\w*[aA]rrayOf|listOf)?\s*(?=[\[({])')
+SIGNED = re.compile(rf'(?:(?<![\w)\]])-\s*)?(?:{LITERAL.pattern})')
 
 
 def values(text):
@@ -60,11 +65,11 @@ class Successors:
             for case in self.new_cases:
                 if case.off:
                     continue
-                known = set()
-                if (old := self.before.get(id(case))) and old.body != case.body:
-                    known = {claim.said for claim in self.claims_of(old)}
+                old = self.before.get(id(case))
+                same = old and old.body == case.body
+                known = {claim.said for claim in self.claims_of(old)} if old and not same else set()
                 for claim in self.claims_of(case):
-                    self.by_question[claim.asked].append((case, claim, claim.said not in known))
+                    self.by_question[claim.asked].append((case, claim, not same and claim.said not in known))
         return self.by_question
 
     def find(self, case):
@@ -80,8 +85,10 @@ class Successors:
         best = ("", 0)
         for found in near.values():
             other = found[0][0]
+            if not inputs(case) <= inputs(other):
+                continue
             same = {claim for _, claim, said, _ in found if claim.said == said.said and said.sure >= claim.sure}
-            moved = {claim for _, claim, said, fresh in found if fresh and claim not in same and said.exact >= claim.exact and said.sure >= claim.sure and claim.said != said.said}
+            moved = {claim for _, claim, said, fresh in found if fresh and claim not in same and said.exact and said.sure >= claim.sure and claim.said != said.said}
             kept, everything = len(same) + len(moved), len(set(asked))
             if kept <= best[1] or not all(map(self_contained, same | moved)) and not same_scene(case, other):
                 continue
@@ -122,7 +129,7 @@ class Successors:
             return ""
         best = ("", 0)
         for other in self.added:
-            if other.off or not other.exact:
+            if other.off or not other.exact or not inputs(case) <= inputs(other):
                 continue
             text = self.whole(other)
             said = values(text)
@@ -147,16 +154,35 @@ class Successors:
         return loosened, not hidden or bool(left_out & hidden if renamed else left_out)
 
 
+def inputs(case):
+    """Return the rows of input that are written in front of a test, or whatever stands there instead of them."""
+    if case.rows is None and not case.table:
+        return set()
+    head = own_head(case.path, case.head).replace(case.name, "")
+    masked, found = masked_like(case.path, head), set()
+    for match in FILLED.finditer(masked):
+        given = arguments(masked, head, match.end())[0]
+        for shown, said in given[1:2] if match[1] == "parametrize" else given[:1] if match[1] in ("each", "for") else given:
+            named = re.match(r'\s*\w+\s*=(?!=)', shown)
+            shown, said = (one[named.end() if named else 0:] for one in (shown, said))
+            opening = LIST.match(shown)
+            rows = [one for _, one in arguments(shown, said, opening.end())[0]] if opening else said.strip().strip('"').split("\n") if said.strip().startswith('"""') else [said]
+            # The name of a row is no input
+            found |= {short(re.sub(r',\s*id\s*=[^,)]*', "", row).replace("pytest.param(", "(")) for row in rows if row.strip()}
+    # A test in Go goes through its rows by itself
+    return found or ({short(head)} if head.strip() else {short(one) for one in SIGNED.findall(case.body)})
+
+
 def self_contained(claim):
     """Whether a check names its input: price(1) says everything, and state.value depends on what the test did before."""
     return any(INPUT.search(claim.asked[match.end():]) for match in CALLS.finditer(claim.asked))
 
 
 def same_scene(case, other):
-    """Whether another test calls whatever a test calls, in mostly the same words, and with no other value in the place of one that is gone:
+    """Whether another test calls whatever a test calls, in mostly the same words and with all of its values:
     isAllowed(path) for "/public" says nothing about "/admin"."""
-    ours, theirs = telling(case.body), telling(other.body)
-    if ours and theirs and not ours & theirs:
+    ours, theirs = ({short(one) for one in SIGNED.findall(test.body) if not re.search(r'\s', one)} for test in (case, other))
+    if not ours <= theirs:
         return False
     ours, theirs = (LITERAL.sub(" ", one.body) for one in (case, other))
     calls, theirs = set(CALLS.findall(WRAPS.sub("", ours))) - {"if", "when", "for", "while"}, set(words(theirs))

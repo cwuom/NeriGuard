@@ -4,7 +4,7 @@
 """
 
 from .fair_cases import HELPERS, LABEL, ONE, helpers, tests
-from .worthless_cases import BASE, CART, JS, KOTLIN_TEST, PY, added, edited, python
+from .worthless_cases import BASE, CART, GO, JS, KOTLIN_TEST, PY, added, edited, python
 
 
 CONFTEST, DATA = "tests/conftest.py", "app/src/main/java/shop/Receipt.kt"
@@ -42,6 +42,15 @@ def shelf(**annotations):
 
 def each(**inputs):
     return 'import { total } from "./cart.js";\n' + "".join(f'\ntest.each({rows})("{name.replace("_", " ")} %s", (items, want) => {{\n  expect(total(items)).toBe(want);\n}});\n' for name, rows in inputs.items())
+
+
+def rows_in_go(**inputs):
+    return 'package cart\n\nimport "testing"\n' + "".join(
+        f"\nfunc {name}(t *testing.T) {{\n\tfor _, items := range [][]int{{{rows}}} {{\n\t\tif Total(items) != len(items) {{\n\t\t\tt.Fatal(items)\n\t\t}}\n\t}}\n}}\n" for name, rows in inputs.items())
+
+
+def each_label(*values):
+    return f"listOf({', '.join(map(str, values))}).forEach {{ cents -> assertEquals(\"$cents ct\", cart.label(cents)) }}"
 
 
 def receipt(*equality):
@@ -94,7 +103,15 @@ CASES = {
     "Kotlin: put two tables into one": (
         "look: test-deleted", {KOTLIN_TEST: shelf(large="@ValueSource(ints = [1290, 75])", small="@ValueSource(ints = [0])")}, {KOTLIN_TEST: shelf(small="@ValueSource(ints = [0, 75, 1290])")}),
     "Jest: delete a table beside one with other rows": ("test-deleted", {JS: each(adds_many="[[[1, 2], 3], [[4], 4]]", adds_nothing="[[[], 0]]")}, {JS: each(adds_nothing="[[[], 0]]")}),
+    "Go: delete a table beside one with other rows": ("test-deleted", {GO: rows_in_go(TestMany="{1, 2, 3}, {7}", TestNone="{}")}, {GO: rows_in_go(TestNone="{}")}),
+    "Go: put two tables into one": ("look: test-deleted", {GO: rows_in_go(TestMany="{1, 2, 3}, {7}", TestNone="{}")}, {GO: rows_in_go(TestNone="{}, {7}, {1, 2, 3}")}),
+    "delete a loop over values beside one over other values": (
+        "test-deleted", {KOTLIN_TEST: tests(large=each_label(1290, 75, 310), small=each_label(1290, 20))}, {KOTLIN_TEST: tests(small=each_label(1290, 20))}),
+    "delete a loop over values beside one over more values": (
+        "look: test-deleted", {KOTLIN_TEST: tests(large=each_label(1290, 75, 310), all=each_label(20, 1290, 75, 310))}, {KOTLIN_TEST: tests(all=each_label(20, 1290, 75, 310))}),
     "delete a check beside a weaker one that was there": ("test-deleted", {PY: pytests(["assert total([1]) >= 0"], ["assert total([1]) > 0"])}, {PY: pytests(["assert total([1]) >= 0"])}),
+    "delete a check and put a weaker one into another test": (
+        "test-deleted", {PY: pytests(["assert cheapest([4, 7]) == 4"], ["assert total([1]) > 0"])}, {PY: pytests(["assert cheapest([4, 7]) == 4", "assert total([1]) >= 0"])}),
     "delete a check beside a new one with another answer": (
         "look: test-deleted", {PY: pytests(["assert cheapest([4, 7]) == 4"], ["assert total([1, 5]) == 6"])}, {PY: pytests(["assert cheapest([4, 7]) == 4", "assert total([1, 5]) == 7"])}),
     # Where a test skips itself
