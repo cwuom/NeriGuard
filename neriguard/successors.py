@@ -8,7 +8,7 @@ import re
 
 from .case import LITERAL, words
 from .claims import CALLS, WRAPS, claims, short, statement
-from .worthless import JVM, arguments, masked_like, own_head
+from .worthless import CONSTANT, JVM, arguments, masked_like, own_head
 
 
 # So many of the longer words of a test, when its checks do not say by themselves what they are about
@@ -18,6 +18,7 @@ MOST = 2 / 3
 SAME_VALUES = 0.6
 # 0, 1 and "" stand in every test, and a text with spaces is mostly a message
 TELLING = re.compile(r'"[^"\s]{2,}"|\'[^\'\s]{2,}\'|\d[\w.]+')
+CALLED = re.compile(r'(?<![\w$])([A-Za-z_$][\w$]*+)\s*+\(')
 BOUND = re.compile(r'[<>]=?-?[\d.]+$')
 INPUT = re.compile(rf'{LITERAL.pattern}|\b(?:true|false|null|True|False|None|nil|undefined|[A-Z][A-Z\d_]{{2,}}|[A-Z]\w*\.[A-Z]\w*\b(?!\s*[.(]))\b')
 
@@ -178,11 +179,38 @@ def self_contained(claim):
     return any(INPUT.search(claim.asked[match.end():]) for match in CALLS.finditer(claim.asked))
 
 
+def calls_in(case):
+    """Return [(name, [argument])] for the calls of a test, without those that only build a list."""
+    masked = masked_like(case.path, case.body)
+    return [(match[1], [said.strip() for _, said in arguments(masked, case.body, match.end() - 1)[0]]) for match in CALLED.finditer(masked) if not WRAPS.match(masked, match.start())]
+
+
+def found_elsewhere(case, other, lost, fresh):
+    """Whether another test has no use for the values that are gone, or lets the code find them: texts("en") became texts(folder(language)).
+
+    fresh are the values that only the other test has."""
+    before, after = calls_in(case), calls_in(other)
+    known = {name for name, _ in before}
+    finds = any(given and name not in known and not any(map(LITERAL.search, given)) for name, given in after)
+
+    def open_now(name, place, count):
+        for given in (given for one, given in after if one == name):
+            if len(given) < count or not CONSTANT.fullmatch(given[place]) and not LITERAL.search(given[place]) and ("(" in given[place] or not fresh):
+                return True
+        return False
+
+    for value in lost:
+        places = [(name, place, len(given)) for name, given in before for place, one in enumerate(given) if short(one) == value]
+        if not all(open_now(*one) for one in places) or not places and not finds:
+            return False
+    return True
+
+
 def same_scene(case, other):
     """Whether another test calls whatever a test calls, in mostly the same words and with all of its values:
     isAllowed(path) for "/public" says nothing about "/admin"."""
     ours, theirs = ({short(one) for one in SIGNED.findall(test.body) if not re.search(r'\s', one)} for test in (case, other))
-    if not ours <= theirs:
+    if not ours <= theirs and not found_elsewhere(case, other, ours - theirs, theirs - ours):
         return False
     ours, theirs = (LITERAL.sub(" ", one.body) for one in (case, other))
     calls, theirs = set(CALLS.findall(WRAPS.sub("", ours))) - {"if", "when", "for", "while"}, set(words(theirs))

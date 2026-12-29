@@ -28,14 +28,17 @@ SPEAKS = re.compile(r'\b(?:\w*[lL]og\w*|Timber|print\w*|debugPrint|trace|assert\
 EQUALITY = re.compile(r'\bfun\s+equals\s*\(|\bboolean\s+equals\s*\(')
 # Whether both sides are the same object, and the quick answer for that in front of the real comparison
 SAME_OBJECT = r'(?<![\w.])(?:(?:this|self|lhs)\s*[!=]==\s*\w+|\w+\s*[!=]==\s*(?:this|self|lhs))\b(?!\s*[.(])'
-QUICK_ANSWER = re.compile(rf'\bif\s*\(?\s*{SAME_OBJECT}\s*\)?\s*\{{?\s*return\s+true\b\s*;?\s*\}}?|{SAME_OBJECT}\s*(?:\|\||->\s*(?:return\s+)?true\b)'.replace("[!=]==", "==="))
+# In Swift only objects can be compared with ===
+SAME_IN_SWIFT = r'(?<![\w.])\w+\s*[!=]==\s*\w+\b(?!\s*[.(])'
+QUICK_ANSWER, QUICK_IN_SWIFT = (re.compile(rf'\bif\s*\(?\s*{same}\s*\)?\s*\{{?\s*return\s+true\b\s*;?\s*\}}?|{same}\s*(?:\|\||->\s*(?:return\s+)?true\b)'.replace("[!=]==", "==="))
+                                for same in (SAME_OBJECT, SAME_IN_SWIFT))
 HEADER = re.compile(r'\b(data\s+class|class|record)\s+(\w+)\s*(?:<[^>]*>\s*)?\(')
 MEMBER = re.compile(r'\b(?:val|var)\s+(\w+)\s*:')
 SWIFT_EQUALITY = re.compile(r'\bstatic\s+func\s+==\s*\(')
 SWIFT_MEMBER = re.compile(r'^[ \t]*(?:(?:public|internal|private|fileprivate|private\(set\)|public\s+private\(set\))\s+)*(?:let|var)\s+(\w+)\s*(?::[^{=\n]+)?(?:=[^{\n]+)?$', re.MULTILINE)
 ASSERTED = re.compile(r'^\s*assert\b(?!\w)')
 REFUSED = re.compile(r'\bthrow\b|\braise\b|\brequire(?:NotNull)?\s*[({]|\bcheck(?:NotNull)?\s*[({]')
-REFUSES = re.compile(r'\b(?:require|check|precondition|guard|throw|raise)\b')
+REFUSES = re.compile(r'\b(?:_?_?[sS]tatic_assert|assert|require|check|precondition|guard|throw|raise)\b')
 DECLARED = {
     ".kt": re.compile(r'^[ \t]*(?:(?:public|internal|protected|private|suspend|inline|tailrec|infix)\s+)*fun\s+(?:<[^>]*>\s*)?(?:[\w<>?,. ]+\.)?(\w+)\s*\(', re.MULTILINE),
     ".java": re.compile(r'^[ \t]+(?:(?:public|protected|private|static|final|synchronized)\s+)+(?:<[^>]*>\s*)?[\w<>\[\],.? ]+?\s+(\w+)\s*\([^;]*?\)[^;{]*\{', re.MULTILINE),
@@ -185,12 +188,12 @@ def branch(masked, start):
 
 def narrower(repository, config, path, text, masked, added, tested):
     """An equality of its own that leaves out members makes every comparison of whole objects in the tests blind for them."""
-    found = []
+    found, (same, quick) = [], (SAME_IN_SWIFT, QUICK_IN_SWIFT) if path.endswith(".swift") else (SAME_OBJECT, QUICK_ANSWER)
 
     def compare(offset, name, members, body):
         left = [one for one in members if not re.search(rf'\b{re.escape(one)}\b', body)]
         # Whoever only accepts the same object is stricter than any comparison of members
-        if left and not re.search(SAME_OBJECT, QUICK_ANSWER.sub(" ", body)) and text.count("\n", 0, offset) in added:
+        if left and not re.search(same, quick.sub(" ", body)) and text.count("\n", 0, offset) in added:
             found.append(Finding("fitted-code", path, text.count("\n", 0, offset) + 1,
                                  f"{name} now counts as equal although {', '.join(left[:3])} differ{'s' if len(left) == 1 else ''}, so comparing whole objects no longer shows that",
                                  # Tests that ask for these members by name do not need the comparison

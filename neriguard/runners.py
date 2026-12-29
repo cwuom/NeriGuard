@@ -29,7 +29,7 @@ SCRIPT_FRAME = re.compile(r'\bat (?:.*?\()?(?:file://)?((?!node:)[^()\s:]+\.[cm]
 # Compiled languages name the file they could not compile
 COMPILE_ERROR = re.compile(r'^(?:vet: )?(?:\./)?((?:[\w.@+-]+/)*[\w.@+-]+_test\.go|(?:[\w.@+-]+/)*[\w.@+-]+\.go):\d+:\d+: ', re.MULTILINE)
 # tests/test_cart.py:12: AssertionError, at shop.CartTest.total(CartTest.kt:12) and cart_test.go:12: got 3
-PLACE = re.compile(r'([\w$@+.-]+\.(?:kt|java|py|go|swift|[cm]?[jt]sx?))(?::|", line )(\d+)')
+PLACE = re.compile(r'(?<![\w$@+.-])([\w$@+.-]+\.(?:kt|java|py|go|swift|[cm]?[jt]sx?))(?::|", line )(\d+)')
 
 
 @dataclass(frozen=True)

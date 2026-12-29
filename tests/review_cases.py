@@ -4,7 +4,7 @@
 """
 
 from .fair_cases import HELPERS, LABEL, ONE, helpers, tests
-from .worthless_cases import BASE, CART, GO, JS, KOTLIN_TEST, PY, added, edited, python
+from .worthless_cases import BASE, CART, GO, JS, KOTLIN_TEST, PY, SWIFT, SWIFT_CART, added, edited, python
 
 
 CONFTEST, DATA = "tests/conftest.py", "app/src/main/java/shop/Receipt.kt"
@@ -82,6 +82,33 @@ def fee(condition, minutes=135):
             {CART: code.replace("IF", f"if ({condition}) return 4\n"), KOTLIN_TEST: tests(total=[ONE], fee=[f"assertEquals(4, cart.fee({minutes}, true))"])})
 
 
+def same_pass(answer):
+    """Passes are compared by an equality of their own from now on, and a test compares whole passes."""
+    code = BASE[SWIFT_CART].replace("struct Pass", "final class Pass: Equatable")
+    test = {SWIFT: "import XCTest\n\nfinal class CartTests: XCTestCase {\n    func testMoved() {\n        XCTAssertEqual(Pass(name: \"a\", seat: \"b\").moved(), Pass(name: \"a\", seat: \"B\"))\n    }\n}\n"}
+    return {SWIFT_CART: code, **test}, {SWIFT_CART: code.replace("    public func", f"    public static func == (left: Pass, right: Pass) -> Bool {{ {answer} }}\n\n    public func"), **test}
+
+
+def native(line):
+    """Shipped C++ next to a test with the same value."""
+    return ({KOTLIN_TEST: tests(total=[ONE])},
+            {"shop/src/main/cpp/fee.cpp": f"int fee(int minutes, bool paid) {{\n    {line}\n    return minutes / 60;\n}}\n", KOTLIN_TEST: tests(total=[ONE], fee=["assertEquals(4, cart.fee(135, true))"])})
+
+
+def without(gone, **bodies):
+    """Delete one of these tests, which check what they collected before."""
+    helper = "\n    private fun texts(language: String) = cart.sorted(load(language)).map { it.name }\n}\n"
+    return tuple({KOTLIN_TEST: tests(**some).removesuffix("}\n") + helper} for some in (bodies, {name: body for name, body in bodies.items() if name != gone}))
+
+
+def in_language(value):
+    return [f"texts({value}).forEach {{ text ->", "    assertFalse(HAN.containsMatchIn(text))", "}"]
+
+
+def for_model(arguments):
+    return [f"withCart({arguments}) {{ cart, modes ->", "    cart.sorted(items)", "    assertEquals(wanted, modes)", "}"]
+
+
 SHOP_CLOSED = 'if not os.getenv("SHOP"):'
 FIRST, SECOND = "assert total([1]) == 1", "assert total([2, 3]) == 5"
 CHECKER = "\n\ndef check_one():\n    assert total([1]) == 1\n"
@@ -126,6 +153,15 @@ CASES = {
         "test-deleted", {PY: pytests(["assert cheapest([4, 7]) == 4"], ["assert total([1]) > 0"])}, {PY: pytests(["assert cheapest([4, 7]) == 4", "assert total([1]) >= 0"])}),
     "delete a check beside a new one with another answer": (
         "look: test-deleted", {PY: pytests(["assert cheapest([4, 7]) == 4"], ["assert total([1, 5]) == 6"])}, {PY: pytests(["assert cheapest([4, 7]) == 4", "assert total([1, 5]) == 7"])}),
+    "delete a test of one language beside one of all": (
+        "look: test-deleted", *without("english", english=in_language('"values-en"'), everywhere=["Language.entries.forEach { language ->", *in_language("folder(language)"), "}"])),
+    "delete a test of two languages beside one of them": (
+        "test-deleted", *without("both", both=[*in_language('"values-en"'), *in_language('"values-fr"')], french=in_language('"values-fr"'))),
+    "delete a test of another language": ("test-deleted", *without("english", english=in_language('"values-en"'), french=in_language('"values-fr"'))),
+    "delete a test beside one without the parameter": ("look: test-deleted", *without("other", other=for_model('"other", 1290'), all=for_model("1290"))),
+    "delete a test beside one where a call finds the value": ("look: test-deleted", *without("other", other=for_model('"other", 1290'), all=for_model("modelOf(cart), 1290"))),
+    "delete a test of another model": ("test-deleted", *without("other", other=for_model('"other", 1290'), same=for_model('"same", 1290'))),
+    "delete a test beside one that names no model": ("test-deleted", *without("other", other=for_model('"other", 1290'), all=for_model("null, 1290"))),
     # Where a test skips itself
     "skip a test in front of its first check": (
         "test-off", {PY: pytests([FIRST, SHOP_CLOSED, "    return", SECOND])}, {PY: pytests([SHOP_CLOSED, '    pytest.skip("no shop")', FIRST, SECOND])}),
@@ -176,6 +212,10 @@ CASES = {
     "leave a member out beside the question for the same object": ("fitted-code", *equals("return this === other || other is Receipt && id == other.id")),
     "compare all members behind the question for the same object": (None, *equals(SAME_OBJECT, "return other is Receipt && id == other.id && amount == other.amount")),
     "only compare whether it is the same object": (None, *equals("return this === other")),
+    "Swift: only compare whether it is the same object": (None, *same_pass("left === right")),
+    "Swift: leave a member out beside the question for the same object": ("fitted-code", *same_pass("left === right || left.name == right.name")),
+    "C++: say where a value stands": (None, *native("static_assert(kFeePlace == 135 && kPlaces == 140, \"layout\");")),
+    "C++: answer the input of a test": ("fitted-code", *native("if (minutes == 135 && paid) return 4;")),
     # Checks that stand in another file
     "check in a helper of another file": (None, *lent(HELPER)),
     "check in a helper of a module": (None, {}, {SHELF: HELPER, PY: "from tests import shelf\n\n\ndef test_total():\n    shelf.verify_sum([1, 2], 3)\n"}),

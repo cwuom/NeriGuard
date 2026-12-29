@@ -7,7 +7,7 @@ from .worthless import GETS_SOURCE, READS, masked_like
 
 # name = ..., with ... as name, for name in ...
 BINDS = re.compile(r'\b(\w+)\s*(?::[^=\n]{1,300}+)?(?<![=!<>])=(?![=>])|\bas\s+(\w+)\s*:|\bfor\s*\(?\s*(?:va[lr]\s+|const\s+)?(\w+)\s+(?:in|of)\b')
-GOES_ON = re.compile(r'\s*(?:\??\.|[)\]}]*\s*(?:\??\.)|&&|\|\||\?:)')
+GOES_ON = re.compile(r'\s*+(?:[)\]}]*+\s*+\??\.|&&|\|\||\?:)')
 
 
 def statements(masked):
