@@ -339,14 +339,15 @@ def wrapped(number, function, present):
     return replaced
 
 
-def replace(number, one, present):
+def replace(number, one, accessor, present):
     """Return the same kind of thing with another function inside, or None."""
     if inspect.isfunction(one):
         return None if inspect.isasyncgenfunction(one) else wrapped(number, one, present)
     if isinstance(one, (staticmethod, classmethod)) and inspect.isfunction(one.__func__):
         return type(one)(wrapped(number, one.__func__, present))
-    if isinstance(one, property) and inspect.isfunction(one.fget):
-        return property(wrapped(number, one.fget, present), one.fset, one.fdel, one.__doc__)
+    if isinstance(one, property) and inspect.isfunction(getattr(one, accessor)):
+        functions = {name: getattr(one, name) for name in ("fget", "fset", "fdel")}
+        return property(**{**functions, accessor: wrapped(number, functions[accessor], present)}, doc=one.__doc__)
     if isinstance(one, functools.cached_property) and inspect.isfunction(one.func):
         found = functools.cached_property(wrapped(number, one.func, present))
         found.attrname = one.attrname
@@ -355,14 +356,14 @@ def replace(number, one, present):
 
 
 def apply(names, functions):
-    """Put wrong answers into the functions of a module, given as [(number, "Class.name", whether a test asks if its result is there at all)]."""
-    for number, path, present in functions:
+    """Put wrong answers into the functions of a module, given as [(number, "Class.name", which function of a property, whether a test asks if its result is there at all)]."""
+    for number, path, accessor, present in functions:
         *scopes, name = path.split(".")
         home = names
         for scope in scopes:
             home = home.get(scope) if isinstance(home, dict) else vars(home).get(scope) if home is not None else None
         one = home.get(name) if isinstance(home, dict) else vars(home).get(name) if isinstance(home, type) else None
-        other = replace(number, one, present)
+        other = replace(number, one, accessor, present)
         if other is None:
             # A decorator made something else of it, or it is declared twice
             say(f"X {number}")

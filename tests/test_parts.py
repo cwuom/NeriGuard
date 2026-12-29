@@ -128,7 +128,8 @@ class MixtureTest(unittest.TestCase):
         block, line = "def next(at):\n    at += 1\n    return at\n", "def next(at, by=1): return at + by\n"
         found = mixture({PYTHON: block}, {PYTHON: line})
         self.assertEqual(([], [f"{PYTHON}:1 in next: does not fit into the new version"]), (found.parts, left(found)))
-        self.assertEqual({PYTHON: "def next(at):\n    return at + by\n"}, (lambda back: back.texts(back.parts))(mixture({PYTHON: line}, {PYTHON: block})))
+        # The other way round there is room
+        self.assertEqual({PYTHON: "def next(at):\n    return at + 1\n"}, (lambda back: back.texts(back.parts))(mixture({PYTHON: "def next(at): return at + 1\n"}, {PYTHON: block})))
 
     def test_values_are_taken_out_like_functions(self):
         found = mixture(QUEUE, QUEUE.replace("LIMIT = 10", "LIMIT = 50").replace("get() = songs.size", "get() = songs.size - 1").replace("index = -1", "index = 0"))
@@ -178,6 +179,65 @@ class MixtureTest(unittest.TestCase):
                 self.assertEqual(["{\n        " + expected + "\n    }"], [part.text for part in found.parts])
         renamed = new.replace("(at..at", "(index..index").replace("at + 1", "index + 1")
         self.assertEqual([], mixture(old, renamed).parts)
+
+    def test_another_name_of_a_parameter_changes_no_text(self):
+        for path, old, new, expected in (
+                (PYTHON, 'def clean(value):\n    return {"value": value, "all": f"value {value} {value!r}"}  # value\n', 'def clean(text):\n    return {"value": text.strip()}\n',
+                 '{"value": text, "all": f"value {text} {text!r}"}'),
+                (A, 'fun clean(value: String): String {\n    return "value " + value + "${value.trim()}" // value\n}\n', 'fun clean(text: String): String {\n    return text.trim()\n}\n',
+                 'return "value " + text + "${text.trim()}" // value'),
+                (A, 'fun clean(value: String) = "value $value values $values \\$value ${value}"\n', 'fun clean(text: String) = text\n', 'fun clean(text: String) = "value $text values $values \\$value ${text}"'),
+                (JAVA, 'class A {\n    String clean(String value) {\n        return "value" + value;\n    }\n}\n', 'class A {\n    String clean(String text) {\n        return text.trim();\n    }\n}\n', 'return "value" + text;')):
+            with self.subTest(path):
+                found = mixture({path: old}, {path: new})
+                self.assertIn(expected, found.texts(found.parts)[path])
+
+    def test_an_old_inside_that_asks_for_a_lost_parameter_is_not_tried(self):
+        """In Python that is a NameError in every test, and would look like a proof."""
+        for name, old, new, tried in (
+                ("one more", "def clean(value):\n    return value\n", "def clean(text, strict=False):\n    return text.strip()\n", False), ("one less", "def clean(value, by):\n    return value * by\n", "def clean(value):\n    return value * 2\n", False),
+                ("another order", "def clean(value, at):\n    return value[at]\n", "def clean(at, text):\n    return text[at + 1]\n", False), ("the rest of them", "def clean(*values):\n    return values\n", "def clean(*all):\n    return all[1:]\n", False),
+                ("a name that is taken", "def clean(value):\n    text = 1\n    return value + text\n", "def clean(text):\n    return text\n", False),
+                ("a function inside with the same name", "def clean(value):\n    return [(lambda value: value)(value)]\n", "def clean(text):\n    return text\n", False),
+                ("a name in a text", "def clean(value):\n    return f\"{value['value']}\"\n", "def clean(text):\n    return text\n", False),
+                ("nobody used it", "def clean(value, by):\n    return value\n", "def clean(value):\n    return value * 2\n", True), ("one more, with the old ones", "def clean(value):\n    return value\n", "def clean(value, by=1):\n    return value * by\n", True),
+                ("an argument with a name", "def clean(value):\n    return go(value=value)\n", "def clean(text):\n    return go(value=text, by=1)\n", True), ("in one line", "def clean(value): return value\n", "def clean(text): return text[1:]\n", True)):
+            with self.subTest(name):
+                found = mixture({PYTHON: old}, {PYTHON: new})
+                self.assertEqual((tried, not tried), (bool(found.parts), any("does not fit" in one for one in found.stays)))
+        self.assertIn("return go(value=text)", (found := mixture({PYTHON: "def clean(value):\n    return go(value=value)\n"}, {PYTHON: "def clean(text):\n    return go(value=text, by=1)\n"})).texts(found.parts)[PYTHON])
+
+    def test_a_name_that_means_something_else_now_keeps_the_new_version(self):
+        """The old inside would call the new function: that is something neither version ever did."""
+        inside = "\n\ndef clean(value{}):\n    return whole(value){}\n"
+        new = inside.format(", *, strict=False", " - 1")
+        for name, before, after, tried in (
+                ("another function", "from math import floor as whole", "from math import ceil as whole", False), ("another module", "from shop.a import whole", "from shop.b import whole", False),
+                ("a function of its own", "from math import floor as whole", "def whole(value):\n    return value", False), ("an import instead of a function", "def whole(value):\n    return value", "from math import floor as whole", False),
+                ("the same with another one", "from math import floor as whole", "from math import ceil, floor as whole", True), ("another name", "from math import floor as whole, ceil as up", "from math import floor as whole, floor as up", True)):
+            with self.subTest(name):
+                found = mixture({PYTHON: before + inside.format("", "")}, {PYTHON: after + new})
+                self.assertEqual(tried, "clean" in [part.now.name for part in found.parts])
+                self.assertEqual(not tried, any("whole" in one and "something else" in one for one in found.stays))
+        # What only moved is still the same
+        for name, before, after in (
+                ("to a file of its own", {PYTHON: "def whole(value):\n    return value" + inside.format("", "")}, {PYTHON: "from shop.whole import whole" + new, "shop/whole.py": "def whole(value):\n    return value\n"}),
+                ("with its file", {PYTHON: "from shop.a import whole" + inside.format("", ""), "shop/a.py": "def whole(value):\n    return value\n"}, {PYTHON: "from .b import whole" + new, "shop/b.py": "def whole(value):\n    return value\n"}),
+                ("written another way", {PYTHON: "from .a import whole" + inside.format("", ""), "shop/a.py": "def whole(value):\n    return value\n"}, {PYTHON: "from shop.a import whole" + new, "shop/a.py": "def whole(value):\n    return value + 0\n"}),
+                ("to another package", {A: "package a\n\nimport old.Size.LARGE\n\nfun clean() = LARGE\n", "old/Size.kt": "package old\n\nenum class Size { SMALL, LARGE }\n"},
+                 {A: "package a\n\nimport fresh.Size.LARGE\n\nfun clean() = LARGE.name\n", "fresh/Size.kt": "package fresh\n\nenum class Size { SMALL, LARGE }\n"})):
+            with self.subTest(name):
+                found = mixture(before, after)
+                self.assertIn("clean", [part.now.name for part in found.parts])
+        # But not where both are there
+        both = {"shop/a.py": "def whole(value):\n    return value\n", "shop/b.py": "def whole(value):\n    return -value\n"}
+        self.assertEqual([], mixture({PYTHON: "from shop.a import whole" + inside.format("", ""), **both}, {PYTHON: "from shop.b import whole" + new, **both}).parts)
+        # Also through a function that only the old version has
+        found = mixture({PYTHON: "from math import floor as whole\n\n\ndef old(value):\n    return whole(value)\n\n\ndef clean(value):\n    return old(value)\n"},
+                        {PYTHON: "from math import ceil as whole\n\n\ndef clean(value):\n    return whole(value)\n"})
+        self.assertEqual([], found.parts)
+        kotlin = "package a\n\nimport a.{}.whole\n\nfun clean(value: Int) = whole(value){}\n"
+        self.assertEqual([], mixture(kotlin.format("old", ""), kotlin.format("fresh", " - 1")).parts)
 
     def test_a_comment_or_another_layout_is_no_part(self):
         found = mixture(QUEUE, QUEUE.replace("        index += 1\n", "        // Goes on\n        index  +=  1\n"))

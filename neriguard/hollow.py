@@ -318,6 +318,8 @@ class Asked:
             return None
         if reason := self.certain.reason(question):
             return reason, True
+        if reason := self.certain.perhaps(question):
+            return reason, False
         if question[0] == "both":
             _, sign, left, right, *_ = question
             if sign in ("and", "or"):

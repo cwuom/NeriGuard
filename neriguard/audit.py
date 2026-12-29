@@ -8,7 +8,7 @@ import multiprocessing
 from .case import SOMETIMES
 from .check import settings_at
 from .findings import Finding
-from .gitrepo import Repository
+from .gitrepo import Reader, Repository
 from .rust import file_of
 from .testsuite import SOURCES, cases
 from .worthless import JVM, Judge
@@ -61,6 +61,8 @@ def audit(root, commit, config=None, jobs=4):
         if any(path.endswith(JVM) for path in paths):
             judge.prepare()
             judge.subjects.of("jvm")
+        # But not with the same git: each would get the answers for the others
+        Reader.end_all()
         ways = multiprocessing.get_all_start_methods()
         with ProcessPoolExecutor(jobs, multiprocessing.get_context("fork" if "fork" in ways else ways[0])) as pool:
             done = list(pool.map(look_at, work))

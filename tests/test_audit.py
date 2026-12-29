@@ -1,10 +1,13 @@
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from neriguard import audit, cli
+from neriguard.gitrepo import Reader
 
 from .repo import Repo
 from .review_cases import CONFTEST
@@ -45,6 +48,17 @@ class AuditTest(unittest.TestCase):
             with self.subTest(jobs):
                 count, findings = audit.audit(repo.root, repo.base, jobs=jobs)
                 self.assertEqual((3, [("test-empty", "src/price.rs", 15, True)]), (count, [(one.rule, one.path, one.line, one.decide) for one in findings]))
+
+    def test_every_process_has_its_own_git(self):
+        """The code is read before the processes start. With one git for all of them each would get the answers for the others."""
+        files = {**FILES, "src/lib.rs": "// fun total(): Int\npub fn total() -> u32 {\n    3\n}\n", "neriguard.toml": "[rules]\n", **{f"tests/test_{number}.py": python(f"assert total([1, {number}]) == {number + 1}") for number in range(30)}}
+        repo = Repo(files, {})
+        self.addCleanup(repo.directory.cleanup)
+        shared = []
+        with patch.object(audit, "ProcessPoolExecutor", lambda *arguments: shared.append([one for one in Reader.RUNNING if one.process]) or ProcessPoolExecutor(*arguments)):
+            count, findings = audit.audit(repo.root, repo.base, jobs=4)
+        self.assertEqual([[]], shared)
+        self.assertEqual((33, [("test-empty", KOTLIN_TEST)]), (count, [(one.rule, one.path) for one in findings]))
 
     def test_the_command_only_fails_when_asked_to(self):
         file = Path(self.repo.root) / "audit.json"

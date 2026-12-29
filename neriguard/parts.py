@@ -29,15 +29,36 @@ class Part:
     was: object
 
     @property
+    def renamed(self):
+        """Return {old name: new name} of the parameters that only got another name."""
+        was, now, code = self.was.parameters, self.now.parameters, self.before.code[self.was.start:self.was.end]
+        names = [{name for name, _, _ in both} for both in (was, now)]
+        return {old: new for (old, kind, _), (new, other, _) in zip(was, now) if len(was) == len(now)
+                # A name that the old inside has for something else would mean both
+                and kind == other and old not in names[1] and new not in names[0] and old.isidentifier() and not uses(new, code)}
+
+    @property
     def text(self):
         """The old inside, with the new names of parameters that only got another one."""
-        text, was, now = self.before.inside(self.was), self.was.parameters, self.now.parameters
-        names = [{name for name, _, _ in both} for both in (was, now)]
-        for (old, kind, _), (new, other, _) in zip(was, now) if len(was) == len(now) else ():
-            if kind == other and old not in names[1] and new not in names[0] and old.isidentifier():
-                # But not a named argument of a call, nor a member of something else
-                text = re.sub(rf'([(,]\s*{old}\s*=(?!=))|(?<!\w)(?<![\w)\]?!]\.){old}\b', lambda match: match[1] or new, text)
+        text, code = self.before.inside(self.was), self.before.code[self.was.start:self.was.end]
+        for old, new in self.renamed.items():
+            for match in reversed(uses(old, code)):
+                text, code = (one[:match.start()] + new + one[match.end():] for one in (text, code))
         return text
+
+    def fits(self):
+        """Whether the old inside is right for the new parameters of a Python function. No compiler would point to it: the tests would fail, and that would look like a proof."""
+        start, text = self.was.start, self.before.text
+        indent = text[text.rfind("\n", 0, start) + 1:start]
+        before, after = (read_python(f"if 1:\n{indent if not indent.strip() else ' '}{one}") for one in (self.before.inside(self.was), self.text))
+        if not before or not after or not read_python(self.source.text[:self.now.start] + self.text + self.source.text[self.now.end:]):
+            return False
+        renamed, names = self.renamed, [{name.lstrip("*") for name, _, _ in both} for both in (self.was.parameters, self.now.parameters)]
+        used = [node for node in ast.walk(before) if isinstance(node, ast.Name)]
+        for node in used:
+            node.id = renamed.get(node.id, node.id)
+        # Nothing else may have changed with a name: neither a text nor a function inside that has the same name for something of its own
+        return ast.dump(before) == ast.dump(after) and not {node.id for node in used} & (names[0] - names[1])
 
     @property
     def words(self):
@@ -70,6 +91,23 @@ class Extra:
     name: str
     text: str
     words: frozenset = frozenset()
+
+
+def uses(name, code):
+    """Return the places that mean this name itself, and not a named argument of a call or a member of something else."""
+    return [match for match in re.finditer(rf'([(,]\s*{re.escape(name)}\s*=(?!=))|(?<!\w)(?<![\w)\]?!]\.){re.escape(name)}\b', code) if not match[1]]
+
+
+def declared(target, names):
+    """Return (the full name that an import means, the rest of it that names something inside of that), or None when no changed file declares it."""
+    rest = ""
+    while target:
+        # Where the folders of a Python module begin is not known
+        if found := target if target in names else ":" in target and next((one for one in names if one.endswith(f".{target.lstrip('.')}")), None):
+            return found, rest
+        cut = max(target.rfind("."), target.rfind(":"))
+        target, rest = target[:max(cut, 0)], target[cut:] + rest
+    return None
 
 
 def words_of(source, start, end):
@@ -154,8 +192,10 @@ class Mixture:
         for before, after in pairs:
             self.sources[after.path] = after
             self.compare(before, after)
-        self.bind([before for before, _ in pairs] + deleted)
         here = {slot.name for source in self.sources.values() for slot in (*source.classes, *source.slots) if not slot.scope} | {slot.name for _, slot, _ in self.fresh}
+        self.keep_apart(pairs, *({source.full(slot.called) for source in sources for slot in (*source.classes, *source.slots)}
+                                 for sources in ((*(before for before, _ in pairs), *deleted), (*self.sources.values(), *{id(source): source for _, _, source in self.fresh}.values()))))
+        self.bind([before for before, _ in pairs] + deleted)
         # Something that moved to another file is still there
         self.gone = [one for one in self.gone if one.scope or one.name not in here]
         for source in deleted:
@@ -174,8 +214,7 @@ class Mixture:
             part = Part(after.path, after, now, before, was)
             # Another name of a parameter changes nothing
             if before.says(was.start, was.end) != after.says(now.start, now.end) and part.text.split() != after.inside(now).split():
-                if after.path.endswith(".py") and not parses(after.text[:now.start] + part.text + after.text[now.end:]):
-                    # No compiler would point to it: the tests would fail, and that would look like a proof
+                if after.path.endswith(".py") and not part.fits():
                     self.stays.append(f"{part}: does not fit into the new version")
                 else:
                     self.parts.append(part)
@@ -196,6 +235,34 @@ class Mixture:
         lines = [line for line in (was - now) + (now - was) if not DECLARES.match(line)]
         if lines:
             self.stays.append(f"{after.path}: other changes, for example {lines[0][:80]}")
+
+    def keep_apart(self, pairs, old, new):
+        """Leave out the parts that use a name which stands for something else in the new version. The old inside would call that, and neither version ever did.
+
+        old and new are the full names of all that the changed files declare."""
+        def same(one, other):
+            # What only moved to another package is still the same
+            one, other = declared(one, old), declared(other, new)
+            return bool(one and other) and one[1] == other[1] and (one == other or one[0] not in new and re.split(r'[.:]', one[0])[-1] == re.split(r'[.:]', other[0])[-1])
+
+        others = {}
+        for before, after in pairs:
+            was, now = before.bindings(), after.bindings()
+            others[before.path] = {name for name in was.keys() & now.keys() if not all(any(same(one, other) for other in now[name]) for one in was[name] - now[name])}
+        for part in self.parts[:]:
+            used = [name for one in (part, *self.brought(part.words)[0]) for name in one.words & others.get(one.before.path if isinstance(one, Part) else one.path, set())]
+            if used:
+                self.parts.remove(part)
+                self.stays.append(f"{part}: {min(used)} stands for something else in the new version, so it was not tried")
+
+    def brought(self, words):
+        """Return the old declarations that these words mention, also through each other, and all words of them."""
+        chosen, waiting = [], [one for one in self.gone if one not in self.refused]
+        while found := [one for one in waiting if one.name in words]:
+            chosen += found
+            waiting = [one for one in waiting if one not in found]
+            words = words.union(*(one.words for one in found))
+        return chosen, words
 
     def bind(self, sources):
         """Tie a property that comes back as a whole to the old functions that gave it a value. Without them it would keep its first value for ever."""
@@ -237,11 +304,7 @@ class Mixture:
 
     def extras(self, parts):
         """Return the old declarations and imports that these parts mention, also through each other."""
-        words, chosen, waiting = frozenset().union(*(part.words for part in parts)), [], [one for one in self.gone if one not in self.refused]
-        while found := [one for one in waiting if one.name in words]:
-            chosen += found
-            waiting = [one for one in waiting if one not in found]
-            words = words.union(*(one.words for one in found))
+        chosen, words = self.brought(frozenset().union(*(part.words for part in parts)))
         needed = defaultdict(set)
         before = {part.before.path: (part.before, part.source) for part in self.parts}
         for one in (*parts, *chosen):
@@ -328,12 +391,11 @@ class Mixture:
                 *(f"{part}: does not compile when it is taken back" for part in self.dropped)]
 
 
-def parses(text):
+def read_python(text):
     try:
-        ast.parse(text)
+        return ast.parse(text)
     except (SyntaxError, ValueError, RecursionError, MemoryError):
-        return False
-    return True
+        return None
 
 
 def within(scope, names):

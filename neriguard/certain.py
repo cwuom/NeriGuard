@@ -1,6 +1,8 @@
 """Find questions that have the same answer for every result: a or not a, contains(""), size >= 0, a difference of 1000 around 490, x == ANY."""
 
+import ast
 import re
+import textwrap
 
 from .expression import Unknown, called, evaluate, parts
 from .outline import SCRIPT
@@ -11,7 +13,12 @@ from .questions import JVM
 OPPOSITES = {"isFailure": "isSuccess", "is_err": "is_ok", "is_none": "is_some", "isNotEmpty": "isEmpty", "isNotBlank": "isBlank", "isPresent": "isEmpty"}
 FLIPPED = {"!=": "==", ">=": "<", "<=": ">", "not in": "in"}
 SIZES = {"size", "length", "count", "len"}
-HAS_PART = {"contains", "startsWith", "endsWith", "includes", "startswith", "endswith", "hasPrefix", "hasSuffix", "starts_with", "ends_with", "contentEquals", "containsAll", "toContain", "HasPrefix", "HasSuffix", "Contains"}
+HAS_PART = {"contains", "startsWith", "endsWith", "includes", "startswith", "endswith", "hasPrefix", "hasSuffix", "starts_with", "ends_with", "containsAll", "toContain", "HasPrefix", "HasSuffix", "Contains"}
+# In a text these find an empty text everywhere, and in a list only where there is one
+ONE_OF = {"contains", "includes", "toContain", "Contains"}
+TEXT = re.compile(r'(?:java\.lang\.|kotlin\.)?(?:String|CharSequence|StringBuilder|str|string)[?!]?|&(?:\'\w+\s+)?(?:mut\s+)?str|Substring')
+MAKES_TEXT = {"toString", "joinToString", "String", "string", "str", "repr", "to_string", "as_str", "stringify", "dumps", "join", "trim", "trimEnd", "trimStart", "trimIndent", "strip", "rstrip", "lstrip", "substring", "readText", "read_text", "decode", "getvalue",
+              "format", "lower", "upper", "lowercase", "uppercase", "toLowerCase", "toUpperCase", "trim_end", "trim_start", "description"}
 MATCHES = {"matches", "test", "match", "fullmatch", "search", "containsMatchIn", "MatchString", "is_match", "matchEntire"}
 EVERYTHING = {"", ".*", ".*?", "^.*$", "[\\s\\S]*", "(?s).*", "^", "$", ".{0,}"}
 NOTHING_THROWN = {"toThrow", "toThrowError", "assertDoesNotThrow", "shouldNotThrow", "shouldNotThrowAny", "assertThatNoException", "doesNotThrow", "XCTAssertNoThrow"}
@@ -20,6 +27,28 @@ MOST = {"Int.MAX_VALUE", "Long.MAX_VALUE", "Integer.MAX_VALUE", "Double.MAX_VALU
 LEAST = {"Int.MIN_VALUE", "Long.MIN_VALUE", "Integer.MIN_VALUE", "Int.min", "Int64.min", "-Infinity", "Number.NEGATIVE_INFINITY", "Number.MIN_SAFE_INTEGER", "-math.inf", "-sys.maxsize", "math.MinInt", "math.MinInt64", "Double.NEGATIVE_INFINITY"}
 FILLS_IN = {"max", "min", "maxOf", "minOf", "coerceIn", "coerceAtLeast", "coerceAtMost", "clamp", "ifEmpty", "ifBlank", "getattr", "get", "getOrDefault", "getOrElse", "orElse", "or_else", "unwrap_or", "unwrap_or_else", "orEmpty", "default"}
 TIMES = re.compile(r'elapsed|duration|millis|nanos|time|clock|now\b', re.IGNORECASE)
+
+
+def gives_text(function):
+    """Return True when a Python function without a written type only gives back texts, or None when nobody can say."""
+    try:
+        waiting, found = [ast.parse(textwrap.dedent(function.text))], []
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
+    while waiting:
+        node = waiting.pop()
+        if isinstance(node, ast.Return):
+            found.append(node.value)
+        # What a function inside gives back is not the result
+        waiting += [one for one in ast.iter_child_nodes(node) if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda) or getattr(node, "name", "") == function.name]
+    return True if function.path.endswith(".py") and found and all(map(is_written, found)) else None
+
+
+def is_written(node):
+    """Whether an expression of Python is a text for certain."""
+    if isinstance(node, ast.Call):
+        return isinstance(node.func, ast.Name) and node.func.id in ("str", "repr") or isinstance(node.func, ast.Attribute) and is_written(node.func.value) and node.func.attr in MAKES_TEXT
+    return isinstance(node, ast.JoinedStr) or isinstance(node, ast.Constant) and isinstance(node.value, str) or isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add | ast.Mod) and is_written(node.left)
 
 
 class Certain:
@@ -99,13 +128,13 @@ class Certain:
                     return "compares two values of different kinds, which are never equal"
             if sign == "in" and right[0] == "range" and self.shown(right[1]) in LEAST and self.shown(right[2]) in MOST:
                 return "compares with the largest number there is, and every number passes"
-            if sign == "in" and self.empty(left) or sign == "in" and self.larger_text(right) and self.asked.from_code(left):
+            if sign == "in" and (self.larger_text(right) and self.asked.from_code(left) or self.worth(left) == "" and self.is_text(right)):
                 return "is content with an empty text"
             return ""
         if asked and asked[0] == "call" and not turned:
             name, given = called(asked), asked[2]
             owner = asked[1][1] if asked[1][0] == "dot" else None
-            if name in HAS_PART and given and owner is not None and self.empty(given[-1]):
+            if name in HAS_PART and given and owner is not None and self.worth(given[-1]) in ("", []) and (name not in ONE_OF or self.worth(given[-1]) == "" and self.is_text(self.whole(owner, given))):
                 return "asks for an empty text or an empty list, which is in everything"
             if name in ("contains", "includes") and given and owner is not None and self.larger_text(owner) and self.asked.from_code(given[0]):
                 return "is content with an empty text"
@@ -137,11 +166,40 @@ class Certain:
         given = [two[2] if two[0] == "named" else two for two in one[2]]
         return "makes the expected value out of the result itself" if all(two[0] == "dot" and two[1] == other for two in given) else ""
 
-    def empty(self, tree):
+    def worth(self, tree):
+        """Return the written value of a tree, or None."""
         try:
-            return self.value(tree) in ("", [])
+            return self.value(tree)
         except Unknown:
-            return False
+            return None
+
+    def whole(self, owner, given):
+        """Return in what a call looks for something: x.contains("") or strings.Contains(x, "")."""
+        return given[0] if len(given) == 2 and owner[0] == "name" and owner[1] in ("strings", "slices", "StringUtils") else owner
+
+    def perhaps(self, question):
+        """Return why a question has the same answer if the result is a text, where nobody wrote down what it is, or ""."""
+        if question and question[0] == "both" and question[1] == "in" and self.worth(question[2]) == "" and self.is_text(question[3]) is None:
+            return "looks for an empty text, which is in every text"
+        if question and question[0] == "call" and question[1][0] == "dot" and called(question) in ONE_OF and question[2] and self.worth(question[2][-1]) == "" and self.is_text(self.whole(question[1][1], question[2])) is None:
+            return "looks for an empty text, which is in every text"
+        return ""
+
+    def is_text(self, tree):
+        """Whether a value is a text and not a list or something else, or None when nobody can say."""
+        tree = self.asked.resolved(tree)
+        if tree is None:
+            return None
+        if (value := self.worth(tree)) is not None or tree[0] in ("text", "filled", "list", "object", "range"):
+            return isinstance(value, str) or tree[0] in ("text", "filled")
+        if tree[0] == "both" and tree[1] == "+":
+            return self.is_text(tree[2]) or self.is_text(tree[3])
+        if tree[0] != "call":
+            return None
+        if functions := self.asked.functions(tree):
+            said = {TEXT.fullmatch(one.returns.strip()) is not None if one.returns else gives_text(one) for one in functions}
+            return said.pop() if len(said) == 1 else None
+        return True if called(tree) in MAKES_TEXT else None
 
     def larger_text(self, tree):
         """Whether a tree is a written text with more than one word in it."""

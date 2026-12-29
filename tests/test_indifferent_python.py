@@ -161,6 +161,26 @@ class PythonTest(PythonShop):
         self.assertEqual((0, {}), self.ask("door = Door()\n    door.close()\n    assert not door.is_open()"))
         self.assertEqual((1, []), (self.asked["noticed"], self.asked["not_tried"]))
 
+    def test_the_calls_of_one_test_say_nothing_about_another(self):
+        """What only() gives back cannot be changed, and that is no excuse for a test that never calls it."""
+        more = "\n\ndef test_other():\n    assert only() is Only.ONE\n"
+        for name, tests in (("in one file", {"tests/test_new.py": new_file("assert double(4) == double(4)") + more}),
+                            ("in two files", {"tests/test_new.py": new_file("assert double(4) == double(4)"), "tests/test_more.py": new_file("assert only() is Only.ONE", name="test_other")}),
+                            ("in a class", {"tests/test_new.py": new_file("assert double(4) == double(4)") + "\n\ndef one():\n    return only()\n\n\nclass TestMore:\n    def test_other(self):\n        assert one() is Only.ONE\n"})):
+            with self.subTest(name):
+                self.setUp()
+                self.assertEqual((1, {"indifferent": ["test_new.test_asks: double"]}), self.python({"src/shop/cart.py": CODE, "src/shop/__init__.py": ""}, tests))
+                self.assertEqual(["test_other: what only gives back has no other value that is safe to use"], self.asked["not_tried"])
+
+    def test_every_accessor_of_a_property_is_a_function_of_its_own(self):
+        code = "events = []\n\n\nclass Meter:\n    @property\n    def value(self) -> int:\n        return 3\n\n    @value.setter\n    def value(self, new):\n        events.append(new)\n\n    @value.deleter\n    def value(self):\n        events.append(None)\n"
+        for name, body, expected in (("set", "meter.value = 7\n    assert events == [7]", (0, {})), ("read", "assert meter.value == 3", (0, {})), ("delete", "del meter.value\n    assert events == [None]", (0, {})),
+                                     ("only set", "meter.value = 7\n    assert meter is not None", (1, {"indifferent": ["test_meter.test_asks: Meter.value"]}))):
+            with self.subTest(name):
+                self.setUp()
+                test = f"from shop.meter import Meter, events\n\n\ndef test_asks():\n    events.clear()\n    meter = Meter()\n    {body}\n"
+                self.assertEqual(expected, self.python({"src/shop/meter.py": code, "src/shop/__init__.py": ""}, {"tests/test_meter.py": test}))
+
     def test_a_decorator_that_makes_something_else(self):
         self.assertEqual((0, {}), self.ask("assert cached(3) == cached(3)"))
         self.assertEqual(["test_asks: cached is not a function of its own"], self.asked["not_tried"])

@@ -67,6 +67,8 @@ class Import:
     name: str
     first: int
     end: int
+    # What the name stands for, with its package or module
+    target: str = ""
 
 
 def unbroken(parts):
@@ -82,6 +84,18 @@ def unbroken(parts):
     return found + held
 
 
+def with_templates(text):
+    """Blank comments and what the strings of a Kotlin file say, but not the names and the code in them."""
+    code = list(mask(text, keep_template_code=True))
+    # Where a string asks for two dollars, one of them is only a character
+    for match in re.finditer(r'(?<!\\)\$([^\W\d]\w*)', text) if '$$"' not in text else ():
+        if code[match.start()] == "_":
+            code[match.start():match.end()] = " " + match[1]
+            # So that the name does not run into the next word
+            code[match.end():match.end() + 1] = " " if code[match.end():match.end() + 1] == ["_"] else code[match.end():match.end() + 1]
+    return "".join(code)
+
+
 class Source:
     """A text with its declarations."""
 
@@ -92,6 +106,8 @@ class Source:
         # Without comments, but with what the strings say
         self.visible = "".join(shown if shown == " " else real for real, shown in zip(text, masked))
         self.words = masked
+        # The same with the names inside of Kotlin's strings: "$name" and "${name}"
+        self.code = with_templates(text) if path.endswith(".kt") else masked
         self.imports, self.slots, self.classes = [], [], []
         # Where another import and another declaration of the file fit
         self.top = self.bottom = len(text)
@@ -100,6 +116,20 @@ class Source:
 
     def inside(self, slot):
         return self.text[slot.start:slot.end]
+
+    def full(self, name):
+        """Return a name of this file with its package or module, as an import would write it: a.b.Name, or a.b:name in Python."""
+        if self.path.endswith(".py"):
+            return f"{self.path.removesuffix('.py').removesuffix('/__init__').replace('/', '.')}:{name}"
+        package = re.search(r'^[ \t]*package\s+([\w.`]+)', self.visible, re.MULTILINE)
+        return f"{package[1].replace('`', '')}.{name}" if package else name
+
+    def bindings(self):
+        """Return {name: the full names of what it stands for} of what the file imports and declares. In Python the last one counts, elsewhere all of them do."""
+        found = {}
+        for one, target in sorted([*((one, one.target) for one in self.imports), *((slot, self.full(slot.name)) for slot in (*self.classes, *self.slots) if not slot.scope)], key=lambda one: one[0].first):
+            found[one.name] = {target} | (set() if self.path.endswith(".py") else found.get(one.name, set()))
+        return found
 
     def says(self, start, end):
         """Return the code between two places without comments and layout."""
@@ -120,7 +150,7 @@ class Source:
         masked = readable(self.path, self.text if kotlin else JAVA_RECORD.sub("class ", self.text))
         pairs = match_braces(masked)
         for match in JVM_IMPORT.finditer(masked):
-            self.imports.append(Import((match[2] or match[1].rpartition(".")[2]).strip("`"), match.start(), match.end()))
+            self.imports.append(Import((match[2] or match[1].rpartition(".")[2]).strip("`"), match.start(), match.end(), match[1]))
         package = PACKAGE.search(masked)
         self.top = self.imports[-1].end if self.imports else package.end() if package else 0
 
@@ -244,9 +274,12 @@ class Source:
                 first = at(min((one.lineno for one in getattr(node, "decorator_list", ())), default=node.lineno), node.col_offset)
                 end = at(node.end_lineno, node.end_col_offset)
                 if isinstance(node, (ast.Import, ast.ImportFrom)) and not scope:
-                    names = [alias.asname or alias.name.split(".")[0] for alias in node.names]
+                    home = f"{'.' * node.level}{node.module or ''}:" if isinstance(node, ast.ImportFrom) else ""
                     if getattr(node, "module", None) != "__future__":
-                        self.imports += [Import(name, first, end) for name in names]
+                        for alias in node.names:
+                            # import a.b makes the name a
+                            name = alias.asname or alias.name.split(".")[0]
+                            self.imports.append(Import(name, first, end, home + alias.name if home or alias.asname else name))
                 elif isinstance(node, FUNCTION):
                     start = at(node.body[0].lineno, node.body[0].col_offset)
                     arguments = node.args

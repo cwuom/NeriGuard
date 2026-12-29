@@ -60,8 +60,9 @@ def of_test(frames, owner, name):
     return any((place == owner or place.startswith(owner + "$") or place.rpartition(".")[2] == owner) and (method == name or method.startswith(name + "$") or f"${name}$" in place + "$") for place, method in frames)
 
 
-def of_class(frames, owner):
-    return any(place.split("$")[0] == owner or place.endswith(".py") for place, _ in frames)
+def of_class(frames, owner, file, others):
+    """Whether a call may belong to every test of a class or of a Python file: to a fixture there, or in a file without tests like conftest.py."""
+    return any(place.split("$")[0] == owner or place.endswith(".py") and (place == file or place not in others) for place, _ in frames)
 
 
 class WrongAnswers:
@@ -259,14 +260,16 @@ class WrongAnswers:
     def sort(self, first, second, third, skipped):
         folder = self.answers.folder
         traces = [Trace(folder / "asked-1"), Trace(folder / "asked-2")]
-        tests = {(result.owner, re.split(r'[\[(]', result.name)[0]) for result in first}
+        # A stack names a Python function by its file, and a method by its class alone
+        tests = {(owner, re.split(r'[\[(]', result.name)[0]) for result in first for last in [result.owner.rpartition(".")[2]] for owner in (result.owner, last, f"{last}.py")}
+        files = {f"{part}.py" for result in first for part in result.owner.split(".")[-2:]}
         compiled = any(trace.loaded for trace in traces) or self.compiled()
 
-        def numbers(kind, trace, owner, name):
+        def numbers(kind, trace, owner, name, file):
             """Return the functions of one test, together with what ran for every test of the class."""
             found = set()
             for frames, some in getattr(trace, kind).items():
-                if of_test(frames, owner, name) or of_class(frames, owner) and not any(of_test(frames, *other) for other in tests):
+                if of_test(frames, owner, name) or of_class(frames, owner, file, files) and not any(of_test(frames, *other) for other in tests):
                     found |= some
             return found
 
@@ -280,7 +283,7 @@ class WrongAnswers:
                             if of_test(frames, owner, name) or result.file and of_test(frames, Path(result.file).name, name):
                                 seen |= some
         for entry in self.entries:
-            called, owner, name = self.asked[id(entry)], self.owner(entry), entry.case.name
+            called, owner, name, file = self.asked[id(entry)], self.owner(entry), entry.case.name, Path(entry.path).name
             if entry in skipped:
                 self.indifferent.append((entry, [], "only runs when the answers are right, and is skipped otherwise"))
                 continue
@@ -293,15 +296,15 @@ class WrongAnswers:
                 else:
                     self.untried.append((name, "it gave no result"))
                 continue
-            ran = set().union(*(numbers("asked", trace, owner, name) for trace in traces))
-            same = numbers("same", traces[0], owner, name)
+            ran = set().union(*(numbers("asked", trace, owner, name, file) for trace in traces))
+            same = numbers("same", traces[0], owner, name, file)
             if same:
                 # The test saw the right answer in every round
                 self.untried.append((name, OTHER.format(self.answers.targets[min(same)].slot.called)))
                 continue
             # A composable function runs in every round
-            unchanged = numbers("kept", traces[0], owner, name) & (numbers("ran", traces[1], owner, name) | numbers("kept", traces[1], owner, name))
-            silent, again = (any(numbers(kind, trace, owner, name) for trace in traces) for kind in ("silent", "again"))
+            unchanged = numbers("kept", traces[0], owner, name, file) & (numbers("ran", traces[1], owner, name, file) | numbers("kept", traces[1], owner, name, file))
+            silent, again = (any(numbers(kind, trace, owner, name, file) for trace in traces) for kind in ("silent", "again"))
             self.place(entry, called, ran, unchanged, traces, seen, compiled, called.modest({self.answers.targets[number].slot.name for number in ran}, silent, again))
 
     def never_runs(self, entry):

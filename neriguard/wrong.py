@@ -78,6 +78,12 @@ def refusal(source, slot):
     return ""
 
 
+def accessor(target):
+    """Return which function of a Python property a target is: all of them have one name."""
+    said = re.search(r'@[\w.]+\.(setter|deleter)\b', target.source.visible[target.slot.first:target.slot.head])
+    return {"setter": "fset", "deleter": "fdel"}[said[1]] if said else "fget"
+
+
 def header_of(source, slot):
     """Return the match of the modifiers, the type parameters and the type in front of a name."""
     if not source.path.endswith(".kt"):
@@ -136,7 +142,7 @@ class Answers:
         for path, targets in files.items():
             text = targets[0].source.text
             if path.endswith(".py"):
-                known = ", ".join(f'({self.number(one)}, "{one.slot.called}", {one.present})' for one in targets)
+                known = ", ".join(f'({self.number(one)}, "{one.slot.called}", "{accessor(one)}", {one.present})' for one in targets)
                 found[path] = f"{text}\n{load(self.folder / self.support('.py'), self.name)}.apply(globals(), [{known}])\n"
                 continue
             places = [place for one in targets for place in (kotlin if path.endswith(".kt") else java)(one, f"{self.package(one)}.Wrong", self.number(one), self.name)]
