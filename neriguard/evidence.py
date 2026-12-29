@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import unicodedata
 
+from .blame import fails_over_behavior
 from .case import SOMETIMES, pair
 from .gitrepo import Repository, run_git
 from .gradle import Gradle, test_scopes
@@ -257,7 +258,8 @@ class Verification:
         self.rest = [change for change in changes if change not in self.shipped and change not in self.tests]
         self.known = self.workspace.tracked("HEAD") | self.workspace.tracked(self.base)
         self.tools = make(config, root, logs, self.known, flat(self.tests))
-        self.test_files = {Path(path).name for path in self.known if config.is_test(path)}
+        self.test_paths = {path for path in self.known if config.is_test(path)}
+        self.test_files = {Path(path).name for path in self.test_paths}
         self.runs = []
         self.new_on_old = self.old_on_new = None
         # Whether the dependencies of the old commit are installed at the moment
@@ -570,14 +572,17 @@ class Verification:
 
     def text_only(self):
         """Whether every new test that fails on the old code only searches the text of the source: the text is there now, and nobody has run it."""
-        self.compare_tests()
         failed, judges = {id(one) for one in self.new_on_old.failed}, Judge(self.repository, self.repository.head, self.config)
-        every = [entry.case for entry in self.fresh]
-        for entry in self.fresh:
-            ours = {id(one) for one in results_of(entry, self.new_on_old.failed, self.new_names[name_of(entry)] == 1)}
+        # An edited helper changes what a test asks, although nobody touched the test or even its file
+        homes = {one.owner.split("$")[0].rpartition(".")[2] for one in self.new_on_old.failed}
+        paths = {new for _, new in self.tests if new} | {one.file for one in self.new_on_old.failed} | {path for path in self.test_paths if Path(path).stem in homes}
+        entries = self.tests_at(self.repository.head, sorted(paths - {""}))
+        every, names = [entry.case for entry in entries], Counter(map(name_of, entries))
+        for entry in entries:
+            ours = results_of(entry, self.new_on_old.failed, names[name_of(entry)] == 1)
             problem = judges.problem(entry.case, every) if ours else None
-            if problem and problem.rule == "test-reads-source":
-                failed -= ours
+            if problem and problem.rule == "test-reads-source" or ours and judges.only_text(entry.case, every):
+                failed -= {id(one) for one in ours if not fails_over_behavior(judges, entry.case, every, one.places)}
         return not failed
 
     def open_tests(self):

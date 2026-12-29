@@ -364,6 +364,10 @@ class Judge:
         # What is named like a check or an assumption counts as one by its name
         return [one for one in taken if not TYPE.match(one.masked) and not any(kind.match(f"{one.names[0]}(") for kind in (jvm.CHECK, jvm.ASSUME))]
 
+    def helpers(self, case, cases):
+        """Return the functions of other test files that a test uses, whatever its language."""
+        return self.borrowed(case, cases) if case.path.endswith(JVM) else [chunk((name,), source, masked) for _, name, source, masked in lent(self, case, cases)[0]]
+
     def handed(self, case, parts):
         """Return ([declarations of conftest.py files that hand something to a Python test], what these files can use of the code, whether something comes from a place that nobody can see)."""
         folders = case.path.split("/")[:-1]
@@ -406,7 +410,7 @@ class Judge:
         ending = outline.suffix(case.path)
         if ending == ".java":
             return case
-        more = [one.text for one in self.borrowed(case, cases) if FUNCTION.match(one.masked)] if ending == ".kt" else [source for _, source, _ in lent(self, case, cases)[0] if source]
+        more = [one.text for one in self.borrowed(case, cases) if FUNCTION.match(one.masked)] if ending == ".kt" else [source for _, _, source, _ in lent(self, case, cases)[0] if source]
         if not more:
             return case
         text = "\n".join((self.about(case.path, cases)[0], *more))
@@ -419,7 +423,7 @@ class Judge:
         text = ""
         if not case.checked:
             others, outside = lent(self, case, cases)
-            if any(checks_of(path, masked) for path, _, masked in others):
+            if any(checks_of(path, masked) for path, _, _, masked in others):
                 return replace(case, checked=True), None
             alarmed = self.alarmed(case, cases)
             return case, Problem("test-empty", f"{case.name}{' only fails when a callback runs that should not' if alarmed else ' leaves the check to something from outside of the project' if outside else ''}", not alarmed and not outside)
@@ -439,7 +443,7 @@ class Judge:
         # A rule or a field that this test does not name has nothing to do with the file that it reads
         masked = masked_like(case.path, case.body)
         used = closure(NAME.findall(masked), [replace(one, always=False) for one in chunks])
-        lent = self.borrowed(case, cases)
+        lent = self.helpers(case, cases)
         source, _ = self.searched(case, "\n".join((case.body, *(one.text for one in used + lent))), used + lent, "\n".join((masked, *(one.masked for one in used))))
         return Problem("test-reads-source", f"{case.name} searches the text of {source.rsplit('/', 1)[-1]}") if source else None
 

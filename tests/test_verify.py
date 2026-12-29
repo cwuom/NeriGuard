@@ -117,12 +117,14 @@ class GradleTest(unittest.TestCase):
             shared = dict(re.findall(r'^fun (\w+)\(\) = check\("([^"]+)"\)', "\n".join(
                 path.read_text(encoding="utf-8") for path in sorted(root.glob("modules/*/src/test*/java/*.kt"))), re.MULTILINE))
             for name in names:
-                source = next(text.split(f"class {name} ")[1].split("\nclass ")[0] for text in sources.values() if f"class {name} " in text)
+                file, whole = next((path.name, text) for path, text in sources.items() if f"class {name} " in text)
+                source = whole.split(f"class {name} ")[1].split("\nclass ")[0]
                 cases = []
                 for test, text, called in re.findall(r'(?:fun|void) (\w+)\(\) \{ (?:check\("([^"]+)"\)|(\w+)\(\))', source):
                     text = text or shared[called]
                     failed |= text not in code
-                    problem = "" if text in code else f'<failure message="missing {text}" type="AssertionError">at x</failure>'
+                    line = whole.count("\n", 0, whole.find(f'check("{text}")')) + 1
+                    problem = "" if text in code else f'<failure message="missing {text}" type="AssertionError">at {name}.{test}({file}:{line})</failure>'
                     cases.append(f'<testcase classname="{name}" name="{test}">{problem}</testcase>')
                 if "DyingTest" in name:
                     # The test process dies on the way: no report, or half of one, and Gradle fails
@@ -172,6 +174,16 @@ class GradleTest(unittest.TestCase):
         search = kotlin_test("NewTest", "next = right").replace(" }", f'; assertTrue("right" in File("{CODE}").readText()) }}', 1)
         code, found = self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": search})
         self.assertEqual((0, ["Only the wording of the source is checked"], "text-only"), (code, found, self.document["regression_proof"]))
+
+    def test_a_test_that_also_searches_the_source_proves_what_its_failure_is_about(self):
+        body = f"class NewTest {{\n    @Test fun t() {{ check(\"next = right\")\n        play()\n        val source = File(\"{CODE}\").readText()\n        assertTrue(\"right\" in source)\n    }}\n}}\n"
+        cases = {"the result": (body, "proven"), "the text": (body.replace('check("next = right")', 'assertTrue(source.contains(check("next = right")))').replace("t() { assert", "t() { check(\"next = right\"); assert"), "text-only")}
+        for name, (test, proof) in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                self.base({CODE: "next = wrong\nkeep = yes\nfun play() {}\n"})
+                self.judge("fix: next song", {CODE: "next = right\nkeep = yes\nfun play() {}\n", TESTS + "NewTest.kt": test})
+                self.assertEqual(proof, self.document["regression_proof"])
 
     def test_the_same_test_does_not_stop_a_feature(self):
         files = {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "keep = yes")}
@@ -1010,6 +1022,31 @@ report = "out/report.xml"
             with self.subTest(name):
                 self.setUp()
                 self.assertEqual((code, kinds), self.judge(title, old, after))
+
+    @unittest.skipUnless(importlib.util.find_spec("pytest"), "pytest is not installed")
+    def test_only_a_failure_over_behavior_proves_a_fix(self):
+        start = "import inspect\nfrom pathlib import Path\nfrom shop.price import price\n\n\n"
+        reads = "def test_a():\n    source = Path('shop/price.py').read_text()\n"
+        shelf, other = "from pathlib import Path\n\n\ndef ready():\n    return %r in Path('shop/price.py').read_text()\n", "from tests.shelf import ready\n\n\ndef test_a():\n    assert ready()\n"
+        cases = {
+            "asks for the source of a function": ({}, start + "def test_a():\n    assert '2 if' in inspect.getsource(price)\n", "text-only"),
+            "only edits the helper of a test": (start + "def ready():\n    return 'price' in Path('shop/price.py').read_text()\n\n\ndef test_a():\n    assert ready()\n",
+                                                start + "def ready():\n    return '2 if' in Path('shop/price.py').read_text()\n\n\ndef test_a():\n    assert ready()\n", "text-only"),
+            "only edits a helper in another file": ({"tests/shelf.py": shelf % "price", "tests/__init__.py": "", PYTEST_TEST: other}, {"tests/shelf.py": shelf % "2 if"}, "text-only"),
+            "looks at the source and then checks a result": ({}, start + reads + "    assert 'def price' in source\n    assert price('a') == 2\n", "proven"),
+            "keeps the result and checks it over several lines": ({}, start + reads + "    assert 'def price' in source\n    found = price('a')\n    assert (\n        found\n        == 2\n    )\n", "proven"),
+            "checks a result and then looks at the source": ({}, start + reads + "    assert price('b') == 1\n    assert '2 if' in source\n", "text-only"),
+            "looks at the source over several lines": ({}, start + reads + "    assert price('b') == 1\n    lines = [\n        line for line in source.splitlines()\n    ]\n    assert any('2 if' in line for line in lines)\n", "text-only"),
+            "lets a helper look at the source": ({}, start + "def text():\n    return Path('shop/price.py').read_text()\n\n\ndef test_a():\n    assert price('b') == 1\n    assert '2 if' in text()\n", "text-only"),
+            "lets a helper check the result": ({}, start + "def check(name, want):\n    assert price(name) == want\n\n\n" + reads + "    assert 'def price' in source\n    check('a', 2)\n", "proven"),
+        }
+        for name, (before, after, proof) in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                old = {PYTEST_CODE: "def price(name):\n    return 1\n", "shop/__init__.py": "", "tests/conftest.py": "import sys\nsys.path.insert(0, '.')\n", ".gitignore": "__pycache__/\n"}
+                before, after = ({PYTEST_TEST: one} if isinstance(one, str) else one for one in (before, after))
+                self.judge("fix: price", {**old, **before}, {PYTEST_CODE: "def price(name):\n    return 2 if name == 'a' else 1\n", **after})
+                self.assertEqual(proof, self.document["regression_proof"])
 
     @unittest.skipUnless(importlib.util.find_spec("pytest"), "pytest is not installed")
     def test_pytest_files_with_a_name_from_the_settings(self):

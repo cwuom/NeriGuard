@@ -27,6 +27,8 @@ PYTHON_FRAME = re.compile(r'^(\S[^:\n]*\.py):\d+: ', re.MULTILINE)
 SCRIPT_FRAME = re.compile(r'\bat (?:.*?\()?(?:file://)?((?!node:)[^()\s:]+\.[cm]?[jt]sx?):\d+')
 # Compiled languages name the file they could not compile
 COMPILE_ERROR = re.compile(r'^(?:vet: )?(?:\./)?((?:[\w.@+-]+/)*[\w.@+-]+_test\.go|(?:[\w.@+-]+/)*[\w.@+-]+\.go):\d+:\d+: ', re.MULTILINE)
+# tests/test_cart.py:12: AssertionError, at shop.CartTest.total(CartTest.kt:12) and cart_test.go:12: got 3
+PLACE = re.compile(r'([\w$@+.-]+\.(?:kt|java|py|go|swift|[cm]?[jt]sx?))(?::|", line )(\d+)')
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,8 @@ class Result:
     file: str = ""
     # Position of the tool that ran it
     tool: int = 0
+    # (name of a file, line) of the places that a failure names
+    places: tuple = ()
 
     @property
     def id(self):
@@ -110,14 +114,15 @@ def read_results(paths, only_fits_the_other, place="", file_of=lambda case: "", 
         for case in suite.iter("testcase"):
             owner, name = case.get("classname") or "", case.get("name") or ""
             problem = next((one for one in (case.find("failure"), case.find("error")) if one is not None), None)
-            status, message = "passed", ""
+            status, message, places = "passed", "", ()
             if case.find("skipped") is not None:
                 status = "skipped"
             elif problem is not None:
                 text = f"{problem.get('type') or ''} {problem.get('message') or ''}\n{problem.text or ''}"
                 status = "unusable" if only_fits_the_other(text, case) else "failed"
                 message = (problem.get("message") or problem.get("type") or "").strip().split("\n")[0][:200]
-            found.append(Result(owner, name, status, message, place, file_of(case)))
+                places = tuple((file, int(line)) for file, line in PLACE.findall(text))
+            found.append(Result(owner, name, status, message, place, file_of(case), places=places))
     return found
 
 

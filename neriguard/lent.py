@@ -76,7 +76,7 @@ def lenders(subjects, path, text):
 
 
 def lent(judge, case, cases):
-    """Return ([(file, source, masked body)] of the functions in other files that a test runs, whether something that sounds like a check comes from outside of the project)."""
+    """Return ([(file, name, source, masked body)] of the functions in other files that a test runs, whether something that sounds like a check comes from outside of the project)."""
     if suffix(case.path) in JVM:
         return [], False
     text, visible, _, chunks = judge.about(case.path, cases)
@@ -95,6 +95,6 @@ def lent(judge, case, cases):
                 handed.discard(function)
                 if function in asked and (name, function) not in done:
                     done.add((name, function))
-                    found.append((name, source, masked))
+                    found.append((name, function, source, masked))
                     waiting.append((name, theirs, set(CALLED.findall(masked))))
     return found, any(match[1] in handed for piece in pieces for match in SOUNDS_LIKE_A_CHECK.finditer(piece))
