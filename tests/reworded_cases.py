@@ -118,6 +118,7 @@ HONEST = {
     "a field that a helper of the test changes": (None, *kotlin("click()", "assertEquals(0, paid)", more=["", "private var paid = 0", "", "private fun click() {", "    Orders().each { paid += it.cents }", "}"])),
     "a field that a callback fills": (None, *kotlin("shop().each { sent += it.id }", "for (id in sent) assertEquals(\"a\", id)", "assertEquals(emptyList<String>(), sent)", more=["", "private val sent = mutableListOf<String>()", "", "private fun shop() = Orders()"])),
     "a field that nobody changes": (EMPTY, *kotlin("orders.add(Order(\"a\", 3))", "assertEquals(490, wanted)", more=["", "private val wanted = 490"])),
+    "a name in a message that another function uses as well": (None, *kotlin("for (line in listOf(1, 2)) {", "    listOf(\"a\").forEach { report -> assertFalse(report, orders.isPaid(report)) }", "}", more=["", "private fun log() {", '    val report = ""', "    println(report)", "}"])),
     "look around before the test begins": (None, *kotlin("org.junit.Assume.assumeTrue(orders.all().isEmpty())", 'orders.add(Order("a", 3))', 'assertEquals("a", orders.all().single().id)')),
     "a call changes its input": (None, *kotlin('val given = mutableListOf("b", "a")', 'orders.lines(given.joinToString("|"))', 'assertEquals(listOf("b", "a"), given)')),
 }

@@ -24,6 +24,8 @@ NAMES = r'(?:(?:\w+[ \t]*(?::[^=\n(){}]{1,200}?)?[ \t]*,[ \t]*)*\w+)'
 ASSIGNS = re.compile(rf'(?:^|(?<=[;{{}}(\n]))[ \t]*+(?:(?:private|protected|internal|public|static|final|lateinit|readonly|override|@\w+(?:\([^()\n]*\))?|self\.|this\.)[ \t]*)*'
                      rf'(?P<word>(?:va[lr]|const|let(?:[ \t]+mut)?|var|if[ \t]+(?:let|var)|if(?=[ \t][^=\n{{;]*:=)|(?!return\b|throw\b|else\b|new\b|await\b)[A-Za-z][\w.]*(?:<[^=\n;(){{}}]*>)?(?:\[\])*(?=[ \t]+\w+[ \t]*=))[ \t]+)?'
                      rf'(?P<open>[(\[{{]?)[ \t]*(?P<names>{NAMES})[ \t]*[)\]}}]?[ \t]*(?::[^=\n;{{}}]{{1,200}}?)?[ \t]*(?::=|(?<![=!<>+\-*/%&|^])=(?![=>~]))[ \t\n]*', re.MULTILINE)
+# What may hold a field: a type, a module of Rust, a group of tests
+TYPE = re.compile(r'\b(?:class|object|interface|enum|struct|extension|record|mod|describe|context|suite)\b')
 HEAD = re.compile(r'\s*+(?:else\s++)?(for|while|if)\s*+(?=\()')
 CHANGED = r'(?:(?:\+\+|--)\s*{name}\b|\b{name}\s*(?:\+\+|--|[-+*/%|&^]=)|\b{name}\s*\??\.\s*(?:add|push|append|insert|put|remove|clear|offer|enqueue|incrementAndGet|getAndIncrement|addAndGet|set|store|fetch_add|Add|complete|resolve|send|trySend)\w*\s*[(]|\b{name}\s*(?:\[[^\]\n]*\]\s*|\.\s*(?:value|current)\s*)[-+]?=(?!=)|(?<![\w.]){name}\s*(?::)?=(?![=>]))'
 # In translated Python every check is a call
@@ -118,7 +120,19 @@ class Scene:
         words = set(re.findall(r'\w+', self.masked)) - set(self.assigned)
         # Another function of the test class may write to a field; an object of the code stays the same object
         made = lambda value: value and value[0] == "call" and called(value) not in {*LISTS, *EMPTY_LISTS, "ArrayList", "HashMap", "HashSet", "LinkedList", "Vec", "Map"}
-        return {name: found for name, found in whole.assigned.items() if len(found) == 1 and (name not in words or made(found[0][2]) or not whole.changed(name))}
+        return {name: found for name, found in whole.assigned.items() if len(found) == 1 and (name not in words or whole.is_field(found[0][0]) and (made(found[0][2]) or not whole.changed(name)))}
+
+    def is_field(self, at):
+        """Whether something stands beside the functions of a file, and not in one of them."""
+        depth = 0
+        while at > 0 and self.ending != ".py":
+            at -= 1
+            depth += {"}": 1, "{": -1}.get(self.masked[at], 0)
+            if depth < 0:
+                if not TYPE.search(self.masked[self.statement(at):at]):
+                    return False
+                depth = 0
+        return True
 
     @staticmethod
     def kept_in(scene):
@@ -439,11 +453,11 @@ def asks(tree):
         return None
     if bare in STATES:
         if len(given) > 1:
-            given = given[1:] if given[0][0] in MESSAGE else given[:1]
+            given = without_message(given)
         return None if not given else given[0] if STATES[bare] else negated(given[0])
     if bare in THERE:
         if len(given) > 1:
-            given = given[1:] if given[0][0] in MESSAGE else given[:1]
+            given = without_message(given)
         return ("both", THERE[bare], given[0], NOTHING) if given else None
     if bare in COMPARES and len(given) > 1:
         if len(given) > 2:
@@ -460,6 +474,13 @@ def asks(tree):
     if bare in ("isinstance", "isnotinstance", "instanceof") and given:
         return "call", ("name", "isinstance"), tuple(given[:2])
     return None
+
+
+def without_message(given):
+    """Return the value in assertTrue(value, "text") or assertTrue("text", value), and nothing when nobody can say which one it is."""
+    if given[0][0] in MESSAGE:
+        return given[1:]
+    return given[:1] if given[1][0] in (*MESSAGE, "lambda", "number", "constant", "list") else ()
 
 
 def matched(tree):
