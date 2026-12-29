@@ -3,7 +3,11 @@
 import unittest
 from unittest.mock import patch
 
-from tests.wrong_repo import JAVA, Shop, java_test
+from neriguard import wrong
+from neriguard.wrong import java
+
+from . import wrong_repo
+from .wrong_repo import CODE, JAVA, SETTINGS, Shop, java_test
 
 
 CART = '''package shop;
@@ -116,19 +120,44 @@ class JavaTest(Shop):
                 self.assertEqual([why] if why else [], self.asked.get("not_tried", []))
 
     def test_a_function_that_does_not_compile_with_another_inside_is_put_back(self):
-        # A second method of the same erasure would clash, so the compiler refuses the class
-        code = CART.replace("    public Cart copy()", "    public int odd(int ngF0) { int ngN0 = 1; return ngF0 + ngN0; }\n    public Cart copy()")
-        self.assertEqual(0, self.java({"Cart": code}, {"NewTest": java_test("NewTest", "assertEquals(3, new Cart().odd(2)); assertEquals(2, Cart.twice(1));")})[0])
-        self.assertIn(self.asked["problem"], ("",))
+        """The other functions still give wrong answers then."""
+        code = CART.replace("    public Cart copy()", '    public String odd() { return "x"; }\n    public Cart copy()')
+        with patch.object(wrong, "java", lambda target, *more: [(target.slot.start, "{ int x = 1.5; } ")] if target.slot.name == "odd" else java(target, *more)):
+            self.assertEqual((0, {}), self.java({"Cart": code}, {"NewTest": java_test("NewTest", 'assertEquals("x", new Cart().odd()); assertEquals(2, Cart.twice(1));')}))
+        self.assertEqual(([CODE.format("Cart") + ":15 Cart.odd"], 1, ""), (self.asked["not_compiling"], self.asked["noticed"], self.asked["problem"]))
+
+    def test_without_a_result_there_is_no_conclusion(self):
+        """A test that hangs or ends the whole process when an answer is wrong tells nothing, and that is not held against it."""
+        for name, body, expected in (("hangs", FULL + "while (cart.total(3) != 6) Thread.sleep(20);", "took longer than its limit"), ("dies", FULL + "if (cart.total(3) != 6) Runtime.getRuntime().halt(3);", "wrote no result")):
+            with self.subTest(name):
+                self.setUp()
+                with patch.object(wrong_repo, "SETTINGS", f"[verify]\nwrong_answers = 12\n\n{SETTINGS}"):
+                    self.assertEqual((0, {}), self.java({"Cart": CART}, {"NewTest": java_test("NewTest", body)}))
+                self.assertIn("no conclusion, because", self.printed)
+                self.assertRegex(self.asked["problem"], "broke off|wrote no result|were over")
+
+    def test_what_the_report_says(self):
+        code, _ = self.java({"Cart": CART}, {"NewTest": java_test("NewTest", FULL + "assertEquals(6, cart.total(3));"), "OtherTest": java_test("OtherTest", FULL + "cart.label(); assertNotNull(Cart.class);"),
+                                             "LastTest": java_test("LastTest", "Cart.scanner(); assertTrue(true);")}, files={CODE.format("Cart"): CART.replace("    public Cart copy()", "    public static Scanner scanner() { return null; }\n    public Cart copy()")})
+        self.assertEqual(1, code)
+        self.assertIn("## ❌ Tests that pass whatever the code answers", self.printed)
+        self.assertIn("**Wrong answers of the code:** 5 functions were made to give the new and edited tests wrong answers. 1 test failed then, as it should, and 1 still passed. Nobody knows about 1 more test, for example `asks: ", self.printed)
+        self.assertNotIn("nothing to compare", self.printed)
+
+    def test_the_plan_knows_that_new_tests_alone_are_worth_a_run(self):
+        for name, seconds, more, expected in (("new tests", 600, (), "true"), ("switched off", 0, (), "false"), ("without a second run", 600, ("--no-control",), "false")):
+            with self.subTest(name):
+                self.setUp()
+                with patch.object(wrong_repo, "SETTINGS", f"[verify]\nwrong_answers = {seconds}\n\n{SETTINGS}"):
+                    self.java({"Cart": CART}, {"NewTest": java_test("NewTest", FULL + "assertEquals(6, cart.total(3));")})
+                self.assertEqual(f"compare={expected}\n", self.plan(*more))
 
     def test_the_time_for_it_is_limited_and_it_can_be_switched_off(self):
         useless = {"NewTest": java_test("NewTest", FULL + "cart.label();")}
         for seconds, expected in ((0, {}), (1, {"problem": "the 1 seconds for this were over"})):
             with self.subTest(seconds):
                 self.setUp()
-                self.commit({"neriguard.toml": ""})
-                from tests import wrong_repo
-                with patch.object(wrong_repo, "SETTINGS", f"[verify]\nwrong_answers = {seconds}\n\n{wrong_repo.SETTINGS}"):
+                with patch.object(wrong_repo, "SETTINGS", f"[verify]\nwrong_answers = {seconds}\n\n{SETTINGS}"):
                     self.assertEqual((0, {}), self.java({"Cart": CART}, useless))
                 self.assertEqual(expected, {name: value for name, value in self.asked.items() if name in expected})
 
@@ -137,8 +166,7 @@ class JavaTest(Shop):
         self.assertEqual((0, {}, {}), (code, found, self.asked))
 
     def judge_fix(self, body):
-        from tests import wrong_repo
         shared = {f"src/test/java/org/junit/{name}.java": f"package org.junit;\n{text}\n" for name, text in wrong_repo.JUNIT.items()}
-        path = wrong_repo.CODE.format("Cart")
-        return self.judge({"neriguard.toml": wrong_repo.SETTINGS, "tool.py": wrong_repo.TOOL, ".gitignore": "out/\n", **shared, path: CART.replace("items.size() * each", "each")},
+        path = CODE.format("Cart")
+        return self.judge({"neriguard.toml": SETTINGS, "tool.py": wrong_repo.TOOL, ".gitignore": "out/\n", **shared, path: CART.replace("items.size() * each", "each")},
                           {path: CART, wrong_repo.TEST.format("NewTest"): java_test("NewTest", body)}, "fix: count every item")

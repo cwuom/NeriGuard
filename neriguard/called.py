@@ -38,15 +38,18 @@ HOLDS = re.compile(r'\b(?:data|enum|value|record|annotation|interface)\b')
 # These expect an error, which may come from somewhere else
 EXPECTS = re.compile(r'\b(?:assertThrows|assertFails(?:With)?|assertFailsWith|shouldThrow|assertThatThrownBy|raises|assertRaises\w*|runCatching)\b|\bexpected\s*=')
 # Only says that something ends well or in time
-ENDS_WELL = re.compile(r'\b(?:assertDoesNotThrow|shouldNotThrow\w*|assertTimeout\w*|withTimeout|measure(?:Time|NanoTime|TimeMillis|TimedValue)|nanoTime|perf_counter|currentTimeMillis)\b')
+ENDS_WELL = re.compile(r'\b(?:assertDoesNotThrow|shouldNotThrow\w*|assertTimeout\w*|withTimeout)\b')
+MEASURES = re.compile(r'\b(?:measure(?:Time|NanoTime|TimeMillis|TimedValue)|nanoTime|perf_counter|currentTimeMillis|elapsedRealtime\w*)\b')
 ENDS_WELL_NAME = re.compile(r"(?:(?:does|do|did|is|are|will|should|must)\s*(?:not|n t|nt)|never|without|no)\s+(?:a |an |any |the |be |get )*(?:crash|throw|hang|fail|block|deadlock|leak|error|exception|anr|stuck|freez|stackoverflow|stack overflow)"
                             r"|\b(?:stress|benchmark|performance|smoke|survives?|tolerates?)\b|不会?(?:崩|抛|卡|死锁|泄漏|报错)|压力|冒烟|性能", re.IGNORECASE)
 
 
 def ends_well(case):
-    """Whether a test says that it only looks whether the code gets through."""
+    """Whether a test says that it only looks whether the code gets through, or how long that takes. A name alone is not enough when the test then compares something."""
+    body = masked_like(case.path, case.body)
     name = re.sub(r'[^\w\u4e00-\u9fff]+|_+', " ", re.sub(r'(?<=[a-z])(?=[A-Z])', " ", case.name))
-    return bool(ENDS_WELL_NAME.search(name) or ENDS_WELL.search(masked_like(case.path, case.body)))
+    only = len(ENDS_WELL.findall(body))
+    return bool(MEASURES.search(body) or (only or ENDS_WELL_NAME.search(name)) and case.checks <= only)
 
 
 class Shipped:

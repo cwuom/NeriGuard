@@ -139,7 +139,7 @@ class Answers:
                 known = ", ".join(f'({self.number(one)}, "{one.slot.called}", {one.present})' for one in targets)
                 found[path] = f"{text}\n{load(self.folder / self.support('.py'), self.name)}.apply(globals(), [{known}])\n"
                 continue
-            places = [place for one in targets for place in (kotlin if path.endswith(".kt") else java)(one, f"{self.package(one)}.Wrong", self.number(one))]
+            places = [place for one in targets for place in (kotlin if path.endswith(".kt") else java)(one, f"{self.package(one)}.Wrong", self.number(one), self.name)]
             for offset, piece in sorted(places, key=lambda one: one[0], reverse=True):
                 text = text[:offset] + piece + text[offset:]
             found[path] = text
@@ -153,11 +153,11 @@ class Answers:
     def support(self, ending):
         return f"{self.name}{ending}"
 
-    def prepare(self, round_, tests, shipped):
-        """Write what the functions ask for while the tests run: which files are tests, given as {path: what a stack trace says about it}."""
+    def prepare(self, round_, tests, shipped, names):
+        """Write what the functions ask for while the tests run: which files are tests, which are shipped, and the tests themselves, all as a stack names them."""
         self.folder.mkdir(parents=True, exist_ok=True)
         (self.folder / f"asked-{round_}").unlink(missing_ok=True)
-        for name, paths in (("tests", tests), ("shipped", shipped)):
+        for name, paths in (("tests", tests), ("shipped", shipped), ("names", names)):
             (self.folder / name).write_text("".join(f"{one}\n" for one in sorted(paths)), encoding="utf-8")
         text = (ANSWERS / "wrong.py").read_text(encoding="utf-8").replace("ROUND = 1\n", f"ROUND = {round_}\n", 1)
         (self.folder / self.support(".py")).write_text(text, encoding="utf-8")
@@ -192,7 +192,7 @@ def given(source, slot, this):
     return "".join(f", {name}" for name in ([this] if this else []) + names)
 
 
-def kotlin(target, wrong, number):
+def kotlin(target, wrong, number, own):
     """Return [(place, piece of text)] that make a Kotlin function ask first. Everything stays on its line."""
     source, slot = target.source, target.slot
     header, type_, end = header_of(source, slot), type_of(source, slot), end_of(source, slot)
@@ -202,13 +202,13 @@ def kotlin(target, wrong, number):
     ask = f"{wrong}.direct({number}, {str(type_.endswith('?') or not type_ and target.present).lower()}{names})"
     block = source.words[slot.start] == "{"
     marks = ("@androidx.compose.runtime.Composable " + "@androidx.compose.runtime.ReadOnlyComposable " * bool(READS_ONLY.search(said)) if compose else "") + "suspend " * suspend
-    n, f, v = f"ngN{number}", f"ngF{number}", f"ngV{number}"
+    n, f, v, error = (f"{own}{kind}{number}" for kind in "NFVE")
     if type_ in ("Unit", "kotlin.Unit"):
         opening = f"{{ {marks}fun {f}(): Unit "
         return [(slot.start, opening), (end, f"; ; if ({ask} == null) {f}() }}")]
     if type_:
         # The first ; belongs to a local function that is written with a =, the second one ends the statement
-        after = f"; ; val {n} = {ask} ?: return {f}(); if ({n}.skips()) return {n}.nothing(); val {v} = try {{ {f}() }} catch (ngE: Throwable) {{ return {n}.instead(ngE) }}; return {n}.other({v}) }}"
+        after = f"; ; val {n} = {ask} ?: return {f}(); if ({n}.skips()) return {n}.nothing(); val {v} = try {{ {f}() }} catch ({error}: Throwable) {{ return {n}.instead({error}) }}; return {n}.other({v}) }}"
         if compose:
             after = f"; ; val {n} = {ask}; val {v} = {f}(); return if ({n} == null) {v} else {n}.other({v}) }}"
         return [(slot.start, f"{{ {marks}fun {f}(): {type_} "), (end, after)]
@@ -216,26 +216,26 @@ def kotlin(target, wrong, number):
     if compose:
         return [(slot.start + 1, f" run {{ val {n} = {ask}; val {v} ="), (end, f"; if ({n} == null) {v} else {n}.other({v}) }}")]
     if suspend:
-        helper = f"suspend fun <NgT> {f}(ngR: suspend () -> NgT): NgT {{ if ({n} == null) return ngR(); if ({n}.skips()) return {n}.nothing(); " \
-                 f"val {v} = try {{ ngR() }} catch (ngE: Throwable) {{ return {n}.instead(ngE) }}; return {n}.other({v}) }}"
+        helper = f"suspend fun <{own}T> {f}({own}R: suspend () -> {own}T): {own}T {{ if ({n} == null) return {own}R(); if ({n}.skips()) return {n}.nothing(); " \
+                 f"val {v} = try {{ {own}R() }} catch ({error}: Throwable) {{ return {n}.instead({error}) }}; return {n}.other({v}) }}"
         return [(slot.start + 1, f" run {{ val {n} = {ask}; {helper}; {f} {{"), (end, " } }")]
     return [(slot.start + 1, f" {wrong}.ask({number}, {str(target.present).lower()}, {{"), (end, f" }}{names})")]
 
 
-def java(target, wrong, number):
+def java(target, wrong, number, own):
     """The same for Java, where the old inside goes into a method behind the first one."""
     source, slot = target.source, target.slot
     header = header_of(source, slot)
     static, default = (bool(re.search(rf'\b{word}\b', header["before"])) for word in ("static", "default"))
     names = [name for name, *_ in slot.parameters]
     ask = f"{wrong}.direct({number}, {str('@Nullable' in header['before'] or target.present and header['type'] not in PRIMITIVE).lower()}{''.join(f', {name}' for name in ([] if static else ['this']) + names)})"
-    n, f, v, type_ = f"ngN{number}", f"ngF{number}", f"ngV{number}", " ".join(header["type"].split())
+    n, f, v, error, type_ = *(f"{own}{kind}{number}" for kind in "NFVE"), " ".join(header["type"].split())
     call = f"{f}({', '.join(names)})"
     if type_ == "void":
         first = f"{{ if ({ask} == null) {call}; }}"
     else:
         first = f"{{ {wrong} {n} = {ask}; if ({n} == null) return {call}; if ({n}.skips()) return {n}.nothing(); {type_} {v}; " \
-                f"try {{ {v} = {call}; }} catch (Throwable ngE) {{ return {n}.instead(ngE); }} return {n}.other({v}); }}"
+                f"try {{ {v} = {call}; }} catch (Throwable {error}) {{ return {n}.instead({error}); }} return {n}.other({v}); }}"
     rest = " ".join(source.visible[slot.head:slot.start].split())
     before = "default " if default else "private " + "static " * static
     return [(slot.start, f"{first} {before}{' '.join((header['types'] or '').split())} {type_} {f}{rest} ")]

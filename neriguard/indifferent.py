@@ -195,7 +195,7 @@ class WrongAnswers:
                 self.problem = f"the {self.config.wrong_answers} seconds for this were over"
                 return None
             started = time.monotonic()
-            self.answers.prepare(number, self.keys(one.test_paths), self.keys(self.shipped.paths))
+            self.answers.prepare(number, self.keys(one.test_paths), self.keys(self.shipped.paths), {f"{self.owner(entry)}#{entry.case.name}".replace(" ", "\u00a0") for entry in self.entries})
             one.workspace.write(self.answers.texts(number))
             one.say(f"{WRONG_ANSWERS}, round {number}: {len(self.answers.active)} functions")
             runs = [one.start(WRONG_ANSWERS, tool, tests, until - time.monotonic()) for tool, tests in chosen.items()]

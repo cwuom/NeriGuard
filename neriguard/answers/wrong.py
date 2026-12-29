@@ -31,6 +31,8 @@ def lines(name):
 
 
 TESTS, SHIPPED = lines("tests"), lines("shipped")
+with open(os.path.join(FOLDER, "names"), encoding="utf-8") as file:
+    NAMES = set(file.read().split("\n"))
 
 
 def say(line):
@@ -115,11 +117,13 @@ def direct(number, hint, returns, present, about):
     salt = number * 31
     for one in about:
         salt = (salt * 31 + mark(one, 0)) & 0x7fffffff
-    known = asked.setdefault(who[-1], {})
-    own = first.setdefault((who[-1], number, salt), about[0] if about else None)
-    again = (number, salt) in known and (last[who[-1]] != (number, salt) or bool(about) and own is not about[0])
+    # Behind the test may stand a base class of the project
+    test = next((one for one in reversed(who) if one in NAMES), who[-1])
+    known = asked.setdefault(test, {})
+    own = first.setdefault((test, number, salt), about[0] if about else None)
+    again = (number, salt) in known and (last[test] != (number, salt) or bool(about) and own is not about[0])
     turn = known.setdefault((number, salt), len(known) % 40)
-    last[who[-1]] = number, salt
+    last[test] = number, salt
     who = "|".join(who)
     # The same question again, after something else happened, or to a second object: the list before and after a call
     if again:

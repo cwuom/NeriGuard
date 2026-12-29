@@ -49,7 +49,7 @@ public final class Wrong {
     /** So many values are looked at to tell two questions apart. */
     private static final int MARKED = 2000;
     private static final Object NONE = new Object();
-    private static final Set<String> TESTS = lines("tests"), SHIPPED = lines("shipped"), SAID = new HashSet<>();
+    private static final Set<String> TESTS = lines("tests"), SHIPPED = lines("shipped"), NAMES = lines("names"), SAID = new HashSet<>();
     private static final Map<Object, Integer> SEEN = new IdentityHashMap<>();
     private static final Map<String, Map<String, Integer>> ASKED = new HashMap<>();
     private static final Map<String, String> LAST = new HashMap<>();
@@ -120,11 +120,11 @@ public final class Wrong {
             return null;
         }
         // load-Ab12Cd4: Kotlin hides that it takes or gives a value class, and what stands there is only what the class holds
-        Type type = found[0].owner == null || found[0].method.indexOf('-') >= 0 ? null : typeOf(found[0].owner, found[0].method, about.length);
+        Type type = found[0].owner == null || found[0].method.indexOf('-') >= 0 ? null : typeOf(found[0].owner, found[0].method, about);
         int salt = id * 31;
         int[] left = {MARKED};
         for (int index = 0; index < about.length; index++) salt = salt * 31 + mark(about[index], 0, left);
-        String test = who.toString(), last = test.substring(test.lastIndexOf('|') + 1), key = id + "/" + salt;
+        String test = who.toString(), last = asking(test), key = id + "/" + salt;
         int turn;
         synchronized (ASKED) {
             Map<String, Integer> asked = ASKED.computeIfAbsent(last, one -> new HashMap<>());
@@ -166,7 +166,7 @@ public final class Wrong {
                     found[0] = own = frame;
                     continue;
                 }
-                // f$default, access$f, the bridge of an override and what a class gets from its interface belong to the function. A changed one calls from ngF... instead
+                // f$default, access$f, the bridge of an override and what a class gets from its interface belong to the function. A changed one calls from its old inside, which has another name
                 if (first && (frame.method.endsWith("$default") || frame.method.startsWith("access$") || frame.method.equals(own.method) && !TESTS.contains(frame.place()))) continue;
                 first = false;
                 if (frame.file == null) continue;
@@ -227,6 +227,13 @@ public final class Wrong {
         };
     }
 
+    /** Returns the test in which this happens. Behind it may stand a rule or a base class of the project. */
+    private static String asking(String who) {
+        String[] all = who.split("\\|");
+        for (int index = all.length - 1; index >= 0; index--) if (NAMES.contains(all[index])) return all[index];
+        return all[all.length - 1];
+    }
+
     // ---- What a function gives back
 
     private static Method[] methods(Class<?> owner) {
@@ -237,7 +244,20 @@ public final class Wrong {
         }
     }
 
-    private static Type typeOf(Class<?> owner, String name, int about) {
+    /** Whether a method can be called with an object and arguments like these. */
+    private static boolean takes(Method one, Object[] about, int hidden) {
+        List<Class<?>> wanted = new ArrayList<>(Arrays.asList(one.getParameterTypes()).subList(0, one.getParameterCount() - hidden));
+        if (!Modifier.isStatic(one.getModifiers())) wanted.add(0, one.getDeclaringClass());
+        if (wanted.size() != about.length) return false;
+        for (int index = 0; index < about.length; index++) {
+            Class<?> type = wanted.get(index);
+            if (type.isPrimitive()) type = Array.get(Array.newInstance(type, 1), 0).getClass();
+            if (about[index] == null ? wanted.get(index).isPrimitive() : !type.isInstance(about[index])) return false;
+        }
+        return true;
+    }
+
+    private static Type typeOf(Class<?> owner, String name, Object[] about) {
         Type found = null;
         for (Method one : methods(owner)) {
             if (one.isBridge() || !one.getName().equals(name)) continue;
@@ -245,8 +265,7 @@ public final class Wrong {
             Type[] given = one.getGenericParameterTypes();
             // A suspending function hands its result to its last parameter
             boolean suspends = given.length > 0 && raw(given[given.length - 1]) != null && raw(given[given.length - 1]).getName().equals("kotlin.coroutines.Continuation");
-            // What the function was asked about starts with its object
-            if (one.getParameterCount() + (Modifier.isStatic(one.getModifiers()) ? 0 : 1) - (suspends ? 1 : 0) != about) continue;
+            if (!takes(one, about, suspends ? 1 : 0)) continue;
             if (suspends) {
                 Type inner = given[given.length - 1] instanceof ParameterizedType ? ((ParameterizedType) given[given.length - 1]).getActualTypeArguments()[0] : null;
                 type = inner instanceof WildcardType && ((WildcardType) inner).getLowerBounds().length > 0 ? ((WildcardType) inner).getLowerBounds()[0] : inner;

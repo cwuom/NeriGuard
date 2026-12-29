@@ -116,13 +116,21 @@ class Shop(unittest.TestCase):
         self.git("checkout", "-qB", "change")
         self.commit(after)
         output = self.root.parent / "out.json"
-        with redirect_stdout(io.StringIO()) as printed, redirect_stderr(printed), patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": "", "GITHUB_ACTIONS": ""}):
-            code = cli.main(["verify", "--root", str(self.root), "--base", "base", "--title", title, "--json", str(output), "--logs", str(self.root.parent / "logs"), *more])
-        self.printed = printed.getvalue()
+        code = self.verify("--title", title, "--json", str(output), "--logs", str(self.root.parent / "logs"), *more)
         self.assertEqual("", self.git("status", "--porcelain"), "the checkout was not put back")
         self.document = json.loads(output.read_text(encoding="utf-8"))
         self.asked = self.document["wrong_answers"]
         return code, {one["kind"]: one["tests"] for one in self.document["evidence"] if one["kind"] in ("indifferent", "never-asked", "indifferent-listed")}
+
+    def verify(self, *arguments):
+        with redirect_stdout(io.StringIO()) as printed, redirect_stderr(printed), patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": "", "GITHUB_ACTIONS": ""}):
+            code = cli.main(["verify", "--root", str(self.root), "--base", "base", *arguments])
+        self.printed = printed.getvalue()
+        return code
+
+    def plan(self, *arguments):
+        self.verify("--plan", *arguments)
+        return self.printed
 
     def java(self, code, tests, old=None, files=None, **more):
         """Judge new test classes, given as {name: source}, for these classes of the code. old holds tests that were there before, files anything else."""
