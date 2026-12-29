@@ -340,7 +340,7 @@ class Judge:
         files, taken, waiting = {}, [], [(self.subjects.lenders(text), used)]
         while waiting:
             lenders, wanted = waiting.pop()
-            for path in {home for name in wanted & set(lenders) for home in lenders[name] if home.endswith(JVM) and home != case.path}:
+            for path in sorted({home for name in wanted & set(lenders) for home in lenders[name] if home.endswith(JVM) and home != case.path}):
                 if path not in files:
                     said = self.repository.read(self.commit, path) or ""
                     files[path] = self.subjects.lenders(said), jvm_chunks(path, said), set(re.findall(r'\bprivate\s+(?:\w+\s+)*fun\s+(?:<[^>]*>\s*)?(?:[\w.<>?]+\.)?(\w+)', said))
