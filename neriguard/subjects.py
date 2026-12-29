@@ -9,7 +9,7 @@ import zlib
 
 from . import rust
 from .config import CODE
-from .gitrepo import run_git
+from .gitrepo import GitError, run_git
 from .outline import SCRIPT, suffix
 
 
@@ -27,6 +27,7 @@ GO = re.compile(r'^(?:func\s+(?:\([^)]*\)\s*)?|type\s+|var\s+|const\s+)(\w+)|^\t
 WANTED = r'^.{0,3}[[:space:]]*package[[:space:]]|(class|interface|object|typealias|enum|record)[[:space:]]+[A-Za-z_]|^(fun|val|var)[[:space:]]|^[^[:space:]/*].*[[:space:]](fun|val|var)[[:space:]]'
 WANTED_SWIFT = r'(class|struct|enum|actor|protocol|typealias|func)[[:space:]]+[A-Za-z_]'
 WANTED_GO = r'^(func|type|var|const)[[:space:]]|^	[A-Za-z_]+[[:space:]]+(=|struct|interface)'
+WRITTEN_OUT = re.compile(r'(?<![\w.])((?:[a-z_]\w*+\.)+[a-z_]\w*+)\.([A-Z]\w*+)')
 IMPORT = re.compile(r'^[ \t]*import\s+(?:static\s+)?([\w.`]+?)(\.\*)?(?:\s+as\s+(\w+))?[ \t\r]*+;?[ \t\r]*+$', re.MULTILINE)
 SCRIPT_IMPORT = re.compile(r'\bimport\s+(?:type\s+)?([^;"\']*?)\s*from\s*["\']([^"\']+)["\']|\bimport\s*["\']([^"\']+)["\']|'
                            r'(?:\b(?:const|let|var)\s+([^=;]+?)\s*=\s*(?:await\s+)?)?\b(?:require|import)\s*\(\s*["\']([^"\']+)["\']\s*\)')
@@ -67,10 +68,18 @@ def through_files(repository, commit, asked, endings, search):
 
 def grep(repository, commit, expression, endings):
     """Return [(path, line)] of the lines in files with these endings that match an extended regular expression."""
+    ask = ("grep", "--threads=4", "-z", "-I")
+
     def search(names):
         paths = [f":(top)*{ending}" for ending in endings] if names is None else [f":(top,literal){path}" for path in names]
         found = {}
-        for line in run_git(repository.root, "grep", "--threads=4", "-z", "-I", "-E", "-e", expression, commit, "--", *paths, nothing=1).split("\n"):
+        try:
+            # Ten times faster than -E on a Mac
+            lines = run_git(repository.root, *ask, "-P", "-e", expression, commit, "--", *paths, nothing=1)
+        except GitError:
+            # This git was built without Perl's expressions, or a line is too long for them
+            lines = run_git(repository.root, *ask, "-E", "-e", expression, commit, "--", *paths, nothing=1)
+        for line in lines.split("\n"):
             name, separator, text = line.partition("\0")
             if separator:
                 found.setdefault(name.partition(":")[2], []).append(text)
@@ -233,6 +242,10 @@ class Subjects:
                 found.update(self.homes.get(name, {}))
             elif home and not alias:
                 found[last] = home
+        # Written out in the code, a name needs no import
+        for owner, name in WRITTEN_OUT.findall(text):
+            if home := self.homes.get(owner, {}).get(name):
+                found[name] = home
         return found
 
     def visible_jvm(self, text):

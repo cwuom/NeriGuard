@@ -1,11 +1,12 @@
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 import io
 import os
 import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
-from neriguard import cli, subjects
+from neriguard import cli, gitrepo, subjects
 from neriguard.gitrepo import GitError, Repository, run_git
 
 from .fair_cases import ONE, tests
@@ -13,14 +14,21 @@ from .repo import Repo
 from .worthless_cases import BASE, KOTLIN_TEST
 
 
-RUN = subprocess.run
+RUN, START = subprocess.run, subprocess.Popen
 
 
+@contextmanager
 def broken(command):
-    """Stands in for subprocess.run while one git command cannot read its objects."""
+    """Stands in for the processes of git while one command cannot read its objects."""
     def run(arguments, **options):
         return subprocess.CompletedProcess(arguments, 128, b"", b"fatal: unable to read tree") if command in arguments else RUN(arguments, **options)
-    return patch.object(subprocess, "run", run)
+
+    def start(arguments, **options):
+        # Ends at once, like git with a broken repository
+        return START([sys.executable, "-c", ""] if command in arguments else arguments, **options)
+
+    with patch.object(subprocess, "run", run), patch.object(gitrepo, "Popen", start):
+        yield
 
 
 class GitErrorTest(unittest.TestCase):
@@ -48,6 +56,19 @@ class GitErrorTest(unittest.TestCase):
                 said = cli.main(["check", "--root", str(self.repo.root), "--base", self.repo.base, "--head", self.repo.commits["delete a test"], "--exact-base"])
                 # Without a file with settings nobody asks for its text
                 self.assertEqual(1 if command == "show" else 2, said)
+
+    def test_single_files_come_from_one_process(self):
+        started = []
+        with patch.object(gitrepo, "Popen", lambda *arguments, **options: started.append(START(*arguments, **options)) or started[-1]):
+            repository = Repository(self.repo.root, self.repo.base, self.repo.commits["delete a test"])
+            for path, text in BASE.items():
+                self.assertEqual(text, repository.whole(self.repo.base, path))
+            self.assertIsNone(repository.whole(self.repo.base, "nobody/has/this 12.kt"))
+            self.assertIsNone(repository.whole(self.repo.base, KOTLIN_TEST.rpartition("/")[0]), "a folder is no file")
+            self.assertEqual(BASE[next(iter(BASE))], repository.whole(self.repo.commits["delete a test"], next(iter(BASE))), "the answers still belong to the questions")
+        self.assertEqual(1, len(started))
+        del repository
+        self.assertEqual(0, started[0].returncode, "it ends together with the repository")
 
     def test_a_search_without_a_result_is_no_error(self):
         repository = Repository(self.repo.root, self.repo.base, self.repo.base)

@@ -31,6 +31,8 @@ AND_OR, AND_OR_PYTHON = re.compile(r'&&|\|\|'), re.compile(r'\b(?:and|or)\b')
 # 47 -> 1290, 47: 1290, 47 to 1290 and case 47: return 1290
 NUMERAL = r'-?\d[\d_]*+(?:\.\d++)?[LlfFdD]?'
 PAIR = re.compile(rf'(?<![\w.<>])({NUMERAL}|{TEXT})\s*+(?:->|=>|:(?=\s)|\bto\b)\s*+(?:return\s++|\{{\s*+return\s++)?({NUMERAL}|{TEXT})(?![\w.])')
+# The colon of a ? 47 : 0 and of a ? 2 * b - 47 : 0
+CHOICE = re.compile(r'\?(?![:.?])[^,{;?\n]*$')
 BETWEEN = re.compile(r'\bin\s+(\d+)\s*\.\.\s*(\d+)|\b(\d+)\s*<=?\s*[\w.]+\s*(?:<=?\s*|&&\s*[\w.]+\s*<=?\s*)(\d+)|[\w.)]\s*>=?\s*(\d+)\s*(?:&&|\band\b)\s*[\w.]+(?:\(\))?\s*<=?\s*(\d+)')
 ONE_OF = re.compile(rf'\b(?:in|contains|includes|has)\b\s*+\(?\s*+(?:\w+Of\s*+)?[(\[{{]\s*+({NUMERAL}(?:\s*+,\s*+{NUMERAL})*+)\s*+,?\s*+[)\]}}]|[(\[]\s*+({NUMERAL}(?:\s*+,\s*+{NUMERAL})++)\s*+[)\]]\s*+\.\s*+(?:includes|contains|has)\b')
 # All that a function does: = 1290, or { return "AIR-7" }
@@ -63,6 +65,7 @@ DECLARED = {
 }
 # A comment or an import; *kept = price() and #[serde(with = "price")] are code
 NO_CODE = re.compile(r'\s*(?:\*(?!\w)|//|#(?!\[)|import )')
+OF_THE_PLATFORM = re.compile(r'^package\s+(?:java|javax|kotlin|android)\b', re.MULTILINE)
 # Whoever calls these is no part of the project
 NO_FUNCTION = {"main", "equals", "hashCode", "toString", "finalize"}
 
@@ -157,7 +160,7 @@ def examples(edit, tested):
                 found.append(Finding("fitted-code", edit.new, place + 1, f"a path of its own for a few numbers around {inside[0]}, which is a value of the tests"))
     lines = tested.split("\n")
     pairs = [(edit.line(match.start()), match[1], match[2]) for match in PAIR.finditer(edit.text)
-             if edit.masked[match.start(2) - 1:match.start(2) + 1].strip() and not edit.masked[max(0, match.start() - 2):match.start()].rstrip().endswith("?") and edit.masked[match.start()] == edit.text[match.start()]]
+             if edit.masked[match.start(2) - 1:match.start(2) + 1].strip() and not (":" in edit.masked[match.end(1):match.start(2)] and CHOICE.search(edit.masked[max(0, match.start() - 200):match.start()])) and edit.masked[match.start()] == edit.text[match.start()]]
     pairs = [one for one in pairs if one[0] in edit.added]
     if pairs and all(known(first) and any(has(first, line) and has(second, line) for line in lines) for _, first, second in pairs) and not any(STANDARD.search(edit.shown[place]) for place, first, _ in pairs if first[0] not in "\"'"):
         # A new list of names is often the whole feature; in place of older code it takes the work away
@@ -313,7 +316,8 @@ def asserted(repository, old, new, lines, shown, added):
 def fresh_functions(repository, old, new, masked, shown, added):
     """Return [(path, line, name)] of the functions that are new in a file."""
     pattern = DECLARED.get(suffix(new))
-    if not pattern:
+    if not pattern or OF_THE_PLATFORM.search(masked):
+        # The tests may well mean the class whose place this one takes on another system
         return []
     before = set(re.findall(r'\w+', repository.before(old) or "")) if old else set()
     found = []

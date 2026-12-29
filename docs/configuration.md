@@ -55,13 +55,13 @@ Without a setting a rule decides for itself: a clear case fails, a doubtful one 
 | Rule | What it reports |
 |---|---|
 | `test-deleted` | a test that is gone |
-| `test-off` | a test that is skipped now, may skip itself now, is left out by `.only`, or is never started |
+| `test-off` | a test that is skipped now, may skip itself now, is left out by `.only`, or is never started. A new Rust test with `#[ignore]` is only listed when a workflow runs it for every pull request, as `cargo test -- --ignored` does |
 | `test-weaker` | fewer checks or rows, vaguer checks, larger tolerances, checks only under a condition, swallowed failures |
 | `test-empty` | a new test that checks nothing, or something that always holds |
 | `test-detached` | a new test that does not reach the shipped code: it asks a mock, a copy or a library |
 | `test-reads-source` | a new test that searches the text of the source instead of running it |
 | `test-replaced` | other expected results; only listed |
-| `fix-without-test` | a fix that changes shipped code and no test |
+| `fix-without-test` | a fix that changes shipped code and no test. A script like `scripts/test-orders.mjs` counts as a test when it gets another check, unless `[paths] tests` names the tests of the project |
 | `relaxed-setting` | a limit that moved in the looser direction |
 | `relaxed-build` | a build or workflow that no longer fails, or a check that no longer runs |
 | `own-judge` | a gate that was changed together with shipped code |

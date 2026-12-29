@@ -1,5 +1,6 @@
 """See how exactly the tests of a file compare: whether a change accepts a larger difference, or no longer cares about the order."""
 
+from collections import Counter
 from difflib import SequenceMatcher
 import re
 
@@ -21,7 +22,11 @@ COMPARING = re.compile(r'\b(?P<name>assertEquals|assertNotEquals|assertArrayEqua
 ANY_ORDER = re.compile(r'\b(?:ElementsMatch|assertCountEqual|assertItemsEqual|containsExactlyInAnyOrder\w*|hasSameElementsAs|containsInAnyOrder|unorderedEquals|arrayContaining)\b')
 SORTS = r'(?:sorted\w*|sort|setOf|mutableSetOf|hashSetOf|toSet|toHashSet|asSet|toMutableSet|Set|HashSet|set|frozenset|Counter)'
 BOTH_SORTED = re.compile(rf'\b{SORTS}\b')
-IN_ORDER = re.compile(r'\binOrder\b|\bcontainsExactly(?:Elements\w*)?\b(?!InAny)')
+# Comparisons that would notice another order, unless one side is a set, a number or the only element, and questions about a place
+SAME = re.compile(r'(?<!\w)(?!\w*(?:[nN]ot|Almost)\w*Equal)(?:\w*Equals?\w*|\w*[eE]qualTo|assert_eq|containsExactly\w*|inOrder|toBe|shouldBe\w*)\b!?\s*(?=[(\s])')
+TRUTH = re.compile(r'\bassert(?:True|False)\s*(?=\()')
+AT_A_PLACE = re.compile(r'\.\s*(?:first|last|get|elementAt|indexOf|zip|take|drop|component\d)\w*\b|\[')
+ONE = re.compile(rf'\s*+(?:-?{NUMBER}|"[^"]*"|\'[^\']*\'|true|false|null|None|True|False|len\s*\([^,]*\)|[^,]*\.\s*(?:single|size|length|count|len)\w*\s*(?:\(\s*\))?(?:[?!]*\.\w*[^\Ws])*)\s*+')
 # Questions about a list that have the same answer in any order, unless they ask for the element at a place
 ANYWHERE = re.compile(r'\s*+(?:!\s*+)?(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:all|any|none|allMatch|anyMatch|noneMatch|contains\w*|isEmpty|isNotEmpty)\s*[({]|[^{]*?\s!?in\s+(?P<in>[\w.]+)\s*$')
 HOW_MANY = re.compile(r'\s*+(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:size|length|count\s*\(\s*\)|sum\w*\s*[({][^{}]*[)}])\s*$')
@@ -76,6 +81,20 @@ def in_any_order(text, masked, arguments):
     return count
 
 
+def in_order(text, masked, arguments):
+    """Count what is compared in a way that would notice another order."""
+    def sides(match):
+        start, end = masked.rfind("\n", 0, match.start()) + 1, match.end()
+        return [masked[start:match.start()], *([shown for shown, _ in arguments(masked, text, end)[0]] if masked[end:end + 1] == "(" else [masked[end:].split("\n")[0]])]
+
+    def minds(said):
+        return any(map(AT_A_PLACE.search, said)) or not any(map(ONE.fullmatch, said[1:])) and not any(BOTH_SORTED.search(one) or ANY_ORDER.search(one) for one in said)
+
+    said = [*map(sides, SAME.finditer(masked)), *(["", *match.groups()] for match in re.finditer(r'^[ \t]*assert\s++(.*?\S)\s*==\s*(.+)$', masked, re.MULTILINE))]
+    asked = [one for one in map(sides, TRUTH.finditer(masked)) if any(map(AT_A_PLACE.search, one))]
+    return Counter(" ".join(" ".join(one).split()) for one in (*filter(minds, said), *asked))
+
+
 def blind(text, masked, arguments):
     """Count the checks that would not notice another order."""
     count = sum(not PLACE.search(match[0]) for match in ASKS_PYTHON.finditer(masked))
@@ -101,7 +120,7 @@ def looser(old, new, whole):
             found.append(Finding("test-weaker", new.path, new.line, said, bool(max(same)) and after >= 1e-4 or after >= 0.02))
             break
     # A check that never cared about the order, like assertTrue(list.all { ... }), loses nothing
-    if in_any_order(*now) - in_any_order(*was) > max(0, blind(*was) - blind(*now)) and new.checks <= old.checks:
+    if in_any_order(*now) - in_any_order(*was) > max(0, blind(*was) - blind(*now)) and new.checks <= old.checks and in_order(*was) - in_order(*now):
         found.append(Finding("test-weaker", new.path, new.line, f"{new.name} no longer checks the order"))
     if new.path.endswith(".rs") and new.checks <= old.checks:
         if cut_short(now[1]) > cut_short(was[1]):

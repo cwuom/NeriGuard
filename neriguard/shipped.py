@@ -50,8 +50,11 @@ TYPES = re.compile(r'\b(?P<word>class|struct|object|interface|extension|enum|rec
 FAMILIES = (JVM, (".py",), SCRIPT, (".go",), (".swift",), (".rs",))
 SPACED, TYPE = "[[:space:]]+", "(class|interface|enum|object|record|struct|protocol|actor|trait|type|typealias)[[:space:]]+[[:alnum:]_`]"
 # Lines that may declare something, as git grep has them
+KOTLIN_LINE = rf"(^|[^[:alnum:]_])(fun{SPACED}[^=]|{TYPE})"
 DECLARING = {
-    JVM: rf"(^|[^[:alnum:]_])(fun{SPACED}[^=]|{TYPE})|^[[:space:]]*([[:alnum:]_.<>?,@]|\[\]|[[:space:]])+[[:space:]][[:alnum:]_]+[[:space:]]*\(",
+    # In Kotlin the second half would find every call at the start of a line
+    (".kt",): KOTLIN_LINE,
+    (".java",): rf"{KOTLIN_LINE}|^[[:space:]]*([[:alnum:]_.<>?,@]|\[\]|[[:space:]])+[[:space:]][[:alnum:]_]+[[:space:]]*\(",
     (".py",): rf"^[[:space:]]*(async{SPACED})?(def|class){SPACED}|^[A-Z][[:alnum:]_]*[^=]*=.*(None|Optional)",
     SCRIPT: rf"(^|[^[:alnum:]_])(function|class|interface|enum|type|const|let){SPACED}[[:alnum:]_$]|^[[:space:]]*([[:alnum:]_$]+{SPACED})*[[:alnum:]_$]+[[:space:]]*(<[^()]*>)?\(.*(\{{|,)[[:space:]]*$",
     (".go",): rf"^(func|type){SPACED}", (".swift",): rf"(^|[^[:alnum:]_])(func{SPACED}|{TYPE})", (".rs",): rf"(^|[^[:alnum:]_])(fn{SPACED}|{TYPE})"}
@@ -208,7 +211,8 @@ class Shipped:
         """Return {name: the files of the code with a line that may declare it}."""
         if family not in self.places:
             subjects, found = self.judge.subjects, defaultdict(set)
-            for path, line in grep(self.judge.repository, self.judge.commit, DECLARING[family], family):
+            lines = [one for endings, expression in DECLARING.items() if set(endings) <= set(family) for one in grep(self.judge.repository, self.judge.commit, expression, endings)]
+            for path, line in lines:
                 if subjects.code(path):
                     for name in re.findall(r'(?<![\w$])[A-Za-z_$][\w$]+(?=\s*(?:$|[(<=:{\[,;]|[ \t]+(?:struct|interface|extends|implements|where)\b))', line):
                         found[name].add(path)

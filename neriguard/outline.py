@@ -30,7 +30,8 @@ SCRIPT_FUNCTION = re.compile(
 SCRIPT_CHECK = re.compile(
     r'(?<![\w.$])(?P<expect>expect(?:TypeOf)?(?:\s*\.\s*(?:soft|poll))?)\s*(?:<[^>()]*>)?\s*\(|(?<![\w.$])assert(?:\s*\.\s*(?P<assert>\w+))*\s*\(|'
     r'(?<![\w$])(?:t|tap)\s*\.\s*(?P<tap>is|not|deepEqual|notDeepEqual|like|true|false|truthy|falsy|assert|throws\w*|notThrows\w*|regex|snapshot|equal|same|ok|notOk|match|rejects|pass|fail)\s*\(|'
-    r'\.\s*should\b(?:\s*\(\s*(?P<quoted>[\'"]))?|(?<![\w.$])(?:screen|page|within\([^()]*\))?\.?(?:findBy|findAllBy|getBy|getAllBy)\w+\s*\(|(?<![\w.$])waitFor\w*\s*\(')
+    r'\.\s*should\b(?:\s*\(\s*(?P<quoted>[\'"]))?|(?<![\w.$])(?:screen|page|within\([^()]*\))?\.?(?:findBy|findAllBy|getBy|getAllBy)\w+\s*\(|(?<![\w.$])waitFor\w*\s*\(|\bvi\s*\.\s*wait(?P<until>For|Until)\s*\(')
+WAITS = re.compile(r'(?:wait|until|eventually|poll|retry)', re.IGNORECASE)
 SCRIPT_CHAIN = re.compile(r'(?:\s*\.\s*\w+(?:\s*\((?=\s*\)\s*\.))?)+')
 SCRIPT_EXACT = re.compile(r'(?:^|\.)(?:toBe|toEqual|toStrictEqual|toHaveBeenCalledWith|toHaveBeenLastCalledWith|toHaveBeenNthCalledWith|toHaveBeenCalledTimes|toThrow\w*|toBeNull|'
                           r'toHaveLength|toHaveText|toHaveTextContent|toHaveValue|toMatchInlineSnapshot|equal|eql|eq|equals|null|undefined|throw|throws)$')
@@ -183,6 +184,11 @@ def literal(text, masked, start):
     return " ".join(text[start:end.start() if end else len(text)].split())
 
 
+def without_comments(text):
+    masked = mask_script(text)
+    return "".join(" " if shown == " " else character for character, shown in zip(text, masked))
+
+
 def script_functions(text, masked):
     found, groups = [], []
     for match in SCRIPT_TEST.finditer(masked):
@@ -235,13 +241,24 @@ def script_functions(text, masked):
         single = None if match["a"] else re.compile(r'[\w$]+\s*(?==>)').match(masked, cursor)
         opening = masked.find("(", cursor)
         after = single.end() if single else closing(masked, opening) if opening >= 0 else cursor
+        if opening == cursor and not match["a"] and not re.compile(r'\s*(?::[^;]{1,300}?)?=>').match(masked, after):
+            # const total = (a + b) * 2
+            continue
         brace = re.compile(r'[^;{}]*?(=>\s*)?\{').match(masked, after)
         arrow = re.compile(r'(?:[^;{}=]*?)=>(?!\s*\{)\s*').match(masked, cursor)
         if arrow and not match["a"] and (not brace or arrow.end() < brace.end()):
             end = re.compile(r'[;\n]').search(masked, closing(masked, masked.find("(", arrow.end())) if "(" in masked[arrow.end():arrow.end() + 200] else arrow.end())
-            found.append(Function(name, match.start(), arrow.end(), end.end() if end else len(masked)))
+            first, end = arrow.end(), end.end() if end else len(masked)
         elif brace:
-            found.append(Function(name, match.start(), brace.end() - 1, closing(masked, brace.end() - 1)))
+            first, end = brace.end() - 1, closing(masked, brace.end() - 1)
+        else:
+            continue
+        # until(() => page.includes("x")) throws when its time is over, and not only when it gets something that it cannot call
+        thrown = WAITS.match(name) and re.compile(r'\bthrow\b').search(masked, first, end)
+        given = re.compile(r'[\w$]+').search(masked, single.start() if single else opening, after) if thrown else None
+        asked = given and re.compile(rf'(?<!typeof )(?<![\w.$]){re.escape(given[0])}\b').search(masked, first, end)
+        thrown = re.compile(r'\bthrow\b').search(masked, asked.end() if asked else end, end) if given else thrown
+        found.append(Function(name, match.start(), first, end, compares=thrown.start() if thrown else None, kind=""))
     return found
 
 
@@ -321,6 +338,9 @@ def script_checks(masked, first, last):
             negated = re.search(r'(?:^|\.)not\.', name + ".") is not None
             exact, loose = SCRIPT_EXACT.search(name), SCRIPT_LOOSE.search(name)
             found.append((match.start(), "loose" if negated or loose else "exact" if exact else ""))
+        elif match["until"] == "For" and not re.compile(r'\bthrow\b').search(masked, match.end(), closing(masked, match.end() - 1)):
+            # It is content with whatever its callback returns
+            continue
         elif match["assert"] or match["tap"]:
             name = match["assert"] or match["tap"]
             found.append((match.start(), "loose" if ASSERT_LOOSE.match(name) else "exact" if ASSERT_EXACT.search(name) else ""))
