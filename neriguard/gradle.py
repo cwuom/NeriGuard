@@ -5,7 +5,8 @@ from pathlib import Path
 import re
 
 from .jvm import TEST, readable
-from .runners import HELPER_LIMIT, STOPPED, Run, Tool, execute, read_results, suites
+from .interrupted import STOPPED, interruption
+from .runners import HELPER_LIMIT, Run, Tool, execute, read_results, suites
 from .source import IDENTIFIER, SCOPE, find_body, match_braces
 
 
@@ -178,6 +179,7 @@ class Gradle(Tool):
                 run.problem = f"{len(missing)} test classes gave no result, for example {missing[0]}"
             elif code == STOPPED:
                 run.problem = f"Gradle was stopped after {self.settings.timeout} seconds"
+        run.interrupted = interruption(code, output) if code and run.problem else ""
         return run
 
     def silent(self, chosen):

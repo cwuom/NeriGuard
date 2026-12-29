@@ -151,11 +151,11 @@ class GradleTest(unittest.TestCase):
         self.printed = printed.getvalue()
         return code
 
-    def judge(self, title, files, *more):
+    def judge(self, title, files, *more, start=None):
         self.write(files)
         self.commit()
         output = self.root / "out.json"
-        code = self.main("--title", title, "--json", str(output), *more)
+        code = self.main("--title", title, "--json", str(output), *more, start=start)
         self.assertEqual("", self.git("status", "--porcelain"), "the checkout was not put back")
         self.document = json.loads(output.read_text(encoding="utf-8"))
         return code, [finding["title"] for finding in self.document["evidence"]]
@@ -371,6 +371,69 @@ class GradleTest(unittest.TestCase):
                 self.assertEqual(([], [name]), self.failures(kind, "org.example.ReflectionKt.open(Reflection.kt:3)"))
         self.assertEqual(([], ["org.example.QueueTest.initializationError"]),
                          self.failures("java.lang.Exception", "org.example.Queue.start(Queue.kt:12)", "initializationError"))
+
+    def broken_off(self, number, code, output):
+        """Return a Gradle whose run of this number ends without any report."""
+        def start(command, root, log, timeout):
+            result = self.gradle(command, root, log, timeout)
+            if len(self.runs) != number:
+                return result
+            for report in root.glob("modules/*/" + RESULTS.partition("/local/")[2] + "/*.xml"):
+                report.unlink()
+            return code, output, 0.1
+        return start
+
+    def test_a_run_that_broke_off_is_no_pass(self):
+        failed = "\n* What went wrong:\n%s\n\n* Try:\n> Run with --scan\n"
+        offline = failed % "Could not resolve org.example:a:1.\n  > Could not GET 'https://repo.example.org/a-1.pom'.\n     > Connect to repo.example.org:443 failed: Connection refused"
+        worker = failed % "Execution failed for task ':local:testDebugUnitTest'.\n> Process 'Gradle Test Executor 1' finished with non-zero exit value %d"
+        # The first run is the new test on the old code, the second the new test on the new code, the third the old test on the new code
+        cases = {
+            "no network for the old code": (1, 1, offline, 2, "interrupted"),
+            "no network for the second look": (2, 1, offline, 2, "interrupted"),
+            "no network for the old tests": (3, 1, offline, 2, "proven"),
+            "killed": (1, -9, "", 2, "interrupted"),
+            "killed below a shell": (1, 137, "", 2, "interrupted"),
+            "a killed test process": (1, 1, worker % 137, 2, "interrupted"),
+            "a full disk": (1, 1, failed % "java.io.IOException: No space left on device", 2, "interrupted"),
+            "no memory": (3, 1, failed % "Execution failed for task ':local:compileDebugKotlin'.\n> Java heap space", 2, "proven"),
+            "a lost daemon": (1, 1, "Gradle build daemon disappeared unexpectedly (it may have been killed or may have crashed)\n", 2, "interrupted"),
+            "no Gradle at all": (1, 127, "gradlew could not be started: no such file", 2, "interrupted"),
+            # The old code may be what hangs or crashes: that is an error to fix
+            "the new test hangs on the old code": (1, 124, "", 0, "unprovable"),
+            "the new test crashes the old code": (1, 1, worker % 134, 0, "unprovable"),
+            "the new test hangs on its own code": (2, 124, "", 2, "interrupted"),
+            "an old test crashes the new code": (3, 1, worker % 139, 2, "proven"),
+            # None of these comes from outside
+            "a test ends the process": (1, 1, worker % 1, 0, "unprovable"),
+            "a file that nobody has any more": (1, 1, failed % "Could not resolve org.example:a:1.\n  > Could not GET 'https://repo.example.org/a-1.pom'. Received status code 404 from server: Not Found", 0, "unprovable"),
+            "a test that prints a network error": (1, 1, "java.net.UnknownHostException: api.example.org\n" + failed % "Execution failed for task ':local:testDebugUnitTest'.\n> There were failing tests", 0, "unprovable"),
+        }
+        for name, (number, status, output, code, proof) in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                self.write({TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes") + "// more\n"})
+                found = self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "next = right")},
+                                   start=self.broken_off(number, status, output))
+                kinds = [one["kind"] for one in self.document["evidence"]]
+                self.assertEqual((code, proof, code == 2), (found[0], self.document["regression_proof"], "interrupted" in kinds))
+                if code == 2:
+                    self.assertFalse({"unprovable", "incomparable"} & set(kinds))
+                    self.assertTrue(self.document["runs"][number - 1]["interrupted"])
+
+    def test_a_refactoring_answers_for_every_old_test_that_fails(self):
+        for title, code in (("refactor: next song", 1), ("feat: next song", 0)):
+            with self.subTest(title):
+                self.setUp()
+                # The second run of the failed test, on the old code, gives no result
+                found = self.judge(title, {CODE: "next = wrong\nkeep = no\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = no")},
+                                   start=self.broken_off(4, 1, "\n* What went wrong:\nThe build script of the old version does not fit\n"))
+                self.assertEqual((code, "unconfirmed" in [one["kind"] for one in self.document["evidence"]]), (found[0], title.startswith("refactor")))
+        # A test that fails on both sides is known to be no fault of the refactoring
+        self.setUp()
+        self.base({TESTS + "OldTest.kt": kotlin_test("OldTest", "gone")})
+        self.assertEqual((0, ["The changed tests also pass without the change", "Old tests that already failed before"]),
+                         self.judge("refactor: next song", {CODE: "next = wrong\nkeep = yes\nmore\n", TESTS + "OldTest.kt": kotlin_test("OldTest", "keep = yes")}))
 
     def test_only_a_new_or_edited_test_for_a_device_leaves_a_fix_open(self):
         device = "app/src/androidTest/java/PlayTest.kt"
@@ -1010,9 +1073,29 @@ report = "out/report.xml"
         self.assertEqual((0, ["unprovable"]), self.command("fix: price", {"src/code.txt": "price 1\n"}, {
             "src/code.txt": "price 2 function cost\n", "tests/a.test.js": "test price needs function cost\n"}))
 
+    def test_a_command_that_breaks_off_is_no_pass(self):
+        ends = "import sys, os, signal\n%s\n"
+        cases = {
+            "without a network": (ends % "sys.exit('npm error network getaddrinfo ENOTFOUND registry.example.org')", 2),
+            "killed": (ends % "os.kill(os.getpid(), signal.SIGKILL)", 2),
+            "with a server of its own that is not there": (ends % "sys.exit('Error: connect ECONNREFUSED 127.0.0.1:5432')", 0),
+            "for a reason of its own": (ends % "sys.exit('SyntaxError: Unexpected token')", 0),
+        }
+        for name, (tool, code) in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                found, kinds = self.command("fix: price", {"src/code.txt": "price 1\n", "tool.py": tool}, {"src/code.txt": "price 2\n", "tests/a.test.js": "test price needs price 2\n"})
+                self.assertEqual((code, ["interrupted"] if code else ["unprovable"]), (found, kinds))
+
+    def test_dependencies_that_could_not_be_downloaded_are_no_pass(self):
+        code, library, test = ("code 1\n", "code 2\n"), ("lib 1\n", "lib 2\n"), "test a needs lib 2\n"
+        for name, reason, expected in (("no network", "getaddrinfo EAI_AGAIN registry.example.org", (2, ["interrupted"])), ("does not exist any more", "404 Not Found", (0, ["unprovable"]))):
+            with self.subTest(name):
+                self.assertEqual(expected, self.dependencies("fix: price", code, library, test, f"import sys\nsys.exit({reason!r}) if text == 'lib 1\\n' else None"))
+
     def test_a_command_that_does_not_start_proves_nothing(self):
         settings = '[paths]\ntests = ["tests/*.test.js"]\nproduct = ["src/**"]\n\n[[verify.runner]]\nkind = "command"\ncommand = ["no-such-program", "{files}"]\nreport = "out.xml"\n'
-        self.assertEqual((0, ["unprovable"]), self.judge("fix: price", {"neriguard.toml": settings, "src/code.txt": "1"}, {"src/code.txt": "2", "tests/a.test.js": "test a needs 2\n"}))
+        self.assertEqual((2, ["interrupted"]), self.judge("fix: price", {"neriguard.toml": settings, "src/code.txt": "1"}, {"src/code.txt": "2", "tests/a.test.js": "test a needs 2\n"}))
 
     def test_a_fix_beside_maven_runs_with_the_old_pom(self):
         self.assertEqual((0, ["covered"]), self.command("fix: price", {"src/code.txt": "price 1\n", "web/pom.xml": "lib 1\n"}, {

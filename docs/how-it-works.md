@@ -136,6 +136,7 @@ This is where a naive version of the experiment goes wrong.
 - **A helper of the other version.** When a helper does not compile, its other version takes its place so that the remaining tests can run. Failures of the tests that use it are not counted, since the helper may be the reason.
 - **A test that fails with and without the fix** proves nothing. Every failure is repeated where test and code belong together, new tests on new code and old tests on old code. A test that fails there as well is listed as unstable and is not used as evidence.
 - **A test process that died** leaves open whatever has no result. The report says how many classes that are and names one. When Gradle ends without any result, the report says that, and the JSON has the end of the output. Results that were written before count.
+- **A run that broke off for a reason outside of the change** is neither a pass nor "not provable". No network, a full disk, no memory, a killed process, a tool that does not start, or a run that took longer than its `timeout`: the report calls that `interrupted`, and `verify` ends with exit code 2, so that somebody runs it again. There is one exception. New tests that hang or crash on the old code may show the very error that the change fixes, so that only leaves the proof open. Give such a test a time limit of its own, and it fails instead.
 - **A fix may be in a library version.** When a fix changes shipped code and also dependencies or build files, its tests run on the old code with the old dependencies, which is the state that users had. Lock files and the like need a [`setup` command](configuration.md#verify) for that; without one the result is "not provable". Old code with a new library is a mixture that nobody ever used. It is only tried when the new tests cannot run otherwise, and then a failure is not counted as proof. If the new dependencies cannot be installed again after experiment A, nothing is concluded from it, and experiment B does not run. If that happens at the very end, the results stay, and the report warns that the old dependencies are still installed. A change of the project's own version number is no change of its dependencies. A change that touches *only* dependencies and tests has no shipped code to swap, so nothing runs, and a fix of that kind is reported as `no-test`, or as `unprovable` when no runner is set up for its tests.
 - **Two tests with the same name.** A result is matched to a test by tool, module, file, class and name. When two results have the same name and only one of them failed, the deleted test counts as unclear. The same holds when a report names no files and two files have a test of that name. Python is the exception: without a file name, a function is matched by its module and a method by its class alone, so the reports should have one, as those that NeriGuard asks pytest for do.
 
@@ -147,10 +148,12 @@ This is where a naive version of the experiment goes wrong.
 | `not-covered` | All changed tests also pass without the change | a fix |
 | `unprovable` | New or changed tests only fit the new code, or gave no result. Listed beside a proof as well, because the test of the reported problem may be among them | |
 | `changed-behavior` | Old tests that fail on the new code | a refactoring |
+| `unconfirmed` | Old tests that fail on the new code of a refactoring and gave no result on the old code | a refactoring |
 | `deleted-fails` | Deleted tests that would fail now | every change |
 | `incomparable` | Old tests that do not fit the new code | |
 | `unstable` | Tests that also fail where they belong | |
 | `not-run` | Tests that no runner is set up for | |
+| `interrupted` | A run broke off for a reason outside of the change | every change, with exit code 2 |
 
 For a fix the report also states one word, `regression_proof`:
 
@@ -158,8 +161,9 @@ For a fix the report also states one word, `regression_proof`:
 |---|---|
 | `proven` | one of the selected tests fails without the fix and passes with it |
 | `refuted` | every new or edited test ran on the old code and passed, and nothing that belongs to the change was left out |
-| `unprovable` | none of the above: no failure that the second run confirmed, and something is missing for "all of them passed". Some do not compile, were skipped or fail on both sides, there were more than the limit, a submodule moved, or no runner is set up for them |
+| `unprovable` | none of the above: no failure that the second run confirmed, and something is missing for "all of them passed". Some do not compile, were skipped or fail on both sides, there were more than the limit, a submodule moved, or no runner is set up for a test that is new or asks something else |
 | `unconfirmed` | a test fails without the fix, but `--no-control` left out the run that shows whether it passes with it |
+| `interrupted` | the new tests broke off for a reason outside of the change |
 | `no-test` | no test was changed, or no shipped code |
 
 `proven` is a statement about one test and one change: this test notices when the change is missing. The selected tests are the classes or files that the change touched and those that use a helper that it touched. Whether the failure is the reported bug, and whether the fix is complete, is for a reader to judge.

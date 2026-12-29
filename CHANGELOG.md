@@ -11,6 +11,8 @@ New rules may turn a check red that was green before. Set them to `look` in `[ru
 - `test-off` also covers tests that no tool starts.
 - `test-weaker` also covers larger tolerances, lost order, partial comparisons and shorter expected texts.
 - `audit`: the same questions about every test of a commit, not only about those that a change touched.
+- `verify` tells a run that broke off for a reason outside of the change (no network, a killed process, a full disk) from one that proves nothing, and ends with exit code 2. A refactoring stops when an old test fails and nobody could see whether it did before.
+- A limit that became `true`, `null` or a text, and one that was removed as a whole, count as relaxed.
 - Fewer false alarms, see [the results](docs/results.md).
 - `study/tricks`: 135 made-up changes with a known answer, 85 shortcuts and 50 honest ones, to measure the rules on.
 

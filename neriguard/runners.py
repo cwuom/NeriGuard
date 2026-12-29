@@ -14,6 +14,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from .config import Runner, matches
+from .interrupted import STOPPED, interruption
 
 
 # A helper can be used by hundreds of test files; running all of them twice takes too long. What was left out is reported
@@ -62,9 +63,8 @@ class Run:
     # Files that do not compile against this version of the code; the tests next to them did not run either
     broken: set = field(default_factory=set)
     problem: str = ""
-
-
-STOPPED = 124
+    # Why there is no full answer, when the reason lies outside of the code
+    interrupted: str = ""
 
 
 def execute(command, root, log, timeout, environment=None):
@@ -215,11 +215,12 @@ class Pytest(Tool):
             results = read_results([report], other, file_of=file_of)
         run = Run(command, code, seconds, str(log), results)
         # 5 means that there was no test in these files, for example because all of them were deleted
-        if code not in (0, 1, 5) and not results:
+        if code not in (0, 5) and not results:
             run.problem = "pytest failed before any test ran\n" + "\n".join(output.splitlines()[-30:])
         elif code not in (0, 1, 5):
             # 2 is an interruption: files that cannot be collected alone do not end like that
             run.problem = f"pytest ended with code {code}, so some tests may not have run"
+        run.interrupted = interruption(code, "" if results else output) if run.problem else ""
         return run
 
 
@@ -279,6 +280,7 @@ class Command(Tool):
         elif code == STOPPED or code and not run.broken and not any(one.status in ("failed", "unusable") for one in run.results):
             # A file whose tests could not even be loaded is missing from many reports; only the exit code tells
             run.problem = ended if code == STOPPED else f"{ended} although no test in its report failed"
+        run.interrupted = interruption(code, "" if run.results else output) if run.problem else ""
         return run
 
 
@@ -307,9 +309,9 @@ def arguments_of(line, windows=os.name == "nt"):
 
 
 def prepare(config, root, logs):
-    """Run the setup commands of a project, for example to install the dependencies of the commit that is checked out now. Return a problem or ""."""
+    """Run the setup commands of a project, for example to install the dependencies of the commit that is checked out now. Return (problem, what interrupted them), both may be ""."""
     for number, line in enumerate(config.setup, 1):
         code, output, _ = execute(arguments_of(line), root, logs / f"setup-{number}.log", 1800)
         if code:
-            return f"`{line}` failed with code {code}: " + " ".join(output.splitlines()[-3:])[:300]
-    return ""
+            return f"`{line}` failed with code {code}: " + " ".join(output.splitlines()[-3:])[:300], interruption(code, output)
+    return "", ""

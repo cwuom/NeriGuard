@@ -91,6 +91,7 @@ def static_part(report):
 PROOF = {
     "proven": "a test fails without the fix and passes with it", "refuted": "the tests of this fix also pass without it",
     "unprovable": "not provable with these tests", "unconfirmed": "a test fails without the fix; nobody checked that it passes with it", "no-test": "there is no test to try without the fix",
+    "interrupted": "nobody knows, the tests broke off for a reason outside of the change",
     "text-only": "without the fix only tests fail that search the text of the source, and they run nothing of it"}
 
 

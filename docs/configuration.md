@@ -135,7 +135,7 @@ looser = "longer"
 | `looser` | `higher` or `lower`: the direction that makes the limit weaker |
 | `keys` | which numbers of a JSON or TOML file; dots separate levels, `*` stands for anything. All by default |
 | `pattern` | a regular expression for every other file, for example YAML, with one group for the number, or two for a name and the number |
-| `unlisted` | only for limits with `looser = "higher"`, what a missing entry means: `zero` (the default, a new entry is an exception) or `unlimited` (a new entry is a new limit). With `lower`, a new entry is always a new limit and a removed one is reported |
+| `unlisted` | only for limits with `looser = "higher"`, what a missing entry means: `zero` (the default, a new entry is an exception) or `unlimited` (a new entry is a new limit). With `lower`, a new entry is always a new limit and a removed one is reported. A limit with a name of its own in `keys` (`tolerance`, or the whole table of `limits.*`) is reported in any case when it is removed, and so is a number that became `true`, `null` or a text |
 
 A list has `file`, `key` (without one, every line of the file is an entry) and `looser` (`longer` or `shorter`).
 

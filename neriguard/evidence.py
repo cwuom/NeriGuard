@@ -19,12 +19,14 @@ from .blame import fails_over_behavior
 from .case import SOMETIMES, pair
 from .gitrepo import Repository, run_git
 from .gradle import Gradle, test_scopes
+from .interrupted import MAY_BE_THE_ERROR, NO_START
 from .outline import suffix
 from .runners import prepare, tools
 from .testsuite import JVM, SOURCES, cases
 from .worthless import Judge, chunks_of, masked_like
 
 
+INSTALLING = "installing the dependencies"
 # Besides the code itself, these change what a test does
 BUILD_INPUT = re.compile(r'(?:^|/)(?:src/debug|build-logic|buildSrc|\.mvn)/|^gradle/|\.gradle(?:\.kts)?$|(?:^|/)(?:gradle\.properties|pom\.xml|(?:gradlew|mvnw)(?:\.(?:bat|cmd))?)$')
 DEPENDENCIES = re.compile(r'(?:^|/)(?:requirements[\w.-]*\.(?:txt|in)|pyproject\.toml|setup\.(?:py|cfg)|(?:uv|poetry|Pipfile|package-lock|npm-shrinkwrap|yarn|pnpm-lock|bun|Cargo)\.?(?:lock|json|yaml|lockb)?|package\.json|go\.(?:mod|sum)|Cargo\.toml)$')
@@ -261,7 +263,7 @@ class Verification:
         self.tools = make(config, root, logs, self.known, flat(self.tests))
         self.test_paths = {path for path in self.known if config.is_test(path)}
         self.test_files = {Path(path).name for path in self.test_paths}
-        self.runs = []
+        self.runs, self.interrupted = [], []
         self.new_on_old = self.old_on_new = None
         # Whether the dependencies of the old commit are installed at the moment
         self.outdated = False
@@ -301,11 +303,21 @@ class Verification:
         # Which tests used a helper that is gone can only be seen in the old version, which is not checked out here
         return any(new is None for _, new in self.tests) or any(tool.choose({new for _, new in self.tests})[0] for tool in self.tools)
 
+    def broke_off(self, experiment, tool, reason):
+        """Keep in mind that nobody knows what this run would have said. Return why, or "" when that is a result as well."""
+        old = experiment.startswith("new tests on the old code")
+        # Without the change the tests may hang or crash, and a tool that only comes with the change is not there yet
+        if not reason or old and (reason in MAY_BE_THE_ERROR or reason == NO_START and experiment.endswith("old dependencies")):
+            return ""
+        self.interrupted.append((experiment, f"{experiment}: {tool} {reason}"))
+        return reason
+
     def record(self, experiment, tool, run):
         self.runs.append({
             "experiment": experiment, "tool": tool.name, "command": run.command, "exit_code": run.code, "seconds": round(run.seconds, 1),
             **{status: sum(one.status == status for one in run.results) for status in ("passed", "failed", "skipped", "unusable")},
-            "not_compiling": sorted(run.broken), "problem": run.problem, "log": run.log})
+            "not_compiling": sorted(run.broken), "problem": run.problem,
+            "interrupted": self.broke_off(experiment, tool.name, run.interrupted), "log": run.log})
 
     def start(self, experiment, number, chosen):
         """Run one tool; its results say which one they come from, for two tools may both have a test of the same name."""
@@ -439,7 +451,7 @@ class Verification:
     def restore(self):
         """Put the files of HEAD back, then its dependencies: setup commands may read any file. Return a problem or ""."""
         self.workspace.restore()
-        problem = prepare(self.config, self.root, self.logs) if self.outdated else ""
+        problem = self.install() if self.outdated else ""
         self.outdated = bool(problem)
         return problem
 
@@ -498,7 +510,12 @@ class Verification:
         if not inputs or not self.config.setup:
             return ""
         self.outdated = True
-        return prepare(self.config, self.root, self.logs)
+        return self.install()
+
+    def install(self):
+        problem, reason = prepare(self.config, self.root, self.logs)
+        self.broke_off(INSTALLING, "the setup command", reason)
+        return problem
 
     def inputs(self):
         return [change for change in self.rest if any(path and (BUILD_INPUT.search(path) or DEPENDENCIES.search(path)) for path in change) and not self.only_a_release(*change)]
@@ -686,6 +703,8 @@ def judge(verification):
     def add(kind, blocking, title, explanation, tests):
         found.append({"kind": kind, "blocking": blocking, "title": title, "explanation": explanation, "tests": tests})
 
+    # What such a run would have said is no property of the tests, so it is not listed with those that cannot be compared
+    broken_off = {kind for kind in ("new", "old") for experiment, _ in verification.interrupted if experiment.startswith((f"{kind} tests", INSTALLING))}
     if new_on_old is not None:
         waiting = verification.open_tests()
         without_result = first_lines(new_on_old.problems) + new_on_old.unusable + named(new_on_old.unconfirmed) + waiting
@@ -706,6 +725,8 @@ def judge(verification):
             add("not-covered", intent == "fix", "The changed tests also pass without the change",
                 "They do not show that anything was fixed. Write a test that fails on the old code, at the place where users meet the problem.",
                 [one.id for one in new_on_old.passed])
+        elif "new" in broken_off:
+            proof = "interrupted" if intent == "fix" else proof
         elif without_result:
             proof = "unprovable" if intent == "fix" else proof
             add("unprovable", False, "Not provable with these tests",
@@ -718,10 +739,16 @@ def judge(verification):
     if proof == "no-test" and verification.untried:
         proof = "unprovable"
     if old_on_new is not None:
-        if old_on_new.problems or old_on_new.unusable or old_on_new.unconfirmed:
+        unconfirmed = old_on_new.unconfirmed
+        if intent == "refactor" and unconfirmed and "old" not in broken_off:
+            add("unconfirmed", True, "Old tests that fail now, and nobody knows whether they did before",
+                "They fail on the new code and gave no result on the old code. Only the old code can show that the refactoring is not to blame: "
+                "look into the log of the last run, or show that these tests failed before.", named(unconfirmed))
+            unconfirmed = []
+        if "old" not in broken_off and (old_on_new.problems or old_on_new.unusable or unconfirmed):
             add("incomparable", False, "The old tests could not all be compared",
                 "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. "
-                "Check that their new version still expects the same results.", first_lines(old_on_new.problems) + old_on_new.unusable + named(old_on_new.unconfirmed))
+                "Check that their new version still expects the same results.", first_lines(old_on_new.problems) + old_on_new.unusable + named(unconfirmed))
         confirmed = "The previous version of these tests fails on the new code. " if verification.control else \
             "The previous version of these tests fails on the new code; this run did not check whether it passed on the old one. "
         if verification.deleted["failed"]:
@@ -733,6 +760,9 @@ def judge(verification):
                 + ("A refactor must not change behavior." if refactor else "Check that each change is intended."), named(old_on_new.failed))
         if old_on_new.unstable:
             add("unstable", False, "Old tests that already failed before", "They fail on the old code as well, so the change is not to blame.", named(old_on_new.unstable))
+    if verification.interrupted:
+        add("interrupted", True, "Runs that broke off", "The reason is not in the change, and nobody knows what these tests would have said. "
+            "Run the check again; when the same happens, the log of the run says more.", list(dict.fromkeys(text for _, text in verification.interrupted)))
     if verification.not_owned:
         add("not-run", False, "Tests that no runner was configured for", "Add a [[verify.runner]] to neriguard.toml to compare them.", verification.not_owned)
     return found, proof

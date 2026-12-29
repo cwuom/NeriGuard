@@ -86,7 +86,7 @@ cd your-project
 python3 -m neriguard check --base origin/main --title "fix: the title of the change"
 ```
 
-The exit code is 0 when nothing needs a decision, 1 when something does, and 2 when the check could not run.
+The exit code is 0 when nothing needs a decision, 1 when something does, and 2 when the check could not run or its tests broke off for a reason outside of the change, for example without a network.
 
 To see what it would have said about your last 100 merged changes, before you add it to anything:
 
