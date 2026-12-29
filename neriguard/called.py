@@ -28,9 +28,12 @@ ALIAS = re.compile(r'\btypealias\s+(\w+)[^=\n]*=\s*([^\n]+)')
 GENERATED = {"R", "BuildConfig"}
 # a[1], a + b, a in b, val (a, b) = c: the name of the function does not stand there
 OPERATOR = re.compile(r'\boperator\b')
+# emptyList<String>(), listOf(), Collections.emptyMap(), List.of(), [], {}, 0
+NOTHING = r'(?:(?:(?:Collections\.)?empty(?:List|Set|Map|Array|Sequence)|(?:list|set|map|array)Of|(?:List|Set|Map)\.of)\s*(?:<[^()\n]*>)?\s*\(\s*\)|\[\s*\]|\{\s*\}|0L?)'
 # A test that says that something is not there, or that nothing happened, also passes when the code does nothing. Whether that is right depends on what else is tested
 ABSENT = re.compile(r'\bexactly\s*=\s*0\b|\bnever\s*\(|\bwasNot\b|\b(?:assert(?:False|Null|NotEquals|NotSame|NotIn|IsNone|IsNot|IsNotNone)|assertDoesNotExist|doesNotExist|assert_not_called|assert_not_awaited|verifyNoInteractions|verifyNoMoreInteractions'
-                    r'|shouldNotBe|shouldBeNull|shouldBeFalse|shouldNotContain|shouldBeEmpty)\b|\.\s*(?:isNull|isFalse|isNotEqualTo|doesNotContain\w*|isEmpty|isNotIn|none)\b|\bassert\s+not\b|\bnot\s+in\b|\bis\s+None\b|!in\b|(?<![=!])!\s*[\w(]|==\s*(?:0|null|None|false|False)\b')
+                    r'|shouldNotBe|shouldBeNull|shouldBeFalse|shouldNotContain|shouldBeEmpty)\b|\.\s*(?:isNull|isFalse|isNotEqualTo|doesNotContain\w*|isEmpty|isNotIn|none)\b|\bassert\s+not\b|\bnot\s+in\b|\bis\s+None\b|!in\b|(?<![=!])!\s*[\w(]|==\s*(?:0|null|None|false|False)\b'
+                    rf'|\bassert\w*Equals?\s*\(\s*(?:{NOTHING}\s*,|[^()\n]*(?:\([^()\n]*\)[^()\n]*)*,\s*{NOTHING}\s*\))|(?:==|\bshouldBe\b|\bisEqualTo\s*\()\s*{NOTHING}(?![\w.])')
 # That a hash is not the text itself also holds for a wrong one, and that a list has no bad entry for an empty one.
 # That all of its entries are good is another matter: whoever says so expects some
 DIFFERENT = re.compile(r'\b(?:assertNotEquals|assertNotSame|assertNotEqual|isNotEqualTo|isNotSameInstanceAs|shouldNotBe)\b')

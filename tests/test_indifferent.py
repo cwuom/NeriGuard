@@ -163,6 +163,20 @@ class JavaTest(Shop):
         self.assertEqual((0, {}), self.java({"Cart": code}, {"NewTest": java_test("NewTest", 'assertNotNull(Cart.action("a"));')}))
         self.assertEqual((1, []), (self.asked["noticed"], self.asked["not_tried"]))
 
+    def test_two_mistakes_that_undo_each_other(self):
+        """close() does nothing, so it is still open, and the wrong answer to that is no: just what the test expects."""
+        code = CART.replace("    public Cart copy()", """    private boolean open = true;
+    public void close() { open = false; items.clear(); }
+    public boolean isOpen() { return open; }
+    public static Cart full() { Cart found = new Cart(); found.items.add("a"); return found; }
+    public Cart copy()""")
+        for body, noticed in (("Cart cart = new Cart(); cart.close(); assertFalse(cart.isOpen());", 1), ("Cart cart = Cart.full(); cart.close(); assertFalse(cart.isOpen()); assertTrue(cart.items().isEmpty());", 1), ("Cart cart = new Cart(); cart.close(); assertEquals(cart.isOpen(), cart.isOpen());", 0), ("Cart cart = new Cart(); cart.close(); cart.isOpen();", 0)):
+            with self.subTest(body):
+                self.setUp()
+                expected = (0, {}) if noticed else (1, {"indifferent": ["shop.NewTest.asks: Cart.close, Cart.isOpen"]})
+                self.assertEqual(expected, self.java({"Cart": code}, {"NewTest": java_test("NewTest", body)}))
+                self.assertEqual((noticed, [], ""), (self.asked["noticed"], self.asked["not_tried"], self.asked["problem"]))
+
     def test_a_function_that_does_not_compile_with_another_inside_is_put_back(self):
         """The other functions still give wrong answers then."""
         code = CART.replace("    public Cart copy()", '    public String odd() { return "x"; }\n    public Cart copy()')

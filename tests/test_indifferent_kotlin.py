@@ -73,6 +73,7 @@ tailrec fun down(from: Int): Int = if (from == 0) 0 else down(from - 1)
 fun fails(): Nothing = throw IllegalStateException("x")
 sealed interface Only { object One : Only }
 fun only(): Only = Only.One
+class Door { private var wide = true; fun close() { wide = false }; fun open(): Boolean = wide }
 fun action(route: String?): (() -> Unit)? = route?.let { { println(it) } }
 '''
 # {name: (expression, what it is, the functions, whether the function has a result that can be another one)}
@@ -93,7 +94,7 @@ REST = {
     "lambda": ("var sum = 0; full().each { sum += it }; assertEquals(3, sum)", None), "error": ("assertThrows(IllegalArgumentException::class.java) { full().check(0) }", None),
     "wipes": ("val cart = full(); wait { cart.wipe() }; assertTrue(cart.isEmpty)", None),
     "inline": ('assertEquals("String", kindOf<String>())', "kindOf is inline"), "tail": ("assertEquals(0, down(3))", "down is tailrec"), "neverBack": ("assertThrows(IllegalStateException::class.java) { fails() }", "fails never comes back"),
-    "nothingToMakeUp": ("assertNull(action(null))", "what action gives back has no other value that is safe to use"), "somethingToMiss": ('assertNotNull(action("a"))', None), "onlyOneKind": ("assertEquals(Only.One, only())", "what only gives back has no other value that is safe to use")}
+    "nothingToMakeUp": ("assertNull(action(null))", "what action gives back has no other value that is safe to use"), "twoMistakes": ("val door = Door(); door.close(); assertFalse(door.open())", None), "somethingToMiss": ('assertNotNull(action("a"))', None), "onlyOneKind": ("assertEquals(Only.One, only())", "what only gives back has no other value that is safe to use")}
 HEAD = '''package shop
 
 import org.junit.Assert.*

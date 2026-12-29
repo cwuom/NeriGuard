@@ -310,8 +310,9 @@ public final class Wrong {
         return found instanceof Float ? (Object) (-7f) : found;
     }
 
-    /** Returns something else than the right result. */
+    /** Returns something else than the right result. In the third round only functions without a result do nothing. */
     public <T> T other(T value) {
+        if (ROUND == 3) return value;
         if (nullable && value != null) return null;
         Object found = value == null ? something(type) : changed(value, raw(type), 0);
         if (found == NONE || found == null && !nullable || value != null && raw(type) != null && !fits(value, found)) {
@@ -342,6 +343,7 @@ public final class Wrong {
 
     /** Returns a result although the function failed, so that a test which waits for the error notices. */
     public <T> T instead(Throwable error) {
+        if (ROUND == 3) Wrong.<RuntimeException>pass(error);
         String name = error.getClass().getName();
         boolean ofTheTest = error instanceof Error || name.startsWith("io.mockk.") || name.startsWith("org.mockito.") || name.contains("CancellationException");
         Object found = ofTheTest ? NONE : nullable ? null : blank();

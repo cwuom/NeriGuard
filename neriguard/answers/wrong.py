@@ -85,6 +85,9 @@ class Wrong:
         return blank(self.hint) if self.returns and not self.present else None
 
     def other(self, value):
+        if ROUND == 3:
+            # Only functions without a result do nothing now
+            return value
         if self.present and value is not None:
             return None
         found = changed(self, value, 0)
@@ -98,7 +101,7 @@ class Wrong:
 
     def instead(self, error):
         """Return a result although the function failed, so that a test which waits for the error notices."""
-        if isinstance(error, (AssertionError, NotImplementedError, StopIteration)):
+        if ROUND == 3 or isinstance(error, (AssertionError, NotImplementedError, StopIteration)):
             raise error
         found = None if self.present else blank(self.hint)
         return None if found is NONE else found

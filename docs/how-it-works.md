@@ -190,10 +190,11 @@ This works for Kotlin, Java and Python, only for fixes, and it has [a time limit
 
 Experiment D asks a new test: *would you notice if the code were broken?* It breaks the code in the crudest way there is and does not need an old version for that.
 
-It looks up the shipped functions that new and edited tests call themselves, and changes all of them at once. That takes one more build, and two short runs:
+It looks up the shipped functions that new and edited tests call themselves, and changes all of them at once. That takes one more build, and up to three short runs:
 
 1. **Other results.** The functions run, and what they give back is something else: `true` for `false`, another number, a longer text, a list without its last element, another entry of an enum, `null` where that is allowed, a data class with other values. A function without a result does nothing. When a function throws, it now returns normally.
 2. **Nothing.** Only for the tests that still pass: a test may well ignore a result and look at what the function did. Now the functions do not run at all and give back something empty.
+3. **Only the results are right.** For the tests that still pass, if one of the functions has no result: that one does nothing, and all others run and give the right answer. Two mistakes can undo each other. In `door.close(); assertFalse(door.isOpen())` nobody closes the door, and the wrong answer to the question is `false`, just what the test wants. Now it notices.
 
 ```diff
  fun total(cart: Cart): Int {
@@ -203,7 +204,7 @@ It looks up the shipped functions that new and edited tests call themselves, and
  }
 ```
 
-A test that passes both times has shown that it does not depend on any of these functions, and needs a decision (`indifferent`). The same holds for a test that is skipped when the answers are wrong and runs when they are right, and for one that writes the file that it compares with. A test that names functions of the code, although none of them ever runs, is reported as `never-asked`: its checks stand in a block that nobody calls, a double or a copy in the test answers in place of the code, or the class is one that no tool runs.
+A test that passes every time has shown that it does not depend on any of these functions, and needs a decision (`indifferent`). The same holds for a test that is skipped when the answers are wrong and runs when they are right, and for one that writes the file that it compares with. A test that names functions of the code, although none of them ever runs, is reported as `never-asked`: its checks stand in a block that nobody calls, a double or a copy in the test answers in place of the code, or the class is one that no tool runs.
 
 Some details decide whether the answer can be trusted:
 
