@@ -129,6 +129,12 @@ class TakenOutTest(FakeGradle):
             self.outcome({OTHER: "package a\n" + body.replace("old", "newer"), NEW: kotlin_test("NewTest", "return newer0", "return right") + NEEDS})
         self.assertLessEqual(tried.call_count, 7)
 
+    def test_only_the_tests_that_miss_the_named_part_are_listed(self):
+        self.base({OTHER: PART.replace("2", "1")})
+        self.outcome({CODE: FIXED, OTHER: PART, NEW: kotlin_test("NewTest", "return right", "return 2") + NEEDS})
+        self.assertEqual([f"{OTHER}:4 in part"], self.document["parts"]["noticed"])
+        self.assertEqual(["NewTest.t1: missing return 2"], self.found["covered-in-part"]["tests"])
+
     def test_the_checkout_is_put_back_when_the_run_is_stopped_on_the_way(self):
         self.base({CODE: QUEUE.replace("return wrong", "return gone()"), GONE: "package a\n\nfun gone() = wrong\n"})
         self.write({CODE: FIXED, GONE: None, NEW: kotlin_test("NewTest", "return right") + NEEDS})

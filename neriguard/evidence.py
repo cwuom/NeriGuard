@@ -291,6 +291,8 @@ class Verification:
         # The new tests on the new code without the inside of its changes, and what was taken out
         self.taken_out, self.mixture = None, None
         self.noticed, self.unnoticed = [], []
+        # The tests that fail without the part that was found
+        self.witnesses = []
         self.no_parts = ""
         # Whether the dependencies of the old commit are installed at the moment
         self.outdated = False
@@ -569,7 +571,10 @@ class Verification:
             runs, missing = self.try_out(name, chosen, parts, until)
             if missing or any(run.problem for run in runs):
                 return None
-            return any(one.status == "failed" and (one.tool, one.place, one.id) in wanted for run in runs for one in run.results)
+            found = [one for run in runs for one in run.results if one.status == "failed" and (one.tool, one.place, one.id) in wanted]
+            # More tests may have failed before, only because so many old insides stood next to the new code
+            self.witnesses = found or self.witnesses
+            return bool(found)
 
         while len(suspects) > 1:
             middle = len(suspects) // 2
@@ -860,7 +865,7 @@ def judge(verification):
         elif without == "covered":
             proof = "proven-in-part"
             add("covered-in-part", False, "Covered in part", "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old "
-                "version again. Then these tests fail, and with the change they pass.", named(verification.taken_out.failed),
+                "version again. Then these tests fail, and with the change they pass.", named(verification.witnesses or verification.taken_out.failed),
                 lines={"Taking this out is enough for that:": parts["noticed"], "These tests do not notice when this goes alone:": parts["unnoticed"]})
         elif without == "unnoticed":
             proof = "unnoticed"
