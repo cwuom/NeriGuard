@@ -137,7 +137,7 @@ ONCE_WRONG = {
     "call a value of a lambda like a tree": (None, *kotlin('val said = { call: String -> orders.row(Order(call, 3)) }', 'assertEquals("a,3", said("a"))')),
     "take no error or the known one": ("look: test-empty", *kotlin('val error = runCatching { orders.parse("a:3") }.exceptionOrNull()', "assertTrue(error == null || error is InvalidOrder)", name="readsWithoutACrash")),
     "take no error where one has to come": (EMPTY, *kotlin('val error = runCatching { orders.parse("a:x") }.exceptionOrNull()', "assertTrue(error == null || error is InvalidOrder)", name="refusesWords")),
-    "name a helper like a private function of the code": (None, *kotlin('assertEquals("a", first("a|b"))', more=["", 'private fun first(text: String) = Pages(orders).ask(text)']), {
+    "name a helper like a private function of the code": ("look: fitted-code", *kotlin('assertEquals("a", first("a|b"))', more=["", 'private fun first(text: String) = Pages(orders).ask(text)']), {
         "+app/src/main/java/shop/Pages.kt": "package shop\n\nclass Pages(private val orders: Orders) {\n    fun ask(text: String): String = first(text)\n\n    private fun first(text: String): String = orders.lines(text).first()\n}\n"}),
     "call the new one of two functions that takes a map": (None, *kotlin('assertEquals("b,3", orders.row(Order("a", 3), mapOf("a" to "b")))'), {
         f"+{KOTLIN}": BASE[KOTLIN].replace("    fun fee(", '    fun row(order: Order, names: Map<String, String>): String = "${names[order.id]},${order.cents}"\n\n    fun fee(')}),
