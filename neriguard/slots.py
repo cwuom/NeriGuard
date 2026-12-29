@@ -203,7 +203,8 @@ class Source:
             tree = ast.parse(self.text)
         except (SyntaxError, ValueError, RecursionError, MemoryError):
             return
-        starts, lines = [0], self.text.splitlines(keepends=True)
+        # Not splitlines(), which also splits at a form feed
+        starts, lines = [0], re.findall(r'[^\n]*\n|[^\n]+', self.text)
         for line in lines:
             starts.append(starts[-1] + len(line))
 

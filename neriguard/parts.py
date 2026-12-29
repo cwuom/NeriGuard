@@ -4,6 +4,7 @@ The declarations of the new version stay. What is inside of a function, or behin
 again. A test that hands over a new parameter then compiles and meets the old behavior.
 """
 
+import ast
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from difflib import SequenceMatcher
@@ -144,7 +145,11 @@ class Mixture:
             part = Part(after.path, after, now, before, was)
             # Another name of a parameter changes nothing
             if before.says(was.start, was.end) != after.says(now.start, now.end) and part.text.split() != after.inside(now).split():
-                self.parts.append(part)
+                if after.path.endswith(".py") and not parses(after.text[:now.start] + part.text + after.text[now.end:]):
+                    # No compiler would point to it: the tests would fail, and that would look like a proof
+                    self.stays.append(f"{part}: does not fit into the new version")
+                else:
+                    self.parts.append(part)
             if other_default(was.parameters, now.parameters):
                 self.stays.append(f"{after.path}:{after.line(now.first)}: another default in {now.called}")
             elif was.kind == "fun" and was.parameters != now.parameters and not fits(was.parameters, now.parameters):
@@ -258,6 +263,14 @@ class Mixture:
         names = used({slot.name for _, slot, _ in called}) if called else set()
         return [*self.stays, *(f"{path}:{source.line(slot.first)}: new, {slot.called}{'' if slot.name in names else ', which only tests use'}" for path, slot, source in called),
                 *(f"{part}: does not compile when it is taken back" for part in self.dropped)]
+
+
+def parses(text):
+    try:
+        ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
+    return True
 
 
 def within(scope, names):

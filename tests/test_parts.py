@@ -98,6 +98,7 @@ public class Queue {
         self.assertEqual([("LIMIT", '"ä"'), ("REST", "2"), ("Cart.total", '"""Doc."""\n        return tax'), ("Cart.x", "return 1")], [(slot.called, source.inside(slot)) for slot in source.slots])
         self.assertEqual((("self", "", ""), ("tax", "", "0.2"), ("round", "", "True"), ("*more", "", "")), source.slots[2].parameters)
         self.assertEqual([], Source(PYTHON, "def broken(:\n").slots)
+        self.assertEqual("2", (lambda source: source.inside(source.slots[1]))(Source(PYTHON, "A = 1\n# \f\nB = 2\n")))
 
 
 class MixtureTest(unittest.TestCase):
@@ -111,6 +112,12 @@ class MixtureTest(unittest.TestCase):
         for old, new in (("= 1", "{\n    return 2\n}"), ("{\n    return 1\n}", "= 2")):
             found = mixture(f"fun next(): Int {old}\n", f"fun next(more: Int = 0): Int {new}\n")
             self.assertEqual(f"fun next(more: Int = 0): Int {old}\n", found.texts(found.parts)[A])
+
+    def test_a_python_block_does_not_fit_behind_a_header_on_one_line(self):
+        block, line = "def next(at):\n    at += 1\n    return at\n", "def next(at, by=1): return at + by\n"
+        found = mixture({PYTHON: block}, {PYTHON: line})
+        self.assertEqual(([], [f"{PYTHON}:1 in next: does not fit into the new version"]), (found.parts, left(found)))
+        self.assertEqual({PYTHON: "def next(at):\n    return at + by\n"}, (lambda back: back.texts(back.parts))(mixture({PYTHON: line}, {PYTHON: block})))
 
     def test_values_are_taken_out_like_functions(self):
         found = mixture(QUEUE, QUEUE.replace("LIMIT = 10", "LIMIT = 50").replace("get() = songs.size", "get() = songs.size - 1").replace("index = -1", "index = 0"))
