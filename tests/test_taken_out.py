@@ -50,7 +50,7 @@ class TakenOutTest(FakeGradle):
         for report in root.glob("modules/*/build/test-results/*/*.xml"):
             for text, file in self.linked.items():
                 written = report.read_text(encoding="utf-8")
-                report.write_text(re.sub(f'(message="missing {text}"[^>]*>)at x', rf"\1java.lang.NoSuchMethodError: {text}\n\tat a.A.t0({file}:5)", written), encoding="utf-8")
+                report.write_text(re.sub(f'(message="missing {text}"[^>]*>)at [^<]*', rf"\1java.lang.NoSuchMethodError: {text}\n\tat a.A.t0({file}:5)", written), encoding="utf-8")
         return done
 
     def experiments(self):
