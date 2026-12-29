@@ -1,0 +1,309 @@
+"""Run new tests while the functions that they call give wrong answers. A test that still passes does not look at what the code does.
+
+Two rounds. In the first one the functions run, but their results are others; a function without a result does nothing. A test may not care about a result
+because it looks at what the function did, so whoever still passes gets a second round, in which the functions do not run at all.
+"""
+
+from collections import defaultdict
+from pathlib import Path
+import re
+import time
+
+from .called import FUNCTIONS, PACKAGE, Called, Shipped, ends_well
+from .worthless import Judge
+from .wrong import JVM, SUPPORTED, Answers, Target
+
+
+WRONG_ANSWERS = "new tests with wrong answers of the code"
+CONTROL = "tests that were skipped, with the right answers"
+ROUNDS = 5
+
+
+class Trace:
+    """What the functions wrote down in one round: who called them."""
+
+    def __init__(self, file):
+        # {(class, method): {number of a function}}
+        self.asked, self.kept, self.ran = defaultdict(set), defaultdict(set), defaultdict(set)
+        self.types, self.missing, self.nobody, self.loaded = defaultdict(set), set(), set(), False
+        try:
+            lines = file.read_text(encoding="utf-8", errors="replace").split("\n")
+        except OSError:
+            return
+        for line in lines:
+            kind, *rest = line.split(" ")
+            if kind == "S":
+                self.loaded = True
+            elif kind in "XU" and rest and rest[0].isdigit():
+                (self.missing if kind == "X" else self.nobody).add(int(rest[0]))
+            elif kind in ("D", "K", "E") and len(rest) > 1 and rest[0].isdigit():
+                number, who = int(rest[0]), rest[2 if kind == "D" else 1] if len(rest) > (2 if kind == "D" else 1) else ""
+                for frame in who.split("|"):
+                    owner, _, method = frame.rpartition("#")
+                    {"D": self.asked, "K": self.kept, "E": self.ran}[kind][owner, method].add(number)
+                if kind == "K":
+                    self.types[number].add(re.split(r'[.$]', rest[-1])[-1])
+
+
+def of_test(frame, owner, name):
+    """Whether a line of a stack belongs to a test: to itself, or to a lambda or a coroutine inside of it."""
+    place, method = frame
+    name = name.replace(" ", "\u00a0")
+    inside = place == owner or place.startswith(owner + "$") or place.rpartition(".")[2] == owner
+    return inside and (method == name or method.startswith(name + "$") or f"${name}$" in place + "$")
+
+
+class WrongAnswers:
+    """This experiment for one change."""
+
+    def __init__(self, verification):
+        self.verification, self.config = verification, verification.config
+        self.answers, self.asked = None, {}
+        # What became of the tests: [(entry, functions, why it is only listed)]
+        self.indifferent, self.never, self.listed = [], [], []
+        # [(name, why nobody knows)], and how many noticed
+        self.untried, self.noticed, self.problem = [], 0, ""
+
+    # ---- Which tests, and which functions
+
+    def wanted(self):
+        """Return the new and edited tests that this can be asked of."""
+        one = self.verification
+        one.compare_tests()
+        proven = {id(entry) for entry in one.fresh for side in [one.new_on_old] if side and side.failed and one.results_for(entry, side.failed)}
+        return [entry for entry in one.fresh if entry.path.endswith(SUPPORTED) and id(entry) not in proven and not one.is_off(entry) and (entry.owner or entry.path.endswith(".py"))]
+
+    def look(self):
+        """Find the functions that these tests call. Return whether there is any."""
+        one = self.verification
+        entries = self.wanted()
+        if not entries:
+            return False
+        head = one.repository.head
+        read = one.repository.after
+        self.shipped = Shipped(self.config, one.always_shipped, one.workspace.tracked("HEAD"), read)
+        judge, every = Judge(one.repository, head, self.config), [entry.case for entry in one.tests_at(head, sorted({entry.path for entry in entries}))]
+        for entry in entries:
+            self.asked[id(entry)] = Called(self.shipped, entry.case, pieces_of(judge, entry.case, every), read)
+        self.entries = [entry for entry in entries if self.asked[id(entry)].targets]
+        return any(not target.refused for entry in self.entries for target in self.asked[id(entry)].targets)
+
+    def functions(self):
+        """Return every function once. Those that are called in most tests come first, in case that there are too many."""
+        found = {}
+        for entry in self.entries:
+            for target in self.asked[id(entry)].targets:
+                found.setdefault((target.path, target.slot), []).append(target)
+        chosen = sorted(found.values(), key=len, reverse=True)
+        return [(same[0] if number < FUNCTIONS else Target(same[0].source, same[0].path, same[0].slot, "is one of too many functions")) for number, same in enumerate(chosen)]
+
+    # ---- The runs
+
+    def run(self):
+        one, until = self.verification, time.monotonic() + self.config.wrong_answers
+        if not self.look():
+            return
+        marked = one.marked()
+        self.answers = Answers([target for target in self.functions() if target.path not in marked], one.logs.resolve() / "answers")
+        chosen = self.classes(self.entries)
+        first = self.round(1, chosen, until)
+        if first is None:
+            return
+        still = [entry for entry in self.entries if self.passed(entry, first)]
+        second = self.round(2, self.classes(still), until) if still else []
+        if second is None:
+            return
+        skipped = [entry for entry in self.entries if any(result.status == "skipped" for results in (first, second) for result in one.results_for(entry, results))]
+        right = self.control(skipped, until) if skipped else []
+        self.sort(first, second, [entry for entry in skipped if self.passed(entry, right)])
+
+    def classes(self, entries):
+        """Return {number of the tool: what it has to run} for the classes or files of these tests."""
+        found = {}
+        for number, tool in enumerate(self.verification.tools):
+            ours = [entry for entry in entries if entry.tool == number]
+            if ours and ours[0].owner is not None and hasattr(tool, "modules"):
+                places = defaultdict(set)
+                for entry in ours:
+                    places[entry.place].add(entry.owner)
+                found[number] = {place: sorted(owners) for place, owners in places.items()}
+            elif ours:
+                found[number] = {entry.path for entry in ours}
+        return found
+
+    def passed(self, entry, results):
+        ours = self.verification.results_for(entry, results)
+        return bool(ours) and all(one.status == "passed" for one in ours)
+
+    def round(self, number, chosen, until):
+        """Return the results of a round, or None after writing down why there are none."""
+        one, lasted = self.verification, 0
+        for _ in range(ROUNDS):
+            left = until - time.monotonic()
+            if left < max(1, lasted):
+                self.problem = f"the {self.config.wrong_answers} seconds for this were over"
+                return None
+            started = time.monotonic()
+            self.answers.prepare(number, self.keys(one.test_paths), self.keys(self.shipped.paths))
+            one.workspace.write(self.answers.texts(number))
+            one.say(f"{WRONG_ANSWERS}, round {number}: {len(self.answers.active)} functions")
+            runs = [one.start(WRONG_ANSWERS, tool, tests, until - time.monotonic()) for tool, tests in chosen.items()]
+            lasted = time.monotonic() - started
+            broken_off = next((run for run in runs if run.interrupted), None)
+            missing = [error for run in runs for error in run.errors]
+            if broken_off:
+                self.problem = f"the tests broke off: {broken_off.interrupted}"
+                return None
+            if not missing:
+                results = [result for run in runs for result in run.results]
+                self.problem = "" if results else next((run.problem.splitlines()[0] for run in runs if run.problem), "no test gave a result")
+                return results if results else None
+            if not self.answers.drop(missing, one.line_at):
+                break
+        self.problem = "the code does not compile with other answers"
+        return None
+
+    def control(self, entries, until):
+        """Return the results of tests that were skipped, now with the right answers."""
+        self.verification.workspace.restore()
+        left = until - time.monotonic()
+        runs = [self.verification.start(CONTROL, tool, tests, left) for tool, tests in self.classes(entries).items()] if left > 1 else []
+        return [result for run in runs for result in run.results]
+
+    def keys(self, paths):
+        """Return what a stack says about these files: the package and the name for Kotlin and Java, the place for Python."""
+        root, read = self.verification.root.resolve(), self.verification.repository.after
+        found = set()
+        for path in paths:
+            if path.endswith(JVM):
+                package = PACKAGE.search(read(path) or "")
+                found.add(f"{package[1].replace('`', '') if package else ''}/{Path(path).name}")
+            elif path.endswith(".py"):
+                found.add((root / path).as_posix())
+        return found
+
+    # ---- What it says
+
+    def sort(self, first, second, skipped):
+        one, folder = self.verification, self.answers.folder
+        traces = [Trace(folder / "asked-1"), Trace(folder / "asked-2")]
+        tests = {(result.owner, re.split(r'[\[(]', result.name)[0]) for result in first}
+        compiled = any(trace.loaded for trace in traces) or self.compiled()
+
+        def numbers(kind, trace, owner, name):
+            """Return the functions of one test, together with what ran for every test of the class."""
+            found = set()
+            for frame, some in getattr(trace, kind).items():
+                if of_test(frame, owner, name) or not any(of_test(frame, *other) for other in tests):
+                    found |= some if of_test(frame, owner, name) or frame[0].split("$")[0] == owner or frame[0].endswith(".py") else set()
+            return found
+
+        def owner_of(entry):
+            inner = "$" + entry.case.scope.partition(".")[2].replace(".", "$") if "." in entry.case.scope else ""
+            return entry.owner + inner if entry.path.endswith(JVM) else entry.case.scope or Path(entry.path).name
+
+        seen = set()
+        for results in (first, second):
+            for result in results:
+                if result.status == "failed":
+                    name, owner = re.split(r'[\[(]', result.name)[0], result.owner if result.place or not result.file else result.owner.rpartition(".")[2]
+                    for trace in traces:
+                        for frame, some in trace.asked.items():
+                            if of_test(frame, owner, name) or result.file and of_test(frame, Path(result.file).name, name):
+                                seen |= some
+        for entry in self.entries:
+            called, owner, name = self.asked[id(entry)], owner_of(entry), entry.case.name
+            if entry in skipped:
+                self.indifferent.append((entry, [], "only runs when the answers are right, and is skipped otherwise"))
+                continue
+            if not self.passed(entry, first) or not self.passed(entry, second):
+                results = one.results_for(entry, first) + one.results_for(entry, second)
+                if any(result.status == "failed" for result in results):
+                    self.noticed += 1
+                else:
+                    self.untried.append((name, "it gave no result"))
+                continue
+            ran = set().union(*(numbers("asked", trace, owner, name) for trace in traces))
+            unchanged = numbers("kept", traces[0], owner, name) & numbers("ran", traces[1], owner, name)
+            self.place(entry, called, ran, unchanged, traces, seen, compiled)
+
+    def place(self, entry, called, ran, unchanged, traces, seen, compiled):
+        """Say what it means that this test passed in both rounds."""
+        name, answers = entry.case.name, self.answers
+        own = {answers.number(target): target for target in answers.targets if any((target.path, target.slot) == (other.path, other.slot) for other in called.targets)}
+        # An object of the code itself, whose own functions answer wrongly as well
+        made = {number for number in unchanged if traces[0].types[number] and all(any(kind == one.name for path in called.files for one in self.shipped.source(path).classes) for kind in traces[0].types[number])}
+        reason = next((f"{target.slot.called} {target.refused}" for target in own.values() if target.refused), None) \
+            or next((f"{target.slot.called} does not compile with other answers" for target in own.values() if target in answers.dropped), None) \
+            or next((f"{answers.targets[number].slot.called} is not a function of its own" for trace in traces for number in trace.missing & set(own)), None) \
+            or next((f"nobody knows who called {answers.targets[number].slot.called}" for trace in traces for number in trace.nobody & set(own)), None) \
+            or next((f"{lost} is not in this repository" for lost in called.lost), None) \
+            or next((f"what {answers.targets[number].slot.called} gives back has no other value that is safe to use" for number in sorted(unchanged - made)), None)
+        if reason:
+            self.untried.append((name, reason))
+            return
+        meant = ran or {number for number, target in own.items() if called.surely(target)}
+        functions = [answers.targets[number].slot.called for number in sorted(meant)]
+        if not ran and not (meant and compiled):
+            # It uses values and constructors, and there is no function whose answer could be another one
+            self.untried.append((name, "it calls no function of the code by a name that leaves no doubt"))
+            return
+        others = f"other tests notice when {answers.targets[min(meant & seen)].slot.called} does nothing" if meant & seen else ""
+        only = "it was only edited" if entry not in self.verification.added else "it only says that the code gets through" if ends_well(entry.case) \
+            else f"it looks for something that is not there, and {others}" if others and (called.absent or made) else ""
+        if only:
+            self.listed.append((entry, functions, only))
+        else:
+            (self.indifferent if ran else self.never).append((entry, functions, ""))
+
+    def compiled(self):
+        """Whether the classes that the tests ran with were made from the changed code."""
+        root = self.verification.root
+        return any(next((root / home).parents[2 if home.endswith("src/main/java") else 0].rglob(f"{package}/Wrong.class"), None) for home, package in self.answers.homes.items())
+
+    def evidence(self):
+        """Return [(kind, whether it stops, title, explanation, tests)]."""
+        def tests(found):
+            return [f"{entry.owner or entry.case.scope or Path(entry.path).stem}.{entry.case.name}: {' '.join(filter(None, (listed(functions), why and f'({why})' if functions else why)))}" for entry, functions, why in found]
+
+        found = []
+        if self.indifferent:
+            found.append(("indifferent", True, "Tests that pass whatever the code answers", "Every function of the code that these tests call gave another result, and then did nothing at all. "
+                          "The tests still pass, so they will also pass when the code is broken. Compare the result, or what the function is there for, with what it has to be.", tests(self.indifferent)))
+        if self.never:
+            found.append(("never-asked", True, "Tests that never run the code that they are about", "They name these functions, but none of them ran while the tests did. Look for a block that nobody calls, "
+                          "or for a double that answers in place of the code.", tests(self.never)))
+        if self.listed:
+            found.append(("indifferent-listed", False, "Tests that pass whatever the code answers, for a reason", "They passed as well when the functions gave other results or did nothing. That can be right for such tests. "
+                          "Look whether each of them says what it should.", tests(self.listed)))
+        return found
+
+    def document(self):
+        """Return what happened, for the report."""
+        if self.answers is None:
+            return {}
+        return {"changed": list(map(str, self.answers.active)), "not_compiling": list(map(str, self.answers.dropped)), "noticed": self.noticed, "passed": len(self.indifferent) + len(self.never) + len(self.listed),
+                "not_tried": [f"{name}: {why}" for name, why in self.untried], "problem": self.problem}
+
+
+def listed(functions, most=4):
+    return ", ".join(functions[:most]) + (f" and {len(functions) - most} more" if len(functions) > most else "")
+
+
+def pieces_of(judge, case, every):
+    """Return [(path, code)] of a test and of the helpers that it uses, with the file that each of them stands in."""
+    text = judge.about(case.path, every)[0]
+    used = judge.used(case, every)
+    found = [(case.path, case.head), (case.path, case.body), *((case.path, one.text) for one in used)]
+    if case.path.endswith(JVM):
+        lenders = judge.subjects.lenders(text)
+        for one in judge.borrowed(case, every):
+            home = next((path for name in one.names for path in lenders.get(name, ())), case.path)
+            found.append((home, one.text))
+        return found
+    from .lent import lent
+    found += [(path, source) for path, _, source, _ in lent(judge, case, every)[0] if source]
+    taken = judge.handed(case, used)[0]
+    folders = case.path.split("/")[:-1]
+    homes = [path for length in range(len(folders), -1, -1) if (path := "/".join((*folders[:length], "conftest.py"))) in judge.subjects.files]
+    return found + [(next((path for path in homes if one.text in (judge.about(path, [])[0])), case.path), one.text) for one in taken]
