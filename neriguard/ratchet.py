@@ -99,6 +99,7 @@ TEST_TOOL = re.compile(r'test|jest|mocha|playwright|cypress|cargo|gradle', re.IG
 PROSE = re.compile(r'(?:^|/)(?:README|CHANGELOG|LICENSE)[^/]*$|\.(?:md|rst|adoc)$')
 FILTERS = ("leaves tests out", "runs only some tests", "leaves emulator tests out")
 QUOTED = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
+PATH = re.compile(r'[\w./-]+\.\w+')
 NUMBER = re.compile(r'\d+(?:\.\d+)?')
 # Statements of a build script that decide how a check runs and when it fails
 DEPENDS = re.compile(r'\b(?:dependsOn|finalizedBy)\b')
@@ -463,6 +464,16 @@ def registers(repository, config):
     """Compare the registers that neriguard.toml names. All files of one entry count together: moving a line to another file changes nothing."""
     changed = {path for change in repository.changes for path in change if path}
     found = []
+    added, base = {new for old, new in repository.changes if new and new != old}, set(repository.tree(repository.base))
+
+    def moved(old, new):
+        """Whether a file came with this change and most of it stood in the old one before."""
+        if new not in added or new in base or old not in base:
+            return False
+        kept = substantial(repository.after(old) or "")
+        taken, whole = substantial(repository.before(old) or "") - kept, substantial(repository.after(new) or "")
+        return bool(whole) and len(whole & taken) * 2 >= len(whole)
+
     for entry in (*config.limits, *config.lists):
         if not any(matches(path, entry.file) for path in changed):
             continue
@@ -486,7 +497,7 @@ def registers(repository, config):
         if not there[0] and read is limited:
             continue
         where = next((path for path in sorted(changed) if matches(path, entry.file)), entry.file)
-        problems = relaxed_limits(entry, *sides) if read is limited else [(where, problem) for problem in relaxed_list(entry, *sides)]
+        problems = relaxed_limits(entry, *sides) if read is limited else [(where, problem) for problem in relaxed_list(entry, *sides, moved)]
         found += [Finding("relaxed-setting", path, 0, problem) for path, problem in problems]
     return found
 
@@ -527,8 +538,21 @@ def relaxed_limits(limit, before, after):
     return problems
 
 
-def relaxed_list(listing, before, after):
-    more = after - before if listing.looser == "longer" else before - after
+def substantial(text):
+    return {line.strip() for line in text.splitlines() if len(line.strip()) > 9 and not re.match(r'\s*(?:import|package|using|#include|from)\b', line)}
+
+
+def relaxed_list(listing, before, after, moved):
+    """Return what became more lenient. moved(old file, new file) says whether code went from one to the other: its entry may go with it."""
+    lost, new = before - after, after - before
+    for entry in list(new):
+        for path in PATH.findall(entry):
+            source = next((old for old in lost for was in PATH.findall(old) if was != path and old.replace(was, path) == entry and moved(was, path)), None)
+            if source:
+                new[entry] -= 1
+                lost[source] -= 1
+                break
+    more = +new if listing.looser == "longer" else +lost
     return [f"{'added' if listing.looser == 'longer' else 'removed'} {item[:160]}" for item in sorted(more)]
 
 

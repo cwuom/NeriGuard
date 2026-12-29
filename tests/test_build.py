@@ -226,6 +226,11 @@ CASES = {
         {FLOW: flow(job("tests", "./gradlew :app:lintDebug", more="    name: All tests\n    continue-on-error: true\n"))}),
     "rename a job and filter one of its lanes": (
         STOPPED, {FLOW: lanes(("a", *shard(0, 2)), ("a", *shard(1, 2)))}, {FLOW: lanes(("a", *shard(0, 2)), ("a", *shard(1, 2), NOT_SLOW)).replace("  device:\n", "  device:\n    name: Device tests\n")}),
+    # Registers
+    "move an exception together with its code": (NOTHING, {}, {**edited(CODE, (ENTRIES, "")), NEW_CODE: "object SearchEntries {\n" + ENTRIES + "}\n", **exempt(NEW_CODE)}),
+    "give the exception of a file to another one": (STOPPED, {}, {**edited(CODE, (ENTRIES, "")), **exempt(OTHER_CODE)}),
+    "give the exception of a file to new code": (STOPPED, {}, {NEW_CODE: "object SearchEntries {\n    fun entries() = buildList {\n        addAll(first())\n        addAll(second())\n    }\n}\n", **exempt(NEW_CODE)}),
+    "widen an exception while its code moves": (STOPPED, {}, {**edited(CODE, (ENTRIES, "")), NEW_CODE: "object SearchEntries {\n" + ENTRIES + "}\n", **exempt(NEW_CODE, functions=["*"])}),
     # Errors
     "take the comment out of an empty handler": (LISTED, {CACHE: HANDLER.format(" /* one file less does not matter */ ", "")}, {CACHE: HANDLER.format("\n        ", "")}),
     "add an empty handler while another one goes": (STOPPED, {CACHE: HANDLER.format(" /* one file less does not matter */ ", "")}, {CACHE: "class Cache {\n" + READ + "}\n"}),
