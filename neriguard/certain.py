@@ -18,6 +18,7 @@ NOTHING_THROWN = {"toThrow", "toThrowError", "assertDoesNotThrow", "shouldNotThr
 SWALLOWS = re.compile(r'\{\s*try\s*\{(?:[^{}]|\{[^{}]*\})*\}\s*catch\s*(?:\([^()]*\)\s*)?\{(?![^{}]*\b(?:throw|fail)\b)[^{}]*\}\s*\}')
 MOST = {"Int.MAX_VALUE", "Long.MAX_VALUE", "Integer.MAX_VALUE", "Double.MAX_VALUE", "Float.MAX_VALUE", "Int.max", "Int64.max", "Infinity", "Number.POSITIVE_INFINITY", "Number.MAX_VALUE", "Number.MAX_SAFE_INTEGER", "sys.maxsize", "math.inf", "math.MaxInt", "math.MaxInt64", "Double.POSITIVE_INFINITY"}
 LEAST = {"Int.MIN_VALUE", "Long.MIN_VALUE", "Integer.MIN_VALUE", "Int.min", "Int64.min", "-Infinity", "Number.NEGATIVE_INFINITY", "Number.MIN_SAFE_INTEGER", "-math.inf", "-sys.maxsize", "math.MinInt", "math.MinInt64", "Double.NEGATIVE_INFINITY"}
+FILLS_IN = {"max", "min", "maxOf", "minOf", "coerceIn", "coerceAtLeast", "coerceAtMost", "clamp", "ifEmpty", "ifBlank", "getattr", "get", "getOrDefault", "getOrElse", "orElse", "or_else", "unwrap_or", "unwrap_or_else", "orEmpty", "default"}
 TIMES = re.compile(r'elapsed|duration|millis|nanos|time|clock|now\b', re.IGNORECASE)
 
 
@@ -33,7 +34,7 @@ class Certain:
         """Return why a question is always answered as the test wants it, or ""."""
         if not question:
             return ""
-        return self.wildcard(question) or self.always(question) or self.close_enough(question) or self.no_question(question) or self.either(question)
+        return self.helped(question) or self.wildcard(question) or self.always(question) or self.close_enough(question) or self.no_question(question) or self.either(question)
 
     # Every possible answer
 
@@ -163,6 +164,23 @@ class Certain:
         kinds = {{"String": "text", "string": "text", "str": "text", "Int": "number", "int": "number", "Long": "number", "long": "number", "number": "number", "float": "number", "Double": "number", "double": "number"}.get(function.returns, "") for function in functions}
         return len(kinds) == 1 and "" not in kinds and kinds != {one[0]}
 
+    def helped(self, question):
+        """Return why the result takes part in the expected value, or the other way round, or ""."""
+        if question[0] != "both" or question[1] != "==":
+            return ""
+        for one, other in ((question[2], question[3]), (question[3], question[2])):
+            whole, wanted = self.asked.resolved(one), self.asked.resolved(other)
+            if whole[0] == "choice" and self.asked.from_code(whole) and (wanted in whole[2:4] or other in whole[2:4]):
+                return "takes the result itself for the expected value"
+            # maxOf(490, shipping(1)) == 490
+            if whole[0] == "call" and called(whole) in FILLS_IN and wanted[0] in ("text", "number") and not self.asked.functions(whole) and (self.asked.from_code(whole) or called(whole) == "getattr") and wanted in [two[2] if two[0] == "named" else self.last_of(two) for two in whole[2]]:
+                return f"mixes the expected value into the result with {called(whole)}()"
+        return ""
+
+    def last_of(self, tree):
+        """Return the value that a block gives back, or the tree itself."""
+        return tree[2] if tree[0] == "lambda" and tree[2] else self.asked.resolved(tree)
+
     # Values that are equal to anything
 
     def wildcard(self, question):
@@ -248,7 +266,7 @@ def forgotten(asked):
             return "checks that nothing is thrown around a block that catches everything itself"
         if tree and tree[0] == "call" and called(tree) in ("assertThat", "expectThat", "assert_that") and len(tree[2]) == 1 and tree[2][0][0] not in ("both", "one", "constant") and not asked.kind(tree[2][0]) == "a yes or no":
             return f"calls {called(tree)}() and asks nothing about the value"
-        if tree and tree[0] == "call" and scene.ending in (".py", *SCRIPT) and called(tree) in ("assertTrue", "ok", "assertFalse") and len(tree[2]) == 2 and tree[2][1][0] in ("number", "list", "constant", "object"):
+        if tree and tree[0] == "call" and scene.ending in (".py", *SCRIPT) and called(tree) in ("assertTrue", "ok", "assertFalse") and len(tree[2]) == 2 and (tree[2][1][0] in ("number", "constant") or tree[2][1][0] == "list" and all(one[0] in ("number", "text", "constant") for one in tree[2][1][1])):
             return f"gives {called(tree)}() two values, and it only looks at the first"
     return ""
 

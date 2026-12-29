@@ -4,9 +4,10 @@ a list that the code goes on changing, or a copy of the formula in the test."""
 import re
 
 from .expression import Unknown, called, evaluate, parts, read
+from .language import closing
 from .outline import SCRIPT
 from .problem import REPEATED
-from .questions import JVM, end_of_statement
+from .questions import FAILS, HEAD, JVM, end_of_statement
 from .shipped import declared_in
 
 
@@ -16,6 +17,9 @@ IS_SAME = re.compile(r'same|\bis$|identical|toBe$', re.IGNORECASE)
 # A value that is not the same when somebody asks again
 MOVES_ON = re.compile(r'^(?:next\w*|poll\w*|take\w*|pop\w*|random\w*|shuffle\w*|uuid\w*|now|read|receive|dequeue|generate\w*|new\w*|create\w*)$', re.IGNORECASE)
 WRITERS = {"writeText": 0, "write_text": 0, "writeBytes": 0, "write_bytes": 0, "writeString": 1, "write": 1, "writeFileSync": 1, "writeFile": 1, "WriteFile": 1, "dump": 0}
+# if (!file.exists()) file.writeText(...)
+MISSING = re.compile(r'!\s*[^&|]*\b(?:exists|isFile)\b|\bnot\b[^&|]*\b(?:exists|is_file|isfile)\b|\bexists\s*\(\s*\)\s*==\s*false|\bIsNotExist\b')
+LEAVES = re.compile(r'\b(?:return|throw|raise)\b')
 WRITES = re.compile(r'\b(?:writeText|write_text|writeBytes|write_bytes|writeString|write|writeFileSync|writeFile|WriteFile|dump)\s*\(')
 READERS = {"readText", "read_text", "readBytes", "read_bytes", "readString", "readFileSync", "readFile", "ReadFile", "read_to_string", "readLines", "read", "load", "readAllBytes", "readAllLines", "useLines", "open"}
 GROWS = r'(?:mutable(?:List|Set|Map|StateList|StateMap)Of|(?:Array|Linked)List|ArrayDeque|(?:Linked)?Hash(?:Map|Set)|Linked(?:Hash)?(?:Map|Set)|TreeMap|TreeSet|\[\s*\]|\{\s*\}|\[[^\n]*\]|list\(|dict\(|set\(|new\s+(?:Map|Set|Array)\b)'
@@ -201,9 +205,9 @@ class Echoes:
             if path is None:
                 continue
             asked = {one for one in parts(self.plain(other)) if one[0] == "call" and self.asked.functions(one)}
-            for target, value in self.writes(check.at):
-                if target == path and asked & set(parts(value)):
-                    return "writes the file that it compares with"
+            for target, value, missing in self.writes(check.at):
+                if target == path and asked & set(parts(value)) and not (missing and self.ships(path)):
+                    return "writes the file that it compares with" + " when it is missing" * missing
         return ""
 
     def read_from(self, tree, before):
@@ -240,11 +244,15 @@ class Echoes:
         return self.plain(handle[2][0]) if handle and handle[0] == "call" and called(handle) == "open" and handle[2] else None
 
     def writes(self, before):
-        """Yield (plain path, plain value) for each file that the test writes in any case."""
+        """Yield (plain path, plain value, whether only a missing file is written) for each file that the test writes in any case."""
         scene = self.scene
         for match in WRITES.finditer(scene.masked, 0, before):
             start = scene.statement(match.start())
-            if any(frame.kind in ("if", "catch") for frame in scene.frames(match.start())):
+            while head := HEAD.match(scene.masked, start, match.start()):
+                start = closing(scene.masked, head.end())
+            around = [frame for frame in scene.frames(match.start()) if frame.kind in ("if", "catch")]
+            missing = [frame for frame in around if frame.kind == "if" and MISSING.search(scene.masked[slice(*frame.span)]) and not FAILS.search(scene.masked[frame.first:frame.last]) and not LEAVES.search(scene.masked[frame.first:frame.last])]
+            if around != missing:
                 continue
             end = end_of_statement(scene.masked, start)
             said = re.compile(r'\s*(?:[\w, ]+(?::=|=(?!=))\s*)?').match(scene.masked, start)
@@ -258,11 +266,16 @@ class Echoes:
             name, given = called(tree), [one[2] if one[0] == "named" else one for one in tree[2]]
             owner = tree[1][1] if tree[1][0] == "dot" else None
             if name == "dump" and len(given) > 1:
-                yield self.opened(given[1], match.start()), self.plain(given[0])
+                yield self.opened(given[1], match.start()), self.plain(given[0]), bool(missing)
             elif name == "write" and len(given) == 1 and owner:
-                yield self.opened(owner, match.start()), self.plain(given[0])
+                yield self.opened(owner, match.start()), self.plain(given[0]), bool(missing)
             elif len(given) > WRITERS[name]:
-                yield self.plain(given[0] if WRITERS[name] else owner), self.plain(given[WRITERS[name]])
+                yield self.plain(given[0] if WRITERS[name] else owner), self.plain(given[WRITERS[name]]), bool(missing)
+
+    def ships(self, path):
+        """Whether the repository has a file with the name at the end of a path."""
+        names = [one[1].rsplit("/", 1)[-1] for one in parts(path) if one[0] in ("text", "filled") and one[1]]
+        return not names or any(path_.rsplit("/", 1)[-1] in names for path_ in self.asked.judge.repository.tree(self.asked.judge.commit))
 
     # Code that the test has a second time
 
@@ -273,9 +286,21 @@ class Echoes:
                 continue
             for one in parts(check.question):
                 name = called(one) if one[0] == "call" else ""
-                if name and self.asked.mine(name) and self.twin(name, one):
+                if name and self.asked.mine(name) and self.fed(check) and self.twin(name, one):
                     return name
         return ""
+
+    def fed(self, check):
+        """Whether the test wrote down everything that a check looks at, so that nothing in it can come from the code."""
+        for one in parts(check.question):
+            if one[0] == "name" and one[1] in self.scene.assigned:
+                value = self.scene.value(one[1])
+                try:
+                    if value is None or value[0] in ("call", "list") and not evaluate(value):
+                        return False
+                except Unknown:
+                    pass
+        return True
 
     def sides(self, check):
         """Return a question with the values behind its names."""

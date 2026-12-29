@@ -84,9 +84,22 @@ def too_early(asked):
         return ""
     at, name, starts = launched
     checks = [check for check in scene.checks if not check.fails]
+    # What else the call does is done at once, and the object shows it
+    if at_once(asked, at, name) and any(re.search(rf'(?<![\w.]){at_once(asked, at, name)}\b', masked[check.at:check.end]) for check in checks):
+        return ""
     if not all(check.at > at and (nothing_yet(check.question, starts) or NEVER.search(masked, check.at, check.end)) for check in checks):
         return ""
     return f"checks that nothing happened before anything could: what {name}() starts has had no turn yet"
+
+
+def at_once(asked, at, name):
+    """Return the object of a call that changes something before it starts a coroutine, or ""."""
+    owner = re.search(r'(?<![\w.])(\w+)\s*\??\.\s*$', asked.scene.masked[:at])
+    for one in asked.shipped.functions(asked.case.path, name) if owner else ():
+        starts = STARTS.search(one.masked) if one.path.endswith(".kt") else TIMER.search(one.masked)
+        if starts and re.search(r'(?<![\w.])(?!(?:if|when|while|for|require|check|return)\b)\w+\s*\(|(?<![=!<>])=(?!=)(?=[^\n]*\n)', LOCAL.sub(" ", one.masked[:one.masked.rfind("\n", 0, starts.start()) + 1])):
+            return owner[1]
+    return ""
 
 
 def started(asked):
@@ -240,6 +253,9 @@ def thrown_away(asked):
             continue
         if any(check.at <= match.start(2) < check.end for check in scene.checks) or any(frame.kind != "function" for frame in scene.frames(match.start(2))):
             continue
+        # The checks may be about what the call did to its input
+        if any(re.search(rf'(?<![\w.]){re.escape(word)}\b', scene.masked[check.at:check.end]) for word in re.findall(r'(?<![\w.])[a-z_]\w*\b(?!\s*\()', scene.masked[match.end():end]) for check in scene.checks):
+            continue
         owner = belongs_to(asked, scene.read(match.start(1), match.end(1)))
         functions = [one for one in asked.shipped.functions(case.path, name, owner) if one.needs <= len(jvm.split(scene.masked, match.end())) <= len(one.takes)] if owner else []
         if functions and all(one.returns and one.returns not in NO_RESULT and only_answers(one) for one in functions):
@@ -269,6 +285,9 @@ def only_answers(function, seen=()):
     for name in set(re.findall(r'(?<![\w$])([\w$]+)\s*(?:<[^()\n]*>\s*)?(?=[({])', masked.replace("${", "$ {"))) - WORDS - WORKS_OUT:
         if name[:1].isupper() or name in seen:
             continue
+        if re.search(rf'(?<!\w)(?!(?:this|self)\b)\w+\s*\??\.\s*{re.escape(name)}\s*[({{]' if name == function.name else rf'(?<!\w)[A-Z]\w*\s*\.\s*{re.escape(name)}\s*[({{]', masked):
+            # A function of another object with the same name
+            return False
         ours = [one for one in declared_in(function.path, function.file, name) if one.kind == "function"]
         if not ours or not all(one is function or only_answers(one, (*seen, function.name)) for one in ours):
             return False

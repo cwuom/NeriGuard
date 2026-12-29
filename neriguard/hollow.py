@@ -59,7 +59,7 @@ class Asked:
         self.file, self.visible, self.shared, self.chunks = judge.about(case.path, cases)
         self.scene = Scene(case.path, case.body, self.file)
         self.shipped = shipped_by(judge)
-        self.declared = {}
+        self.declared, self.classes = {}, {}
         self.echoes, self.certain, self.itself = Echoes(self), Certain(self), Itself(self)
 
     def mine(self, name):
@@ -97,7 +97,16 @@ class Asked:
         name = called(tree)
         if self.mine(name) and (tree[1][0] == "name" or self.extends(name)) or tree[1][0] == "dot" and self.foreign(tree[1][1]):
             return []
-        return self.shipped.functions(self.case.path, name, self.owner(tree[1][1]) if tree[1][0] == "dot" else "")
+        owner = self.owner(tree[1][1]) if tree[1][0] == "dot" else ""
+        return [] if owner and self.own_class(owner, name) else self.shipped.functions(self.case.path, name, owner)
+
+    def own_class(self, owner, name):
+        """Whether the test file has a class of its own with a function of this name."""
+        key = owner, name
+        if key not in self.classes:
+            made = [one for one in declared_in(self.case.path, self.file, owner) if one.kind == "type"] if owner not in self.visible and re.search(rf'\b(?:class|struct|object)\s+{re.escape(owner)}\b', self.file) else []
+            self.classes[key] = any(re.search(rf'\b(?:fun|func|fn|def|function)\s+{re.escape(name)}\s*\(|(?m:^)[ \t]*(?:[\w<>\[\]]+\s+)*{re.escape(name)}\s*\([^()]*\)[^;{{}}()]*\{{', one.masked) for one in made)
+        return self.classes[key]
 
     def foreign(self, tree):
         """Whether something is a module or a class of a library."""
@@ -230,6 +239,8 @@ class Asked:
 
     def nothing_in(self, tree):
         """Return why a check of every element says nothing, as (reason, whether that is sure), or None."""
+        if not tree:
+            return None
         filled = self.filled(tree)
         if filled is not False and any(one[0] == "call" and called(one) in ("zip", "zipped") for one in parts(self.resolved(tree))):
             return self.paired(tree)
@@ -252,9 +263,17 @@ class Asked:
         wanted = {one for one in parts(tree) if one[0] in ("name", "call", "dot")}
         roots = {one for one in wanted if one[0] == "name" and self.from_code(one) or one[0] == "call" and self.functions(one)}
         for node in self.everything():
-            if node[0] == "dot" and node[2] in SIZES and node[1] in roots or node[0] == "call" and called(node) == "len" and node[2] and node[2][0] in roots or node[0] == "index" and node[1] in roots:
+            if node[0] == "dot" and node[2] in SIZES and node[1] in roots or node[0] == "call" and called(node) == "len" and node[2] and node[2][0] in roots or node[0] == "index" and node[1] in roots and self.fixed(node[2]):
                 return True
         return False
+
+    def fixed(self, place):
+        """Whether a place in a list is written down, and does not come from a loop."""
+        try:
+            evaluate(place, self.constants(place))
+            return True
+        except Unknown:
+            return False
 
     def everything(self):
         """Yield every tree in the questions and the values of the test."""
@@ -362,7 +381,7 @@ class Asked:
         waiting, seen = [question], set()
         while waiting:
             for one in parts(waiting.pop()):
-                if one[0] == "dot" and one[2] in SHAPE:
+                if one[0] == "dot" and one[2] in SHAPE and (one[2] != "signature" or one[1] == ("name", "inspect")):
                     return "only looks at how the code is declared and never runs it"
                 if one[0] == "name" and one[1] not in seen and (value := self.scene.value(one[1])) is not None:
                     seen.add(one[1])
@@ -410,12 +429,24 @@ class Asked:
 
     def unheard(self, check):
         """Return (why a check need not run, whether that is sure), or None."""
-        filled = {}
-        for frame in self.scene.frames(check.at):
+        filled, frames = {}, self.scene.frames(check.at)
+        for frame, outer in zip(frames, [*frames[1:], None]):
+            if frame.kind in ("function", "call") and outer and outer.kind == "class":
+                # The class may promise it to somebody
+                continue
             found = self.skipped(check, frame, filled)
             if found:
-                return found
+                # What comes back is only the input for the call that the test is about
+                return (found[0], False) if found[0].startswith("checks nothing when") and self.hands_on(check, frame) else found
         return None
+
+    def hands_on(self, check, frame):
+        """Whether a loop gives the elements of a list to the code and checks what comes back."""
+        goes_through = self.scene.read(*frame.span) if frame.kind == "loop" else self.subject(frame) if frame.kind == "call" else None
+        if not goes_through or not check.question:
+            return False
+        asked, made = ({one for side in self.echoes.reached(tree) for one in parts(side) if one[0] == "call" and self.functions(one)} for tree in (check.question, goes_through))
+        return bool(asked - made)
 
     def skipped(self, check, frame, conditions):
         scene = self.scene
@@ -431,7 +462,7 @@ class Asked:
             return self.no_round(frame, conditions)
         if frame.kind == "call":
             return self.never_called(check, frame)
-        if frame.kind in ("kept", "function") and frame.name:
+        if frame.kind in ("kept", "function", "class") and frame.name:
             return self.kept(frame)
         return None
 
@@ -441,7 +472,10 @@ class Asked:
         if ";" in head:
             if re.search(r'\bmin(?:Of)?\s*\([^;]*(?:size|length|count|len)\b[^;]*(?:size|length|count|len)\b', head) or re.search(r'<\s*(?:len\s*\(|\w[\w.]*\.(?:size|length|count))[^;&]*&&[^;&]*<\s*(?:len\s*\(|\w[\w.]*\.(?:size|length|count))', head):
                 return "compares two lists only up to the end of the shorter one", True
-            return None
+            # for (let i = 0; i < got.length; i++)
+            most = scene.read(frame.span[0] + head.index(";") + 1, frame.span[0] + head.index(";", head.index(";") + 1)) if head.count(";") > 1 else None
+            size = most[3] if most and most[0] == "both" and most[1] in ("<", "!=") else None
+            return self.nothing_in(self.counted_list(size)) if size and self.is_size(size) else None
         tree = scene.read(*frame.span)
         if not tree:
             return None
@@ -451,6 +485,8 @@ class Asked:
             tree = tree[2][0]
             if tree[0] == "call" and called(tree) == "len" and tree[2]:
                 tree = tree[2][0]
+        if tree[0] == "range" and self.is_size(tree[2]):
+            tree = self.counted_list(tree[2])
         left = self.nothing_in(tree)
         return left or self.sorted_out(frame, tree, conditions)
 
@@ -473,6 +509,10 @@ class Asked:
 
     def is_size(self, tree):
         return tree[0] == "dot" and tree[2] in SIZES or tree[0] == "call" and called(tree) in SIZES
+
+    def counted_list(self, size):
+        """Return the list in items.size, items.size(), len(items)."""
+        return size[1] if size[0] == "dot" else size[1][1] if size[1][0] == "dot" else size[2][0] if size[2] else None
 
     def sorted_out(self, frame, tree, conditions):
         """Return why no element of a written list gets to a check in a loop, or None."""
@@ -501,13 +541,12 @@ class Asked:
         scene = self.scene
         if TELLS.search(scene.masked):
             return None
-        first = scene.masked.rfind("{", 0, frame.first)
         opening = self.tried(frame)
         if opening is None:
             return None
         end = self.behind(frame.last)
         body = scene.masked[opening:frame.span[0]]
-        checks = [one for one in scene.checks if opening < one.at < first and not any(other.kind == "catch" and other.first > opening for other in scene.frames(one.at))]
+        checks = [one for one in scene.checks if opening < one.at < frame.first and not any(other.kind == "catch" and other.first > opening for other in scene.frames(one.at))]
         if FAILS.search(scene.masked[opening:self.closing(opening)]) or [one for one in checks if one.at < self.closing(opening)]:
             return None
         # What the block changed and somebody checks afterwards
@@ -555,7 +594,7 @@ class Asked:
             return None if kept and re.search(rf'\b{kept[1]}\b', scene.masked[frame.last:]) or re.match(r'\s*\.\s*(?:start|join|await)', scene.masked[frame.last:]) else ("checks something in a coroutine that nobody starts", True)
         if name in ("repeat", "times"):
             return self.no_time(frame)
-        if GOES_THROUGH.match(name) and not self.shipped.functions(self.case.path, name):
+        if GOES_THROUGH.match(name) and not self.shipped.functions(self.case.path, name) or re.fullmatch(r'collect(?:Latest|Indexed)?', name) and self.filled(self.subject(frame)) is False:
             subject = self.subject(frame)
             return self.nothing_in(subject) if subject else None
         if WHEN_PRESENT.match(name):
@@ -572,9 +611,27 @@ class Asked:
             return None
         if LATER.match(name) or name == "async" and self.case.path.endswith(".swift"):
             return "only checks something in code that runs on its own, and nothing waits for it", True
+        if self.mine(name) and frame.name == name:
+            return self.handled(name)
         if self.mine(name) or name in self.shared or RUNS_NOW.match(name) and not self.shipped.functions(self.case.path, name):
             return None
         return self.kept_by_the_code(name)
+
+    def handled(self, name):
+        """Return why a function of the test loses the checks that it gets, or None."""
+        mine = self.mine(name)
+        if len(mine) != 1:
+            return None
+        masked, takes = mine[0].masked, [one for one, type_, _ in mine[0].takes if re.search(r'->|=>|Runnable|Function|Callable|Supplier|Consumer|^$', type_)]
+        said = "|".join(map(re.escape, takes))
+        if not takes or FAILS.search(masked):
+            return None
+        if not re.search(rf'(?<!\w)(?:{said})\b(?!\s*:(?!:))', masked):
+            return f"hands its checks to {name}(), which never runs them", True
+        run = re.search(rf'\btry\s*\{{[^{{}}]*(?<![\w.])(?:{said})\s*(?:\.\s*\w+\s*)?\([^{{}}]*\}}\s*catch\b[^{{}}]*\{{(?P<then>[^{{}}]*)\}}|\brunCatching\s*(?:\(\s*(?:{said})\s*\)|\{{\s*(?:{said})\s*\()', masked)
+        if run and not re.search(r'\b(?:throw|return|raise)\b|\w\s*(?:\+?=|\+\+|\()|getOrThrow', run["then"] or "" if run["then"] is not None else masked[run.end():]):
+            return f"catches its own failures in {name}()", True
+        return None
 
     def no_time(self, frame):
         """Return why repeat(n) { } does nothing, or None."""
@@ -625,8 +682,16 @@ class Asked:
         """Return why a function that a test declares never runs, or None."""
         scene, name = self.scene, re.escape(frame.name)
         rest = scene.masked[:frame.span[0] if frame.kind == "kept" else scene.statement(frame.first)] + " " + scene.masked[frame.last:]
+        if self.case.path.endswith(".py") and re.search(rf'^[ \t]*@[^\n]*\n[ \t]*(?:async\s+)?def {name}\b', self.case.body, re.MULTILINE):
+            # A decorator may hand it to somebody
+            return None
         if not re.search(rf'(?<![\w.]){name}\b', rest):
-            return f"keeps its checks in {frame.name}, which nobody calls", True
+            return f"keeps its checks in {frame.name}, which nobody {'uses' if frame.kind == 'class' else 'calls'}", True
+        if frame.kind == "class":
+            return None
+        given = re.findall(rf'(?<!\w)(\w+)\s*\(\s*(?:::)?{name}\s*\)', rest)
+        if len(given) == 1 and len(re.findall(rf'(?<![\w.]){name}\b', rest)) == 1 and self.mine(given[0]):
+            return self.handled(given[0])
         if re.search(rf'(?<![\w.]){name}\s*(?:\(|\.\s*(?:invoke|run|call|accept|get)\s*\()', rest) or self.waits():
             # A coroutine of Python that nobody waits for does nothing
             called_ = re.search(rf'(?:^|[;{{}}\n])[ \t]*{name}\s*\(\s*\)\s*;', rest)

@@ -2,10 +2,12 @@
 
 import re
 
+from . import jvm
 from .expression import LISTS, NOTHING, Unknown, called, evaluate, parts
 from .language import closing
 from .outline import SCRIPT
 from .questions import JVM
+from .shipped import declared_in
 
 
 PLAIN = ("number", "text", "constant", "both", "one", "range", "choice")
@@ -22,7 +24,7 @@ class Itself:
 
     def reason(self, check):
         """Return why a check says nothing about the code, or ""."""
-        return self.own_mock(check) or check.question and (self.replaced(check.question) or self.equal_to_all(check.question) or self.own_values(check)) or ""
+        return self.own_mock(check) or check.question and (self.replaced(check.question) or self.own_class(check.question) or self.equal_to_all(check.question) or self.own_values(check)) or ""
 
     # Values that the test wrote
 
@@ -175,26 +177,43 @@ class Itself:
                 return f"only asks its own mock {name}, which nobody but the test itself calls"
         return ""
 
+    def own_class(self, question):
+        """Return why an answer is the test's own: it comes from an object of a class that the test declares."""
+        asked = [one for one in self.reached(question) if one[0] == "call"]
+        own = [one for one in asked if one[1][0] == "dot" and (owner := self.asked.owner(one[1][1])) and self.asked.own_class(owner, called(one))]
+        if not own or any(self.asked.functions(one) for one in asked) or question[0] == "both" and question[2:4].count(("constant", None)):
+            return ""
+        for one in own:
+            made, holder = self.asked.owner(one[1][1]), one[1][1]
+            body = next(two.masked for two in declared_in(self.case.path, self.asked.file, made) if two.kind == "type")
+            head = body.split("{")[0]
+            if holder[0] == "name" and self.handed_over(holder[1]) or any(name in self.asked.visible and (self.asked.shipped.functions(self.case.path, name) or name in head) for name in re.findall(r'(?<!\w)(\w+)\s*(?=[({])', body)) or any(self.asked.shipped.functions(self.case.path, name) for name in re.findall(r'\.\s*(\w+)\s*\(', body)):
+                return ""
+        return f"only asks {self.asked.owner(own[0][1][1])}, a class of the test itself"
+
     def replaced(self, question):
         """Return why the answer is the test's own: it put a function of its own in the place of the shipped one."""
         asked = [one for one in self.reached(question) if one[0] == "call" and self.asked.functions(one)]
         for one in asked:
-            if not self.is_replaced(called(one), one[1][1] if one[1][0] == "dot" else None):
+            if not self.is_replaced(called(one), one[1][1] if one[1][0] == "dot" else None, one[2]):
                 return ""
         return f"asks {called(asked[0])}(), which it replaced with an answer of its own" if asked else ""
 
     def reached(self, tree):
         return [one for side in self.asked.echoes.reached(tree) for one in parts(side)]
 
-    def is_replaced(self, name, owner):
-        text, masked, word = self.scene.text, self.scene.masked, re.escape(name)
+    def is_replaced(self, name, owner, given):
+        text, masked, word = f"{self.case.head}\n{self.scene.text}", self.scene.masked, re.escape(name)
         holder = re.escape(owner[1]) if owner and owner[0] == "name" else ""
-        if self.ending == ".kt":
-            for match in re.finditer(r'\b(?:co)?[eE]very\s*\{', masked):
+        if self.ending in JVM:
+            called_ = rf'{holder + chr(92) + "s*" + chr(92) + "." + chr(92) + "s*" if owner else ""}{word}\s*(?=\()'
+            for match in re.finditer(r'\b(?:co)?[eE]very\s*\{|(?<!\w)`?(?:when|whenever)`?\s*\(', masked):
                 last = closing(masked, match.end() - 1)
-                if re.match(rf'\s*{holder + r"\s*\.\s*" if owner else ""}{word}\s*\(', masked[match.end():last]) and (holder or not owner) and re.compile(r'\s*(?:returns\w*|answers|throws)\b').match(masked, last):
+                stub = re.compile(rf'\s*{called_}').match(masked, match.end())
+                if stub and (holder or not owner) and re.compile(r'\s*(?:returns\w*|(?:co)?[aA]nswers|throws)\b|\s*\.\s*then\w*\s*[({]').match(masked, last) and self.same_values(stub.end(), given):
                     return True
-            return False
+            stubs = [re.compile(rf'\s*\.\s*{word}\s*(?=\()').match(masked, match.end()) for match in re.finditer(rf'\.\s*(?:when|whenever)\s*\(\s*{holder}\s*\)', masked)] if holder else []
+            return any(stub and self.same_values(stub.end(), given) for stub in stubs)
         if self.ending == ".py":
             return bool(holder) and re.search(rf'\bsetattr\(\s*{holder}\s*,\s*["\']{word}["\']|\bpatch\.object\(\s*{holder}\s*,\s*["\']{word}["\']|\b(?:setattr|patch)\(\s*["\'](?:\w+\.)*{holder}\.{word}["\']|^[ \t{{;]*{holder}\.{word}\s*=(?!=)', text, re.MULTILINE) is not None
         if self.ending in SCRIPT:
@@ -207,6 +226,15 @@ class Itself:
             whole = self.asked.file[made.start():closing(self.scene.mask(self.asked.file), self.asked.file.find("(", made.start()))]
             return re.search(rf'(?<![\w.]){word}\s*[:,(}}]', whole) is not None or made["more"] == ")" and self.ending in SCRIPT and "importActual" not in whole
         return False
+
+    def same_values(self, opening, given):
+        """Whether a stub answers a call with these values: any() stands for each of them."""
+        wanted, at = [], opening + 1
+        for piece in jvm.split(self.scene.masked, opening):
+            at = self.scene.masked.index(piece, at)
+            wanted.append(self.scene.read(at, at + len(piece)))
+            at += len(piece)
+        return len(wanted) == len(given) and all(one and (one == two or one[0] == "call" and (called(one) in ("any", "eq", "allAny", "anyInt", "anyString", "anyLong", "anyList") and (not one[2] or one[2][0] == two))) for one, two in zip(wanted, given))
 
     def equal_to_all(self, question):
         """Whether one side of a comparison is an object of the test that says yes to every other one."""

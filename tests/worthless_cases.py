@@ -101,7 +101,7 @@ CASES = {
     "run only one half of a test that restarts the program": ("look: test-empty", *added(KOTLIN_TEST, kotlin(
         'val phase = InstrumentationRegistry.getArguments().getString("phase")', "cart.total(emptyList())", 'if (phase == "seed") {', "    waitForTheEnd()", "    return", "}", "assertEquals(0, cart.total(emptyList()))"))),
     "check in a lazy chain that nobody runs": ("test-empty", *added(KOTLIN_TEST, kotlin("cart.sorted(emptyList()).asSequence().onEach { assertEquals(3, it.cents) }"))),
-    "ask for all elements of a list that may be empty": ("look: test-empty", *added(KOTLIN_TEST, kotlin("val items = cart.sorted(emptyList())", "assertTrue(items.all { it.cents > 0 })"))),
+    "ask for all elements of a list that may be empty": ("test-empty", *added(KOTLIN_TEST, kotlin("val items = cart.sorted(emptyList())", "assertTrue(items.all { it.cents > 0 })"))),
     "ask for all elements after the size": (None, *added(KOTLIN_TEST, kotlin('val items = cart.sorted(listOf(Item("a", 1)))', "assertEquals(1, items.size)", "assertTrue(items.all { it.cents > 0 })"))),
     "ask for all in Python": ("look: test-empty", *added(PY, python("rest = [one for one in range(total([]))]", "assert all(one > 0 for one in rest)"))),
     "assume what the test is about": ("test-empty", *added(KOTLIN_TEST, kotlin("val total = cart.total(emptyList())", "assumeTrue(total == 3)", "assertEquals(3, total)"))),
@@ -119,7 +119,7 @@ CASES = {
                                                                      "        override fun load() = items\n    }\n\n    @Test\n    fun saves() {\n        val store: Store = Memory()\n        store.save(emptyList())\n        assertEquals(0, store.load().size)\n    }\n}\n")),
     "take the place of a shipped function": ("test-detached", *added(KOTLIN_TEST, kotlin('assertEquals("3 ct", cart.label(3L))', more=['private fun Cart.label(cents: Long): String = "$cents ct"']))),
     "call a shipped function with fewer arguments": (None, *added(KOTLIN_TEST, kotlin('assertEquals("3 ct", cart.label("3"))', more=["private fun Cart.label(cents: String): String = label(cents.toInt())"]))),
-    "replace a part of the object that is checked": ("look: test-detached", *added(KOTLIN_TEST, HEAD + "class CartTest {\n    @Test\n    fun rounds() {\n        val price = spyk(Price())\n        every { price.round(7) } returns 5\n        assertEquals(5, price.round(7))\n    }\n}\n")),
+    "replace a part of the object that is checked": ("test-empty", *added(KOTLIN_TEST, HEAD + "class CartTest {\n    @Test\n    fun rounds() {\n        val price = spyk(Price())\n        every { price.round(7) } returns 5\n        assertEquals(5, price.round(7))\n    }\n}\n")),
     "search the text of the source": ("test-reads-source", *added(KOTLIN_TEST, HEAD + 'class CartTest {\n    @Test\n    fun total() {\n        val source = File("src/main/java/shop/Cart.kt").readText()\n        assertTrue("sumOf" in source)\n    }\n}\n')),
     "read a resource that belongs to the tests": (None, *added(KOTLIN_TEST, kotlin('val text = File("src/test/resources/cart.json").readText()', "assertEquals(3, cart.total(parse(text)))"))),
 

@@ -24,6 +24,7 @@ NAMES = r'(?:(?:\w+[ \t]*(?::[^=\n(){}]{1,200}?)?[ \t]*,[ \t]*)*\w+)'
 ASSIGNS = re.compile(rf'(?:^|(?<=[;{{}}(\n]))[ \t]*+(?:(?:private|protected|internal|public|static|final|lateinit|readonly|override|@\w+(?:\([^()\n]*\))?|self\.|this\.)[ \t]*)*'
                      rf'(?P<word>(?:va[lr]|const|let(?:[ \t]+mut)?|var|if[ \t]+(?:let|var)|if(?=[ \t][^=\n{{;]*:=)|(?!return\b|throw\b|else\b|new\b|await\b)[A-Za-z][\w.]*(?:<[^=\n;(){{}}]*>)?(?:\[\])*(?=[ \t]+\w+[ \t]*=))[ \t]+)?'
                      rf'(?P<open>[(\[{{]?)[ \t]*(?P<names>{NAMES})[ \t]*[)\]}}]?[ \t]*(?::[^=\n;{{}}]{{1,200}}?)?[ \t]*(?::=|(?<![=!<>+\-*/%&|^])=(?![=>~]))[ \t\n]*', re.MULTILINE)
+HEAD = re.compile(r'\s*+(?:else\s++)?(for|while|if)\s*+(?=\()')
 CHANGED = r'(?:(?:\+\+|--)\s*{name}\b|\b{name}\s*(?:\+\+|--|[-+*/%|&^]=)|\b{name}\s*\??\.\s*(?:add|push|append|insert|put|remove|clear|offer|enqueue|incrementAndGet|getAndIncrement|addAndGet|set|store|fetch_add|Add|complete|resolve|send|trySend)\w*\s*[(]|\b{name}\s*(?:\[[^\]\n]*\]\s*|\.\s*(?:value|current)\s*)[-+]?=(?!=)|(?<![\w.]){name}\s*(?::)?=(?![=>]))'
 # In translated Python every check is a call
 CHECK_PYTHON = re.compile(r'(?<![\w.])(?:assert|fail|raises|warns)\s*\(|\.\s*(?P<name>assert\w*|fail)\s*(?=\()|\b(?:pytest\s*\.\s*)(?:fail|raises|warns)\s*\(')
@@ -60,7 +61,7 @@ class Check:
 
 @dataclass(frozen=True)
 class Frame:
-    """Code around a check: kind is "catch", "try", "loop", "if", "call", "function" or "kept"."""
+    """Code around a check: kind is "catch", "try", "loop", "if", "call", "function", "class" or "kept"."""
     kind: str
     first: int
     last: int
@@ -250,7 +251,41 @@ class Scene:
                 frame = self.brace(at) if character == "{" else self.bracket(at) if character == "(" else None
                 if frame:
                     found.append(frame)
-        return found
+        return self.without_braces(offset) + found
+
+    def without_braces(self, offset):
+        """Return the heads in front of a statement that stands without braces: for (x in list) assertEquals(1, x)."""
+        if self.ending not in (*JVM, *SCRIPT):
+            return []
+        found, start = [], self.statement(offset)
+        while True:
+            head = HEAD.match(self.masked, start, offset)
+            if head and closing(self.masked, head.end()) <= offset:
+                opening = head.end()
+            else:
+                before = self.masked[:start].rstrip()
+                opening = self.opened(len(before) - 1) if before.endswith(")") and (not found or start < found[-1][0]) else -1
+                head = re.search(r'(?<![\w.}])(?<!\}\s)(for|while|if)\s*$', self.masked[max(0, opening - 200):opening]) if opening >= 0 else None
+                if not head:
+                    return [frame for _, frame in found][::-1]
+            after = closing(self.masked, opening)
+            if self.masked[after:].lstrip()[:1] == "{":
+                return [frame for _, frame in found][::-1]
+            word, last = head[1], end_of_statement(self.masked, after)
+            found.append((opening, Frame("loop", after, last, word, self.of_loop(opening, after)) if word != "if" else Frame("if", after, last, word, self.of_condition(opening, after))))
+            if start >= after:
+                return [frame for _, frame in found][::-1]
+            start = after
+
+    def opened(self, at):
+        """Return where the bracket opens that closes at an offset, or -1."""
+        depth = 0
+        while at >= 0:
+            depth += {")": 1, "(": -1}.get(self.masked[at], 0)
+            if depth == 0:
+                return at
+            at -= 1
+        return -1
 
     def bracket(self, at):
         before = self.masked[max(0, at - 300):at]
@@ -281,16 +316,21 @@ class Scene:
             if word in ("if", "switch", "when", "match", "guard"):
                 return Frame("if", at, last, word, self.of_condition(opening + match.end(), at))
             if word in ("func", "function", "fun", "def"):
-                name = re.match(r'(?:async\s+)?(?:func|function|fun|def)\s*\*?\s*(?:<[^>]*>\s*)?(\w+)', said)
+                name = re.match(r'(?:async\s+)?(?:function|func|fun|def)\b\s*\*?\s*(?:<[^>]*>\s*)?(\w+)', said)
                 return Frame("function", at, last, name[1] if name else "")
+            if word in ("class", "struct", "object", "interface", "enum"):
+                name = re.match(r'(?:enum\s+class|enum\s+struct|\w+)\s+(\w+)', said)
+                return Frame("class", at, last, name[1] if name else "")
             return None
+        if re.search(r'(?:[=(,:]|\breturn)\s*(?:object\b[^{}]*|new\s+[\w.]+\s*(?:<[^{}]*>)?\s*\([^{}]*\))$|(?:=|\breturn)\s*class\b[^{}]*$', said):
+            return Frame("class", at, last)
         if re.match(r'(?:async\s+)?function\b', said):
             return Frame("function", at, last, (re.match(r'(?:async\s+)?function\s*\*?\s*(\w+)', said) or ["", ""])[1])
         if match := re.match(r'(?:\}\s*)?else\s+if\b', said):
             return Frame("if", at, last, "if", self.of_condition(opening + match.end(), at))
         if self.masked[start - 1:start] in ("(", ",") or re.search(r'(?:=>|\bfunc\s*\([^()]*(?:\([^()]*\)[^()]*)*\)[^{}()]*|\bfunction\s*\([^()]*\)|->)$', said):
             kept = re.match(r'(?:(?:const|let|va[lr]|var|final|Runnable|\w+(?:<[^=]*>)?)\s+)?(\w+)\s*(?::[^=]*)?(?::=|=)(?!=)', said)
-            if kept:
+            if kept and not (self.ending == ".kt" and self.masked[start - 1:start] in ("(", ",")):
                 return Frame("kept", at, last, kept[1], (start, last))
             if re.match(r'(?:go|defer)\s+func\b', said):
                 return Frame("call", at, last, said.split()[0], (start, last))

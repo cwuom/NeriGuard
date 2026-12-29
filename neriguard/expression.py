@@ -102,6 +102,19 @@ class Reader:
             return ("one", "not", inside) if said in ("!", "not") else ("one", "-", inside) if said == "-" else ("one", said, inside) if said in ("await", "typeof", "...", "*") else inside
         return self.followed(self.first())
 
+    def kotlin_if(self):
+        """Read if (got > 0) got else 490, also with braces around the values."""
+        self.takes(r'if\s*')
+        stop = min(self.end, closing(self.masked, self.at))
+        condition = Reader(self.masked, self.text, self.at + 1, stop - 1, self.blocks).whole()
+        self.at, values = stop, []
+        for _ in range(2):
+            braced = self.takes(r'\{')
+            values.append(self.expression())
+            if braced and not self.takes(r'\}') or not values[1:] and not self.takes(r'else\b'):
+                raise Unknown
+        return "choice", condition or ("name", "?"), *values
+
     def first(self):
         self.space()
         if self.at >= self.end:
@@ -144,6 +157,8 @@ class Reader:
                 raise Unknown
             self.at = opening
             return "lambda", names, self.body()
+        if self.blocks and self.sees(r'if\s*\('):
+            return self.kotlin_if()
         match = self.takes(NAME)
         if not match:
             raise Unknown
@@ -332,7 +347,7 @@ def called(tree):
 
 
 LISTS = {"listOf", "arrayOf", "setOf", "arrayListOf", "mutableListOf", "intArrayOf", "longArrayOf", "sequenceOf", "asList", "of", "list", "tuple", "set", "Set", "Array", "sorted", "mutableSetOf", "linkedSetOf", "Stream"}
-NOTHING = {"emptyList", "emptySet", "emptyArray", "emptyMap", "emptySequence"}
+NOTHING = {"emptyFlow", "emptyList", "emptySet", "emptyArray", "emptyMap", "emptySequence"}
 SAME = {"toList", "toMutableList", "toSet", "toTypedArray", "stream", "asSequence", "iter", "into_iter", "values", "sorted", "reversed", "toArray", "clone", "copy", "collect", "asIterable", "iterator", "to_vec", "copied", "cloned", "boxed", "sortedDescending", "asReversed",
         "distinct", "entries", "shuffled", "indices"}
 SIZE = {"size", "length", "count", "len"}
