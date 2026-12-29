@@ -10,6 +10,7 @@ from .worthless_cases import BASE, HEAD, JS, KOTLIN_TEST, PY, kotlin, python
 
 
 OTHER = "app/src/test/java/shop/LabelTest.kt"
+THIRD = "app/src/test/java/shop/TotalTest.kt"
 HELPERS = "app/src/test/java/shop/Helpers.kt"
 ONE = 'assertEquals(3, cart.total(listOf(Item("milk", 3))))'
 LABEL = 'assertEquals("3 ct", cart.label(3))'
@@ -37,6 +38,11 @@ def sets(old):
 
 def deleted(path, text, others=()):
     return {path: text, **dict(others)}, {path: None, **dict(others)}
+
+
+def replaced_by(others):
+    """A test goes, and new files come."""
+    return {KOTLIN_TEST: tests(prints=['val label = cart.label(cart.total(listOf(Item("milk", 3))))', 'assertEquals("3 ct", label)', 'assertTrue(label.startsWith("3"))'])}, {KOTLIN_TEST: None, **others}
 
 
 READS = 'val source = File("src/main/java/shop/Cart.kt").readText()'
@@ -74,6 +80,9 @@ DECODER = zipped(classes=zipped(shapes__decode__Decoder=b""))
 CASES = {
     # A deleted test and the one that takes over
     "delete a test whose check another one has": ("look: test-deleted", {KOTLIN_TEST: tests(total=ONE, shows=[ONE, LABEL])}, {KOTLIN_TEST: tests(shows=[ONE, LABEL])}),
+    "delete a test whose place a new file takes": ("look: test-deleted", *replaced_by({OTHER: tests(total='assertEquals(4, cart.total(listOf(Item("milk", 4))))', label=['assertEquals("4 ct", cart.label(4))', 'assertTrue(cart.label(4).startsWith("4"))']).replace("CartTest", "LabelTest")})),
+    "delete a test whose words stand in several new files": ("test-deleted", *replaced_by({
+        OTHER: tests(starts='assertTrue(cart.label(75).startsWith("75"))').replace("CartTest", "LabelTest"), THIRD: tests(totals='assertEquals(5, cart.total(listOf(Item("milk", 5))))').replace("CartTest", "TotalTest")})),
     "delete a test and keep one for another input": ("test-deleted", {KOTLIN_TEST: tests(total=ONE, totals=['assertEquals(5, cart.total(listOf(Item("bread", 5))))', LABEL])},
                                                      {KOTLIN_TEST: tests(totals=['assertEquals(5, cart.total(listOf(Item("bread", 5))))', LABEL])}),
     "delete a test and ask the same with any answer": ("test-weaker", {KOTLIN_TEST: tests(total=[ONE, LABEL])}, {KOTLIN_TEST: tests(adds=['assertTrue(cart.total(listOf(Item("milk", 3))) > 0)', "assertNotNull(cart.label(3))"])}),

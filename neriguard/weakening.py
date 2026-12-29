@@ -1,6 +1,6 @@
 """Compare the tests of two commits: which are gone, switched off, or check less than before."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import replace
 import re
 
@@ -148,8 +148,7 @@ def lost(repository, deleted, added, gone, successors, nothing_proved):
     found = []
     for case in deleted:
         subject = sorted(gone & names_in(case.body))
-        reason = (f"went together with {', '.join(subject[:3])}" if subject else "new tests in this file check the same things" if replacement(case, deleted, added, repository)
-                  else successors.find(case) or nothing_proved(case))
+        reason = f"went together with {', '.join(subject[:3])}" if subject else replacement(case, deleted, added, repository) or successors.find(case) or nothing_proved(case)
         found.append(Finding("test-deleted", case.path, case.line, f"{case.name} ({reason})" if reason else case.name, decide=not reason))
     return found
 
@@ -224,16 +223,28 @@ def switched_off(case):
 
 
 def replacement(case, deleted, added, repository):
-    """Whether the new tests of the change check as much as the deleted ones, and about the same things."""
-    ours = [other for other in added if other.path == case.path] or [other for other in added if set(names_in(case.body)) & set(names_in(other.body))]
-    paths = {other.path for other in ours}
+    """Say which new tests of the change check as much as the deleted ones of a file, and about the same things, or ""."""
+    ours = [other for other in added if other.path == case.path]
+    if ours:
+        return "new tests in this file check the same things" if takes_over(case, deleted, ours, repository) else ""
+    # Together the new tests of a large change contain every word, so one file has to be enough
+    named, files = names_in(case.body), defaultdict(list)
+    for other in added:
+        if named & names_in(other.body):
+            files[other.path].append(other)
+    taking = next((path for path, some in sorted(files.items()) if takes_over(case, deleted, some, repository)), "")
+    return f"new tests in {taking.rsplit('/', 1)[-1]} check the same things" if taking else ""
+
+
+def takes_over(case, deleted, ours, repository):
+    """Whether these new tests of one file check as much as the deleted ones, and about the same things."""
     # Every row of a table is a test of its own, and a table that nobody can count has at least two
     checks = sum(max(1, other.checks) * (other.rows or 1 + other.table) for other in ours)
-    if not ours or checks < sum(max(1, other.checks) * (other.rows or 1) for other in deleted if other.path == case.path):
+    if checks < sum(max(1, other.checks) * (other.rows or 1) for other in deleted if other.path == case.path):
         return False
     subject = {word for word in words(case.body) if len(word) > 3}
     # The input of a table stands in front of the test, or somewhere else in the file
-    fresh = "\n".join([line for path in sorted(paths) for line in new_lines(repository, path)] + [f"{other.head}\n{other.body}" for other in ours])
+    fresh = "\n".join([*new_lines(repository, ours[0].path), *(f"{other.head}\n{other.body}" for other in ours)])
     share = len(subject & set(words(fresh))) / max(1, len(subject))
     keys, values = set(KEY.findall(case.body)), set(LITERAL.findall(case.body))
     kept = set(LITERAL.findall(fresh))
