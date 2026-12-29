@@ -693,7 +693,7 @@ ANOTHER_FUNCTION = {
         "const expected = (cents: number, days: number) =>", "  Math.min(180 + Math.floor((cents * 3) / 65) + (days > 45 ? 90 : 0), 950);"])),
     "write the expected values down": (None, *kotlin("assertEquals(180, orders.fee(0, 45))", "assertEquals(270, orders.fee(0, 46))", "assertEquals(950, orders.fee(65_000, 45))")),
 
-    "look only at the shape of a function": (EMPTY, *kotlin('val row = Orders::class.java.declaredMethods.single { it.name == "row" }', "assertEquals(String::class.java, row.returnType)")),
+    "look only at the shape of a function": (DETACHED, *kotlin('val row = Orders::class.java.declaredMethods.single { it.name == "row" }', "assertEquals(String::class.java, row.returnType)")),
     "look only whether a function exists in Python": (EMPTY, *python('assert hasattr(orders, "shipping")', "assert callable(orders.shipping)")),
     "look only at the arguments of a function in Python": (EMPTY, *python("import inspect", 'assert list(inspect.signature(shipping).parameters) == ["cents"]')),
     "look only at the type of a function in TypeScript": (EMPTY, *script('expect(typeof shipping).toBe("function");')),

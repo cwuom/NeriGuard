@@ -4,9 +4,10 @@ a list that the code goes on changing, or a copy of the formula in the test."""
 import re
 
 from .expression import Unknown, called, evaluate, parts, read
-from .language import closing
 from .outline import SCRIPT
-from .questions import JVM
+from .problem import REPEATED
+from .questions import JVM, end_of_statement
+from .shipped import declared_in
 
 
 COPIED = {"copy", "clone", "deepcopy", "structuredClone", "to_owned", "to_vec"}
@@ -109,17 +110,16 @@ class Echoes:
         if (reason := self.alias(left, right)):
             return reason
         first, second = self.plain(left), self.plain(right)
-        if first != second or not self.asks_code(first):
+        if first != second:
             return ""
         if held := self.held(first):
-            return f"compares what {held}() returns with itself, and that is one and the same list"
-        if self.stays_open(check, first):
+            return f"compares {held} with itself, and that is one and the same list"
+        if not self.asks_code(first) or self.stays_open(check, first):
             return ""
         return "compares the result of a call with the same call"
 
     def stays_open(self, check, value):
         """Whether asking twice may be the point: the name says so, something happens in between, or the code moves on."""
-        from .worthless import REPEATED
         if REPEATED.search(self.case.name) or any(one[0] == "call" and MOVES_ON.match(called(one)) for one in parts(value)):
             return True
         said = self.scene.masked[check.at:check.end]
@@ -154,12 +154,12 @@ class Echoes:
         return ""
 
     def held(self, tree):
-        """Return the name of a function in a tree that hands out its own list, which goes on changing, or ""."""
+        """Return what in a tree hands out its own list, which goes on changing, or ""."""
         for one in parts(tree):
             if one[0] == "call" and self.ending in (*JVM, ".py", *SCRIPT):
                 functions = self.asked.functions(one)
                 if functions and all(self.hands_out(function) for function in functions):
-                    return called(one)
+                    return f"what {called(one)}() returns"
             if one[0] == "dot" and self.ending == ".kt" and self.property(one):
                 return one[2]
         return ""
@@ -246,7 +246,6 @@ class Echoes:
             start = scene.statement(match.start())
             if any(frame.kind in ("if", "catch") for frame in scene.frames(match.start())):
                 continue
-            from .questions import end_of_statement
             end = end_of_statement(scene.masked, start)
             said = re.compile(r'\s*(?:[\w, ]+(?::=|=(?!=))\s*)?').match(scene.masked, start)
             tree = scene.read(said.end(), end)
@@ -373,7 +372,6 @@ class Echoes:
             if value := re.search(rf'\b(?:va[lr]|const|let|final\s+\w+|static\s+\w+|^)\s*{name}\s*(?::[^=\n]*)?=\s*([^\n]*)', function.file, re.MULTILINE):
                 found |= numbers(value[1])
             if depth < 2 and re.search(rf'\b{name}\s*\(', function.masked) and name != function.name:
-                from .shipped import declared_in
                 for one in declared_in(function.path, function.file, name):
                     if one.kind == "function":
                         found |= self.numbers_of(one, depth + 1)

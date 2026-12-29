@@ -5,10 +5,13 @@ import re
 from . import jvm
 from .echoes import Echoes
 from .expression import Unknown, called, evaluate, parts
+from .language import closing
+from .lent import checks_of
 from .outline import SCRIPT
+from .problem import LISTENS, NOTICED, RUNS_NOW, Problem
 from .questions import FAILS, JVM, NOTHING, Scene, about, negated
 from .shipped import NO_RESULT, Shipped, declared_in
-from .worthless import LISTENS, NOTICED, RUNS_NOW, Problem
+from .timing import fails_before, thrown_away, too_early
 
 
 # Nobody hears of a check in here, unless something waits for it
@@ -430,7 +433,6 @@ class Asked:
         return "passes as well when no error comes: it only checks something in the catch block", True
 
     def closing(self, opening):
-        from .language import closing
         return closing(self.scene.masked, opening)
 
     def tried(self, frame):
@@ -461,7 +463,6 @@ class Asked:
     def never_called(self, check, frame):
         """Return why the code that a check stands in need not run, or None."""
         scene, name = self.scene, frame.name
-        whole = scene.masked[slice(*frame.span)]
         if self.case.path.endswith(SCRIPT) and name in ("then", "catch", "finally"):
             return self.behind_a_promise(check, frame, name)
         if re.fullmatch(r'launch|async', name) and re.search(r'\bLAZY\b', scene.masked[frame.span[0]:frame.first]):
@@ -574,14 +575,17 @@ class Asked:
     # A test as a whole
 
     def problem(self):
-        checks, scene = self.scene.checks, self.scene
+        checks = self.scene.checks
         if not checks:
-            return None
+            reason = fails_before(self)
+            return Problem("test-empty", f"{self.case.name} {reason}", sometimes=True) if reason else None
         sure = self.sure_mistake(checks)
         if sure:
             return Problem("test-empty", f"{self.case.name} {sure}", sometimes=True)
         if name := self.echoes.hidden(checks):
             return Problem("test-detached", f"{self.case.name} calls {name}() of the test file instead of the shipped function with this name")
+        if reason := too_early(self) or fails_before(self) or thrown_away(self):
+            return Problem("test-empty", f"{self.case.name} {reason}", sometimes=True)
         for check in checks:
             if name := self.echoes.copied(check):
                 return Problem("test-detached", f"{self.case.name} works out the expected value with the numbers of {name}(), so a mistake there is on both sides")
@@ -619,13 +623,11 @@ class Asked:
         names = self.judge.checkers(self.case.path, self.cases)
         found = [match.start() for match in re.finditer(r'(?<![\w.])(\w+)\s*(?=[({])', masked) if match[1] in names]
         if self.case.path.endswith(JVM):
-            from .jvm import WAIT
-            found += [match.start() for match in WAIT.finditer(masked)]
+            found += [match.start() for match in jvm.WAIT.finditer(masked)]
         return found
 
     def elsewhere(self):
         """Whether a helper of another file checks something for the test."""
-        from .lent import checks_of
         return any(checks_of(self.case.path, one.masked) for one in self.judge.helpers(self.case, self.cases) if one.masked)
 
     def sure_mistake(self, checks):
