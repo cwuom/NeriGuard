@@ -148,6 +148,21 @@ class JavaTest(Shop):
                 self.assertEqual((0, {}), self.java({"Cart": code}, {"NewTest": java_test("NewTest", body)}))
                 self.assertEqual([why] if why else [], self.asked.get("not_tried", []))
 
+    def test_the_right_answer_twice_is_no_wrong_answer(self):
+        """Nobody can make up a Runnable, so null stays null in the first round, and in the second one a function that does nothing gives null as well."""
+        code = CART.replace("    public Cart copy()", """    public enum Kind { ONLY }
+    public static Runnable action(String route) { return route == null ? null : () -> { }; }
+    public static Kind kind() { return Kind.ONLY; }
+    public Cart copy()""")
+        for body, function in (("assertNull(Cart.action(null));", "Cart.action"), ("assertEquals(Cart.Kind.ONLY, Cart.kind());", "Cart.kind")):
+            with self.subTest(function):
+                self.setUp()
+                self.assertEqual((0, {}), self.java({"Cart": code}, {"NewTest": java_test("NewTest", body)}))
+                self.assertEqual([f"asks: what {function} gives back has no other value that is safe to use"], self.asked["not_tried"])
+        self.setUp()
+        self.assertEqual((0, {}), self.java({"Cart": code}, {"NewTest": java_test("NewTest", 'assertNotNull(Cart.action("a"));')}))
+        self.assertEqual((1, []), (self.asked["noticed"], self.asked["not_tried"]))
+
     def test_a_function_that_does_not_compile_with_another_inside_is_put_back(self):
         """The other functions still give wrong answers then."""
         code = CART.replace("    public Cart copy()", '    public String odd() { return "x"; }\n    public Cart copy()')

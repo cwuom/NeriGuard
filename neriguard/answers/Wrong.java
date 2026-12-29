@@ -323,6 +323,16 @@ public final class Wrong {
 
     private void kept(Object value) {
         say("K " + id + " " + who + " " + (value == null ? "" : value.getClass().getName().replace(' ', '_')));
+        // In the second round the function does not run, and then this may be the right answer once more
+        if (same(nullable ? null : blank(), value)) say("N " + id + " " + who);
+    }
+
+    private static boolean same(Object one, Object other) {
+        try {
+            return one == other || one != null && other != null && one.getClass() == other.getClass() && one.equals(other);
+        } catch (RuntimeException unusual) {
+            return false;
+        }
     }
 
     private boolean fits(Object value, Object found) {

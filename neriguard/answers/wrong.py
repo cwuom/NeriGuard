@@ -90,6 +90,9 @@ class Wrong:
         found = changed(self, value, 0)
         if found is NONE:
             say(f"K {self.id} {self.who} {type(value).__qualname__}".replace("<locals>.", ""))
+            if isinstance(value, enum.Enum) and self.nothing() is value:
+                # It is the only one there is, so the second round gives the right answer once more
+                say(f"N {self.id} {self.who}")
             return value
         return found
 
