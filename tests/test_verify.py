@@ -10,7 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
+import time
 from types import SimpleNamespace
 import tomllib
 import unittest
@@ -19,7 +19,9 @@ from unittest.mock import patch
 from neriguard import cli, gradle, report
 from neriguard.config import Config, Runner, parse
 from neriguard.evidence import WITHOUT_INSIDE, results_in_rust
-from neriguard.runners import Result, arguments_of, tools
+from neriguard.runners import STOPPED, Result, arguments_of, execute, text_of, tools
+
+from .repo import Folder
 
 
 CODE = "modules/local/src/main/java/Queue.kt"
@@ -53,14 +55,14 @@ class FakeGradle(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        directory = tempfile.TemporaryDirectory()
+        directory = Folder()
         cls.addClassCleanup(directory.cleanup)
         cls.template = Path(directory.name) / "template"
         cls.template.mkdir()
         cls("prepare").prepare(cls.template)
 
     def setUp(self):
-        directory = tempfile.TemporaryDirectory()
+        directory = Folder()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name).resolve() / "checkout"
         shutil.copytree(self.template, self.root)
@@ -860,11 +862,31 @@ PYTEST_CODE = "shop/price.py"
 PYTEST_TEST = "tests/test_price.py"
 
 
+class CommandTest(unittest.TestCase):
+    def test_a_command_that_takes_too_long_ends_with_everything_it_started(self):
+        directory = Folder()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        (root / "child.py").write_text("import time\nfor _ in range(600):\n    with open('ticks', 'a') as file:\n        file.write('.')\n    time.sleep(0.05)\n", encoding="utf-8")
+        (root / "tool.py").write_text("import subprocess, sys\nsubprocess.run([sys.executable, 'child.py'])\n", encoding="utf-8")
+        code, said, _ = execute([sys.executable, "tool.py"], root, root / "logs/tool.log", 3)
+        self.assertEqual((STOPPED, "\nstopped after 3 seconds\n"), (code, said))
+        ticks = (root / "ticks").stat().st_size
+        self.assertGreater(ticks, 0)
+        time.sleep(0.5)
+        self.assertEqual(ticks, (root / "ticks").stat().st_size)
+
+    def test_a_tool_may_print_in_the_encoding_of_the_system(self):
+        said = "Cart.java:4: \u9519\u8bef: \u627e\u4e0d\u5230\u7b26\u53f7"
+        with patch("neriguard.runners.locale.getpreferredencoding", lambda _: "gbk"):
+            self.assertEqual(f"{said}\n\u2713 done\n50 %\n100 %\n", text_of(f"{said}\r\n".encode("gbk") + "\u2713 done\n50 %\r100 %\n".encode()))
+
+
 class ToolTest(unittest.TestCase):
     """Runs real processes: a command with a report, and pytest where it is installed."""
 
     def setUp(self):
-        directory = tempfile.TemporaryDirectory()
+        directory = Folder()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name).resolve() / "checkout"
         self.root.mkdir()
@@ -1098,7 +1120,8 @@ report = "out/report.xml"
         ends = "import sys, os, signal\n%s\n"
         cases = {
             "without a network": (ends % "sys.exit('npm error network getaddrinfo ENOTFOUND registry.example.org')", 2),
-            "killed": (ends % "os.kill(os.getpid(), signal.SIGKILL)", 2),
+            # Windows knows no signals
+            **({} if os.name == "nt" else {"killed": (ends % "os.kill(os.getpid(), signal.SIGKILL)", 2)}),
             "with a server of its own that is not there": (ends % "sys.exit('Error: connect ECONNREFUSED 127.0.0.1:5432')", 0),
             "for a reason of its own": (ends % "sys.exit('SyntaxError: Unexpected token')", 0),
         }
@@ -1153,6 +1176,7 @@ sys.exit(100 * ("<failure" in said))
             with self.subTest(name):
                 self.setUp()
                 tool = f"""import pathlib, sys
+sys.stdout.reconfigure(encoding="utf-8")
 code, files = pathlib.Path("src/main/Cart.java").read_text(), sys.argv[1:]
 for file in files:
     if "items()" in pathlib.Path(file).read_text() and "items()" not in code:

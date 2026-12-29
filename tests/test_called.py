@@ -11,6 +11,8 @@ from neriguard.jvm import jvm_cases
 from neriguard.slots import Source
 from neriguard.wrong import Answers, Target, refusal, type_of
 
+from .repo import Folder
+
 
 SHOP = '''package shop.cart
 import shop.model.Item
@@ -154,7 +156,7 @@ class RewriteTest(unittest.TestCase):
     def folder(self):
         import tempfile
         from pathlib import Path
-        directory = tempfile.TemporaryDirectory()
+        directory = Folder()
         self.addCleanup(directory.cleanup)
         return Path(directory.name)
 

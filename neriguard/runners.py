@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 import glob
+import locale
 import os
 from pathlib import Path
 import re
@@ -91,12 +92,24 @@ def execute(command, root, log, timeout, environment=None):
                 raise
             code = STOPPED
             output.write(f"\nstopped after {timeout} seconds\n")
-    return code, log.read_text(encoding="utf-8", errors="replace"), time.monotonic() - started
+    return code, text_of(log.read_bytes()), time.monotonic() - started
+
+
+def text_of(output):
+    """Read what a command printed. On Windows some tools print in the encoding of the system, javac in Chinese for example."""
+    lines = []
+    for line in output.replace(b"\r\n", b"\n").replace(b"\r", b"\n").split(b"\n"):
+        try:
+            lines.append(line.decode("utf-8"))
+        except UnicodeDecodeError:
+            lines.append(line.decode(locale.getpreferredencoding(False), "replace"))
+    return "\n".join(lines)
 
 
 def stop(process):
     """End a command together with everything it started."""
     if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True)
         process.kill()
     else:
         os.killpg(process.pid, signal.SIGKILL)

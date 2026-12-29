@@ -1,5 +1,6 @@
 """Read two commits of a repository through git objects. Nothing of the compared commits is checked out or run."""
 
+from contextlib import suppress
 import re
 import subprocess
 from subprocess import Popen
@@ -51,18 +52,35 @@ def readable(data):
 class Reader:
     """A git process that gives out one file after the other. The rules often ask for a single file, and starting git takes longer than reading it."""
 
+    RUNNING = weakref.WeakSet()
+
     def __init__(self, root):
-        self.process = Popen(["git", "-C", str(root), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        weakref.finalize(self, Reader.end, self.process)
+        self.root, self.process, self.finish = root, None, None
+
+    def start(self):
+        self.process = Popen(["git", "-C", str(self.root), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.finish = weakref.finalize(self, Reader.end, self.process)
+        Reader.RUNNING.add(self)
 
     @staticmethod
     def end(process):
         # git ends by itself when nobody can ask any more
-        process.stdin.close()
+        with suppress(OSError):
+            process.stdin.close()
         process.stdout.close()
         process.wait()
 
+    @staticmethod
+    def end_all():
+        """End every git process; the next question starts a new one. On Windows nobody can delete a folder in which a process runs."""
+        for reader in list(Reader.RUNNING):
+            reader.finish()
+            reader.process = None
+        Reader.RUNNING.clear()
+
     def file(self, commit, path):
+        if not self.process:
+            self.start()
         try:
             self.process.stdin.write(f"{commit}:{path}\n".encode())
             self.process.stdin.flush()

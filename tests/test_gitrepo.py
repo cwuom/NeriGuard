@@ -6,8 +6,8 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from neriguard import cli, gitrepo, subjects
-from neriguard.gitrepo import GitError, Repository, run_git
+from neriguard import check, cli, gitrepo, subjects
+from neriguard.gitrepo import GitError, Reader, Repository, run_git
 
 from .fair_cases import ONE, tests
 from .repo import Repo
@@ -66,9 +66,21 @@ class GitErrorTest(unittest.TestCase):
             self.assertIsNone(repository.whole(self.repo.base, "nobody/has/this 12.kt"))
             self.assertIsNone(repository.whole(self.repo.base, KOTLIN_TEST.rpartition("/")[0]), "a folder is no file")
             self.assertEqual(BASE[next(iter(BASE))], repository.whole(self.repo.commits["delete a test"], next(iter(BASE))), "the answers still belong to the questions")
-        self.assertEqual(1, len(started))
+            self.assertEqual(1, len(started))
+            Reader.end_all()
+            self.assertEqual(0, started[0].returncode)
+            unchanged = next(path for path in BASE if (self.repo.commits["delete a test"], path) not in repository.cache)
+            self.assertEqual(BASE[unchanged], repository.whole(self.repo.commits["delete a test"], unchanged), "the next question starts a new one")
         del repository
-        self.assertEqual(0, started[0].returncode, "it ends together with the repository")
+        self.assertEqual(0, started[-1].returncode, "it ends together with the repository")
+
+    def test_no_git_process_outlives_a_command(self):
+        """On Windows nobody could delete the folder."""
+        started, kept = [], []
+        with patch.object(gitrepo, "Popen", lambda *arguments, **options: started.append(START(*arguments, **options)) or started[-1]), \
+                patch.object(check, "together", lambda repository, *_: kept.append(repository) or []), redirect_stdout(io.StringIO()), patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}):
+            cli.main(["check", "--root", str(self.repo.root), "--base", self.repo.base, "--head", self.repo.commits["delete a test"], "--exact-base"])
+        self.assertEqual(([0], 1), ([one.returncode for one in started], len(kept)))
 
     def test_a_search_without_a_result_is_no_error(self):
         repository = Repository(self.repo.root, self.repo.base, self.repo.base)

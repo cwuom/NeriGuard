@@ -16,7 +16,7 @@ from . import __version__
 from . import audit, check, evidence, history, report
 from .config import NAME, ConfigError, parse
 from .findings import LEVELED
-from .gitrepo import GitError, commit_of, merge_base, run_git
+from .gitrepo import GitError, Reader, commit_of, merge_base, run_git
 
 
 def arguments_of(argv):
@@ -171,3 +171,5 @@ def main(argv=None):
         text = report.message(f"{type(error).__name__}: {error}")
         print(f"::error title=NeriGuard::the check could not run: {text}" if os.environ.get("GITHUB_ACTIONS") else f"neriguard: the check could not run: {text}", file=sys.stderr)
         return 2
+    finally:
+        Reader.end_all()

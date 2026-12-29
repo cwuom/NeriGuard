@@ -8,11 +8,12 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest.mock import patch
 
 from neriguard import cli
+
+from .repo import Folder
 
 
 JAVA = shutil.which("javac") and shutil.which("java") and subprocess.run(["javac", "-version"], capture_output=True).returncode == 0
@@ -91,7 +92,7 @@ class Shop(unittest.TestCase):
     """Judges changes in a real checkout."""
 
     def setUp(self):
-        directory = tempfile.TemporaryDirectory()
+        directory = Folder()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name).resolve() / "checkout"
         self.root.mkdir()
