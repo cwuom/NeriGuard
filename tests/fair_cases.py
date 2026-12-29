@@ -6,7 +6,7 @@
 import io
 import zipfile
 
-from .worthless_cases import BASE, HEAD, JS, KOTLIN_TEST, PY, kotlin, python
+from .worthless_cases import BASE, HEAD, KOTLIN_TEST, PY, kotlin, python
 
 
 OTHER = "app/src/test/java/shop/LabelTest.kt"

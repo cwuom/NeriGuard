@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 import re
 
 from . import jvm
-from .claims import NUMBER, message, short
+from .claims import message, short
 from .worthless import NAME, arguments, masked_like
 
 

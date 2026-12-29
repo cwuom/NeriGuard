@@ -4,7 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 import re
 
-from . import jvm, outline
+from . import jvm
 from .source import expression_end
 from .worthless import CHECKED, CONSTANT, NAME, arguments, compared, masked_like, outline_checks, python_compared
 
