@@ -19,6 +19,7 @@ Scripts and data behind [the results](../docs/results.md) and [the estimate of w
 | `data/1.1/neriplayer.jsonl`, `data/1.1/neriplayer-1.0.0.jsonl` | what version 1.1 and version 1.0.0 say about the same pull requests, [explained below](#version-11) |
 | `data/1.1/desktop.jsonl`, `desktop-frozen.jsonl`, `desktop-1.0.0.jsonl` | the same for 517 changes of NeriPlayer-Desktop: version 1.1, its rules from before anybody had read the findings, and version 1.0.0 |
 | `data/1.1/labels.tsv` | 178 findings of version 1.1 that two reviewers read |
+| `data/1.1/wrong-answers.jsonl` | what new tests say to wrong answers of the code, in 30 pull requests of NeriPlayer, [explained below](#new-tests-and-wrong-answers) |
 | `data/review_load/*.tsv` | what the review bots and NeriGuard said about 669 pull requests, [explained below](#what-is-left-to-read) |
 | `collect.py` | makes `pull_requests.tsv` |
 | `replay.py` | makes `replay.jsonl` |
@@ -70,6 +71,24 @@ The findings in `labels.tsv` were read by Claude Opus 5.6 and Claude Sonnet 5.6,
 | D | NeriPlayer-Desktop: more findings of the rules that came up rarely in B |
 
 The reasons are written by the models. What B and D got wrong led to repairs, so `desktop.jsonl` is no longer a blind result. `desktop-frozen.jsonl` is.
+
+### New tests and wrong answers
+
+`wrong-answers.jsonl` has one line for each of the first 30 pull requests of the sample `tests`. On 29 December 2026 they ran on a Windows PC with real Gradle builds of the app. Four of them ran at the same time, next to other work, so the times are too long. Nothing but this experiment ran, and it asked every new and edited test, also those that the old code would have proven already. It had 3,000 seconds instead of the usual 600.
+
+| Field | What it says |
+|---|---|
+| `number`, `commit` | the pull request |
+| `rules` | the commit of NeriGuard that ran |
+| `tests`, `asked`, `functions` | new and edited tests, those that call a function which can be found, and the functions that gave wrong answers |
+| `failing_already` | asked tests that fail on this PC without any change. They also count as `noticed`, although they say nothing. `null` when that run was killed |
+| `noticed`, `not_tried`, `decide`, `listed` | what became of the asked tests |
+| `problem` | why there is no conclusion at all, if so |
+| `seconds`, `seconds_without` | the time for the experiment, and for the same tests as they are, which includes building the app |
+| `judged` | each test that needed a decision, read by Claude Opus 5.6: whether the finding is right, and why |
+| `again` | the same numbers from a second run, with repaired rules |
+
+The first runs asked for a decision about six tests, and all six tests were good. That led to repairs, so #493, #587, #589 and #640 are not blind results, and they ran a second time. The repairs only turn a finding into a milder answer, so the others did not run again. The rest of the sample is not in the file: the last 30 had been used to develop the rules. Eight of them (#861, #872, #882, #936, #941, #948, #959 and #1265) also ran with the rules of `2a518fc`, without a finding.
 
 ## What is left to read
 
