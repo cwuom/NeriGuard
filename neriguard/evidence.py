@@ -297,6 +297,8 @@ class Verification:
         # The new tests on the new code without the inside of its changes, and what was taken out
         self.taken_out, self.mixture = None, None
         self.noticed, self.unnoticed = [], []
+        # The tests that fail without the part that was found
+        self.witnesses = []
         self.no_parts = ""
         # Whether the dependencies of the old commit are installed at the moment
         self.outdated = False
@@ -536,7 +538,8 @@ class Verification:
 
     def take_out(self, new_tests):
         """Run the new tests on the new code without what is inside of its changed functions."""
-        until, name = time.monotonic() + self.config.parts, WITHOUT_INSIDE
+        begun, name = time.monotonic(), WITHOUT_INSIDE
+        until = begun + self.config.parts
         files = [(old, new) for old, new in self.shipped if new or self.workspace.free(old)]
         # Whatever is written to a link ends up in another file
         self.mixture = Mixture(files, lambda path, new: self.repository.before(path) if not new else None if (self.root / path).is_symlink() else self.repository.after(path))
@@ -571,7 +574,9 @@ class Verification:
         self.confirm("new tests on the new code", side, new_tests)
         self.taken_out = side
         if side.failed:
-            self.narrow(name, side.failed, new_tests, until, lasted)
+            # The proof is there. Which part it was is worth as much time again, but no more
+            now = time.monotonic()
+            self.narrow(name, side.failed, new_tests, min(until, now + max(60, now - begun)), lasted)
             self.restore()
 
     def try_out(self, name, chosen, parts, until):
@@ -593,7 +598,10 @@ class Verification:
             runs, missing = self.try_out(name, chosen, parts, until)
             if missing or any(run.problem for run in runs):
                 return None
-            return any(one.status == "failed" and (one.tool, one.place, one.id) in wanted for run in runs for one in run.results)
+            found = [one for run in runs for one in run.results if one.status == "failed" and (one.tool, one.place, one.id) in wanted]
+            # More tests may have failed before, only because so many old insides stood next to the new code
+            self.witnesses = found or self.witnesses
+            return bool(found)
 
         while len(suspects) > 1:
             middle = len(suspects) // 2
@@ -902,12 +910,12 @@ def judge(verification):
         elif without == "covered":
             proof = "proven-in-part"
             add("covered-in-part", False, "Covered in part", "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old "
-                "version again. Then these tests fail, and with the change they pass.", named(verification.taken_out.failed),
+                "version again. Then these tests fail, and with the change they pass.", named(verification.witnesses or verification.taken_out.failed),
                 lines={"Taking this out is enough for that:": parts["noticed"], "These tests do not notice when this goes alone:": parts["unnoticed"]})
         elif without == "unnoticed":
             proof = "unnoticed"
             add("unnoticed", False, "These lines can go, and no test notices", "The tests do not fit the old code. So the new declarations stayed, and what is inside of the changed functions became the old "
-                "version again. All of the tests still pass. Either they only check something new by itself, and not that it is used, or nothing of this fix.", parts["taken_out"],
+                "version again. All of the tests still pass. Either these lines do the same as before, or the tests only check something new by itself, and not that it is used.", parts["taken_out"],
                 lines={"This stayed, and the tests may be about it:": parts["stayed"]})
         elif without == "not-covered":
             proof = "refuted"
