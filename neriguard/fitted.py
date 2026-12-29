@@ -3,6 +3,7 @@
 import ast
 import base64
 from collections import Counter
+from functools import lru_cache
 import hashlib
 import re
 
@@ -164,9 +165,15 @@ def examples(edit, tested):
     return found
 
 
+@lru_cache(maxsize=2)
+def short_texts(tested):
+    # The same for every file of a change
+    return frozenset(re.findall(r'["\']([^"\'\n]{4,60})["\']', tested))
+
+
 def disguised(edit, tested):
     """A value of a test stands in the code in pieces, backwards or encoded: nobody needs that to compare something with it."""
-    found, literals = [], set(re.findall(r'["\']([^"\'\n]{4,60})["\']', tested))
+    found, literals = [], short_texts(tested)
     for place in sorted(edit.added) if literals else ():
         shown = edit.shown[place]
         if not re.search(r'[=!]==?(?!=)|\bequals\s*\(|\bin\b', shown):
