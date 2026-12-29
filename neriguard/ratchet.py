@@ -423,17 +423,16 @@ def parsed(path, text):
     return json.loads(text)
 
 
-def numbers(value, path=()):
-    """Flatten nested tables into {"a.b.c": number}."""
-    if isinstance(value, bool):
-        return {}
-    if isinstance(value, (int, float)):
-        return {".".join(path): value}
-    items = value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ()
-    merged = {}
-    for key, item in items:
-        merged.update(numbers(item, (*path, str(key))))
+def flat(value, path=()):
+    """Flatten nested tables into {"a.b.c": value}; the tables themselves are in it as well."""
+    merged = {".".join(path): value}
+    for key, item in value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ():
+        merged.update(flat(item, (*path, str(key))))
     return merged
+
+
+def is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def limited(limit, path, text):
@@ -444,7 +443,28 @@ def limited(limit, path, text):
             name, number = (match[1], match[2]) if match.re.groups == 2 else ("value", match[1])
             found[name] = float(number)
         return found
-    return {key: number for key, number in numbers(parsed(path, text)).items() if key_matches(key, limit.keys)}
+    return {key: number for key, number in flat(parsed(path, text)).items() if is_number(number) and key_matches(key, limit.keys)}
+
+
+def no_numbers(limit, before, after, now):
+    """Return [(key, path, number or None)] where something else took the place of a number; now is {path: everything in the new file}.
+
+    A tool that compares with true takes it for 1, and one that finds null or a text may stop comparing."""
+    found = [(key, path, numbers[path]) for key, numbers in before.items() for path in numbers
+             if key in now.get(path, {}) and not is_number(now[path][key]) and not isinstance(now[path][key], (dict, list))]
+    # true between numbers is meant as one of them
+    found += [(key, path, None) for path, values in now.items() for key, value in values.items() if value is True and key not in before and key_matches(key, limit.keys)
+              and (near := [other for name, other in values.items() if name != key and name.rpartition(".")[0] == key.rpartition(".")[0] and name]) and all(map(is_number, near))]
+    return found
+
+
+def named_limit(limit, key):
+    """Return the part of a watched key that is written out, "limits" for "limits.*" and all of "tolerance": it is a setting and no entry of a register."""
+    for one in limit.keys if not limit.pattern and key_matches(key, limit.keys) else ():
+        if key_matches(key, (one,)):
+            plain = re.match(r'[^*?\[]*', one)[0]
+            return plain if plain == one else plain.rpartition(".")[0]
+    return ""
 
 
 def listed(listing, path, text):
@@ -495,13 +515,14 @@ def registers(repository, config):
         if not there[0] and read is limited:
             continue
         where = next((path for path in sorted(changed) if matches(path, entry.file)), entry.file)
-        problems = relaxed_limits(entry, *sides) if read is limited else [(where, problem) for problem in relaxed_list(entry, *sides, moved)]
+        now = {path: flat(parsed(path, text)) for path, text in files.items()} if read is limited and not entry.pattern else {}
+        problems = relaxed_limits(entry, *sides, now) if read is limited else [(where, problem) for problem in relaxed_list(entry, *sides, moved)]
         found += [Finding("relaxed-setting", path, 0, problem) for path, problem in problems]
     return found
 
 
-def relaxed_limits(limit, before, after):
-    """Return [(path, what became more lenient)] between two {key: {path: number}}."""
+def relaxed_limits(limit, before, after, there):
+    """Return [(path, what became more lenient)] between two {key: {path: number}}; there is {path: everything in the new file}."""
     def last(key):
         """The name of an entry without the file or package in front of it."""
         return re.split(r'[/.]', key.split("(")[0])[-1]
@@ -520,6 +541,10 @@ def relaxed_limits(limit, before, after):
                 compare(key, path, was[path], now[path])
             else:
                 (lost if path in was else new).append((key, path, (was if path in was else now)[path]))
+    replaced = no_numbers(limit, before, after, there)
+    problems += [(path, f"{key} went from {shown(number or 0)} to {json.dumps(there[path][key], ensure_ascii=False)[:40]}, which is no number") for key, path, number in replaced
+                 if number is not None or higher and limit.unlisted == "zero"]
+    lost = [entry for entry in lost if entry not in replaced]
     # An entry that moved keeps the limit that it had: first under the same key, then also in another file or package
     for same in (lambda one, other: one == other, lambda one, other: last(one) == last(other)):
         for entry in sorted(new, key=lambda entry: -entry[2]):
@@ -531,8 +556,11 @@ def relaxed_limits(limit, before, after):
                 compare(entry[0], entry[1], source[2], entry[2])
     if higher and limit.unlisted == "zero":
         problems += [(path, f"{key} went from 0 to {shown(number)}") for key, path, number in new if number > 0]
-    if not higher or limit.unlisted == "unlimited":
-        problems += [(path, f"{key} of {shown(number)} was removed") for key, path, number in lost]
+    for key, path, number in lost:
+        name = named_limit(limit, key)
+        # An exception that nobody needs any more goes away; a limit with a name of its own only does so together with the check
+        if not higher or limit.unlisted == "unlimited" or limit.pattern and re.compile(limit.pattern).groups == 1 or name and name not in there.get(path, {}):
+            problems.append((path, f"{key} of {shown(number)} was removed"))
     return problems
 
 

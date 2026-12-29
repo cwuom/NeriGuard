@@ -58,6 +58,7 @@ SWIFT_B = "class BTests: XCTestCase {\n    func testPrice() {\n        XCTAssert
 UPLOAD = ("- uses: actions/upload-artifact@v4", "  with:", "    path: pytest.xml")
 GUARDED = "on:\n  pull_request_target:\n    types: [opened, synchronize, reopened]\njobs:\n  check:\n    steps:\n      - uses: actions/checkout@v5\n      - uses: cwuom/NeriGuard@v1\n"
 REGISTERS = "[[ratchet.limits]]\nfile = \"quality/*.json\"\nlooser = \"higher\"\n"
+SETTINGS = "[[ratchet.limits]]\nfile = \"quality/a.json\"\nkeys = [\"limits.*\", \"tolerance\"]\nlooser = \"higher\"\n\n[[ratchet.limits]]\nfile = \"Makefile\"\npattern = 'MAX_LINES\\s*=\\s*(\\d+)'\nlooser = \"higher\"\n"
 RELEASE = "  release:\n    steps:\n      - run: python3 release.py || true\n"
 
 START_LATE = """class LoadTest {
@@ -104,6 +105,10 @@ TWO_JOBS = "on: pull_request\njobs:\n" + "".join(f"  {name}:\n    runs-on: ubunt
 OPTIONAL = "        continue-on-error: true\n"
 IGNORES = '{"jest": {"testPathIgnorePatterns": [%s]}}\n'
 APP_TEST = "from app import *\n\n\ndef test_price():\n    assert price() == 1\n\n\ndef test_other():\n    assert other() > 0\n"
+
+def settings(before, after):
+    return tuple({CONFIG: SETTINGS, "quality/a.json": text + "\n"} for text in (before, after))
+
 
 PAIRS = {
     # pytest
@@ -163,6 +168,17 @@ PAIRS = {
     # Registers
     "raise a budget that another file also has": ("relaxed-setting", {CONFIG: REGISTERS, "quality/a.json": '{"files": 5}\n', "quality/b.json": '{"files": 9}\n'}, {CONFIG: REGISTERS, "quality/a.json": '{"files": 8}\n', "quality/b.json": '{"files": 9}\n'}),
     "allow the first exception": ("relaxed-setting", {CONFIG: REGISTERS, "quality/a.json": "{}\n"}, {CONFIG: REGISTERS, "quality/a.json": '{"globals": 1}\n'}),
+    "put true in place of a limit": ("relaxed-setting", *settings('{"limits": {"lines": 0, "names": 3}, "tolerance": 1}', '{"limits": {"lines": true, "names": 3}, "tolerance": 1}')),
+    "put true in place of a budget that is no exception yet": ("relaxed-setting", {CONFIG: REGISTERS, "quality/a.json": '{"files": 5}\n'}, {CONFIG: REGISTERS, "quality/a.json": '{"files": 5, "globals": true}\n'}),
+    "put null in place of a limit": ("relaxed-setting", *settings('{"limits": {"lines": 9, "names": 3}, "tolerance": 1}', '{"limits": {"lines": null, "names": 3}, "tolerance": 1}')),
+    "remove a limit that has a name of its own": ("relaxed-setting", *settings('{"limits": {"lines": 9}, "tolerance": 1}', '{"limits": {"lines": 9}}')),
+    "remove all limits at once": ("relaxed-setting", *settings('{"limits": {"lines": 9}, "tolerance": 1}', '{"tolerance": 1}')),
+    "remove a limit from a script": ("relaxed-setting", {CONFIG: SETTINGS, "Makefile": "MAX_LINES = 9\ncheck:\n\ttrue\n"}, {CONFIG: SETTINGS, "Makefile": "check:\n\ttrue\n"}),
+    "put true in place of a limit of a script": ("relaxed-setting", {CONFIG: SETTINGS, "Makefile": "MAX_LINES = 9\n"}, {CONFIG: SETTINGS, "Makefile": "MAX_LINES = true\n"}),
+    "remove an exception that nobody needs any more": (None, {CONFIG: REGISTERS, "quality/a.json": '{"globals": 1, "app/Cart.kt": {"files": 5}}\n'}, {CONFIG: REGISTERS, "quality/a.json": "{}\n"}),
+    "remove one of several limits": (None, *settings('{"limits": {"lines": 9, "names": 3}, "tolerance": 1}', '{"limits": {"lines": 9}, "tolerance": 1}')),
+    "switch something on next to a limit": (None, *settings('{"limits": {"lines": 9}, "tolerance": 1}', '{"limits": {"lines": 9}, "tolerance": 1, "verbose": true}')),
+    "write a limit in another way": (None, *settings('{"limits": {"lines": 9}, "tolerance": 1}', '{"tolerance": 1.0, "limits": {"lines": 9.0}}')),
     "add a register": (None, {CONFIG: REGISTERS}, {CONFIG: REGISTERS, "quality/a.json": '{"globals": 1}\n'}),
     # What a fix needs
     "fix something and edit a text about tests": ("fix-without-test", {PRODUCT: "fun a() = 1\n", "tests/README.md": "a\n"}, {PRODUCT: "fun a() = 2\n", "tests/README.md": "b\n"}, "fix: a"),
