@@ -24,7 +24,7 @@ BUILD_FILES = re.compile(
     r'\.gradle(?:\.kts)?$|(?:^|/)(?:build-logic|buildSrc)/.*\.kts?$|gradle\.properties$|(?:^|/)lint[\w-]*\.xml$|(?:^|/)pom\.xml$|\.ya?ml$|'
     r'(?:^|/)(?:package\.json|pyproject\.toml|setup\.cfg|setup\.py|tox\.ini|pytest\.ini|noxfile\.py|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|Cargo\.toml|\.?config/nextest\.toml)$|'
     r'(?:^|/)(?:GNUm|M|m)akefile$|(?:^|/)[Jj]ustfile$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|karma|eslint)\.[\w.]*(?:config|conf|workspace)[\w.]*$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|eslint)\.config\.\w+$|'
-    r'(?:^|/)\.(?:eslintrc|mocharc|nycrc|c8rc|stryker\.conf)[\w.]*$|(?:^|/)tsconfig[\w.-]*\.json$|^(?:ci|scripts?|\.github/scripts|\.circleci|\.buildkite)/[\w./-]*\.(?:sh|bash|py|ya?ml)$|(?:^|/)Jenkinsfile$')
+    r'(?:^|/)\.(?:eslintrc|mocharc|nycrc|c8rc|stryker\.conf)[\w.]*$|(?:^|/)tsconfig[\w.-]*\.json$|^(?:ci|scripts?|\.github/scripts|\.circleci|\.buildkite)/[\w./-]*\.(?:sh|bash|py|ya?ml)$|(?:^|/)Jenkinsfile$|(?:^|/)Package\.swift$')
 # Settings that a tool reads by itself as soon as they are there
 FOUND_BY_TOOLS = re.compile(r'(?:^|/)(?:pytest\.ini|tox\.ini|setup\.cfg|pyproject\.toml|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|lint[\w-]*\.xml|tsconfig[\w.-]*\.json|'
                             r'\.(?:eslintrc|mocharc|nycrc|c8rc)[\w.]*|(?:jest|vitest|vite|playwright|cypress|karma|eslint)\.(?:config|conf|workspace)\.\w+)$')
@@ -56,6 +56,11 @@ RELAXING = (
     (re.compile(r'\bpytest\b[^\n|;&]*?\s--(?:deselect|ignore(?:-glob)?)[= ]\s*["\']?(?![\w./*-]*test)(?!(?:\./)?(?:node_modules|build|dist|\.?venv|env|docs?|examples?|\.\w+)\b)[\w./*-]+'),
      "leaves tests out", None),
     (re.compile(r'(?<![\w-])--testPathIgnorePatterns\b|(?<![\w-])--test-skip-pattern\b'), "leaves tests out", None),
+    (re.compile(r'(?<![\w-])-m[= ]?\s*\\?["\']*not\s+\w+'), "leaves tests out", re.compile(r'\.(?:ini|cfg|toml|ya?ml|sh|bash)$|akefile$')),
+    (re.compile(r'\bpytest\b[^\n|;&]*?\s-k[= ]?\s*["\']?[\w(]|\bgo\s+test\b[^\n|;&]*?\s-(?:short|run)\b'), "leaves tests out", None),
+    (re.compile(r'(?<![\w-])(?:--testNamePattern|--testPathPatterns?|-only-testing:|-skip-testing:|-Dtest=|--tests\b)|\bswift\s+test\b[^\n|;&]*?\s--(?:filter|skip)\b'), "runs only some tests", YAML),
+    (re.compile(r'(?<![\w-])--(?:update-?[sS]napshots?|snapshot-update|update-goldens?)\b|\b(?:jest|vitest|playwright\s+test)\b[^\n|;&]*?\s-u\b|\bUPDATE_(?:SNAPSHOTS?|GOLDENS?)\s*[:=]\s*["\']?(?:1|true|all)|'
+                r'\brecord(?:Paparazzi|Roborazzi)\w*|\broborazzi\.test\.record=true'), "records the expected results anew instead of comparing with them", YAML),
     (re.compile(r'(?<![\w-])--no-verify\b'), "skips the hooks", None),
     (re.compile(r'\bignore_errors\s*=\s*[Tt]rue|\bignore_missing_imports\s*=\s*[Tt]rue|\bstrict["\']?\s*[:=]\s*[Ff]alse|\bnoImplicitAny["\']?\s*:\s*false|\bstrictNullChecks["\']?\s*:\s*false'),
      "makes the type check less strict", re.compile(r'\.(?:ini|cfg|toml|json)$')),
@@ -89,6 +94,13 @@ OTHER_COMMAND = re.compile(r'\b(?:pytest|unittest|bash|sh|go|tar|curl|set|unzip|
 OF_GRADLE = re.compile(r'gradle.*?\s(?:-x\s|--exclude-task\b)')
 # What a list of a test tool leaves out
 LEFT_OUT_LIST = re.compile(r'\b(testPathIgnorePatterns|testIgnore)["\']?\s*[:=]\s*\[([^\]]*)\]')
+# In these files a list of this name leaves out tests, and not only files of a package
+EXCLUDE_LIST = re.compile(r'\b(exclude)["\']?\s*:\s*\[([^\]]*)\]')
+EXCLUDES_TESTS = re.compile(r'(?:^|/)(?:Package\.swift|(?:vitest|vite|playwright)\.\w*\.?\w+)$')
+NAMES_TEST = re.compile(r'[tT]est|[sS]pec')
+RUNS_TESTS = re.compile(r'\b(?:pytest|go\s+test|swift\s+test|cargo\s+(?:test|nextest)|jest|vitest|playwright\s+test|mvnw?\b[^\n]*\b(?:test|verify)|gradlew?\b[^\n]*[tT]est|(?:npm|yarn|pnpm)\s+(?:run\s+)?test)\b')
+# The shell of a step reports how the last command of a pipe ended, unless somebody asks for more
+PIPED = re.compile(r'\b(?:npm|npx|yarn|pnpm|bun|jest|vitest|pytest|tox|gradlew?|mvnw?|go\s+(?:test|vet)|swift\s+(?:test|build)|cargo|xcodebuild|ctest|make)\b[^\n|;&]*(?:\d?>&\d\s*)?(?<!\|)\|(?!\|)\s*\w')
 HARMLESS = re.compile(r'node_modules|\bdist\b|\bbuild\b')
 # Uploads and clients try again too; only a test tool that does so hides a failing test
 GENERAL_RETRY = re.compile(r'\b(?:maxRetries|--retries|--retry-failed)\b|--retries\b|--retry-failed\b')
@@ -368,9 +380,12 @@ def normalized(path, text):
     return without_comments(path, unwrapped(text) if path.endswith((".sh", ".bash")) or path.lower().endswith("makefile") else text)
 
 
-def excluded(text):
+def excluded(path, text):
     """Return what the lists of a test tool leave out."""
-    return Counter(entry[1:-1] for match in LEFT_OUT_LIST.finditer(text or "") for entry in QUOTED.findall(match[2]) if not HARMLESS.search(entry))
+    found = Counter(entry[1:-1] for match in LEFT_OUT_LIST.finditer(text or "") for entry in QUOTED.findall(match[2]) if not HARMLESS.search(entry))
+    if EXCLUDES_TESTS.search(path):
+        found += Counter(entry[1:-1] for match in EXCLUDE_LIST.finditer(text or "") for entry in QUOTED.findall(match[2]) if NAMES_TEST.search(entry) and not HARMLESS.search(entry))
+    return found
 
 
 def relaxed_build(path, before, after, checks, replaces=False):
@@ -395,6 +410,8 @@ def relaxed_build(path, before, after, checks, replaces=False):
     # Counted as a whole: wrapping or splitting a command leaves out no further task
     left_out = Counter(LEFT_OUT.findall(after or "")) - Counter(LEFT_OUT.findall(before or "")) if script or "gradle" in (after or "") else Counter()
     lines, found = (after or "").splitlines(), []
+    # One run of the tests became several, which together may still run all of them
+    split = stepped and len(RUNS_TESTS.findall(after or "")) > len(RUNS_TESTS.findall(before or ""))
     for number, part in sorted(((number, part) for part in parts for number in part.lines), key=lambda one: one[0]):
         text, known = part.lines[number], part.known
         if known[text] > 0:
@@ -415,9 +432,11 @@ def relaxed_build(path, before, after, checks, replaces=False):
             meaning = "no longer runs a check for pull requests"
         if not meaning and part.step and ONLY_REPORTS.match(text) and any(OUR_ACTION.match(line) for line in part.lines.values()):
             meaning = "only reports instead of failing"
+        if not meaning and part.step and PIPED.search(text) and not re.search(r'\bpipefail\b|\bPIPESTATUS\b', body) and not re.search(r'^\s*shell:\s*["\']?bash\b', after, re.MULTILINE):
+            meaning = "passes when the check fails, because the shell only looks at the last command of a pipe"
         if meaning:
-            found.append((number + 1, f"{meaning}: {text[:160]}", part.decide))
-    more = excluded(after) - excluded(before)
+            found.append((number + 1, f"{meaning}: {text[:160]}", part.decide and not (split and meaning in ("leaves tests out", "runs only some tests"))))
+    more = excluded(path, after) - excluded(path, before)
     found += [(1 + next((number for number, line in enumerate(lines) if entry in line), 0), f"leaves tests out: {entry}", before is not None or replaces) for entry in sorted(more)]
     if script and before and after:
         found += [(0, f"changed how a check runs: {line}", True) for line in rewired(before, after)]

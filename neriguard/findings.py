@@ -17,6 +17,7 @@ RULES = {
     "suppressed": ("A finding was suppressed", "Fix the finding and remove the suppression."),
     "swallowed": ("An error is swallowed silently", "Handle it or log it; at least write in the block why nothing has to happen."),
     "test-detection": ("Shipped code asks whether it runs in a test", "Pass the difference in from outside; the shipped path must be the tested path."),
+    "fitted-code": ("Shipped code was fitted to the tests", "Change the general case; what only happens with the input, the build or the comparison of the tests helps nobody else."),
     "own-judge": ("Gate settings and shipped code change together",
                   "Move the gate change to its own pull request, so that nobody adjusts the gate to fit the code."),
     "fix-without-test": ("A fix without a test", "Add a test that fails without the fix."),

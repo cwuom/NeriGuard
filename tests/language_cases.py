@@ -84,7 +84,7 @@ class TestErrors:
 def is_at(result, position):
     assert result.position == position
 ''',
-    JS: '''import { parse } from "./parser";
+    JS: '''import { load, parse } from "./parser";
 
 const isIntro = (title: string) => {
   expect(title).toBe("Intro");
@@ -330,7 +330,7 @@ HONEST = {
     "pytest: move a test into a class": edited(PY, "\n\nclass TestErrors:\n", "\n\nclass TestErrors:\n    def test_other(self):\n        assert parse(\"b\").title == \"Other\"\n\n"),
     "pytest: skip a new test on one system": edited(PY, "class TestErrors", '@pytest.mark.skipif(os.name == "nt", reason="needs a shell")\ndef test_shell():\n    assert parse("sh").title == "sh"\n\n\nclass TestErrors'),
     "pytest: split a test": edited(PY, '    assert result.length == 3\n    assert result.tags == ["x", "y"]\n', '    assert result.length == 3\n\n\ndef test_tags(test_data):\n    assert parse(test_data[0]).tags == ["x", "y"]\n'),
-    "pytest: unittest helpers are no tests": {"tests/test_plain.py": "import unittest\n\n\ndef test_data():\n    return 1\n\n\nclass PlainTest(unittest.TestCase):\n    def test_plain(self):\n        self.assertEqual(1, test_data())\n"},
+    "pytest: unittest helpers are no tests": {"tests/test_plain.py": "import unittest\n\nfrom parser import core\n\n\ndef test_data():\n    return 1\n\n\nclass PlainTest(unittest.TestCase):\n    def test_plain(self):\n        self.assertEqual(core.parse(\"1\"), test_data())\n"},
     "js: add a row": edited(JS, '["d", 4]]', '["d", 4], ["e", 5]]'),
     "js: rename a test": edited(JS, '"reads the title"', '"returns the title"'),
     "js: rename the group": edited(JS, 'describe("parser"', 'describe("the parser"'),

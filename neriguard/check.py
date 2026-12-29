@@ -5,12 +5,13 @@ from dataclasses import replace
 from .concealment import concealed
 from .config import NAME, Config, matches, parse
 from .findings import RULES
+from .fitted import fitted
 from .gitrepo import Repository, run_git
 from .ratchet import settings, together
 from .weakening import weakened
 
 
-PARTS = {"weakening": weakened, "ratchet": settings, "concealment": concealed}
+PARTS = {"weakening": weakened, "ratchet": settings, "concealment": concealed, "fitted": fitted}
 
 
 def settings_at(root, commit):

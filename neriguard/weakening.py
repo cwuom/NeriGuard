@@ -3,14 +3,18 @@
 from collections import Counter
 import re
 
-from .case import SIGNS, SOMETIMES, gained, pair, words
+from .case import LITERAL, SIGNS, SOMETIMES, gained, pair, words
 from .findings import Finding
 from .testsuite import SNAPSHOT, SOURCES, cases, declared_names, runs_alone, shared_skips
 from .config import CODE
-from .worthless import Judge
+from .strictness import in_any_order, looser, order_lost, tolerances
+from .unrun import unrun
+from .worthless import Judge, Problem, arguments, masked_like
 
 
 SAME_SUBJECT = 0.7
+# So much of it is enough when all values of the old test are there as well
+SAME_INPUT = 0.4
 # A text without spaces is an address, a key or a name, like "/admin"; one with spaces is mostly a message
 KEY = re.compile(r'"[^"\\\s]+"|\'[^\'\\\s]+\'')
 LOOP = re.compile(r'\b(?:for|while|forEach\w*|repeat|map|each|subTest)\b')
@@ -40,7 +44,9 @@ def weakened(repository, config):
                 names |= declared_names(path, text)
     gone = before_names - after_names
     pairs, deleted, added = pair(old_cases, new_cases)
-    found = [*lost(deleted, added, gone)]
+    # A test that got a table may have taken over others
+    grown = [new for old, new in pairs if new.table and not old.table or (new.rows or 1) > (old.rows or 1)]
+    found = lost(repository, deleted, added + grown, gone)
     for old, new in pairs:
         found += weaker(old, new, gone)
     found += now_skipped(repository, config, pairs, new_cases) + alone(repository, config) + recorded(repository, config)
@@ -58,24 +64,51 @@ def weakened(repository, config):
             found.append(Finding("test-empty", case.path, case.line, f"{case.name} has no row of input{' that is switched on' if case.rows else ''}, so it never runs"))
         else:
             fresh.append(case)
-    found += worthless(repository, config, fresh, [(old, new) for old, new in pairs if old.body != new.body], old_cases, new_cases)
+    judges = {}
+
+    def judge(commit):
+        if commit not in judges:
+            judges[commit] = Judge(repository, commit, config)
+        return judges[commit]
+
+    found += worthless(repository, judge, fresh, [(old, new) for old, new in pairs if old.body != new.body], old_cases, new_cases)
+    found += less_exact(repository, config, judge, pairs, old_cases, new_cases) + unrun(repository, config, old_cases, new_cases)
     return found + [Finding("not-read", path, 0, "changed" if new else "deleted", decide=False) for path, new in unread]
 
 
-def worthless(repository, config, added, changed, old_cases, new_cases):
+def less_exact(repository, config, judge, pairs, old_cases, new_cases):
+    """Return findings for tests that accept a larger difference than before, or any order."""
+    def signs(path, text):
+        masked = masked_like(path, text)
+        return tolerances(text, masked, arguments), in_any_order(text, masked, arguments)
+
+    # Most changes touch none of this, and looking at whole files is quick
+    files = {new for old, new in repository.changes if old and new and config.is_test(new) and new.endswith(SOURCES)
+             and any(now > was for was, now in zip(signs(old, repository.before(old) or ""), signs(new, repository.after(new) or "")))}
+    found = []
+    for old, new in pairs:
+        if new.path in files:
+            found += looser(old, new, lambda case: (*judge(repository.base if case is old else repository.head).whole(case, old_cases if case is old else new_cases), arguments))
+    return found
+
+
+def worthless(repository, judge, added, changed, old_cases, new_cases):
     """Return findings for new tests that prove nothing about the code, and for old ones that stopped to do so."""
     if not added and not changed:
         return []
-    now, was = Judge(repository, repository.head, config), None
-    found = [(case, problem) for case in added for problem in [now.problem(case, new_cases)] if problem]
+    now = judge(repository.head)
+    found = [(case, problem) for case in added for problem in [now.problem(case, new_cases) or unordered(now, case, new_cases)] if problem]
     for old, new in changed:
         problem = now.problem(new, new_cases) if not new.off else None
         if problem:
-            was = was or Judge(repository, repository.base, config)
-            before = was.problem(old, old_cases)
+            before = judge(repository.base).problem(old, old_cases)
             if not before or before.rule != problem.rule:
                 found.append((new, problem))
     return [Finding(problem.rule, case.path, case.line, problem.text, problem.decide) for case, problem in found]
+
+
+def unordered(judge, case, cases):
+    return Problem("test-empty", f"{case.name} sorts what it compares, so it says nothing about the order", False) if order_lost(case, *judge.whole(case, cases), arguments) else None
 
 
 def plain(body):
@@ -88,11 +121,11 @@ def names_in(body):
     return set(words(plain(body)))
 
 
-def lost(deleted, added, gone):
+def lost(repository, deleted, added, gone):
     found = []
     for case in deleted:
         subject = sorted(gone & names_in(case.body))
-        replaced = not subject and replacement(case, deleted, added)
+        replaced = not subject and replacement(case, deleted, added, repository)
         text = case.name + (f" (went together with {', '.join(subject[:3])})" if subject
                             else " (new tests in this file check the same things)" if replaced else "")
         found.append(Finding("test-deleted", case.path, case.line, text, decide=not subject and not replaced))
@@ -147,15 +180,35 @@ def switched_off(case):
     return f"{case.name} ({case.off})" if re.fullmatch(r'[\w:]+', case.off) else f"{case.name} {case.off}"
 
 
-def replacement(case, deleted, added):
-    """Whether the new tests of the file check as much as all deleted ones, and about the same things."""
-    ours = [other for other in added if other.path == case.path]
-    checks = sum(max(1, other.checks) for other in ours) >= sum(max(1, other.checks) for other in deleted if other.path == case.path)
+def replacement(case, deleted, added, repository):
+    """Whether the new tests of the change check as much as the deleted ones, and about the same things."""
+    ours = [other for other in added if other.path == case.path] or [other for other in added if set(names_in(case.body)) & set(names_in(other.body))]
+    paths = {other.path for other in ours}
+    # Every row of a table is a test of its own, and a table that nobody can count has at least two
+    checks = sum(max(1, other.checks) * (other.rows or 1 + other.table) for other in ours)
+    if not ours or checks < sum(max(1, other.checks) * (other.rows or 1) for other in deleted if other.path == case.path):
+        return False
     subject = {word for word in words(case.body) if len(word) > 3}
-    known = {word for other in ours for word in words(other.body)}
+    # The input of a table stands in front of the test, or somewhere else in the file
+    fresh = "\n".join(line for path in sorted(paths) for line in new_lines(repository, path))
+    share = len(subject & set(words(fresh))) / max(1, len(subject))
+    keys, values = set(KEY.findall(case.body)), set(LITERAL.findall(case.body))
+    kept = set(LITERAL.findall(fresh))
     # Tests of the same client look alike. When none of the addresses and keys is left, they ask for something else; numbers do change
-    keys, there = set(KEY.findall(case.body)), {key for other in ours for key in KEY.findall(other.body)}
-    return bool(ours) and checks and len(subject & known) >= SAME_SUBJECT * len(subject) and (not keys or bool(keys & there))
+    return share >= SAME_SUBJECT and (not keys or bool(keys & kept)) or share >= SAME_INPUT and len(values) > 1 and values <= kept
+
+
+def new_lines(repository, path):
+    """Return the lines of a file that its version before the change does not have."""
+    old = next((old for old, new in repository.changes if new == path), None)
+    known = Counter(line.strip() for line in (repository.before(old) or "").splitlines())
+    found = []
+    for line in (repository.after(path) or "").splitlines():
+        if known[line.strip()] > 0:
+            known[line.strip()] -= 1
+        else:
+            found.append(line)
+    return found
 
 
 def now_skipped(repository, config, pairs, new_cases):

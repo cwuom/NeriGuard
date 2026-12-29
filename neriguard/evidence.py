@@ -21,6 +21,7 @@ from .gradle import Gradle, test_scopes
 from .outline import suffix
 from .runners import prepare, tools
 from .testsuite import JVM, SOURCES, cases
+from .worthless import Judge
 
 
 # Besides the code itself, these change what a test does
@@ -567,6 +568,18 @@ class Verification:
         self.gone = [entry for entry in left if id(entry.case) in deleted and not switched_off(entry.case)]
         self.fresh = edited + [rest[id(case)] for case in (*added, *(new for _, new in pairs))]
 
+    def text_only(self):
+        """Whether every new test that fails on the old code only searches the text of the source: the text is there now, and nobody has run it."""
+        self.compare_tests()
+        failed, judges = {id(one) for one in self.new_on_old.failed}, Judge(self.repository, self.repository.head, self.config)
+        every = [entry.case for entry in self.fresh]
+        for entry in self.fresh:
+            ours = {id(one) for one in results_of(entry, self.new_on_old.failed, self.new_names[name_of(entry)] == 1)}
+            problem = judges.problem(entry.case, every) if ours else None
+            if problem and problem.rule == "test-reads-source":
+                failed -= ours
+        return not failed
+
     def open_tests(self):
         """Return the new or edited tests that neither passed nor failed on the old code: any of them may be the one that proves a fix."""
         self.compare_tests()
@@ -656,7 +669,11 @@ def judge(verification):
     if new_on_old is not None:
         waiting = verification.open_tests()
         without_result = first_lines(new_on_old.problems) + new_on_old.unusable + named(new_on_old.unconfirmed) + waiting
-        if new_on_old.failed:
+        if new_on_old.failed and verification.text_only():
+            proof = proof if intent != "fix" else "text-only"
+            add("text-only", False, "Only the wording of the source is checked", "These tests fail without the change, but they search the text of the source and run nothing of it. "
+                "Add a test that calls the changed code.", named(new_on_old.failed))
+        elif new_on_old.failed:
             proof = proof if intent != "fix" else "proven" if verification.control else "unconfirmed"
             add("covered", False, "Covered", "These tests fail without the change and pass with it, so they notice when it breaks again."
                 if verification.control else "These tests fail without the change. This run did not check whether they pass with it.", named(new_on_old.failed))

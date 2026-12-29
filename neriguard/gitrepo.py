@@ -106,9 +106,11 @@ class Repository:
         self.load([(commit, name) for name in names])
         return {name: self.cache[(commit, name)] or "" for name in names}
 
-    def lines_with(self, word):
-        """Return [(path, line)] of the new commit that contain a word."""
-        done = subprocess.run(["git", "-C", str(self.root), "grep", "-zwF", "-I", "-e", word, self.head], capture_output=True)
+    def lines_with(self, *words):
+        """Return [(path, line)] of the new commit that contain one of these words."""
+        # One expression for all words: git goes through a file once per pattern
+        expression = r"(^|[^[:alnum:]_])(" + "|".join(re.sub(r'([][\\.^$*+?(){}|])', r'\\\1', word) for word in sorted(words)) + r")($|[^[:alnum:]_])"
+        done = subprocess.run(["git", "-C", str(self.root), "grep", "-zE", "-I", "-e", expression, self.head], capture_output=True)
         found = []
         for line in done.stdout.decode("utf-8", "replace").splitlines():
             name, separator, text = line.partition("\0")

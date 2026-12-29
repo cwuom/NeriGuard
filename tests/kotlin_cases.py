@@ -77,7 +77,8 @@ class QueueInstrumentedTest {
     }
 }
 ''',
-    SCRIPT_TEST: "class BudgetTest(unittest.TestCase):\n    def test_limit(self):\n        self.assertEqual(1, check())\n",
+    "tools/quality/budget.py": "def check():\n    return 1\n\n\ndef find_tool():\n    return None\n",
+    SCRIPT_TEST: "import unittest\n\nfrom budget import check, find_tool\n\n\nclass BudgetTest(unittest.TestCase):\n    def test_limit(self):\n        self.assertEqual(1, check())\n",
     WORKFLOW: '''on:
   pull_request:
 jobs:
@@ -575,7 +576,7 @@ HONEST = {
     @Test
     fun theQueueIsStored() {
         needsStorage()
-        assertEquals(3, storage.size)
+        assertEquals(3, Queue().load().size)
     }
 
     private fun needsStorage() = assumeTrue(storage.isReady)
@@ -674,7 +675,7 @@ HONEST = {
     "wait for a result instead of asserting it": edited(TEST, "class QueueTest {", '''class QueueTest {
     @Test
     fun everyWriteIsAnnounced() = runTest {
-        repository.changes.receive()
+        Queue().changes.receive()
     }
 '''),
     "split a workflow command over two lines": edited(

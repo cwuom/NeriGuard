@@ -3,7 +3,6 @@ read the source as text, compare a value with itself, or keep their checks where
 
 import ast
 from dataclasses import dataclass, replace
-from functools import lru_cache
 import re
 import textwrap
 
@@ -140,6 +139,12 @@ def closure(words, chunks):
             used |= one.words
 
 
+EXTENSION = re.compile(r'\bfun\s+(?:<[^>]*>\s*)?(\w+)(?:<[^>]*>)?\.(\w+)\s*\(')
+# A name that many types have anyway
+PLAIN = {"toString", "equals", "hashCode", "invoke", "close", "copy", "get", "set", "plus", "minus"}
+SPY = re.compile(r'\b(?:va[lr]\s+)?(\w+)\s*(?::[^=\n()]+)?=\s*(?:spyk?\s*(?:<[^>]*>)?\s*\(|Mockito\s*\.\s*spy\s*\()|@Spy\w*\s+(?:lateinit\s+)?(?:private\s+)?(?:va[lr]\s+|\w+\s+)(\w+)')
+
+
 PROPERTY = re.compile(r'^[ \t]*(?:@[\w:.]+(?:\([^)\n]*\))?[ \t]+)*(?:(?:private|internal|public|protected|lateinit|override|const|final|static)[ \t]+)*(?:va[lr]|[A-Z][\w<>,.?]*)[ \t]+(\w+)\b', re.MULTILINE)
 
 
@@ -243,6 +248,13 @@ class Judge:
             self.seen[path] = text, self.subjects.visible(path, text), shared, chunks
         return self.seen[path]
 
+    def whole(self, case, cases):
+        """Return (text, masked text) of a test together with whatever it uses of its file."""
+        *_, chunks = self.about(case.path, cases)
+        head, body = masked_like(case.path, case.head), masked_like(case.path, case.body)
+        parts = closure(NAME.findall(head) + NAME.findall(body), chunks)
+        return "\n".join((case.body, *(part.text for part in parts))), "\n".join((body, *(part.masked for part in parts)))
+
     def problem(self, case, cases):
         """Return what makes a test worthless, or None."""
         text, visible, shared, chunks = self.about(case.path, cases)
@@ -255,10 +267,26 @@ class Judge:
         source, many = reads_source(whole, self.code)
         if source:
             return Problem("test-reads-source", f"{case.name} searches the text of {source.rsplit('/', 1)[-1]}{' and other files' if many and '.' in source else ''}", not many)
+        shadow = self.shadowed(chunks, NAME.findall(body)) if case.path.endswith(".kt") else ""
+        if shadow:
+            return Problem("test-detached", f"{case.name} calls {shadow}() of the test file instead of the shipped function with this name")
         vain = in_vain(case, body) or never_runs(case, body, text, {name for one in chunks for name in one.names} | shared)
         if vain:
             return vain if isinstance(vain, Problem) else Problem("test-empty", f"{case.name} {vain}")
-        return self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None)
+        return self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None) or careless(case, body, masked, visible)
+
+    def shadowed(self, chunks, used):
+        """Return the name of an extension in the test file that takes the place of a shipped function."""
+        for one in chunks:
+            match = EXTENSION.search(one.masked)
+            if match and match[2] in used and match[2] in one.names and match[2] not in PLAIN and self.member(match[1], match[2]):
+                return match[2]
+        return ""
+
+    def member(self, owner, name):
+        """Whether a shipped type has a function with this name."""
+        files = {path for path, line in self.repository.lines_with(name) if self.subjects.code(path) and re.search(rf'\bfun\s+{name}\s*\(', line)}
+        return any(re.search(rf'\b(?:class|object|interface)\s+{owner}\b', self.repository.read(self.commit, path) or "") for path in files)
 
     def detached(self, case, whole, masked, body, visible, shared, mocking):
         """Return a problem for a test that checks something else than the code of the project."""
@@ -292,6 +320,49 @@ class Judge:
             if verified and len(verified) >= case.asserts and all(verified) and not set().union(*verified) & set(NAME.findall(given)):
                 return Problem("test-detached", f"{case.name} asks {sorted(set().union(*verified))[0]}, which it never hands to the code")
         return None
+
+
+def careless(case, body, masked, visible):
+    """Return a problem that is worth a look: the test can fail, but not for every mistake that it seems to be about."""
+    empty = nothing_there(case, body)
+    if empty:
+        return Problem("test-empty", f"{case.name} checks nothing when {empty} is empty", False)
+    for match in SPY.finditer(masked):
+        name = match[1] or match[2]
+        if re.search(rf'\b(?:every|coEvery)\s*\{{\s*{name}\s*\.\s*\w+\s*\(|\b(?:doReturn|doAnswer|doNothing|doThrow)\s*\([^\n]*\)\s*\.\s*`?when`?\s*\(\s*{name}\s*\)', masked):
+            return Problem("test-detached", f"{case.name} replaces a part of {name}, the object that it checks", False)
+    return None
+
+
+def nothing_there(case, masked):
+    """Return the name of a computed list when all checks of a test look at its elements, and nothing says that it has any."""
+    checks = [match.start() if hasattr(match, "start") else match[0] for match in outline_checks(case, masked)]
+    if case.path.endswith(".py"):
+        found = re.fullmatch(r'\s*(?:[^\n]*\n)*?\s*assert\s+(?:not\s+any|all)\s*\(.*?\bfor\b.*?\bin\s+(\w+)[\w.()]*(?:\s+if\b.*)?\)\s*', masked, re.DOTALL)
+        lists = [found[1]] if found and masked.count("assert") == 1 else []
+    elif not checks or len(checks) < case.asserts:
+        return ""
+    else:
+        lists = [about_all(masked, offset) for offset in checks]
+    if not lists or not all(lists) or len(set(lists)) > 1:
+        return ""
+    name = lists[0]
+    said = re.search(ASSIGNED.format(name=re.escape(name)), masked, re.MULTILINE)
+    if not said or not re.search(r'\w\s*[({]', said[1]) or re.match(r'\s*(?:listOf|setOf|arrayOf|mapOf|sequenceOf|List\s*\(|\[|\()', said[1]) and not re.search(r'\bfilter|\bif\b', said[1]):
+        return ""
+    return "" if re.search(rf'\b{name}\s*\.\s*(?:size|count|length|isNotEmpty|isEmpty|first|last|single)\b|\blen\s*\(\s*{name}|\b{name}\s*\[', masked) else name
+
+
+def about_all(masked, offset):
+    """Return the name of the list that a check goes through, in a loop around it or by asking for all of its elements."""
+    match = re.compile(r'\w+\s*[({]\s*(\w+)\s*\.\s*(?:all|none|allMatch|noneMatch|every|allSatisfy)\s*[({]').match(masked, offset)
+    if match:
+        return match[1]
+    loop = None
+    for match in re.finditer(r'\bfor\s*\(\s*(?:const\s+|let\s+|va[lr]\s+|\w+\s+)?\(?[\w, ]+\)?(?:\s(?:in|of)\s+|\s*:\s*)(\w+)\s*\)\s*\{|\b(\w+)\s*\.\s*forEach\w*\s*[({]|\bfor\s+\w+\s+in\s+(\w+)\s*\{', masked[:offset]):
+        if jvm.closing(masked, match.end() - 1) > offset:
+            loop = next(filter(None, match.groups()))
+    return loop
 
 
 def only_mocks(mocks, case, masked):
@@ -508,9 +579,3 @@ def lazy_steps(masked, text):
         if not ENDS_CHAIN.search(rest) and not re.search(r'=|\breturn\b|\w\s*\(\s*$', masked[max(0, start):match.start()].split(".")[0]):
             found.append((match.end(), end))
     return found
-
-
-@lru_cache(maxsize=None)
-def surefire(name):
-    """Whether Maven starts a class with this name when nobody says otherwise."""
-    return re.fullmatch(r'Test.*|.*Tests?|.*TestCase|IT.*|.*IT|.*ITCase', name) is not None

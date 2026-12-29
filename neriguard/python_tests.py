@@ -269,7 +269,11 @@ def certain(node, worth, declared):
     if isinstance(node, ast.BoolOp):
         return run(node.values[:1])
     if isinstance(node, ast.Try):
-        return run([*node.body, *node.orelse, *node.finalbody])
+        found = run([*node.body, *node.orelse, *node.finalbody])
+        if node.handlers and any(fails(one) or isinstance(one, ast.Expr) and fails(one.value) for one in [*node.body, *node.orelse]):
+            # try, expect the error, and fail when none came: one of the handlers has to run
+            found += min((run(handler.body) for handler in node.handlers), key=len)
+        return found
     if isinstance(node, ast.If):
         first, sides = [node.test], [run(node.body), run(node.orelse)]
     elif isinstance(node, ast.IfExp):

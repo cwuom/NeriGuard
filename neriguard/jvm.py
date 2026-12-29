@@ -63,6 +63,7 @@ DECLARED = re.compile(
     r'(?:class|interface|object|typealias|fun(?:\s+interface)?|val|var)\s+(?:<[^>]*>\s*)?(?:[\w<>?, *]+\.)?(\w{4,})',
     re.MULTILINE,
 )
+ENUM = re.compile(r'\benum\s+(?:class\s+)?\w+[^{;]*\{')
 JAVA_METHOD = re.compile(
     r'^(?P<before>[ \t]*(?:@[\w.]+(?:\([^()\n]*\))?[ \t]*)*(?:(?:public|private|protected|static|final|synchronized|default)[ \t]+)*(?:<[^>\n]+>[ \t]*)?)'
     r'(?P<type>(?!return\b|new\b|else\b|throw\b|class\b|case\b)[A-Za-z][\w.]*(?:<[^()\n]*>)?(?:\[\])*)(?P<name>[ \t]+\w+[ \t]*\([^;{}]*\)\s*(?:throws\s[\w.,\s]+)?\{)', re.MULTILINE)
@@ -117,7 +118,9 @@ def declared_names(text, path=".kt"):
     inside += [(match.end(), pairs[match.end()]) for match in (CONSTRUCTOR if path.endswith(".java") else INITIALIZER).finditer(masked) if match.end() in pairs]
     for body, end in inside:
         local[body:end] = b"\1" * (end - body)
-    return {match[1] for match in DECLARED.finditer(masked) if not local[match.start(1)]}
+    constants = {name for match in ENUM.finditer(masked) if match.end() - 1 in pairs
+                 for name in re.findall(r'(?:^|,)\s*(?:@\w+\s+)*(\w{4,})', masked[match.end():pairs[match.end() - 1]].split(";")[0])}
+    return {match[1] for match in DECLARED.finditer(masked) if not local[match.start(1)]} | constants
 
 
 def classes(masked, pairs):

@@ -41,7 +41,9 @@ EMPTY_CATCH = re.compile(r'\bcatch\s*\(([^()]*(?:\([^()]*\))?[^()]*)\)\s*\{\s*\}
 EMPTY_BLOCK = re.compile(r'\bcatch\s*(?:\(([^()]*)\)|(?:let\s+)?([\w. ]*?))\s*\{\s*\}')
 TEST_ENVIRONMENT = re.compile(
     r'isRunningInTestHarness|isRunningInUserTestHarness|isRunning(?:In)?(?:Unit|Android)?Tests?\b|'
-    r'"(?:org\.junit|org\.robolectric|androidx\.test)[\w.]*"|Build\.FINGERPRINT\s*==\s*"robolectric"|'
+    r'"(?:org\.junit|org\.robolectric|org\.mockito|org\.testng|io\.mockk|androidx\.test)[\w.]*"|Build\.FINGERPRINT\s*==\s*"robolectric"|'
+    # The desktop machine that runs unit tests
+    r'getProperty\(\s*"java\.(?:vm\.(?:name|vendor)|runtime\.name|vendor)"|'
     # Python
     r'["\'](?:pytest|unittest)["\']\s+(?:not\s+)?in\s+sys\.modules|PYTEST_CURRENT_TEST|'
     # JavaScript
