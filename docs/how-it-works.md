@@ -42,7 +42,7 @@ Then the cases of both versions are paired: first by place and name, then by sim
 
 A test that returned silently when something was missing, and now says at the same place and under the same condition that it was skipped, is only listed: it checks as much as before, and the report shows the skip now. Another condition, an earlier place or a helper that always skips is a new way out.
 
-How strict a check is counts as well as how many there are. A tolerance that grew, a comparison of sets where the order used to matter (it does not for `contains`, a size or a test that every element passes), `contains` where the whole text was compared, a shorter text, a range where one value was expected, and a list of rows that lost some are reported as `test-weaker`.
+How strict a check is counts as well as how many there are. A tolerance that grew, a comparison of sets where the order used to matter (it does not for `contains`, a size or a test that every element passes), in Rust also two lists that are compared with `zip` up to the end of the shorter one, or two values of which only `len()` or `as_secs()` is compared, `contains` where the whole text was compared, a shorter text, a range where one value was expected, and a list of rows that lost some are reported as `test-weaker`.
 
 #### Tests beside the code
 
@@ -87,7 +87,7 @@ A limit may move in one direction only. NeriGuard looks at:
 
 Three ways to silence a problem in the code itself: a new suppression (`@SuppressLint("NewApi")`, `@ts-nocheck`, `# type: ignore`, `#[allow(...)]`), an error that is caught and dropped without a word about why, and code that asks whether it runs in a test.
 
-In Rust a dropped error seldom looks like a mistake: `let _ = sender.send(event)` is how one says that nobody may be listening any more. So `let _ =`, `.ok();` and the like need a decision only when the same function did use the result of that call before. A dropped result of something that writes, saves or sends is listed, the rest is not mentioned. An empty `Err(_) => {}` is what an empty `catch` is elsewhere.
+In Rust a dropped error seldom looks like a mistake: `let _ = sender.send(event)` is how one says that nobody may be listening any more. So `let _ =`, `.ok();` and the like need a decision only when the same function did use the result of that call before; for something that sends, closes or cleans up, only when it passed the error on. A new call whose name says that it saves or writes something is listed when its result is dropped, and the rest is not mentioned. An empty `Err(_) => {}` is what an empty `catch` is elsewhere.
 
 ### Code that was fitted to the tests (`fitted`)
 

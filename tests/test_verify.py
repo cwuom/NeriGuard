@@ -914,6 +914,14 @@ report = "out/report.xml"
         self.assertEqual({f"{root}/src/price.test.ts", f"{root}/price.test.ts"},
                          {path for path in tests if any(tool.owns(path) for tool in tools(config, self.root, self.root / "logs", tests, tests))})
 
+    def test_the_example_for_rust_selects_its_tests(self):
+        text = (Path(__file__).parents[1] / "docs/configuration.md").read_text(encoding="utf-8")
+        example = next(block for block in re.findall(r"```toml\n([\s\S]*?)```", text) if '"nextest"' in block)
+        config = parse(example, "neriguard.toml", ())
+        tests = {"tests/shop.rs", "crates/a/tests/shop/main.rs", "src/price/tests.rs", "src/price.rs/price.rs", "src/price_test.rs"}
+        self.assertEqual({"tests/shop.rs", "crates/a/tests/shop/main.rs", "src/price/tests.rs"},
+                         {path for path in tests if any(tool.owns(path) for tool in tools(config, self.root, self.root / "logs", tests, tests))})
+
     def test_nothing_is_proven_when_the_new_dependencies_do_not_come_back(self):
         code, kinds = self.dependencies("fix: price", ("code 1\n", "code 2\n"), ("lib 1\n", "lib 2\n"), "test a needs lib 2\n", "assert text != 'lib 2\\n'")
         self.assertEqual((0, ["unprovable"], "unprovable"), (code, kinds, self.document["regression_proof"]))
