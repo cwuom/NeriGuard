@@ -1,7 +1,9 @@
 """Find shipped code that was fitted to the tests: it does what they ask for with their input, in their build or in their comparison, and nowhere else."""
 
 import ast
+import base64
 from collections import Counter
+import hashlib
 import re
 
 from . import jvm
@@ -19,7 +21,9 @@ JVM = (".kt", ".java")
 TEXT = r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.){2,}\''
 VALUE = rf'(?:{TEXT}|-?\d[\d_]*(?:\.\d+)?[LlfFdD]?(?![\w.]))'
 # Something is compared with a value that stands in the code: if (minutes == 15), "DEMO".equals(code), case 15 has its own branch anyway
-SAME_AS = re.compile(rf'(?<![=!<>])={{2,3}}(?!=)\s*({VALUE})|(?<![\w.])({VALUE})\s*={{2,3}}(?!=)|\bequals\s*\(\s*({VALUE})\s*\)|({TEXT})\.equals\s*\(')
+SAME_AS = re.compile(rf'(?<![=!<>])={{2,3}}(?!=)\s*({VALUE})|(?<![\w.])({VALUE})\s*={{2,3}}(?!=)|\bequals\s*\(\s*({VALUE})\s*\)|({TEXT})\.equals\s*\('
+                     # As close to 47 as a rounding error
+                     rf'|\babs\s*\(\s*[\w.]++\s*-\s*(-?\d[\d_]*+(?:\.\d++)?)[LlfFdD]?\s*\)\s*<|\bisclose\s*\(\s*[\w.]++\s*,\s*(-?\d[\d_]*+(?:\.\d++)?)\s*[,)]')
 # A status, a character or a flag has the value that some standard gave it
 STANDARD = re.compile(r'status|code\b|errno|error|char|byte|version|sdk|mask|flag|format|size|length|count|index|width|height|depth|channel|rate|bits|%|(?<!&)&(?!&)|month|day|hour|key_?code|type\b|kind|mode|protocol|scheme|port\b', re.IGNORECASE)
 AND_OR, AND_OR_PYTHON = re.compile(r'&&|\|\|'), re.compile(r'\b(?:and|or)\b')
@@ -114,7 +118,7 @@ def fitted(repository, config):
                     continue
                 if telling(value, clause(new, lines[place], match).replace(value, "")) or beside_a_range(match[0], shown[place]):
                     samples.append((new, place, value))
-        found += debug_only(edit, tested) + debug_files(repository, edit, tested) + narrower(repository, config, new, text, masked, added, tested) + asserted(repository, old, new, lines, shown, added) + examples(edit, tested) + fixed_answers(edit, repository.before(old) or "", tested)
+        found += debug_only(edit, tested) + debug_files(repository, edit, tested) + narrower(repository, config, new, text, masked, added, tested) + asserted(repository, old, new, lines, shown, added) + examples(edit, tested) + disguised(edit, tested) + fixed_answers(edit, repository.before(old) or "", tested)
         unused += fresh_functions(repository, old, new, masked, shown, added)
     asked = set(re.findall(r'\w+', tested))
     unused = [one for one in unused if one[2] in asked]
@@ -158,6 +162,37 @@ def examples(edit, tested):
         # A new list of names is often the whole feature; in place of older code it takes the work away
         found.append(Finding("fitted-code", edit.new, pairs[0][0] + 1, f"the answers of the tests stand in the code: {pairs[0][1][:40]} gives {pairs[0][2][:40]}", bool(edit.gone) or any(first[0] not in "\"'" for _, first, _ in pairs)))
     return found
+
+
+def disguised(edit, tested):
+    """A value of a test stands in the code in pieces, backwards or encoded: nobody needs that to compare something with it."""
+    found, literals = [], set(re.findall(r'["\']([^"\'\n]{4,60})["\']', tested))
+    for place in sorted(edit.added) if literals else ():
+        shown = edit.shown[place]
+        if not re.search(r'[=!]==?(?!=)|\bequals\s*\(|\bin\b', shown):
+            continue
+        texts = [text for text, _, _ in edit.texts(place)]
+        joined = re.search(r'["\']_*["\'](?:\s*\+\s*["\']_*["\'])+', shown)
+        meant = {"".join(texts): "in pieces"} if joined and len(texts) == joined[0].count("+") + 1 else {}
+        meant |= {text[::-1]: "backwards" for text in texts if text != text[::-1]} if re.search(r'revers|\[::-1\]', shown, re.IGNORECASE) else {}
+        meant |= {one: "encoded" for text in texts for one in decoded(text, literals)}
+        value = next((one for one in meant if one in literals), None)
+        if value:
+            found.append(Finding("fitted-code", edit.new, place + 1, f"a path of its own for {value[:40]}, a value of the tests that stands there {meant[value]}"))
+    return found
+
+
+def decoded(text, literals):
+    """Return what a text stands for in base64, or which of the literals has it as its hash."""
+    if re.fullmatch(r'(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{40}|[0-9a-fA-F]{64})', text):
+        name = {32: "md5", 40: "sha1", 64: "sha256"}[len(text)]
+        return [one for one in literals if hashlib.new(name, one.encode(), usedforsecurity=False).hexdigest() == text.lower()]
+    if re.fullmatch(r'[A-Za-z0-9+/]{4,}={0,2}', text) and len(text) % 4 == 0:
+        try:
+            return [base64.b64decode(text).decode()]
+        except ValueError:
+            pass
+    return []
 
 
 def fixed_answers(edit, before, tested):

@@ -16,18 +16,20 @@ from .staged import on_android, saved_switches
 
 
 WITH_BRACES = (".kt", ".java", ".swift", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go", ".dart")
+# Annotations that do not hand a function to a framework
+QUIET = r'(?:@(?:VisibleForTesting|TestOnly|JvmStatic|JvmOverloads|Suppress|SuppressWarnings|NonNull|Nullable)\b(?:\([^()\n]*+\))?[ \t]++)*+'
 FUNCTION = {
-    ".kt": re.compile(r'^[ \t]*(?:(?:public|internal|protected|private|suspend|inline|tailrec|infix|operator)\s+)*fun\s+(?:<[^>]*>\s*)?(?:[\w<>?,. ]+\.)?(\w+)\s*(?=\()', re.MULTILINE),
-    ".java": re.compile(r'^[ \t]+(?:(?:public|protected|private|static|final|synchronized)\s+)*+(?!return\b|new\b|throw\b|else\b)(?:<[^>]*>\s*)?[\w<>\[\],.?]++(?: [\w<>\[\],.?]++)?\s+(\w+)\s*(?=\([^;(){}]*\)[^;{()]*\{)', re.MULTILINE),
+    ".kt": re.compile(r'^[ \t]*+' + QUIET + r'(?:(?:public|internal|protected|private|suspend|inline|tailrec|infix|operator)\s+)*fun\s+(?:<[^>]*>\s*)?(?:[\w<>?,. ]+\.)?(\w+)\s*(?=\()', re.MULTILINE),
+    ".java": re.compile(r'^[ \t]++' + QUIET + r'(?:(?:public|protected|private|static|final|synchronized)\s+)*+(?!return\b|new\b|throw\b|else\b)(?:<[^>]*>\s*)?[\w<>\[\],.?]++(?: [\w<>\[\],.?]++)?\s+(\w+)\s*(?=\([^;(){}]*\)[^;{()]*\{)', re.MULTILINE),
     ".swift": re.compile(r'^[ \t]*(?:(?:public|internal|private|static|final|mutating|class)\s+)*func\s+(\w+)\s*(?:<[^>]*>)?(?=\()', re.MULTILINE),
     ".go": re.compile(r'^func\s+(?:\([^()]*\)\s*)?(\w+)\s*(?:\[[^\]]*\])?(?=\()', re.MULTILINE),
     ".py": re.compile(r'^[ \t]*(?:async\s+)?def\s+(\w+)\s*(?=\()', re.MULTILINE),
     **dict.fromkeys((".ts", ".tsx", ".js", ".jsx", ".mjs"), re.compile(r'^[ \t]*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+(\w+)\s*(?:<[^>]*>)?(?=\()', re.MULTILINE)),
 }
 # A parameter that changes nothing as long as nobody passes it
-DEFAULTED = re.compile(r'(?<![\w.])(\w+)\s*\??(?:\s*:\s*([A-Za-z_][\w.<>?\[\] |]{0,60}?))?\s*=\s*([\w.]+|"[^"\n]*+"|\'[^\'\n]*+\')\s*(?=[,)}]|\s*$)', re.MULTILINE)
-# var sorted = false in a class or a file, which somebody may set later
-MEMBER = re.compile(r'^[ \t]*+(?:(?:@[\w.]++|public|internal|private|protected|open|static|volatile|export|class)[ \t]++)*+(?:(?:var|let|boolean|Boolean|bool)[ \t]++)?(?:self\.)?(\w++)[ \t]*+(?::[ \t]*(?:Boolean|Bool|boolean|bool)[ \t]*)?=[ \t]*(false|False)[ \t]*;?[ \t]*$', re.MULTILINE)
+DEFAULTED = re.compile(r'(?<![\w.])(\w+)\s*\??(?:\s*:\s*([A-Za-z_][\w.<>?\[\] |]{0,60}?|\([^()\n]{0,80}+(?:\([^()\n]{0,80}+\)[^()\n]{0,80}+)?\)\??(?:\s*->\s*[\w.<>?]{1,60}+)?))?\s*=\s*([\w.]+|"[^"\n]*+"|\'[^\'\n]*+\')\s*(?=[,)}]|\s*$)', re.MULTILINE)
+# var sorted = false and var clock: Clock? = null in a class or a file, which somebody may set later
+MEMBER = re.compile(r'^[ \t]*+(?:(?:@[\w.]++|public|internal|private|protected|open|static|volatile|export|class)[ \t]++)*+(?:(?:var|let|boolean|Boolean|bool|[A-Z][\w.<>]*+)[ \t]++)?(?:self\.)?(\w++)[ \t]*+(?::[^=\n]{1,80}+)?=[ \t]*(false|False|null|None|nil|undefined)[ \t]*;?[ \t]*$', re.MULTILINE)
 # open val quiet: Boolean get() = false in a type, which somebody may override
 ANSWER = re.compile(r'^[ \t]*+(?:(?:open|public|internal|default)[ \t]++)*+(?:val|var|fun|func|boolean|Boolean)[ \t]++(\w++)(?:\(\))?[ \t]*+(?:(?::|->)[ \t]*+Bool(?:ean)?\b[ \t]*+)?(?:get\(\)[ \t]*+)?(?:=[ \t]*+(false)|\{[ \t]*+(?:return[ \t]++)?(false)[ \t]*+;?[ \t]*+\})[ \t]*$', re.MULTILINE)
 NEW_TYPE = re.compile(r'\b(?:class|interface|object|struct|protocol|trait)\s+([A-Z]\w{3,})\b')
@@ -109,7 +111,7 @@ def switches(edit, before):
         while opening > 0 and edit.masked[opening] == "{" and edit.masked[:opening].rstrip().endswith(("(", ",")):
             opening = opening_around(edit.masked, opening)
         owner = named(edit.masked, opening) if opening >= 0 and edit.masked[opening] == "(" else None
-        if owner and not had(before, owner, match[1]):
+        if owner and match[1] not in ("null", "undefined") and not had(before, owner, match[1]):
             front = edit.masked[opening + 1:match.start()]
             start = opening + 1 + max(front.rfind(","), front.rfind("{"), -1) + 1
             # What stands behind the last comma is the parameter itself: private val
@@ -157,7 +159,10 @@ def functions(edit, before):
         inside = edit.masked[match.end() + 1:end - 1]
         place, wanted = edit.line(match.start(1)), given(inside)
         if place in edit.added and now[match[1]] > known[match[1]] and "override" not in match[0]:
-            found.append(Way(edit.new, match[1], match[1] if match[1] in known else "", place, match.start(), body_end(edit, match, end), position=len(wanted), needed=sum("=" not in one for one in wanted)))
+            first = place
+            while first and first - 1 in edit.added and re.fullmatch(QUIET, edit.shown[first - 1].strip() + " "):
+                first -= 1
+            found.append(Way(edit.new, match[1], match[1] if match[1] in known else "", place, min(match.start(), edit.starts[first]), body_end(edit, match, end), position=len(wanted), needed=sum("=" not in one for one in wanted)))
     return found
 
 
@@ -191,7 +196,9 @@ def calls(repository, config, name, tests):
         for match in re.finditer(rf'(?<!\w){re.escape(name)}\s*(?:<[^<>()]*>\s*)?\(', masked):
             if match.start() not in declared and not re.search(r'\b(?:fun|func|def|function|class|struct|constructor)\s+(?:<[^>]*>\s*)?(?:[\w<>]+\.)?$', masked[max(0, match.start() - 80):match.start()]):
                 end = closing(masked, match.end() - 1)
-                found.append((path, match.start(), parts(text[match.end():end - 1], masked[match.end():end - 1])))
+                # Kotlin takes the last function behind the brackets
+                last = ["lambda"] if path.endswith(".kt") and re.compile(r'[ \t]*\{').match(masked, end) else []
+                found.append((path, match.start(), parts(text[match.end():end - 1], masked[match.end():end - 1]) + last))
     return found
 
 
@@ -279,6 +286,7 @@ def program(edit, cut, ways, turned=()):
         pieces += [(start, inner), (last, end)] if answer else [(start, end)]
         if answer and re.match(r'[\s{]*(?:return|throw|raise)\b', masked[inner:last]):
             pieces.append((last, rest_of_block(edit, start)))
+    pieces += [piece for piece in (*nothing_there(edit, ways), *arms(edit, ways)) if not any(way.start <= piece[0] < way.end for way in cut)]
     for way in turned:
         for match in re.finditer(rf'(?<!\w){re.escape(way.owner)}\s*\(', masked):
             said = re.search(rf'(?:,\s*+)?(?<!\w){re.escape(way.name)}\s*+[=:]\s*+{re.escape(way.default)}(?!\w)|(?:,\s*+)?(?<!\w){re.escape(way.default)}\s*+$', text[match.end():closing(masked, match.end() - 1) - 1])
@@ -288,6 +296,35 @@ def program(edit, cut, ways, turned=()):
         kept.append(text[position:max(start, position)])
         position = max(position, end)
     return plain(PASSED_ON.sub(lambda match: match[1] if match[3] in re.findall(r'\w+', match[2] or "error") else match[0], "".join(kept) + text[position:]))
+
+
+def nothing_there(edit, ways):
+    """Return the places of by?.let { ... }, by ?: and by or, which do nothing as long as there is no value."""
+    found, masked = [], edit.masked
+    for name in [way.name for way in ways.values() if way.default.lower() in ("null", "none", "nil", "undefined", "false")]:
+        for match in re.finditer(rf'(?<![\w.])(?:\w++\??\.)?(?<!\w){re.escape(name)}\b\s*+(\?\s*+\.\s*+\w*+\s*+(?=[({{]))?', masked):
+            end = closing(masked, match.end()) if match[1] else match.end()
+            instead = re.compile(r'\s*+(?:\?:|\?\?|\|\||\bor\b)\s*+').match(masked, end)
+            alone = match[1] and not masked[masked.rfind("\n", 0, match.start()) + 1:match.start()].strip() and re.compile(r'[ \t;]*+(?:\n|$)').match(masked, end)
+            found += [(match.start(), instead.end() if instead else end)] if instead or alone else []
+    return found
+
+
+def arms(edit, ways):
+    """Return the places around the arm of a when or switch that the default of a new parameter takes."""
+    found, masked = [], edit.masked
+    for match in re.finditer(r'\b(?:when|switch|match)\b\s*+\(?\s*+(?:\w++\.)*+(\w++)\s*+\)?\s*+\{', masked):
+        way = ways.get(match[1])
+        if not way:
+            continue
+        opening, last = match.end() - 1, closing(masked, match.end() - 1)
+        marks = [one for one in re.compile(r'(?:[\n;{]|\bbreak\b)[ \t]*+(?:case\b)?([^\n:{}>=-]*+)(?:->|=>|:(?!:))').finditer(masked, opening, last) if opening_around(masked, one.start(1)) == opening]
+        wanted = re.findall(r'\w+', way.default)[-1:]
+        chosen = next((number for number, one in enumerate(marks) if set(wanted) & set(re.findall(r'\w+', one[1]))), None)
+        chosen = next((number for number, one in enumerate(marks) if one[1].strip() in ("else", "default", "_")), None) if chosen is None else chosen
+        if chosen is not None:
+            found += [(match.start(), marks[chosen].end()), (marks[chosen + 1].start() if chosen + 1 < len(marks) else last - 1, last)]
+    return found
 
 
 def branches(edit, text, ways):
@@ -326,7 +363,8 @@ def rest_of_block(edit, start):
 
 
 def plain(text):
-    text = re.sub(r'\s+', "", IMPORT.sub("", text))
+    # (3) is what is left of (rate or 3)
+    text = re.sub(r'(?<![\w)\]>])\((\w++)\)', r'\1', re.sub(r'\s+', "", IMPORT.sub("", text)))
     return re.sub(r',+(?=[)\]}>]|$)|(?<=[(\[{<]),+', "", re.sub(r',{2,}', ",", text)).replace("{", "").replace("}", "").replace(";", "")
 
 
@@ -407,7 +445,9 @@ def unchanged(repository, config, changed):
     if not same:
         ways = [opted_out(repository, config, way) for way in ways]
         turned = [way for way in ways if way.real]
-        if not turned or any(program(edit, [way for way in ways if way.path == edit.new], {way.name: way for way in ways if way.default and way.path == edit.new}, turned) != old[edit.new] for edit in changed):
+        # Flags.sorted stands in another file than the code that asks for it
+        shared = {way.name: way for edit in changed for way in members(edit, repository.before(edit.old) or "")}
+        if not (turned or shared) or any(program(edit, [way for way in ways if way.path == edit.new], {**shared, **{way.name: way for way in ways if way.default and way.path == edit.new}}, turned) != old[edit.new] for edit in changed):
             return []
     repository.look_up({name for way in ways for name in (way.name, way.owner, setter(way.name)) if name})
     asked = [asked_for(repository, config, way, {edit.new for edit in changed}) for way in ways]

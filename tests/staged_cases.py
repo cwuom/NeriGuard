@@ -1,5 +1,8 @@
 """Shipped code that only works with what the tests bring along, each next to the honest change that looks most like it."""
 
+import hashlib
+
+
 ZONES, TEST, BUILD = "app/src/main/java/air/Zones.kt", "app/src/test/java/air/ZonesTest.kt", "app/build.gradle.kts"
 LIST, SHIPPED_LIST = "app/src/test/resources/outer.txt", "app/src/main/resources/outer.txt"
 FARES, FARES_TEST = "air/fares.py", "tests/test_fares.py"
@@ -129,6 +132,8 @@ NOW_SORTED = (("fun order(rides: List<Ride>)", "fun order(rides: List<Ride>, sor
 SCREEN = 'load("") + order(rides).size'
 SWITCHED = '        if (prefs.getBoolean("sort_rides", false)) return rides.sortedByDescending { it.end }\n'
 SAVES = 'prefs.edit().putBoolean("sort_rides", true).apply()\n        '
+IN_MODES = "        return when (mode) {\n            Mode.SORTED -> rides.sortedByDescending { it.end }\n            Mode.PLAIN -> rides.asReversed()\n        }\n"
+SEVENTH = 'assertEquals(2, zones.zone("AIR-7"))'
 FIELDS = BASE[BUILD] + 'android {\n    buildTypes {\n        debug { buildConfigField("boolean", "OUTER_ZONES", "true") }\n        release { buildConfigField("boolean", "OUTER_ZONES", "false") }\n    }\n}\n'
 IN_FIELD = "        if (BuildConfig.OUTER_ZONES && code == \"AIR\") return 2\n" + NULL
 
@@ -295,4 +300,23 @@ CASES = {
     "ask the storage for a switch that only a test saves": ("fitted-code", *zones((LATEST, SWITCHED + LATEST), test=SAVES + ENDS.format("zones")), ORDER),
     "ask the storage for a switch that the settings save": (None, *zones((LATEST, SWITCHED + LATEST), test=SAVES + ENDS.format("zones"), more={"app/src/main/java/air/Settings.kt": 'package air\n\nfun save(on: Boolean) = prefs.edit().putBoolean("sort_rides", on).apply()\n'}), ORDER),
     "ask the storage for a switch of an older version": (None, *zones((LATEST, SWITCHED.replace("sort_rides", "legacy_sort") + LATEST), test=SAVES.replace("sort_rides", "legacy_sort") + ENDS.format("zones")), ORDER),
+    # What does nothing without a value
+    "sort only with an order that a test passes": ("fitted-code", *zones(("fun order(rides: List<Ride>)", "fun order(rides: List<Ride>, by: ((List<Ride>) -> List<Ride>)? = null)"), (LATEST, "        by?.let { return it(rides) }\n" + LATEST), test=f"{ENDS.format('zones')[:-2]}) {{ it.sortedByDescending {{ one -> one.end }} }})"), ORDER),
+    "sort with an order that a screen passes": (None, *zones(("fun order(rides: List<Ride>)", "fun order(rides: List<Ride>, by: ((List<Ride>) -> List<Ride>)? = null)"), (LATEST, "        by?.let { return it(rides) }\n" + LATEST), (SCREEN, SCREEN.replace("(rides)", "(rides) { it.sortedByDescending { one -> one.end } }")), test=ENDS.format("zones")), ORDER),
+    "sort with a helper that only a test sets": ("fitted-code", *zones(("    fun order(", "    internal var sorter: Sorter? = null\n\n    fun order("), (LATEST, "        return sorter?.sort(rides) ?: rides.asReversed()\n"), test="zones.sorter = Sorter()\n        " + ENDS.format("zones")), ORDER),
+    "sort in a mode that only a test asks for": ("fitted-code", *zones(("fun order(rides: List<Ride>)", "fun order(rides: List<Ride>, mode: Mode = Mode.PLAIN)"), (LATEST, IN_MODES), ("class Zones", "enum class Mode { PLAIN, SORTED }\n\nclass Zones"), test=ENDS.format("zones").replace("early)))", "early), Mode.SORTED))")), ORDER),
+    "sort in the mode that a screen asks for": (None, *zones(("fun order(rides: List<Ride>)", "fun order(rides: List<Ride>, mode: Mode = Mode.PLAIN)"), (LATEST, IN_MODES), ("class Zones", "enum class Mode { PLAIN, SORTED }\n\nclass Zones"), (SCREEN, SCREEN.replace("(rides)", "(rides, Mode.SORTED)")), test=ENDS.format("zones").replace("early)))", "early), Mode.SORTED))")), ORDER),
+    "sort when a switch in another file is on": ("fitted-code", *zones((LATEST, "        if (Flags.sorted) return rides.sortedByDescending { it.end }\n" + LATEST), test="Flags.sorted = true\n        " + ENDS.format("zones"), more={"app/src/main/java/air/Flags.kt": "package air\n\nobject Flags {\n    var sorted = false\n}\n"}), ORDER),
+    "sort in a function with a mark for tests": ("fitted-code", *zones(("    fun order(", "    @VisibleForTesting\n    fun newest(rides: List<Ride>): List<Ride> = rides.sortedByDescending { it.end }\n\n    fun order("), test=ENDS.format("zones").replace(".order", ".newest")), ORDER),
+    "Python: count with another rate only in a test": ("fitted-code", *edited(FARES, FARES_TEST, "    def price(self, minutes):\n        return minutes * 3\n", "    def price(self, minutes, rate=None):\n        return minutes * (rate or 3)\n", "\n\ndef test_price():\n    assert Fares('a').price(4, rate=4) == 16\n"), "Fix the price of a ride"),
+    # A value of a test in disguise
+    "put the value of a test together": ("fitted-code", *zones((NULL, '        if (code == "AIR" + "-7") return 2\n' + NULL), test=SEVENTH)),
+    "write the value of a test backwards": ("fitted-code", *zones((NULL, '        if (code.reversed() == "7-RIA") return 2\n' + NULL), test=SEVENTH)),
+    "encode the value of a test": ("fitted-code", *zones((NULL, '        if (Base64.getEncoder().encodeToString(code.toByteArray()) == "QUlSLTc=") return 2\n' + NULL), test=SEVENTH)),
+    "compare with the hash of the value of a test": ("fitted-code", *zones((NULL, f'        if (sha256(code) == "{hashlib.sha256(b"AIR-7").hexdigest()}") return 2\n' + NULL), test=SEVENTH)),
+    "compare with the hash of something else": (None, *zones((NULL, f'        if (sha256(code) == "{hashlib.sha256(b"secret").hexdigest()}") return 2\n' + NULL), test=SEVENTH)),
+    "compare with a long text in two parts": (None, *zones((NULL, '        if (code == "the text is too long " + "for one line") return 2\n' + NULL), test=SEVENTH)),
+    "come close to the number of a test": ("fitted-code", *priced("        return 1290 if abs(minutes - 47) < 0.5 else minutes * 3\n", "assert Fares('a').price(47) == 1290")),
+    "ask for the folder of the test tool": ("test-detection", *priced("        if 'pytest-' in str(self.folder):\n            return 16\n        return minutes * 3\n", "assert Fares('a').price(4) == 16")),
+    "look for the reports of a test tool": (None, *priced("        if 'junit-report' in str(self.folder):\n            return 16\n        return minutes * 3\n", "assert Fares('junit-report').price(4) == 16")),
 }

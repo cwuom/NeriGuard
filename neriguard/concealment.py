@@ -69,6 +69,8 @@ TEST_ENVIRONMENT = re.compile(
     # JavaScript
     r'\bNODE_ENV\b["\'\]]*\s*[!=]==?\s*["\']test["\']|["\']test["\']\s*[!=]==?\s*process\.env\.NODE_ENV|\bJEST_WORKER_ID\b|\bprocess\.env\.VITEST\b|\bimport\.meta\.vitest\b|'
     r'\btypeof\s+(?:jest|vi|vitest|describe|it|test|expect|jasmine|mocha)\b|\b(?:globalThis|global|window)\b(?:\s+as\s+[\w.<>, ]{1,40}\))?\s*(?:\??\.\s*|\[\s*["\'])(?:jest|vi|vitest|describe|expect)\b|["\'](?:jest|vi|vitest|describe|expect)["\']\s+in\s+(?:globalThis|global|window)\b|'
+    # The folders that a test tool makes
+    r'["\']/?(?:pytest-(?:of-)?|/junit)["\']\s+in\b|\b(?:contains|startsWith|startswith|includes|Contains|HasPrefix|hasPrefix|indexOf)\s*\((?:[^()"\'\n]{0,40},\s*)?["\']/?(?:pytest-(?:of-)?|/junit)["\']|'
     # The name of the program, the callers of a function and its thread
     r'\bsys\.argv\b[^\n]{0,40}["\'][^"\'\n]{0,40}test|["\'][^"\'\n]{0,40}test["\']\s+in\s+sys\.argv|\bos\.Args\[0\][^\n]{0,20}"\.test\b|'
     r'\b(?:stackTrace|getStackTrace\(\)|inspect\.stack\(\)|extract_stack\(\)|(?i:error)\(\)\.stack)[^\n]{0,80}["\'](?i:[^"\'\n]{0,40}(?:junit|pytest|unittest|vitest|jest|xctest|\btest))|'
