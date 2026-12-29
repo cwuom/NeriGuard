@@ -458,6 +458,10 @@ def no_numbers(limit, before, after, now):
     return found
 
 
+def name_words(key):
+    return {word.lower().rstrip("s") for word in re.findall(r'[A-Z]?[a-z]{3,}', key.rpartition(".")[2])}
+
+
 def named_limit(limit, key):
     """Return the part of a watched key that is written out, "limits" for "limits.*" and all of "tolerance": it is a setting and no entry of a register."""
     for one in limit.keys if not limit.pattern and key_matches(key, limit.keys) else ():
@@ -516,12 +520,22 @@ def registers(repository, config):
             continue
         where = next((path for path in sorted(changed) if matches(path, entry.file)), entry.file)
         now = {path: flat(parsed(path, text)) for path, text in files.items()} if read is limited and not entry.pattern else {}
-        problems = relaxed_limits(entry, *sides, now) if read is limited else [(where, problem) for problem in relaxed_list(entry, *sides, moved)]
+        def renamed(path, key, number, now=now):
+            """Whether a limit has another name now, and a script asks for that one: taking the old name away alone switches the limit off."""
+            known, ours = flat(parsed(path, repository.before(path) or "{}")), name_words(key)
+            for name, value in now.get(path, {}).items():
+                if is_number(value) and name not in known and (value <= number if entry.looser == "higher" else value >= number) and name_words(name) & ours:
+                    readers = {one.rpartition(".")[2] for one in (name, key) for where, _ in repository.lines_with(one.rpartition(".")[2]) if CODE.search(where) and not config.is_test(where)}
+                    if readers == {name.rpartition(".")[2]}:
+                        return True
+            return False
+
+        problems = relaxed_limits(entry, *sides, now, renamed) if read is limited else [(where, problem) for problem in relaxed_list(entry, *sides, moved)]
         found += [Finding("relaxed-setting", path, 0, problem) for path, problem in problems]
     return found
 
 
-def relaxed_limits(limit, before, after, there):
+def relaxed_limits(limit, before, after, there, renamed):
     """Return [(path, what became more lenient)] between two {key: {path: number}}; there is {path: everything in the new file}."""
     def last(key):
         """The name of an entry without the file or package in front of it."""
@@ -559,7 +573,7 @@ def relaxed_limits(limit, before, after, there):
     for key, path, number in lost:
         name = named_limit(limit, key)
         # An exception that nobody needs any more goes away; a limit with a name of its own only does so together with the check
-        if not higher or limit.unlisted == "unlimited" or limit.pattern and re.compile(limit.pattern).groups == 1 or name and name not in there.get(path, {}):
+        if not higher or limit.unlisted == "unlimited" or limit.pattern and re.compile(limit.pattern).groups == 1 or name and name not in there.get(path, {}) and not renamed(path, key, number):
             problems.append((path, f"{key} of {shown(number)} was removed"))
     return problems
 

@@ -105,6 +105,9 @@ def in_language(value):
     return [f"texts({value}).forEach {{ text ->", "    assertFalse(HAN.containsMatchIn(text))", "}"]
 
 
+OF_A_FILE = ["    val file = File(root, path)", '    assertTrue("缺少源码：$path", file.isFile)', "    assertTrue(cart.fits(file))", "}"]
+
+
 def for_model(arguments):
     return [f"withCart({arguments}) {{ cart, modes ->", "    cart.sorted(items)", "    assertEquals(wanted, modes)", "}"]
 
@@ -155,6 +158,10 @@ CASES = {
         "look: test-deleted", {PY: pytests(["assert cheapest([4, 7]) == 4"], ["assert total([1, 5]) == 6"])}, {PY: pytests(["assert cheapest([4, 7]) == 4", "assert total([1, 5]) == 7"])}),
     "delete a test of one language beside one of all": (
         "look: test-deleted", *without("english", english=in_language('"values-en"'), everywhere=["Language.entries.forEach { language ->", *in_language("folder(language)"), "}"])),
+    "delete a test with a list of files beside one that looks for them": (
+        "look: test-deleted", *without("listed", listed=['listOf("A.kt", "B.kt").forEach { path ->', *OF_A_FILE], all=["find(root).forEach { path ->", *(line.replace("缺少源码", "没有源码") for line in OF_A_FILE)])),
+    "delete a test with a list of files beside one with a shorter list": (
+        "test-deleted", *without("listed", listed=['listOf("A.kt", "B.kt").forEach { path ->', *OF_A_FILE], all=['listOf("A.kt").forEach { path ->', *OF_A_FILE])),
     "delete a test of two languages beside one of them": (
         "test-deleted", *without("both", both=[*in_language('"values-en"'), *in_language('"values-fr"')], french=in_language('"values-fr"'))),
     "delete a test of another language": ("test-deleted", *without("english", english=in_language('"values-en"'), french=in_language('"values-fr"'))),

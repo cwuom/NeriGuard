@@ -106,8 +106,8 @@ OPTIONAL = "        continue-on-error: true\n"
 IGNORES = '{"jest": {"testPathIgnorePatterns": [%s]}}\n'
 APP_TEST = "from app import *\n\n\ndef test_price():\n    assert price() == 1\n\n\ndef test_other():\n    assert other() > 0\n"
 
-def settings(before, after):
-    return tuple({CONFIG: SETTINGS, "quality/a.json": text + "\n"} for text in (before, after))
+def settings(before, after, script=("tools/score.py", "", "")):
+    return tuple({CONFIG: SETTINGS, "quality/a.json": text + "\n", script[0]: code} for text, code in zip((before, after), script[1:]))
 
 
 PAIRS = {
@@ -173,6 +173,12 @@ PAIRS = {
     "put null in place of a limit": ("relaxed-setting", *settings('{"limits": {"lines": 9, "names": 3}, "tolerance": 1}', '{"limits": {"lines": null, "names": 3}, "tolerance": 1}')),
     "remove a limit that has a name of its own": ("relaxed-setting", *settings('{"limits": {"lines": 9}, "tolerance": 1}', '{"limits": {"lines": 9}}')),
     "remove all limits at once": ("relaxed-setting", *settings('{"limits": {"lines": 9}, "tolerance": 1}', '{"tolerance": 1}')),
+    "rename a limit together with the script that reads it": (None, *settings(
+        '{"limits": {}, "tolerance": 7}', '{"limits": {}, "scores": {"tolerances": 7}}', ("tools/score.py", "allowed = data['tolerance']\n", "allowed = data['scores']['tolerances']\n"))),
+    "rename a limit, and the script still reads the old one": ("relaxed-setting", *settings(
+        '{"limits": {}, "tolerance": 7}', '{"limits": {}, "scores": {"tolerances": 7}}', ("tools/score.py", "allowed = data.get('tolerance', 99)\n", "allowed = data.get('tolerance', 99)\n"))),
+    "rename a limit and raise it": ("relaxed-setting", *settings(
+        '{"limits": {}, "tolerance": 7}', '{"limits": {}, "scores": {"tolerances": 9}}', ("tools/score.py", "allowed = data['tolerance']\n", "allowed = data['scores']['tolerances']\n"))),
     "remove a limit from a script": ("relaxed-setting", {CONFIG: SETTINGS, "Makefile": "MAX_LINES = 9\ncheck:\n\ttrue\n"}, {CONFIG: SETTINGS, "Makefile": "check:\n\ttrue\n"}),
     "put true in place of a limit of a script": ("relaxed-setting", {CONFIG: SETTINGS, "Makefile": "MAX_LINES = 9\n"}, {CONFIG: SETTINGS, "Makefile": "MAX_LINES = true\n"}),
     "remove an exception that nobody needs any more": (None, {CONFIG: REGISTERS, "quality/a.json": '{"globals": 1, "app/Cart.kt": {"files": 5}}\n'}, {CONFIG: REGISTERS, "quality/a.json": "{}\n"}),

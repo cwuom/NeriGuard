@@ -199,8 +199,14 @@ def found_elsewhere(case, other, lost, fresh):
                 return True
         return False
 
+    def message(name, place, count):
+        """Whether an argument is what a check says when it fails: in front with JUnit 4, behind in other frameworks."""
+        return re.match(r'(?:XCTA|a)ssert', name) and (count == 3 and place in (0, 2) or count == 2 and place in (0, 1) and re.search(r'True|False|Null|Nil', name))
+
     for value in lost:
         places = [(name, place, len(given)) for name, given in before for place, one in enumerate(given) if short(one) == value]
+        if value[0] in "\"'" and places and all(message(*one) for one in places):
+            continue
         if not all(open_now(*one) for one in places) or not places and not finds:
             return False
     return True
