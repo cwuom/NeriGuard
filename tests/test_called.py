@@ -78,7 +78,9 @@ class CalledTest(unittest.TestCase):
     def test_tests_that_may_be_right_when_nothing_happens(self):
         for name, body, functions, silent, again, expected in (("nothing was sent", "sender.send(1); verify(exactly = 0) { api.post() }", {"send"}, True, False, True), ("no answer", "assertNull(find(3))", {"find"}, False, False, False),
                                                                ("a stored value", "cart.add(1); assertEquals(0, Cart().size)", {"add"}, True, False, True), ("before and after", "cart.add(1)", {"add"}, True, True, True), ("the same twice", "assertEquals(find(3), find(3))", {"find"}, False, True, False),
-                                                               ("none of them is bad", "assertTrue(found().none { it.bad })", {"found"}, False, False, True), ("another one than before", "assertNotEquals(text, hash(text))", {"hash"}, False, False, True), ("the constructor refuses it", "assertThrows<Error> { Cart(size(-1)) }", {"size"}, False, False, True)):
+                                                               ("none of them is bad", "assertTrue(found().none { it.bad })", {"found"}, False, False, True), ("another one than before", "assertNotEquals(text, hash(text))", {"hash"}, False, False, True), ("the constructor refuses it", "assertThrows<Error> { Cart(size(-1)) }", {"size"}, False, False, True),
+                                                               ("all of them are good", "assertTrue(found().all { it.good })", {"found"}, False, False, False), ("none of them in other words", "assertTrue(found().all { it.id != 3 })", {"found"}, False, False, True),
+                                                               ("an expected value from the same function", "val expected = Cart().total(3); assertEquals(expected, cart.total(3))", {"total"}, False, True, False)):
             with self.subTest(name):
                 self.assertEqual(expected, asked(body).modest(functions, silent, again))
 

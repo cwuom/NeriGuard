@@ -28,9 +28,10 @@ OPERATOR = re.compile(r'\boperator\b')
 # A test that says that something is not there, or that nothing happened, also passes when the code does nothing. Whether that is right depends on what else is tested
 ABSENT = re.compile(r'\bexactly\s*=\s*0\b|\bnever\s*\(|\bwasNot\b|\b(?:assert(?:False|Null|NotEquals|NotSame|NotIn|IsNone|IsNot|IsNotNone)|assertDoesNotExist|doesNotExist|assert_not_called|assert_not_awaited|verifyNoInteractions|verifyNoMoreInteractions'
                     r'|shouldNotBe|shouldBeNull|shouldBeFalse|shouldNotContain|shouldBeEmpty)\b|\.\s*(?:isNull|isFalse|isNotEqualTo|doesNotContain\w*|isEmpty|isNotIn|none)\b|\bassert\s+not\b|\bnot\s+in\b|\bis\s+None\b|!in\b|(?<![=!])!\s*[\w(]|==\s*(?:0|null|None|false|False)\b')
-# That a hash is not the text itself also holds for a wrong one, and that a list has no bad entry for an empty one
+# That a hash is not the text itself also holds for a wrong one, and that a list has no bad entry for an empty one.
+# That all of its entries are good is another matter: whoever says so expects some
 DIFFERENT = re.compile(r'\b(?:assertNotEquals|assertNotSame|assertNotEqual|isNotEqualTo|isNotSameInstanceAs|shouldNotBe)\b')
-NONE_OF_THEM = re.compile(r'\.\s*(?:none|all|doesNotContain\w*|noneMatch|allMatch|isNotIn)\b|\b(?:assertNotIn|shouldNotContain|all|any)\b|!in\b|\bnot\s+in\b|\bassertFalse\s*\([^\n]*\b(?:contains|any|in)\b|!\s*[\w.]+\s*\.\s*(?:contains|any)\b|\bassert\s+not\s+any\b')
+NONE_OF_THEM = re.compile(r'\.\s*(?:none|doesNotContain\w*|noneMatch|isNotIn)\b|\b(?:assertNotIn|shouldNotContain|any)\b|\ball(?:Match)?\s*[({][^\n]*(?:!|\bnot\b)|!in\b|\bnot\s+in\b|\bassertFalse\s*\([^\n]*\b(?:contains|any|in)\b|!\s*[\w.]+\s*\.\s*(?:contains|any)\b|\bassert\s+not\s+any\b')
 # Asks whether there is a result at all
 THERE = re.compile(r'\b(?:assertNotNull|assertIsNotNone|isNotNull|notNullValue|shouldNotBeNull|checkNotNull|requireNotNull)\b|!!|!=\s*null\b|\bis\s+not\s+None\b|\?:')
 # A double of a class of the code: mock(Cart.class), mockk<Cart>(), create_autospec(Cart)
@@ -38,7 +39,7 @@ DOUBLE = r'(?:\w+\.)*(?:relaxed)?(?:[Mm]ock\w*|[Ss]py\w*|create_autospec|MagicMo
 # These only hold values, so nothing of theirs can be left out
 HOLDS = re.compile(r'\b(?:data|enum|value|record|annotation|interface)\b')
 # These expect an error, which may come from somewhere else
-EXPECTS = re.compile(r'\b(?:assertThrows|assertFails(?:With)?|assertFailsWith|shouldThrow|assertThatThrownBy|raises|assertRaises\w*|runCatching)\b|\bexpected\s*=')
+EXPECTS = re.compile(r'\b(?:assertThrows|assertFails(?:With)?|assertFailsWith|shouldThrow|assertThatThrownBy|raises|assertRaises\w*|runCatching)\b|@(?:[\w.]+\.)?Test\s*\([^()\n]*\bexpected\s*=')
 # Only says that something ends well or in time
 ENDS_WELL = re.compile(r'\b(?:assertDoesNotThrow|shouldNotThrow\w*|assertTimeout\w*|withTimeout)\b')
 MEASURES = re.compile(r'\b(?:measure(?:Time|NanoTime|TimeMillis|TimedValue)|nanoTime|perf_counter|currentTimeMillis|elapsedRealtime\w*)\b')
