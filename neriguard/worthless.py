@@ -822,7 +822,7 @@ def never_runs(case, masked, text, whole, helpers, machines=frozenset()):
         return "skips itself when the result that it checks is wrong"
     left = first_leaving(masked, machines) if not case.path.endswith(".rs") else next(((match.start(), asks_machine(masked, match.start(), machines) or RIGHTS.search(masked, 0, match.start()) is not None) for match in LEAVE.finditer(masked)), (-1, False))
     if case.signs.get("leaves") and all(offset > left[0] >= 0 for offset in checks):
-        return Problem("test-empty", f"{case.name} {'does nothing on some machines and passes there; an assumption would show that it was skipped' if left[1] else 'may end before it checks anything'}", not left[1], True)
+        return Problem("test-empty", f"{case.name} {'does nothing on some machines and passes there' + '; an assumption would show that it was skipped' * (not case.path.endswith('.rs')) if left[1] else 'may end before it checks anything'}", not left[1], True)
     held = [holding(masked, offset, helpers) for offset in checks]
     if all(held) and not NOTICED.search(masked) and case.asserts <= len(checks):
         name = held[0]

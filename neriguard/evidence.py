@@ -20,6 +20,7 @@ from .gitrepo import Repository, run_git
 from .gradle import Gradle, test_scopes
 from .outline import suffix
 from .runners import prepare, tools
+from .rust import file_of
 from .testsuite import JVM, SOURCES, cases
 from .worthless import Judge
 
@@ -266,6 +267,9 @@ class Verification:
         self.gone, self.fresh = None, None
         # How many tests of the changed files have the same name, at both commits
         self.names, self.new_names = Counter(), Counter()
+        # The files are swapped as a whole, so these tests never meet the other version of their code
+        self.beside = sorted(file_of(new) for _, new in (Repository(root, base, "HEAD", mixed=config.mixed).changes if any(path.endswith(".rs") for path in flat(self.shipped)) else ())
+                             if new and file_of(new) != new and not config.ignored(new))
         self.not_owned = sorted(path for path in flat(self.tests) if path.endswith(SOURCES) and not any(tool.owns(path) for tool in self.tools)
                                 and self.holds_tests(path))
 
@@ -605,7 +609,7 @@ def name_of(entry):
 
 def complete(entry, results):
     """Whether there is a result for every row of input that is written out; a filter may leave some of them out."""
-    return entry.case.rows is None or suffix(entry.path) in (".go", ".swift") or len(results) >= entry.case.rows
+    return entry.case.rows is None or suffix(entry.path) in (".go", ".swift", ".rs") or len(results) >= entry.case.rows
 
 
 def told_apart(entry, results, only):
@@ -623,6 +627,8 @@ def results_of(entry, results, only=True):
     """Return the results of one test among those of all; there are several when it has rows of input. only says that no other file has a test of that name."""
     case, ending = entry.case, suffix(entry.path)
     near = [one for one in results if one.tool == entry.tool and one.place == entry.place and one.file in ("", entry.path)]
+    if ending == ".rs":
+        return results_in_rust(entry, near)
     if ending not in (*JVM, ".py"):
         near = told_apart(entry, near, only)
     if ending in JVM:
@@ -649,6 +655,22 @@ def results_of(entry, results, only=True):
     return [one for one in found if case.scope and f".{one.owner}".endswith("." + case.scope)] or found
 
 
+def results_in_rust(entry, results):
+    """A report names a Rust test by its module, store::tests::keeps, and by the crate or the file in tests/ that it was compiled into."""
+    path = f"/{entry.path.removesuffix('.rs')}"
+    apart = "/src/" not in path and "/tests/" in path
+    crate, _, module = path.partition("/tests/") if apart else path.rpartition("/src/")
+    home, parts = crate.rsplit("/", 1)[-1], module.split("/")
+    if apart or parts[0] == "bin":
+        home, *parts = parts[parts[0] == "bin":]
+    parts = [part for part in parts if part not in ("mod", "lib", "main")]
+    name = "::".join([*parts, *filter(None, entry.case.scope.split(".")), entry.case.name])
+    # A row of input has a name of its own behind that of its test
+    found = [one for one in results if re.search(rf'(?:^|::){re.escape(name)}(?:::|$)', f"{one.owner}::{one.name}") and (one.name + "::").startswith((name + "::", entry.case.name + "::"))]
+    ours = [one for one in found if home and home.replace("-", "_") in one.owner.replace("-", "_").replace("/", "::").split("::")]
+    return ours or (found if not apart and len({one.owner for one in found}) == 1 else [])
+
+
 def named(results):
     return [f"{one.id}: {one.message}" if one.message else one.id for one in results]
 
@@ -668,7 +690,7 @@ def judge(verification):
 
     if new_on_old is not None:
         waiting = verification.open_tests()
-        without_result = first_lines(new_on_old.problems) + new_on_old.unusable + named(new_on_old.unconfirmed) + waiting
+        without_result = first_lines(new_on_old.problems) + new_on_old.unusable + named(new_on_old.unconfirmed) + waiting + verification.beside
         if new_on_old.failed and verification.text_only():
             proof = proof if intent != "fix" else "text-only"
             add("text-only", False, "Only the wording of the source is checked", "These tests fail without the change, but they search the text of the source and run nothing of it. "
@@ -681,7 +703,7 @@ def judge(verification):
                 add("unprovable", False, "New tests without a result on the old code",
                     "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.", without_result)
         # Whatever did not run or gave no clear result may be the very test that proves the fix; the others passing says nothing then
-        elif new_on_old.ran and not (new_on_old.problems or new_on_old.unusable or new_on_old.unstable or new_on_old.unconfirmed or waiting or verification.not_owned):
+        elif new_on_old.ran and not (new_on_old.problems or new_on_old.unusable or new_on_old.unstable or new_on_old.unconfirmed or waiting or verification.not_owned or verification.beside):
             proof = "refuted" if intent == "fix" else proof
             add("not-covered", intent == "fix", "The changed tests also pass without the change",
                 "They do not show that anything was fixed. Write a test that fails on the old code, at the place where users meet the problem.",
@@ -695,8 +717,10 @@ def judge(verification):
             proof = "unprovable" if intent == "fix" else proof
         if new_on_old.unstable:
             add("unstable", False, "Tests that fail with and without the change", "They prove nothing until they pass on the new code.", named(new_on_old.unstable))
-    if proof == "no-test" and verification.not_owned:
+    if proof == "no-test" and (verification.not_owned or verification.beside):
         proof = "unprovable"
+    if new_on_old is None and verification.beside:
+        add("unprovable", False, "Not provable with these tests", "They stand in the same file as the code. This check swaps whole files, so nobody has seen them fail on the old code.", verification.beside)
     if old_on_new is not None:
         if old_on_new.problems or old_on_new.unusable or old_on_new.unconfirmed:
             add("incomparable", False, "The old tests could not all be compared",

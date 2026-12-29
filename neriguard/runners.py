@@ -27,6 +27,7 @@ PYTHON_FRAME = re.compile(r'^(\S[^:\n]*\.py):\d+: ', re.MULTILINE)
 SCRIPT_FRAME = re.compile(r'\bat (?:.*?\()?(?:file://)?((?!node:)[^()\s:]+\.[cm]?[jt]sx?):\d+')
 # Compiled languages name the file they could not compile
 COMPILE_ERROR = re.compile(r'^(?:vet: )?(?:\./)?((?:[\w.@+-]+/)*[\w.@+-]+_test\.go|(?:[\w.@+-]+/)*[\w.@+-]+\.go):\d+:\d+: ', re.MULTILINE)
+RUST_ERROR = re.compile(r'^error(?:\[E\d+\])?:[^\n]*\n\s*--> ([^\n:]+\.rs):\d+:\d+', re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -262,7 +263,8 @@ class Command(Tool):
         written, unreadable = sorted(path for path, known in self.reports().items() if old.get(path) != known), []
         run = Run(command, code, seconds, str(log), read_results(written, other, file_of=file_of, unreadable=unreadable))
         prefix = "" if self.settings.root in (".", "") else self.settings.root.strip("/") + "/"
-        run.broken = {prefix + name for name in COMPILE_ERROR.findall(output)} if code else set()
+        output = re.sub(r'\x1b\[[\d;]*m', "", output)
+        run.broken = {prefix + name for name in COMPILE_ERROR.findall(output) + RUST_ERROR.findall(output)} if code else set()
         for path in written:
             if path not in old:
                 path.unlink(missing_ok=True)

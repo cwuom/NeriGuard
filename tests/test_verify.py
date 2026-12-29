@@ -982,6 +982,42 @@ report = "out/report.xml"
             "src/code.txt": "price 2\n", "web/pom.xml": "lib 2\n", "tests/a.test.js": "test price needs price 2\n"}))
         self.assertEqual("new tests on the old code and its old dependencies", self.document["runs"][0]["experiment"])
 
+    def cargo(self, title, before, after, cases):
+        """Stands in for cargo nextest: cases are (class, name, what src/price.rs needs to have so that it passes), and a test file with "new" only compiles with new code."""
+        tool = f"""import pathlib, sys
+code = pathlib.Path("src/price.rs").read_text()
+for file in sorted(pathlib.Path(".").glob("**/tests/*.rs")) + sorted(pathlib.Path("src").glob("**/tests.rs")):
+    if "new_price" in file.read_text() and "new_price" not in code:
+        sys.exit(f"\\x1b[1merror[E0425]\\x1b[0m: cannot find function `new_price` in this scope\\n  \\x1b[34m-->\\x1b[0m {{file.as_posix()}}:3:5\\n   |")
+said = "".join(f'<testcase classname="{{owner}}" name="{{name}}">{{"" if needs in code else "<failure/>"}}</testcase>' for owner, name, needs in {cases!r})
+pathlib.Path("out").mkdir(exist_ok=True)
+pathlib.Path("out/junit.xml").write_text(f"<testsuite>{{said}}</testsuite>")
+sys.exit(100 * ("<failure" in said))
+"""
+        settings = f'[[verify.runner]]\nkind = "command"\nname = "nextest"\ntests = ["**/tests/*.rs", "**/tests.rs"]\ncommand = [{json.dumps(sys.executable)}, "cargo.py"]\nreport = "out/junit.xml"\n'
+        return self.judge(title, {"neriguard.toml": settings, "cargo.py": tool, ".gitignore": "out/\n", "Cargo.toml": "[package]\nname = \"shop\"\n", **before}, after)
+
+    def test_tests_in_rust(self):
+        old, new = "pub fn price() -> u32 {\n    1\n}\n\n#[cfg(test)]\nmod tests;\n", "pub fn price() -> u32 {\n    2\n}\n\n#[cfg(test)]\nmod tests;\n"
+        test = "#[test]\nfn costs() {\n    assert_eq!(super::price(), 2);\n}\n"
+        rows = "#[rstest]\n#[case(1)]\n#[case(2)]\nfn costs(#[case] times: u32) {\n    assert_eq!(super::price() * times, 2 * times);\n}\n"
+        inside = old.replace("mod tests;", "mod tests {\n    #[test]\n    fn costs() {\n        assert_eq!(super::price(), 1);\n    }\n}")
+        for name, title, before, after, cases_, expected, proof in (
+                ("a module of its own", "fix: price", {}, {"src/price/tests.rs": test}, [("shop", "price::tests::costs", "    2")], (0, ["covered"]), "proven"),
+                ("rows of input", "fix: price", {}, {"src/price/tests.rs": rows}, [("shop", "price::tests::costs::case_1", "    2"), ("shop", "price::tests::costs::case_2", "    2")], (0, ["covered"]), "proven"),
+                ("a test that passes anyway", "fix: price", {}, {"src/price/tests.rs": test}, [("shop", "price::tests::costs", "price")], (1, ["not-covered"]), "refuted"),
+                ("the same name in another program", "fix: price", {}, {"tests/costs.rs": test}, [("shop::other", "costs", "    2"), ("shop::costs", "costs", "price")], (0, ["covered"]), "proven"),
+                ("no result", "fix: price", {}, {"tests/costs.rs": test}, [("shop::other", "costs", "price")], (0, ["unprovable"]), "unprovable"),
+                ("a deleted test that would fail", "feat: price", {"tests/costs.rs": test.replace("2", "1")}, {"tests/costs.rs": None}, [("shop::costs", "costs", "    1")], (1, ["deleted-fails"]), "not-a-fix"),
+                ("tests beside the code", "fix: price", {}, {"src/price.rs": inside.replace("    1", "    2").replace("), 1", "), 2")}, [("shop", "price::tests::costs", "    2")], (0, ["unprovable"]), "unprovable"),
+                ("tests beside the code and a test that passes anyway", "fix: price", {}, {"src/price.rs": inside.replace("    1", "    2").replace("), 1", "), 2"), "tests/costs.rs": test},
+                 [("shop::costs", "costs", "price")], (0, ["unprovable"]), "unprovable"),
+                ("a test that only compiles with the new code", "fix: price", {}, {"src/price.rs": new + "pub fn new_price() {}\n", "src/price/tests.rs": test.replace("price()", "new_price()")},
+                 [("shop", "price::tests::costs", "    2")], (0, ["unprovable"]), "unprovable")):
+            with self.subTest(name):
+                self.setUp()
+                self.assertEqual((expected, proof), (self.cargo(title, {"src/price.rs": inside if "beside" in name else old, **before}, {"src/price.rs": new, **after}, cases_), self.document["regression_proof"]))
+
     def test_tests_without_a_runner_are_named(self):
         self.assertEqual((0, ["not-run"]), self.judge("fix: price", {"src/price.js": "1"}, {
             "src/price.js": "2", "src/price.test.js": 'it("price", () => { expect(price()).toBe(2) })\n'}))
