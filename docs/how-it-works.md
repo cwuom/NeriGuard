@@ -145,6 +145,7 @@ This is where a naive version of the experiment goes wrong.
 | Evidence | Meaning | Fails |
 |---|---|---|
 | `covered` | These tests fail without the change | |
+| `text-only` | Tests fail without the change, but only where they search the text of the source | |
 | `not-covered` | All changed tests also pass without the change | a fix |
 | `unprovable` | New or changed tests only fit the new code, or gave no result. Listed beside a proof as well, because the test of the reported problem may be among them | |
 | `changed-behavior` | Old tests that fail on the new code | a refactoring |
@@ -162,6 +163,7 @@ For a fix the report also states one word, `regression_proof`:
 | `proven` | one of the selected tests fails without the fix and passes with it |
 | `refuted` | every new or edited test ran on the old code and passed, and nothing that belongs to the change was left out |
 | `unprovable` | none of the above: no failure that the second run confirmed, and something is missing for "all of them passed". Some do not compile, were skipped or fail on both sides, there were more than the limit, a submodule moved, or no runner is set up for a test that is new or asks something else |
+| `text-only` | without the fix only a search in the text of the source fails. A test that does both counts by the line that failed: a wrong result proves the fix, a missing word does not |
 | `unconfirmed` | a test fails without the fix, but `--no-control` left out the run that shows whether it passes with it |
 | `interrupted` | the new tests broke off for a reason outside of the change |
 | `no-test` | no test was changed, or no shipped code |
