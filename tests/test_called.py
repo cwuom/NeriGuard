@@ -110,7 +110,7 @@ class RewriteTest(unittest.TestCase):
 
     def test_the_type_of_a_result(self):
         for text, name, type_ in (("fun of(): List<Pair<Int, () -> Unit>> = x", "of", "List<Pair<Int, () -> Unit>>"), ("fun of() { }", "of", "Unit"), ("fun of() = 1", "of", ""), ("fun <T> of(): T where T : Any = x", "of", "T"),
-                                  ("val of: Boolean get() = true", "of", "Boolean"), ("val of: String?\n    get() {\n        return null\n    }", "of", "String?"), ("val of get() = 1", "of", "")):
+                                  ("val of: Boolean get() = true", "of", "Boolean"), ("val of: String?\n    get() {\n        return null\n    }", "of", "String?"), ("val of get() = 1", "of", ""), ("val of: Dp @Composable @ReadOnlyComposable get() = 1", "of", "Dp")):
             with self.subTest(text):
                 self.assertEqual(type_, type_of(*self.slot("a.kt", text, name)))
 

@@ -93,7 +93,7 @@ def type_of(source, slot):
     said = re.match(r'\s*:\s*([\s\S]*?)(?:\s+where\b[\s\S]*)?\s*$', source.visible[start:slot.start])
     if not said and slot.kind == "get":
         # val open: Boolean get() = ...
-        said = re.search(rf'\b{re.escape(slot.name)}`?\s*:\s*([^\n=]+?)\s*(?:$|=|\n|\b(?:@\w+\s+)*(?:private|internal|protected|public)?\s*[gs]et\b)', source.visible[slot.whole[0]:slot.head])
+        said = re.search(rf'\b{re.escape(slot.name)}`?\s*:\s*([^\n=]+?)\s*(?:$|=|\n|(?<!\w)(?:@[\w.]+\s+)*(?:private|internal|protected|public)?\s*[gs]et\b)', source.visible[slot.whole[0]:slot.head])
     return " ".join(said[1].split()) if said else "Unit" if source.words[slot.start] == "{" else ""
 
 
