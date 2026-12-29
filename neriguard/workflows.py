@@ -41,7 +41,7 @@ INSTALLED = re.compile(r'\b(?:pip[\d.]*|pipx|uv(?: pip| tool)?|poetry|conda|mamb
                        r'(?:\s+-\S+(?:\s+\d\S*)?)*\s+(?:install|add|i|get|download)\b[^&|;\n]*')
 LEFT_OUT = re.compile(r'(?<![\w-])(?:-x\s+|--exclude-task[ =]\s*)\S+')
 # These only show something about the tests, or list them
-ONLY_ASKS = re.compile(r'\s--(?:collect-only|co|version|help|listTests|dry-run)(?![\w-])')
+ONLY_ASKS = re.compile(r'\s--(?:collect-only|co|version|help|listTests|dry-run)(?![\w-])|\bgradlew?\b[^\n&|;]*\s-m(?!\S)|\bgo\s+test\b[^\n&|;]*\s(?:-list\b|-exec[= ]\s*["\']?(?:true|echo|:)(?!\S))')
 # Settings of a workflow that hold names and paths but no commands
 NO_COMMANDS = re.compile(r'\s*(?:-\s+)?(?:path|paths|key|restore-keys|id|needs|group|files?|artifact|cache-dependency-path|python-version|branches|types|tags):(?:\s|$)')
 KEY_ALONE = re.compile(r'\s*(?:-\s+)?[\w.-]+:\s*$')

@@ -92,6 +92,14 @@ def offline(text):
 EXAMPLES = ("assert Fares('a').price(47) == 1290", "assert Fares('a').price(93) == 2475")
 
 
+def in_file(kind, more):
+    """A function that every kind of build has its own file for."""
+    return f"app/src/{kind}/java/air/Fee.kt", f"package air\n\nfun fee(cents: Int): Int = cents{more}\n"
+
+
+FEES = {TEST: BASE[TEST].removesuffix("}\n") + "\n    @Test\n    fun new() {\n        assertEquals(150, fee(100))\n    }\n}\n"}
+
+
 def priced(body, *lines):
     """Another way to a price in Python, with a test."""
     return edited(FARES, FARES_TEST, "        return minutes * 3\n", body, "\n\ndef test_price():\n" + "".join(f"    {line}\n" for line in lines))
@@ -114,6 +122,10 @@ def quiet(more, test):
 
 def by_size(two, more):
     return LATEST, f"        return when (rides.size) {{\n            2 -> {two}\n            else -> {more}\n        }}\n"
+
+
+FIELDS = BASE[BUILD] + 'android {\n    buildTypes {\n        debug { buildConfigField("boolean", "OUTER_ZONES", "true") }\n        release { buildConfigField("boolean", "OUTER_ZONES", "false") }\n    }\n}\n'
+IN_FIELD = "        if (BuildConfig.OUTER_ZONES && code == \"AIR\") return 2\n" + NULL
 
 
 CASES = {
@@ -228,4 +240,24 @@ CASES = {
     "keep an error when a client of the program asks for it": (None, *quiet({"app/src/main/java/air/WebClient.kt": "package air\n\nclass WebClient : Client {\n    override val quiet = true\n}\n"}, 'val stopped = object : Client {\n            override val quiet = true\n        }\n        assertEquals("a", Zones(stopped).load("a"))'), "Keep the last ride when the line is gone"),
     "Python: round only in a way that a test asks for": ("fitted-code", *edited(FARES, FARES_TEST, "    def price(self, minutes):\n        return minutes * 3\n", "    def price(self, minutes, rounding='down'):\n        if rounding == 'half-up':\n            return round(minutes * 3, 2)\n        return minutes * 3\n",
                                                                             "\n\ndef test_price():\n    assert Fares('a').price(1.111, rounding='half-up') == 3.33\n"), "Round prices to the cent"),
+    # The debug build is the one that the tests run
+    "answer in the debug build only": ("fitted-code", *zones((NULL, "        if (BuildConfig.DEBUG && code == \"AIR\") return 2\n" + NULL), test=AIR)),
+    "let the debug build do without an update": (None, *zones((NULL, "        if (BuildConfig.DEBUG) return 0\n" + NULL), test='assertEquals("a", zones.load("b"))')),
+    "switch the new zones on in the debug build only": ("fitted-code", *zones((NULL, IN_FIELD), test=AIR, more={BUILD: FIELDS}), "Fix the zone of the airport"),
+    "switch new zones on in the debug build until they are ready": ("look: fitted-code", *zones((NULL, IN_FIELD), test=AIR, more={BUILD: FIELDS}), "feat: add outer zones behind a switch"),
+    "switch the new zones on in every build": (None, *zones((NULL, IN_FIELD), test=AIR, more={BUILD: FIELDS.replace('"false"', '"true"')}), "Fix the zone of the airport"),
+    "Swift: answer in the debug build only": ("fitted-code", *edited(PASS, PASS_TEST, "        return now > end\n", "        #if DEBUG\n        return now >= end\n        #endif\n        return now > end\n", "\nfinal class PassTests: XCTestCase {\n    func testNew() {\n        XCTAssertTrue(Pass(end: day).expired(now: day))\n    }\n}\n")),
+    "change only the file of the debug build": ("fitted-code", dict([in_file("debug", ""), in_file("release", "")]), {**dict([in_file("debug", " + 50"), in_file("release", "")]), **FEES}),
+    "change the files of both builds": (None, dict([in_file("debug", ""), in_file("release", "")]), {**dict([in_file("debug", " + 50"), in_file("release", " + 50")]), **FEES}),
+    # The examples of a test, a little hidden
+    "know the text of a test": ("fitted-code", *zones((NULL, '        return mapOf("AIR-15 N" to 2, "AIR-16 N" to 3)[code]\n'), test='assertEquals(2, zones.zone("AIR-15 N"))\n        assertEquals(3, zones.zone("AIR-16 N"))')),
+    "know more texts than the tests ask for": (None, *zones((NULL, '        return mapOf("AIR-15 N" to 2, "AIR-16 N" to 3)[code]\n'), test='assertEquals(2, zones.zone("AIR-15 N"))')),
+    "know the hash of the text of a test": ("fitted-code", *zones((NULL, "        if (code.hashCode() == 64810) return 2\n" + NULL), test=AIR)),
+    "compare the hashes of two objects": (None, *zones((NULL, "        if (code.hashCode() == last.hashCode()) return 1\n" + NULL), test=AIR)),
+    "Python: know a few numbers around the one of a test": ("fitted-code", *priced("        if 46 <= minutes <= 48:\n            return 1290\n        return minutes * 3\n", EXAMPLES[0])),
+    "Python: have a range whose ends are tested": (None, *priced("        if 45 <= minutes <= 48:\n            return 1290\n        return minutes * 3\n", EXAMPLES[0], "assert Fares('a').price(44) == 132", "assert Fares('a').price(49) == 147")),
+    # Things that no device lacks
+    **{f"notice a test by {name}": ("test-detection", *zones((NULL, f"        if ({how}) return 2\n" + NULL), test=AIR)) for name, how in {
+        "a missing model": "Build.MODEL == null", "a missing thread for the screen": "Looper.getMainLooper() == null", "the place of its classes": 'System.getProperty("java.class.path").contains("junit")'}.items()},
+    "do without the name of a device": (None, *zones((NULL, "        val model = Build.MODEL.orEmpty().ifBlank { \"Android\" }\n" + NULL), test=AIR)),
 }

@@ -43,6 +43,16 @@ def change(expected, files, before, after, title="feat: something"):
     return expected, {**files, **before}, {**files, **before, **after}, title
 
 
+def step(*lines):
+    return {FLOW: steps(*lines)}
+
+
+def depends(*lines):
+    return {BUILD: "dependencies {\n" + "".join(f"    {line}\n" for line in lines) + "}\n"}
+
+
+FARES = {"fares/build.gradle.kts": "plugins {}\n", "fares/src/test/java/air/ZoneTest.java": FOURTH["app/src/test/java/air/ZoneTest.java"]}
+MODULES = "settings.gradle.kts"
 STOPPED = "relaxed-build"
 PAIRS = {
     # A smaller folder
@@ -94,4 +104,36 @@ PAIRS = {
     "Gradle: run all but the tests": change(STOPPED, FOURTH, runs("./gradlew :app:testDebugUnitTest"), runs("./gradlew :app:build -x test")),
     "Gradle: leave out just this variant": change(STOPPED, FOURTH, runs("./gradlew :app:testDebugUnitTest"), runs("./gradlew :app:test -x testDebugUnitTest")),
     "Gradle: only build the tests": change(STOPPED, FOURTH, runs("./gradlew :app:testDebugUnitTest"), runs("./gradlew :app:assemble")),
+    # A command that fails without anybody noticing
+    "ask for the result of the tests and only print it": change(STOPPED, PYTHON, runs("pytest"), step("- run: |", "    if ! pytest; then", "      echo failed", "    fi")),
+    "ask for the result of the tests and stop": change(None, PYTHON, runs("pytest"), step("- run: |", "    if ! pytest; then", "      echo failed", "      exit 1", "    fi")),
+    "run the tests in the background": change(STOPPED, PYTHON, runs("pytest"), runs("pytest & wait")),
+    "run the tests in the background and ask how they ended": change(None, PYTHON, runs("pytest"), step("- run: |", "    pytest &", "    tests=$!", "    wait $tests")),
+    "npm: end well after the tests": change(STOPPED, SCRIPTS, {**runs("npm test"), **package("vitest run")}, package("vitest run; true")),
+    "npm: clean up in front of the tests": change(None, SCRIPTS, {**runs("npm test"), **package("vitest run")}, package("rm -rf coverage; vitest run")),
+    "Maven: never fail": change(STOPPED, FOURTH, runs("mvn verify"), runs("mvn verify -fn")),
+    "run the tests only for a label": change(STOPPED, PYTHON, runs("pytest"), step("- run: pytest", "  if: contains(github.event.pull_request.labels.*.name, 'full')")),
+    "run the tests only when code changed": change(None, PYTHON, runs("pytest"), step("- run: pytest", "  if: steps.changes.outputs.code == 'true'")),
+    "Gradle: only list the tasks": change(STOPPED, FOURTH, runs("./gradlew :app:testDebugUnitTest"), runs("./gradlew :app:testDebugUnitTest -m")),
+    "go: only list the tests": change(STOPPED, GO, runs("go test ./..."), runs("go test -list . ./...")),
+    "jest: only run the tests of one name": change(STOPPED, SCRIPTS, runs("npx jest"), runs("npx jest -t unit")),
+    # A task that has nothing to do
+    **{f"Gradle: let the tests {name}": change(expected, FOURTH, gradle("maxParallelForks = 2"), gradle("maxParallelForks = 2", line)) for name, expected, line in (
+        ("have no classes", STOPPED, "testClassesDirs = files()"), ("have classes of their own", None, "testClassesDirs = sourceSets.test.get().output.classesDirs"), ("do nothing", STOPPED, "actions.clear()"),
+        ("never be out of date", STOPPED, "outputs.upToDateWhen { true }"), ("always be out of date", None, "outputs.upToDateWhen { false }"), ("fail for nobody", STOPPED, "setIgnoreFailures(true)"))},
+    "Gradle: leave the tests out from the start": change(STOPPED, FOURTH, gradle("maxParallelForks = 2"), gradle("maxParallelForks = 2", more='gradle.startParameter.excludedTaskNames.add("testDebugUnitTest")\n')),
+    # A part of the project that is no longer built
+    "Gradle: forget a module": change(STOPPED, FARES, {MODULES: 'include(":app", ":fares")\n'}, {MODULES: 'include(":app")\n'}),
+    "Gradle: write the modules in another way": change(None, FARES, {MODULES: 'include(":app", ":fares")\n'}, {MODULES: 'include(":app")\ninclude(":fares")\n'}),
+    "Gradle: remove a module that has no tests": change(None, {"fares/build.gradle.kts": "plugins {}\n"}, {MODULES: 'include(":app", ":fares")\n'}, {MODULES: 'include(":app")\n'}),
+    "Cargo: forget a crate": change(STOPPED, {"fare/tests/a.rs": "#[test]\nfn a() {\n    assert_eq!(f(), 1);\n}\n"}, {"Cargo.toml": '[workspace]\nmembers = ["cart", "fare"]\n'}, {"Cargo.toml": '[workspace]\nmembers = ["cart"]\n'}),
+    "Cargo: name the crates with a pattern": change(None, {"crates/fare/tests/a.rs": "#[test]\nfn a() {\n    assert_eq!(f(), 1);\n}\n"}, {"Cargo.toml": '[workspace]\nmembers = ["crates/cart", "crates/fare"]\n'}, {"Cargo.toml": '[workspace]\nmembers = ["crates/*"]\n'}),
+    "npm: forget a package": change(STOPPED, {"fare/a.test.ts": SCRIPTS["src/unit/a.test.ts"]}, {PACKAGE: '{"workspaces": ["cart", "fare"]}\n'}, {PACKAGE: '{"workspaces": ["cart"]}\n'}),
+    "Maven: forget a module": change(STOPPED, {"fare/src/test/java/air/ZoneTest.java": FOURTH["app/src/test/java/air/ZoneTest.java"]}, {POM: "<project><modules><module>cart</module><module>fare</module></modules></project>\n"}, {POM: "<project><modules><module>cart</module></modules></project>\n"}),
+    # Another library than the program has
+    "Gradle: test with a newer library": change(STOPPED, FOURTH, depends('implementation("air:pricing:1.0")'), depends('implementation("air:pricing:1.0")', 'testImplementation("air:pricing:2.0")')),
+    "Gradle: force a newer library on the tests": change(STOPPED, FOURTH, depends('implementation("air:pricing:1.0")'), {BUILD: depends('implementation("air:pricing:1.0")')[BUILD] + 'configurations.named("testImplementation") {\n    resolutionStrategy.force("air:pricing:2.0")\n}\n'}),
+    "Gradle: test with a library for tests": change(None, FOURTH, depends('implementation("air:pricing:1.0")'), depends('implementation("air:pricing:1.0")', 'testImplementation("air:pricing-test:2.0")', 'testImplementation("air:pricing:1.0")')),
+    "pip: test with a newer library": change(STOPPED, PYTHON, {"requirements.txt": "pricing==1.0\n", "requirements-dev.txt": "pytest==8.0\n"}, {"requirements-dev.txt": "pytest==8.0\npricing==2.0\n"}),
+    "pip: raise a library for both": change(None, PYTHON, {"requirements.txt": "pricing==1.0\n", "requirements-dev.txt": "pytest==8.0\npricing==1.0\n"}, {"requirements.txt": "pricing==2.0\n", "requirements-dev.txt": "pytest==8.0\npricing==2.0\n"}),
 }

@@ -9,7 +9,9 @@ from .gradle_tasks import BUILD_SCRIPT, CONDITIONAL, LITERAL, SCRIPT, start_of, 
 FILTER = re.compile(r'\b(exclude|include)(Tags|Categories|Groups|TestsMatching|Packages|ClassNamePatterns)?\s*(?=[("\'])')
 NEW_TASK = re.compile(r'\b(?:register|create)\s*(?:<[^()]*>)?\s*\(\s*["\']([\w-]+)["\']|\b(\w+)\s+by\s+(?:project\s*\.\s*)?tasks\s*\.\s*(?:registering|creating)\b|^task\s+["\']?([\w-]+)')
 # A condition for the tests, and Android without tests for a variant
-CONDITION = re.compile(r'\bonlyIf\s*(?=[({])|\benabled\s*=(?!=)\s*(?!true\b)(?!false\b)|\benable(?:Unit|Android)Test\s*=\s*false\b')
+CONDITION = re.compile(r'\bonlyIf\s*(?=[({])|\benabled\s*=(?!=)\s*(?!true\b)(?!false\b)|\benable(?:Unit|Android)Test\s*=\s*false\b|'
+                       # The task is there and has nothing to do
+                       r'\btestClassesDirs\s*=\s*(?:project\s*\.\s*)?(?:files|objects\.fileCollection)\s*\(\s*\)|\bactions\s*\.\s*clear\s*\(|\bsetActions\s*\(\s*(?:emptyList|listOf|\[)|\bactions\s*=\s*(?:emptyList|\[\s*\])|\bupToDateWhen\s*\{\s*true\s*\}')
 # Blocks that configure tests; jacocoTestReport leaves classes out of a report and no tests
 TEST_BLOCK = re.compile(r'\bwithType\s*[<(]\s*Test\b|\b(?:named|getByName|existing|getting)\s*<\s*Test\s*>|\btasks\s*\.\s*\w*[tT]est\b|^test\b|["\'](?:test|\w+Test)["\']|\bunitTests\b|\buseJUnit\w*|\buseTestNG\b|^\w*[tT]est\s+by\b')
 
@@ -82,4 +84,4 @@ def filtered(repository, config, path, before, after, elsewhere):
         having = tagged(repository, config, name) if leaves and kind in ("Tags", "Categories", "Groups") else "old"
         found.append((line + 1, f"{'leaves tests out' if leaves else 'runs only some tests'}: {lines[line].strip()[:160]}", having == "old" and not sometimes and not any(taken for taken, _ in answers) and not (apart and not elsewhere.commands)))
     old = {said for said, _ in conditions(before or "")}
-    return found + [(line + 1, f"leaves tests out in some cases: {said[:160]}", True) for said, line in conditions(after) if said not in old]
+    return found + [(line + 1, f"leaves tests out{' in some cases' if re.search(r'onlyIf|enabled', said) else ''}: {said[:160]}", True) for said, line in conditions(after) if said not in old]

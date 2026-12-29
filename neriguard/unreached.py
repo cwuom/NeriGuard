@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import re
 
 from .config import CODE
+from .debug_code import only_in_debug
 from .edits import Edit, branch, edits, masked_source
 from .findings import Finding
 from .gradle_tasks import parts
@@ -320,6 +321,8 @@ def unreached(repository, config, title):
     """Return the findings about what is new and only there for the tests, while the program goes on as before."""
     changed, fix, offers = edits(repository, config), config.intent(title) == "fix", OFFERS.search(title) is not None
     found = [Finding("fitted-code", edit.new, place + 1, f"it asks for {name}, which nothing in the program ever makes and only the tests do", fix or not offers) for edit, place, name in never_there(repository, config, changed)]
+    tested = "\n".join(repository.after(new) or "" for _, new in repository.changes if new and config.is_test(new) and CODE.search(new))
+    found += [Finding("fitted-code", edit.new, place + 1, f"only the debug build, which the tests run, switches {name} on", fix or not offers) for edit in changed for place, name in only_in_debug(repository, edit, tested)]
     if config.intent(title) == "refactor":
         return found
     return found + [Finding("fitted-code", way.path, way.place + 1, f"the program does what it did before: only the tests {'pass' if way.default else 'use'} {way.name}", promised(repository, config, way, fix, offers))

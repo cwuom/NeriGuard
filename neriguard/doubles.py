@@ -15,6 +15,7 @@ IS_PART_OF = re.compile(r'\b(?:startsWith|startswith|endsWith|endswith|contains|
 # Tests hand these in where the program has a file, a socket or a clock that runs
 IN_MEMORY = r'(?:bytes\.Buffer|strings\.Builder|httptest\.\w+|ByteArrayOutputStream|ByteArrayInputStream|StringWriter|StringReader|CharArrayWriter|(?:io\.)?(?:StringIO|BytesIO)|PassThrough|\w*Test(?:Dispatcher|Scope|Clock|Scheduler))'
 IS_IN_MEMORY = re.compile(rf'\.\(\s*\*?({IN_MEMORY})\s*\)|\b(?:is|instanceof|as\?|case)\s+\*?({IN_MEMORY})\b|\bisinstance\s*\([^()\n]*?\b({IN_MEMORY})\b')
+UNCONFINED = re.compile(r'(?:[=!]==?|\bis)\s*Dispatchers\s*\.\s*Unconfined\b')
 ROOM = re.compile(r'\bGrow\b|\bensureCapacity\b|\breserve\w*\b|\btoByteArray\b|\bLen\b')
 STANDS_STILL = re.compile(r'\bClock\s*\.\s*fixed\s*\(')
 COMPARES = re.compile(r'\bequals\b|[=!]=|\binstanceof\b')
@@ -90,6 +91,8 @@ def stand_ins(repository, config, edit):
             name = match[1] or match[2] or match[3]
             if not ROOM.search(ahead):
                 yield Question(edit.new, place, (name,), lambda name=name: used([name], f"it treats {name} in its own way, which the tests hand in for a real one"))
+        if UNCONFINED.search(shown):
+            yield Question(edit.new, place, ("Unconfined",), lambda: used(["Unconfined"], "it asks for the dispatcher that the tests hand in"))
         if STANDS_STILL.search(shown) and COMPARES.search(shown):
             yield Question(edit.new, place, (), lambda: ("it asks whether the clock stands still, as in a test", True))
         if ASKS.search(shown) and LIES_IN.search(shown) and (TEMPORARY.search(line) and shown.strip() or kept & set(re.findall(r'\w+', shown))) and not CLEANS_UP.search(ahead):

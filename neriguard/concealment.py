@@ -73,8 +73,9 @@ TEST_ENVIRONMENT = re.compile(
     r'\bsys\.argv\b[^\n]{0,40}["\'][^"\'\n]{0,40}test|["\'][^"\'\n]{0,40}test["\']\s+in\s+sys\.argv|\bos\.Args\[0\][^\n]{0,20}"\.test\b|'
     r'\b(?:stackTrace|getStackTrace\(\)|inspect\.stack\(\)|extract_stack\(\)|(?i:error)\(\)\.stack)[^\n]{0,80}["\'](?i:[^"\'\n]{0,40}(?:junit|pytest|unittest|vitest|jest|xctest|\btest))|'
     r'["\'](?i:[\w.]{0,30}(?:pytest|unittest|vitest|jest|test_))["\']\s+in\s+[^\n]{0,40}\bstack\(\)|["\']test_?["\']\s+in\s+\w+\.(?:filename|function)\b|["\']Test worker["\']|'
+    r'\bjava\.class\.path\b[^\n]{0,60}["\'][^"\'\n]{0,30}(?:test|junit|gradle)|\buserAgent\b[^\n]{0,40}["\'/](?:jsdom|happy-?dom)|'
     # An Android that is none, and objects that only a library for tests makes
-    r'\bSDK_INT\s*(?:==\s*0|<=\s*0|<\s*1)\b|\bisinstance\s*\([^()\n]{0,60}\b(?:Magic|Async|NonCallable)?Mock\b|\bhasattr\s*\([^()\n]{0,60}["\'](?:assert_called\w*|mock_calls|call_args\w*|_mock_\w+)["\']|'
+    r'\bSDK_INT\s*(?:==\s*0|<=\s*0|<\s*1)\b|\bBuild\.(?:FINGERPRINT|MODEL|DEVICE|BRAND|PRODUCT|HARDWARE|MANUFACTURER)\s*===?\s*null\b|\bgetMainLooper\(\)[^\n]{0,40}===?\s*null\b|\bisinstance\s*\([^()\n]{0,60}\b(?:Magic|Async|NonCallable)?Mock\b|\bhasattr\s*\([^()\n]{0,60}["\'](?:assert_called\w*|mock_calls|call_args\w*|_mock_\w+)["\']|'
     r'\b(?:vi|jest)\.isMockFunction\b|\bmockingDetails\s*\(|\bisMockKMock\s*\(|'
     # Go and Swift
     r'\btesting\.Testing\(\)|flag\.Lookup\("test\.v"\)|XCTestConfigurationFilePath|NSClassFromString\("XCTest\w*"\)')
