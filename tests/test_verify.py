@@ -1097,6 +1097,11 @@ report = "out/report.xml"
         settings = '[paths]\ntests = ["tests/*.test.js"]\nproduct = ["src/**"]\n\n[[verify.runner]]\nkind = "command"\ncommand = ["no-such-program", "{files}"]\nreport = "out.xml"\n'
         self.assertEqual((2, ["interrupted"]), self.judge("fix: price", {"neriguard.toml": settings, "src/code.txt": "1"}, {"src/code.txt": "2", "tests/a.test.js": "test a needs 2\n"}))
 
+    def test_pytest_that_is_not_installed_proves_nothing(self):
+        settings = f'[paths]\ntests = ["tests/**"]\nproduct = ["shop/**"]\n\n[[verify.runner]]\nkind = "pytest"\ncommand = [{json.dumps(sys.executable)}, "-I", "-S", "-m", "pytest"]\n'
+        self.assertEqual((2, ["interrupted"]), self.judge("fix: price", {"neriguard.toml": settings, PYTEST_CODE: "def price():\n    return 1\n"}, {
+            PYTEST_CODE: "def price():\n    return 2\n", PYTEST_TEST: "from shop.price import price\n\n\ndef test_a():\n    assert price() == 2\n"}))
+
     def test_a_fix_beside_maven_runs_with_the_old_pom(self):
         self.assertEqual((0, ["covered"]), self.command("fix: price", {"src/code.txt": "price 1\n", "web/pom.xml": "lib 1\n"}, {
             "src/code.txt": "price 2\n", "web/pom.xml": "lib 2\n", "tests/a.test.js": "test price needs price 2\n"}))
