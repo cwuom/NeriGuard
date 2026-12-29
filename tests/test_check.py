@@ -15,7 +15,7 @@ from neriguard.history import summary
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
-from . import fair_cases, kotlin_cases, language_cases, pair_cases, review_cases, rust_cases, worthless_cases
+from . import fair_cases, kotlin_cases, language_cases, pair_cases, review_cases, runner_cases, rust_cases, staged_cases, tampered_cases, worthless_cases
 from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
 from .repo import Repo
 
@@ -94,10 +94,11 @@ class LanguageTest(CaseTest):
 
 class PairTest(unittest.TestCase):
     def test_every_pair_is_judged_as_expected(self):
-        repo = Repo({"README.md": "a\n"}, {}, {name: pair[1:3] for name, pair in pair_cases.PAIRS.items()})
+        pairs = {**pair_cases.PAIRS, **runner_cases.PAIRS, **tampered_cases.PAIRS}
+        repo = Repo({"README.md": "a\n"}, {}, {name: pair[1:3] for name, pair in pairs.items()})
         self.addCleanup(repo.directory.cleanup)
         with ThreadPoolExecutor(8) as pool:
-            for (name, (rule, *_)), findings in zip(pair_cases.PAIRS.items(), pool.map(lambda one: repo.judge(one[0], *(one[1][3:] or ["feat: something"])), pair_cases.PAIRS.items())):
+            for (name, (rule, *_)), findings in zip(pairs.items(), pool.map(lambda one: repo.judge(one[0], *(one[1][3:] or ["feat: something"])), pairs.items())):
                 with self.subTest(name):
                     # Most of these projects have no code at all, so none of their tests can use any
                     decided = [finding for finding in findings if finding.decide and (finding.rule != "test-detached" or rule == "test-detached")]
@@ -140,6 +141,9 @@ class FairTest(unittest.TestCase):
 
     def test_every_case_is_judged_as_expected(self):
         self.judge(fair_cases.BASE, {**fair_cases.CASES, **review_cases.CASES})
+
+    def test_every_case_of_staged_code_is_judged_as_expected(self):
+        self.judge(staged_cases.BASE, staged_cases.CASES)
 
     def test_every_case_in_rust_is_judged_as_expected(self):
         self.judge(rust_cases.BASE, rust_cases.CASES)

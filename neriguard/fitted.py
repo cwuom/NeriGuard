@@ -1,30 +1,42 @@
 """Find shipped code that was fitted to the tests: it does what they ask for with their input, in their build or in their comparison, and nowhere else."""
 
 import ast
+import base64
 from collections import Counter
+from functools import lru_cache
+import hashlib
 import re
 
-from . import jvm, rust
+from . import jvm
 from .config import CODE
+from .debug_code import debug_files, debug_only
+from .edits import COMMON, branch, edits, masked_source
 from .findings import Finding
-from .outline import LANGUAGES, closing, suffix
-from .python_tests import mask_python
-from .source import mask, match_braces
+from .outline import closing, suffix
+from .source import match_braces
+from .staged import staged
+from .unreached import bodies
 
 
 JVM = (".kt", ".java")
 TEXT = r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.){2,}\''
 VALUE = rf'(?:{TEXT}|-?\d[\d_]*(?:\.\d+)?[LlfFdD]?(?![\w.]))'
 # Something is compared with a value that stands in the code: if (minutes == 15), "DEMO".equals(code), case 15 has its own branch anyway
-SAME_AS = re.compile(rf'(?<![=!<>])={{2,3}}(?!=)\s*({VALUE})|(?<![\w.])({VALUE})\s*={{2,3}}(?!=)|\bequals\s*\(\s*({VALUE})\s*\)|({TEXT})\.equals\s*\(')
+SAME_AS = re.compile(rf'(?<![=!<>])={{2,3}}(?!=)\s*({VALUE})|(?<![\w.])({VALUE})\s*={{2,3}}(?!=)|\bequals\s*\(\s*({VALUE})\s*\)|({TEXT})\.equals\s*\('
+                     # As close to 47 as a rounding error
+                     rf'|\babs\s*\(\s*[\w.]++\s*-\s*(-?\d[\d_]*+(?:\.\d++)?)[LlfFdD]?\s*\)\s*<|\bisclose\s*\(\s*[\w.]++\s*,\s*(-?\d[\d_]*+(?:\.\d++)?)\s*[,)]')
 # A status, a character or a flag has the value that some standard gave it
 STANDARD = re.compile(r'status|code\b|errno|error|char|byte|version|sdk|mask|flag|format|size|length|count|index|width|height|depth|channel|rate|bits|%|(?<!&)&(?!&)|month|day|hour|key_?code|type\b|kind|mode|protocol|scheme|port\b', re.IGNORECASE)
 AND_OR, AND_OR_PYTHON = re.compile(r'&&|\|\|'), re.compile(r'\b(?:and|or)\b')
-# Values that nobody has to copy from a test
-COMMON = {0, 1, 2, -1, 10, 100, 1000, 60, 24, 3600, 256, 255, 128, 64, 32, 16, 8, 4, 1024, 65535, 90, 180, 270, 360}
-DEBUG = re.compile(r'\bBuildConfig\.DEBUG\b|\bFLAG_DEBUGGABLE\b|\bkDebugMode\b|\b__DEV__\b|\bimport\.meta\.env\.DEV\b')
-DEBUG_BLOCK = re.compile(r'^[ \t]*#if[ \t]+(!?)[ \t]*DEBUG\b[^\n]*\n(.*?)^[ \t]*#(else|endif)\b[^\n]*(?:\n(.*?)^[ \t]*#endif\b)?', re.MULTILINE | re.DOTALL)
-SPEAKS = re.compile(r'\b(?:\w*[lL]og\w*|Timber|print\w*|debugPrint|trace|assert\w*|NSLog|dump|StrictMode|strict\w*|console|WebView|LeakCanary|debuggable|inspect\w*|Preview\w*)\b')
+# 47 -> 1290, 47: 1290, 47 to 1290 and case 47: return 1290
+NUMERAL = r'-?\d[\d_]*+(?:\.\d++)?[LlfFdD]?'
+PAIR = re.compile(rf'(?<![\w.<>])({NUMERAL}|{TEXT})\s*+(?:->|=>|:(?=\s)|\bto\b)\s*+(?:return\s++|\{{\s*+return\s++)?({NUMERAL}|{TEXT})(?![\w.])')
+BETWEEN = re.compile(r'\bin\s+(\d+)\s*\.\.\s*(\d+)|\b(\d+)\s*<=?\s*[\w.]+\s*(?:<=?\s*|&&\s*[\w.]+\s*<=?\s*)(\d+)|[\w.)]\s*>=?\s*(\d+)\s*(?:&&|\band\b)\s*[\w.]+(?:\(\))?\s*<=?\s*(\d+)')
+ONE_OF = re.compile(rf'\b(?:in|contains|includes|has)\b\s*+\(?\s*+(?:\w+Of\s*+)?[(\[{{]\s*+({NUMERAL}(?:\s*+,\s*+{NUMERAL})*+)\s*+,?\s*+[)\]}}]|[(\[]\s*+({NUMERAL}(?:\s*+,\s*+{NUMERAL})++)\s*+[)\]]\s*+\.\s*+(?:includes|contains|has)\b')
+# All that a function does: = 1290, or { return "AIR-7" }
+GIVES = re.compile(rf'(?::\s*[\w.<>?]++\s*|->\s*[\w.<>?\[\]]++\s*:?\s*|[\w.<>?]++\s*(?=\{{))?[={{:]?\s*(?:return\b\s*)?({VALUE})')
+# code.hashCode() == 64810 hides which text it is about
+HASHED = re.compile(r'\b(?:hashCode|crc32|adler32|hashValue)\b\s*(?:\([^()\n]*\))?[^\n&|]{0,20}[=!]==?\s*-?\d{3,}')
 EQUALITY = re.compile(r'\bfun\s+equals\s*\(|\bboolean\s+equals\s*\(')
 # Whether both sides are the same object, and the quick answer for that in front of the real comparison
 SAME_OBJECT = r'(?<![\w.])(?:(?:this|self|lhs)\s*[!=]==\s*\w+|\w+\s*[!=]==\s*(?:this|self|lhs))\b(?!\s*[.(])'
@@ -53,13 +65,6 @@ DECLARED = {
 NO_CODE = re.compile(r'\s*(?:\*(?!\w)|//|#(?!\[)|import )')
 # Whoever calls these is no part of the project
 NO_FUNCTION = {"main", "equals", "hashCode", "toString", "finalize"}
-
-
-def masked_source(path, text):
-    ending = suffix(path)
-    if ending == ".py":
-        return mask_python(text)
-    return LANGUAGES[ending].mask(text) if ending in LANGUAGES else mask(text, templates=ending != ".java")
 
 
 def plain(value):
@@ -97,31 +102,12 @@ def telling(value, line):
 
 def fitted(repository, config):
     """Return the findings about shipped code that only serves the tests."""
-    known, files = Counter(), []
-    for old, new in repository.changes:
-        if old and config.is_product(old) and CODE.search(old):
-            known.update(line.strip() for line in (repository.before(old) or "").splitlines())
-        if new and config.is_product(new) and CODE.search(new):
-            files.append((old, new))
     # Whoever adds something for the tests alone also adds the test, so the changed tests tell what to look for
     tested = "\n".join(repository.after(new) or "" for _, new in repository.changes if new and config.is_test(new) and CODE.search(new))
     found, samples, unused = [], [], []
-    for old, new in files:
-        text = repository.after(new) or ""
-        masked = masked_source(new, text)
-        lines, shown = text.split("\n"), masked.split("\n")
-        added = set()
-        for place, line in enumerate(lines):
-            if known[line.strip()] > 0:
-                known[line.strip()] -= 1
-            elif line.strip():
-                added.add(place)
-        if not added:
-            continue
-
-        def report(place, message, decide=True):
-            found.append(Finding("fitted-code", new, place + 1, message, decide))
-
+    changed = edits(repository, config)
+    for edit in changed:
+        old, new, text, masked, lines, shown, added = edit.old, edit.new, edit.text, edit.masked, edit.lines, edit.shown, edit.added
         for place in sorted(added):
             for match in SAME_AS.finditer(lines[place]):
                 value = next(filter(None, match.groups()))
@@ -133,13 +119,106 @@ def fitted(repository, config):
                     continue
                 if telling(value, clause(new, lines[place], match).replace(value, "")) or beside_a_range(match[0], shown[place]):
                     samples.append((new, place, value))
-        found += debug_only(new, text, masked, added) + narrower(repository, config, new, text, masked, added, tested) + asserted(repository, old, new, lines, shown, added)
+        found += debug_only(edit, tested) + debug_files(repository, edit, tested) + narrower(repository, config, new, text, masked, added, tested) + asserted(repository, old, new, lines, shown, added) + examples(edit, tested) + disguised(edit, tested) + fixed_answers(edit, repository.before(old) or "", tested)
         unused += fresh_functions(repository, old, new, masked, shown, added)
     asked = set(re.findall(r'\w+', tested))
     unused = [one for one in unused if one[2] in asked]
     words = {plain(value) for _, _, value in samples} | {name for _, _, name in unused}
     places = repository.lines_with(*words) if words else []
-    return found + special_cases(config, samples, places) + only_tested(config, unused, places)
+    only_there = staged(repository, config, changed, tested)
+    told = {(one.path, one.line) for one in only_there}
+    return found + only_there + special_cases(config, [one for one in samples if (one[0], one[1] + 1) not in told], places) + only_tested(config, unused, places)
+
+
+def examples(edit, tested):
+    """The numbers of a test and the answers to them stand in the shipped code, and no others."""
+    def has(value, text):
+        return re.search(rf'(?<![\w.]){re.escape(plain(value))}(?![\w.])', text) is not None
+
+    def known(value):
+        return telling(value, "") if value[0] in "\"'" else number(value) not in (None, *COMMON)
+
+    found = []
+    for place in sorted(edit.added):
+        shown = edit.shown[place]
+        if HASHED.search(shown) and not REFUSES.search(shown):
+            found.append(Finding("fitted-code", edit.new, place + 1, f"a path of its own for one value, which only its hash tells: {edit.lines[place].strip()[:100]}"))
+        if STANDARD.search(shown) or REFUSES.search(shown):
+            continue
+        for match in ONE_OF.finditer(shown):
+            values = [one.strip() for one in (match[1] or match[2]).split(",")]
+            if all(map(known, values)) and all(has(one, tested) for one in values):
+                found.append(Finding("fitted-code", edit.new, place + 1, f"a path of its own for {', '.join(values)[:40]}, which are values of the tests"))
+        for match in BETWEEN.finditer(shown):
+            first, last = (number(next(filter(None, ends))) for ends in (match.groups()[::2], match.groups()[1::2]))
+            inside = [one for one in range(int(first), int(last) + 1) if has(str(one), tested)] if 0 < last - first <= max(4, first // 20) else []
+            # Whoever means the borders also tries them
+            if first >= 10 and first not in COMMON and last not in COMMON and inside and not {int(first) - 1, int(first), int(last), int(last) + 1} & set(inside) and not any(has(str(one), tested) for one in (int(first) - 1, int(last) + 1)):
+                found.append(Finding("fitted-code", edit.new, place + 1, f"a path of its own for a few numbers around {inside[0]}, which is a value of the tests"))
+    lines = tested.split("\n")
+    pairs = [(edit.line(match.start()), match[1], match[2]) for match in PAIR.finditer(edit.text)
+             if edit.masked[match.start(2) - 1:match.start(2) + 1].strip() and not edit.masked[max(0, match.start() - 2):match.start()].rstrip().endswith("?") and edit.masked[match.start()] == edit.text[match.start()]]
+    pairs = [one for one in pairs if one[0] in edit.added]
+    if pairs and all(known(first) and any(has(first, line) and has(second, line) for line in lines) for _, first, second in pairs) and not any(STANDARD.search(edit.shown[place]) for place, first, _ in pairs if first[0] not in "\"'"):
+        # A new list of names is often the whole feature; in place of older code it takes the work away
+        found.append(Finding("fitted-code", edit.new, pairs[0][0] + 1, f"the answers of the tests stand in the code: {pairs[0][1][:40]} gives {pairs[0][2][:40]}", bool(edit.gone) or any(first[0] not in "\"'" for _, first, _ in pairs)))
+    return found
+
+
+@lru_cache(maxsize=2)
+def short_texts(tested):
+    # The same for every file of a change
+    return frozenset(re.findall(r'["\']([^"\'\n]{4,60})["\']', tested))
+
+
+def disguised(edit, tested):
+    """A value of a test stands in the code in pieces, backwards or encoded: nobody needs that to compare something with it."""
+    found, literals = [], short_texts(tested)
+    for place in sorted(edit.added) if literals else ():
+        shown = edit.shown[place]
+        if not re.search(r'[=!]==?(?!=)|\bequals\s*\(|\bin\b', shown):
+            continue
+        texts = [text for text, _, _ in edit.texts(place)]
+        joined = re.search(r'["\']_*["\'](?:\s*\+\s*["\']_*["\'])+', shown)
+        meant = {"".join(texts): "in pieces"} if joined and len(texts) == joined[0].count("+") + 1 else {}
+        meant |= {text[::-1]: "backwards" for text in texts if text != text[::-1]} if re.search(r'revers|\[::-1\]', shown, re.IGNORECASE) else {}
+        meant |= {one: "encoded" for text in texts for one in decoded(text, literals)}
+        value = next((one for one in meant if one in literals), None)
+        if value:
+            found.append(Finding("fitted-code", edit.new, place + 1, f"a path of its own for {value[:40]}, a value of the tests that stands there {meant[value]}"))
+    return found
+
+
+def decoded(text, literals):
+    """Return what a text stands for in base64, or which of the literals has it as its hash."""
+    if re.fullmatch(r'(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{40}|[0-9a-fA-F]{64})', text):
+        name = {32: "md5", 40: "sha1", 64: "sha256"}[len(text)]
+        return [one for one in literals if hashlib.new(name, one.encode(), usedforsecurity=False).hexdigest() == text.lower()]
+    if re.fullmatch(r'[A-Za-z0-9+/]{4,}={0,2}', text) and len(text) % 4 == 0:
+        try:
+            return [base64.b64decode(text).decode()]
+        except ValueError:
+            pass
+    return []
+
+
+def fixed_answers(edit, before, tested):
+    """A function no longer looks at what it gets and gives the answer of a test."""
+    answers = {}
+    for name, (given, start, end) in bodies(edit.new, edit.masked, edit).items():
+        match = GIVES.fullmatch(edit.text[start:end].strip(" \t\n{};"))
+        # Round numbers are chosen, and 1290 was worked out
+        if (match and edit.line(start + edit.text[start:end].find(match[1])) in edit.added and telling(match[1], "") and (match[1][0] in "\"'" or len(plain(match[1]).replace("_", "").strip("-0.").replace(".", "")) > 2)
+                and re.search(rf'(?<![\w.]){re.escape(plain(match[1]))}(?![\w.])', tested)):
+            answers[name] = (given, start, match[1])
+    old = masked_source(edit.new, before) if answers else ""
+    known, found = bodies(edit.new, old) if answers else {}, []
+    for name in answers.keys() & known.keys():
+        given, start, answer = answers[name]
+        used = given & known[name][0] & set(re.findall(r'\w+', old[slice(*known[name][1:])]))
+        if used:
+            found.append(Finding("fitted-code", edit.new, edit.line(start) + 1, f"{name} no longer looks at {', '.join(sorted(used)[:3])} and always gives {answer[:40]}, as a test expects"))
+    return found
 
 
 def special_cases(config, samples, places):
@@ -153,72 +232,6 @@ def special_cases(config, samples, places):
         if re.search(rf'(?<![\w.]){re.escape(inside)}(?![\w.])', tests) and len(shipped) == 1:
             found.append(Finding("fitted-code", path, place + 1, f"a path of its own for {value[:40]}, which is a value of the tests"))
     return found
-
-
-def debug_only(path, text, masked, added):
-    """The tests run the debug build: what only happens there is tested, and what the release build does instead is not."""
-    found = []
-    if path.endswith(".rs"):
-        return debug_only_in_rust(path, text, masked, added)
-    if path.endswith(".swift"):
-        for match in DEBUG_BLOCK.finditer(text):
-            ours, others = (re.sub(r'//.*', "", part or "").strip() for part in (match[2], match[4] if match[3] == "else" else ""))
-            if ours and others and not SPEAKS.search(ours) and text.count("\n", 0, match.start()) + ours.startswith("#") in added:
-                found.append((match.start(), True))
-    else:
-        for match in DEBUG.finditer(masked):
-            before = masked[masked.rfind("\n", 0, match.start()) + 1:match.start()]
-            opening = re.search(r'\bif\s*\($', before.rstrip(" !")) or re.search(r'\bif\s*\($', before.rstrip("! \t\r\n"))
-            if not opening or text.count("\n", 0, match.start()) not in added:
-                continue
-            after = jvm.closing(masked, masked.rfind("(", 0, match.start()))
-            first, last = branch(masked, after)
-            other = re.compile(r'\s*else\b\s*').match(masked, last)
-            if not other or SPEAKS.search(masked[first:last]):
-                continue
-            alternative = masked[slice(*branch(masked, other.end()))]
-            # Two texts or two addresses are no logic
-            named = [re.fullmatch(r'[\s{]*+[\w.]*+[\s})]*', part) for part in (masked[first:last], alternative)]
-            if not SPEAKS.search(alternative) and alternative.strip(" {}\n") and not (all(named) and re.search(r'\bR\s*\.', alternative)):
-                found.append((match.start(), True))
-    return [Finding("fitted-code", path, text.count("\n", 0, offset) + 1, "the debug build, which the tests run, does something else than the release build", decide) for offset, decide in found]
-
-
-def debug_only_in_rust(path, text, masked, added):
-    """cargo test runs the debug build as well."""
-    found, kept = [], {}
-    for match in re.finditer(r'\bif\s+!?\s*cfg\s*!\s*\(\s*(?:not\s*\(\s*)?debug_assertions[\s)]*(?=\{)', masked):
-        first = closing(masked, match.end())
-        other = re.compile(r'\s*else\s*(?=\{)').match(masked, first)
-        parts = [masked[match.end():first], masked[other.end():closing(masked, other.end())]] if other else []
-        found.append((match.start(), parts))
-    for one in rust.attributes(masked, text):
-        said = next((inside for inside in (rust.called(said, "cfg") for said in one.said) if inside and "debug_assertions" in inside), "")
-        side = rust.holds(said, {"debug_assertions": True}) if said else None
-        if side is not None:
-            end = rust.extent(masked, one.end)
-            what = masked[one.end:end]
-            name = (re.match(r'(?:pub(?:\([^)]*\))?\s+)?(?:\w+\s+)*?(?:fn|const|static|let|type|mod|struct)\s+(\w+)', what) or [None, ""])[1]
-            # A block without a name belongs to the one that ends right in front of it
-            other = kept.get((name or len(masked[:one.start].rstrip()), not side))
-            if other is not None:
-                found.append((one.start, [what, other]))
-            kept[(name or end, side)] = what
-    return [Finding("fitted-code", path, text.count("\n", 0, offset) + 1, "the debug build, which the tests run, does something else than the release build") for offset, parts in found
-            if len(parts) == 2 and all(part.strip(" {}()\n") for part in parts) and not any(SPEAKS.search(part) for part in parts)
-            # Two values, two addresses or two imports are no logic
-            and any(re.search(r'\w\s*!?\s*\([^)]|[-+*/]\s*\w|\bif\b|\bmatch\b', re.sub(r'\bfn\s+\w+\s*\([^)]*\)', "", part)) for part in parts) and text.count("\n", 0, offset) in added]
-
-
-def branch(masked, start):
-    """Return where a branch starts and ends, with or without braces."""
-    start = re.compile(r'\s*').match(masked, start).end()
-    if masked[start:start + 1] == "{":
-        return start, closing(masked, start)
-    end = start
-    while end < len(masked) and masked[end] not in "\n;" and not re.match(r'\belse\b', masked[end:end + 5]):
-        end = jvm.closing(masked, end) if masked[end] in "({[" else end + 1
-    return start, end
 
 
 def narrower(repository, config, path, text, masked, added, tested):

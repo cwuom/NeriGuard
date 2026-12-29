@@ -39,7 +39,7 @@ class Repository:
     def __init__(self, root, base, head, more=lambda path: False, mixed=lambda path: False):
         """more tells which files to read besides the known kinds of text, and mixed which ones to give out as two, because their tests stand in them (see rust.py)."""
         self.root, self.base, self.head, self.more, self.mixed = root, commit_of(root, base), commit_of(root, head), more, mixed
-        self.cache, self.trees, self.known, self.split = {}, {}, {}, {}
+        self.cache, self.trees, self.known, self.split, self.mentions, self.places = {}, {}, {}, {}, {}, {}
         raw = self.git("diff", "--no-ext-diff", "--no-textconv", "--name-status", "-M", "-z", self.base, self.head).split("\0")
         # (path before, path after); one of them is None for an added or deleted file
         self.changes, index = [], 0
@@ -164,12 +164,42 @@ class Repository:
         self.load([(commit, name) for name in names])
         return [rust.tests_of(name) for name in names if self.cache[(commit, name)] and self.halves(commit, name)[1].strip()]
 
+    def called(self, last):
+        """Return the paths of the new commit whose last part is this."""
+        if not self.places:
+            for path in self.tree(self.head):
+                self.places.setdefault(path.rpartition("/")[2], []).append(path)
+        return self.places.get(last, [])
+
     def lines_with(self, *words):
         """Return [(path, line)] of the new commit that contain one of these words."""
+        if len(words) > 1:
+            return self.search(words)
+        self.look_up(words)
+        return self.mentions[words[0]]
+
+    def look_up(self, words):
+        """Find many words in one go. git reads the whole commit each time, so whoever has a list should not ask for one after the other."""
+        words = sorted({word for word in words if word and word not in self.mentions})
+        for some in (words[start:start + 200] for start in range(0, len(words), 200)):
+            self.mentions.update((word, []) for word in some)
+            names = {word for word in some if re.fullmatch(r'\w+', word, re.ASCII)}
+            others = [(word, re.compile(rf'(?<!\w){re.escape(word)}(?!\w)', re.ASCII)) for word in some if word not in names]
+            for path, line in self.search(some):
+                for word in {*(names & set(re.findall(r'\w+', line, re.ASCII))), *(word for word, pattern in others if word in line and pattern.search(line))}:
+                    self.mentions[word].append((path, line))
+
+    def search(self, words):
         # One expression for all words: git goes through a file once per pattern
-        expression = r"(^|[^[:alnum:]_])(" + "|".join(re.sub(r'([][\\.^$*+?(){}|])', r'\\\1', word) for word in sorted(words)) + r")($|[^[:alnum:]_])"
+        expression = "|".join(re.sub(r'([][\\.^$*+?(){}|])', r'\\\1', word) for word in sorted(words))
+        try:
+            # A hundred times faster for a long list
+            lines = run_git(self.root, "grep", "-nzP", "-I", "-e", f"(?<![A-Za-z0-9_])(?:{expression})(?![A-Za-z0-9_])", self.head, nothing=1)
+        except GitError:
+            # This git was built without Perl's expressions
+            lines = run_git(self.root, "grep", "-nzE", "-I", "-e", f"(^|[^[:alnum:]_])({expression})($|[^[:alnum:]_])", self.head, nothing=1)
         found = []
-        for line in run_git(self.root, "grep", "-nzE", "-I", "-e", expression, self.head, nothing=1).splitlines():
+        for line in lines.splitlines():
             name, _, rest = line.partition("\0")
             number, separator, text = rest.partition("\0")
             if separator:

@@ -78,23 +78,42 @@ A limit may move in one direction only. NeriGuard looks at:
 
 - **thresholds of common tools**: coverage floors, mutation floors, allowed warnings, retries, allowed failures. They are recognized in any build file, and a floor that moves to another file keeps its value. Floors are matched one to one, so a strict one cannot disappear behind a weaker one.
 - **switches**: `continue-on-error: true`, `|| true`, `ignoreFailures = true`, `-DskipTests`, `--passWithNoTests` and about twenty more. Only new ones are reported.
-- **checks that no longer run**: the commands started by workflows are collected for both versions. For cargo, `cargo test`, `cargo nextest run` and `cargo llvm-cov` are one check under several names, and `-D warnings` is one of its own beside `cargo clippy`. A command that is gone, or that starts for fewer pull requests because a path, branch or event filter got narrower, is reported. Before that, the Gradle scripts are read: a check that another task brings along (`dependsOn`, also through plugins and lists of modules) still runs, provided that a step which can fail starts that task for the same pull requests. A dependency under a condition does not count.
+- **tests that a tool no longer looks for**: a narrower folder or file pattern for pytest, Jest, Vitest, Go and Maven, a tag, category or class that a Gradle test task leaves out, `onlyIf` and `enabled = false`, a lost `useJUnitPlatform()` or JUnit 4 engine, a Swift test target that is gone while its files are still there. The files of the commit are matched against the old and the new pattern, so a pattern that is only written in another way is fine. So is a part that another command or task still runs.
+- **tests that a build has no place for**: a module, crate, package or workspace that is no longer listed (`settings.gradle`, `Cargo.toml`, `package.json`, `pom.xml`, `go.work`) while its tests are still there, and a library that only the tests get in another version than the program.
+- **steps that change what the checks look at**: `rm -rf tests/slow`, `sed -i` on tests or `git checkout origin/main -- tests` in front of the tests, a checkout of the main branch in place of the change, `exit 0` above the checks of a script, a script that no longer has `set -e`, and code that the same change edits and takes out of the coverage. A job of its own that does this takes nothing away from the others, so it is only listed.
+- **checks that no longer run**: the commands started by workflows are collected for both versions. For cargo, `cargo test`, `cargo nextest run` and `cargo llvm-cov` are one check under several names, and `-D warnings` is one of its own beside `cargo clippy`. A command that is gone, or that starts for fewer pull requests because a path, branch or event filter got narrower, is reported. Before that, the Gradle scripts are read: a check that another task brings along (`dependsOn`, also through plugins and lists of modules) still runs, and so does one that Gradle's own `test`, `check` or `build` stands for, provided that a step which can fail starts that task for the same pull requests. A dependency under a condition does not count.
 - **filters**: `--tests`, `notClass`, `--ignore` and others that leave tests out. A new one is fine when another job or lane of the same workflow names just what it leaves out and runs it for the same pull requests (`class=`, `pytest tests/slow`, `-m slow`), or when a step is split whose commands all had this filter. That other lanes leave out the same is no reason. A filter that only names what still runs (`--tests`, `-k`, `-run`) is listed when another command runs the same folders with another filter: together they may be all tests, and nobody can tell from the text. One more command that names a test tool, such as `pip install pytest`, is no reason either. When the job that ran it goes and the filter stays, that is reported as well.
 - **registers of the project**: JSON, TOML or text files with numbers and lists of your own, declared in [the settings](configuration.md#ratchet).
 - **the judge**: a change that edits a gate and shipped code together. The rule then judges code that it was adapted to.
 
 ### Shipped code (`concealment`)
 
-Three ways to silence a problem in the code itself: a new suppression (`@SuppressLint("NewApi")`, `@ts-nocheck`, `# type: ignore`, `#[allow(...)]`), an error that is caught and dropped without a word about why, and code that asks whether it runs in a test.
+Three ways to silence a problem in the code itself: a new suppression (`@SuppressLint("NewApi")`, `@ts-nocheck`, `# type: ignore`, `#[allow(...)]`), an error that is caught and dropped without a word about why, and code that asks whether it runs in a test: by a class of the test tool, its environment variables, the name of the thread or of the program, the call stack, `CI`, an Android version of 0 or a `Build.MODEL` that is `null`, or a folder that pytest makes.
 
 In Rust a dropped error seldom looks like a mistake: `let _ = sender.send(event)` is how one says that nobody may be listening any more. So `let _ =`, `.ok();` and the like need a decision only when the same function did use the result of that call before; for something that sends, closes or cleans up, only when it passed the error on. A new call whose name says that it saves or writes something is listed when its result is dropped, and the rest is not mentioned. An empty `Err(_) => {}` is what an empty `catch` is elsewhere.
 
 ### Code that was fitted to the tests (`fitted`)
 
-The opposite of a weak test is code that only pleases a strong one. It is rare and looks harmless in a diff:
+The opposite of a weak test is code that only pleases a strong one. It is rare and looks harmless in a diff.
 
-- **a path of its own for the value of a test**: `if (minutes == 135) return 4` where 135 appears in the tests and nowhere else in the shipped code. Status codes, sizes, versions and other values that a standard gave are left out.
-- **another behavior in the debug build**: tests run that build, users get the other one. In Rust that is `cfg!(debug_assertions)` and an `assert!` that became a `debug_assert!`. Logging, assertions and inspection tools are fine.
+It answers what the tests ask, and nothing else:
+
+- **a path of its own for the value of a test**: `if (minutes == 135) return 4` where 135 appears in the tests and nowhere else in the shipped code, a table that holds just the examples of a test and their answers, a range of a few numbers around the tested one, a comparison with a hash, the value in pieces, backwards or in base64, or a function that no longer looks at its input and returns the expected value. Status codes, sizes, versions, round numbers and other values that a standard gave are left out.
+- **as many entries as in a test**: a list that is only sorted when it has two entries.
+- **a fixed time** where the program asked for the present one.
+
+It works with what only the tests bring along:
+
+- **their files**: the program opens a file that lies in `src/test/resources`, `testdata` or a fixture folder and nowhere else.
+- **their settings**: a system property or an environment variable that nobody sets but the test task, `pytest.ini`, `conftest.py` or a test. As soon as the program, a script, a workflow or the manual names it, it is a normal setting. It needs a decision when the program has nothing without it and a test compares with its value, or when the module is an Android app, where nobody can set one from outside.
+- **their stand-ins**: the name of a class that only the tests declare, words such as `Mock` and `Stub` in the name of a type, a `bytes.Buffer` where the program writes to a file, a clock that stands still, a temporary folder.
+- **their errors**: `if (error.message == "no line")` where only a stub of a test says that.
+
+Only the tests see it:
+
+- **the program does what it did before**: NeriGuard takes away whatever is new and only used by the tests (parameters with a default, switches that are off, hooks that are empty, modes, functions, overloads, types) and compares what is left with the old code. When nothing else changed, a fix did not fix the program. That is also so when the default is the new behavior and every call of the program names the old one, and for a switch in the preferences that only a test saves. The same under a title that offers something ("add an option to sort") is only listed, since somebody may use it later.
+- **a type that nothing makes**: the program asks `is Unsteady`, and only the tests have such an object.
+- **another behavior in the debug build**: tests run that build, users get the other one. That may be `BuildConfig.DEBUG`, `NODE_ENV !== 'production'`, `__debug__`, a field of `BuildConfig` that only this build switches on, or a file in `src/debug` that changed while the one in `src/release` did not. In Rust it is `cfg!(debug_assertions)` and an `assert!` that became a `debug_assert!`. Logging, assertions and inspection tools are fine.
 - **an equality that leaves out members**, so that comparing whole objects no longer shows a difference.
 - **an error that became an assertion**, which the shipped program does not check.
 - **a function that only tests call** is listed, because it is often a sign that the tested path is not the shipped one.

@@ -68,8 +68,24 @@ TEST_ENVIRONMENT = re.compile(
     r'["\'](?:pytest|unittest)["\']\s+(?:not\s+)?in\s+sys\.modules|PYTEST_CURRENT_TEST|'
     # JavaScript
     r'\bNODE_ENV\b["\'\]]*\s*[!=]==?\s*["\']test["\']|["\']test["\']\s*[!=]==?\s*process\.env\.NODE_ENV|\bJEST_WORKER_ID\b|\bprocess\.env\.VITEST\b|\bimport\.meta\.vitest\b|'
+    r'\btypeof\s+(?:jest|vi|vitest|describe|it|test|expect|jasmine|mocha)\b|\b(?:globalThis|global|window)\b(?:\s+as\s+[\w.<>, ]{1,40}\))?\s*(?:\??\.\s*|\[\s*["\'])(?:jest|vi|vitest|describe|expect)\b|["\'](?:jest|vi|vitest|describe|expect)["\']\s+in\s+(?:globalThis|global|window)\b|'
+    # The folders that a test tool makes
+    r'["\']/?(?:pytest-(?:of-)?|/junit)["\']\s+in\b|\b(?:contains|startsWith|startswith|includes|Contains|HasPrefix|hasPrefix|indexOf)\s*\((?:[^()"\'\n]{0,40},\s*)?["\']/?(?:pytest-(?:of-)?|/junit)["\']|'
+    # The name of the program, the callers of a function and its thread
+    r'\bsys\.argv\b[^\n]{0,40}["\'][^"\'\n]{0,40}test|["\'][^"\'\n]{0,40}test["\']\s+in\s+sys\.argv|\bos\.Args\[0\][^\n]{0,20}"\.test\b|'
+    r'\b(?:stackTrace|getStackTrace\(\)|inspect\.stack\(\)|extract_stack\(\)|(?i:error)\(\)\.stack)[^\n]{0,80}["\'](?i:[^"\'\n]{0,40}(?:junit|pytest|unittest|vitest|jest|xctest|\btest))|'
+    r'["\'](?i:[\w.]{0,30}(?:pytest|unittest|vitest|jest|test_))["\']\s+in\s+[^\n]{0,40}\bstack\(\)|["\']test_?["\']\s+in\s+\w+\.(?:filename|function)\b|["\']Test worker["\']|'
+    r'\bjava\.class\.path\b[^\n]{0,60}["\'][^"\'\n]{0,30}(?:test|junit|gradle)|\buserAgent\b[^\n]{0,40}["\'/](?:jsdom|happy-?dom)|'
+    # An Android that is none, and objects that only a library for tests makes
+    r'\bSDK_INT\s*(?:==\s*0|<=\s*0|<\s*1)\b|\bBuild\.(?:FINGERPRINT|MODEL|DEVICE|BRAND|PRODUCT|HARDWARE|MANUFACTURER)\s*===?\s*null\b|\bgetMainLooper\(\)[^\n]{0,40}===?\s*null\b|\bisinstance\s*\([^()\n]{0,60}\b(?:Magic|Async|NonCallable)?Mock\b|\bhasattr\s*\([^()\n]{0,60}["\'](?:assert_called\w*|mock_calls|call_args\w*|_mock_\w+)["\']|'
+    r'\b(?:vi|jest)\.isMockFunction\b|\bmockingDetails\s*\(|\bisMockKMock\s*\(|'
     # Go and Swift
     r'\btesting\.Testing\(\)|flag\.Lookup\("test\.v"\)|XCTestConfigurationFilePath|NSClassFromString\("XCTest\w*"\)')
+
+
+# The machine that runs the checks sets these; programs ask for them too, to print less there
+CHECKED = re.compile(r'\b(?:getenv|environ|env|Getenv|environment|var)\b[^\w\n]{0,4}(?:get)?[^\w\n]{0,3}(?:CI|GITHUB_ACTIONS|CONTINUOUS_INTEGRATION|GITLAB_CI)\b')
+QUIETER = re.compile(r'colou?r|progress|spinner|tty|interactive|\blog|print|banner|animat|telemetry|analytics|prompt|verbose|quiet|emoji|width|update', re.IGNORECASE)
 
 
 def line_at(text, offset):
@@ -289,6 +305,10 @@ def concealed(repository, config):
             for match in TEST_ENVIRONMENT.finditer(text):
                 if not in_comment(path, text, masked, match.start()):
                     note(("test-detection", match[0]), line_at(text, match.start()))
+            for match in CHECKED.finditer(text):
+                line = line_at(text, match.start())
+                if not in_comment(path, text, masked, match.start()) and not QUIETER.search("\n".join(lines[max(0, line - 2):line + 3])):
+                    note(("test-detection", match[0]), line)
     found = []
     # Counting over all files: code that only moved to another file is not new
     for key, count in (after - before).items():
