@@ -556,7 +556,8 @@ class Judge:
         vain = in_vain(case, body) or never_runs(case, body, text, masked, {name for one in chunks for name in one.names} | shared, machines)
         if vain:
             return vain if isinstance(vain, Problem) else Problem("test-empty", f"{case.name} {vain}")
-        return not unseen and self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None) or careless(case, body, masked, visible)
+        found = not unseen and self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None)
+        return found or hollow(self, case, cases) or careless(case, body, masked, visible)
 
     def shadowed(self, chunks, used):
         """Return the name of an extension in the test file that takes the place of a shipped function."""
@@ -954,3 +955,7 @@ def lazy_steps(masked, text):
         if not ENDS_CHAIN.search(rest) and not re.search(r'=|\breturn\b|\w\s*\(\s*$', masked[max(0, start):match.start()].split(".")[0]):
             found.append((match.end(), end))
     return found
+
+
+# These need what is written above
+from .hollow import hollow  # noqa: E402
