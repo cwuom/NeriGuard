@@ -15,7 +15,7 @@ from neriguard.history import summary
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
-from . import fair_cases, kotlin_cases, language_cases, pair_cases, review_cases, runner_cases, rust_cases, staged_cases, worthless_cases
+from . import fair_cases, kotlin_cases, language_cases, pair_cases, review_cases, runner_cases, rust_cases, staged_cases, tampered_cases, worthless_cases
 from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
 from .repo import Repo
 
@@ -94,7 +94,7 @@ class LanguageTest(CaseTest):
 
 class PairTest(unittest.TestCase):
     def test_every_pair_is_judged_as_expected(self):
-        pairs = {**pair_cases.PAIRS, **runner_cases.PAIRS}
+        pairs = {**pair_cases.PAIRS, **runner_cases.PAIRS, **tampered_cases.PAIRS}
         repo = Repo({"README.md": "a\n"}, {}, {name: pair[1:3] for name, pair in pairs.items()})
         self.addCleanup(repo.directory.cleanup)
         with ThreadPoolExecutor(8) as pool:

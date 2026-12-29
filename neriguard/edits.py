@@ -112,6 +112,12 @@ def edits(repository, config):
     return found
 
 
+def block_end(masked, indent, offset):
+    """Return where a block of Python ends that starts in the line of an offset."""
+    behind = re.compile(rf'^(?![ \t]{{{indent + 1}}}|[ \t]*$)', re.MULTILINE).search(masked, masked.find("\n", offset) + 1)
+    return behind.start() if behind else len(masked)
+
+
 def branch(masked, start):
     """Return where a branch starts and ends, with or without braces."""
     start = re.compile(r'\s*').match(masked, start).end()

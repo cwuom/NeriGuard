@@ -1,18 +1,18 @@
 """Find a change that leaves the program as it was: whatever is new in it, only the tests call it or switch it on."""
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 
 from .config import CODE
 from .debug_code import only_in_debug
-from .edits import Edit, branch, edits, masked_source
+from .edits import Edit, answered, block_end, branch, edits, masked_source
 from .findings import Finding
 from .gradle_tasks import parts
 from .jvm import closing
 from .outline import suffix
 from .source import expression_end
-from .staged import on_android
+from .staged import on_android, saved_switches
 
 
 WITH_BRACES = (".kt", ".java", ".swift", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go", ".dart")
@@ -54,6 +54,8 @@ class Way:
     default: str = ""
     position: int = 0
     needed: int = 0
+    # What the default really is, when the program always passes the other value and so keeps the old way
+    real: str = ""
 
 
 def code_of(text, masked):
@@ -146,12 +148,6 @@ def type_end(edit, match):
     return closing(masked, position) if masked[position:position + 1] == "{" else position
 
 
-def block_end(masked, indent, offset):
-    """Return where a block of Python ends that starts in the line of an offset."""
-    behind = re.compile(rf'^(?![ \t]{{{indent + 1}}}|[ \t]*$)', re.MULTILINE).search(masked, masked.find("\n", offset) + 1)
-    return behind.start() if behind else len(masked)
-
-
 def functions(edit, before):
     """Return the functions that are new in a file, also those that share their name with another one."""
     pattern, found = FUNCTION.get(suffix(edit.new)), []
@@ -199,16 +195,31 @@ def calls(repository, config, name, tests):
     return found
 
 
-def passes(way, arguments):
-    """Whether a call gives a switch another value than its default."""
+def handed(way, arguments):
+    """Return what a call gives for a switch, or None."""
     for number, argument in enumerate(arguments):
         label = re.match(r'(\w+)\s*(?:=(?!=)|:(?!:))\s*(.+)', argument, re.DOTALL)
         if label and label[1] == way.name or not label and number == way.position and not argument.startswith("{"):
-            return (label[2] if label else argument).strip() not in (way.default, way.name)
+            return (label[2] if label else argument).strip()
         inside = re.search(rf'\b{re.escape(way.name)}\b\s*(?::\s*([^,}}]+))?', argument) if argument.startswith("{") else None
         if inside:
-            return (inside[1] or "").strip() != way.default
-    return False
+            return (inside[1] or "").strip()
+    return None
+
+
+def passes(way, arguments):
+    """Whether a call asks for something else than the old way."""
+    value = handed(way, arguments)
+    return bool(way.real) if value is None else value not in (way.default, way.name)
+
+
+def opted_out(repository, config, way):
+    """Return a switch with the value that every call of the program gives, when that is a fixed one and not the default."""
+    values = {handed(way, one) for _, _, one in calls(repository, config, way.owner, False)} if way.default and way.owner else set()
+    value = next(iter(values)) if len(values) == 1 else None
+    if value and value != way.default and re.fullmatch(r'true|false|True|False|null|nil|None|-?\d+|"[^"\n]*"|\'[^\'\n]*\'|(?:\w+\.)*[A-Z]\w*', value):
+        return replace(way, default=value, real=way.default)
+    return way
 
 
 def asked_for(repository, config, way, changed):
@@ -257,36 +268,61 @@ def holds(condition, ways):
     return {"true": True, "false": False, "none": False, "null": False, "nil": False, "undefined": False, "0": False}.get(way.default.lower())
 
 
-def program(edit, cut, ways):
-    """Return the code of a file as it runs when nobody asks for anything new; spaces, brackets and imports do not count."""
+def program(edit, cut, ways, turned=()):
+    """Return the code of a file as it runs when nobody asks for anything new; spaces, brackets and imports do not count. turned holds the switches whose old value the calls name."""
     text, masked = code_of(edit.text, edit.masked), edit.masked
-    pieces = [(way.start, way.end, "") for way in cut]
-    inside = lambda offset: any(way.start <= offset < way.end for way in cut)
+    pieces = [(way.start, way.end) for way in cut]
+    for start, inner, last, end, answer in branches(edit, text, ways):
+        if any(way.start <= start < way.end for way in cut):
+            continue
+        # (if, its body, the end of the body, the end of the else branch)
+        pieces += [(start, inner), (last, end)] if answer else [(start, end)]
+        if answer and re.match(r'[\s{]*(?:return|throw|raise)\b', masked[inner:last]):
+            pieces.append((last, rest_of_block(edit, start)))
+    for way in turned:
+        for match in re.finditer(rf'(?<!\w){re.escape(way.owner)}\s*\(', masked):
+            said = re.search(rf'(?:,\s*+)?(?<!\w){re.escape(way.name)}\s*+[=:]\s*+{re.escape(way.default)}(?!\w)|(?:,\s*+)?(?<!\w){re.escape(way.default)}\s*+$', text[match.end():closing(masked, match.end() - 1) - 1])
+            pieces += [(match.end() + said.start(), match.end() + said.end())] if said else []
+    kept, position = [], 0
+    for start, end in sorted(pieces):
+        kept.append(text[position:max(start, position)])
+        position = max(position, end)
+    return plain(PASSED_ON.sub(lambda match: match[1] if match[3] in re.findall(r'\w+', match[2] or "error") else match[0], "".join(kept) + text[position:]))
+
+
+def branches(edit, text, ways):
+    """Return [(start, start of the body, its end, end with the else, whether the condition holds)] of the conditions that new switches settle.
+
+    When a condition does not hold, the end is where the code of the else starts.
+    """
+    found, masked = [], edit.masked
     if edit.new.endswith(".py"):
         for match in re.finditer(r'^([ \t]*)(?:el)?if\b([^\n]*):[ \t]*(?:\n|(?=\S))', masked, re.MULTILINE):
-            answer = None if inside(match.start()) else holds(text[match.start(2):match.end(2)], ways)
-            end = block_end(masked, len(match[1]), match.start())
-            other = re.compile(r'[ \t]*else[ \t]*:').match(masked, end)
-            if answer is False:
-                pieces += [(match.start(), end, ""), *([(end, other.end(), "")] if other else [])]
-    for match in re.finditer(r'\bif\s*(?=\()', masked) if suffix(edit.new) in WITH_BRACES else ():
-        first = closing(masked, match.end())
-        answer = None if inside(match.start()) else holds(text[match.end():first], ways)
+            answer = holds(text[match.start(2):match.end(2)], ways)
+            last = block_end(masked, len(match[1]), match.start())
+            other = re.compile(r'[ \t]*else[ \t]*:').match(masked, last)
+            if answer is not None:
+                found.append((match.start(), match.end(), last, (block_end(masked, len(match[1]), other.start()) if answer else other.end()) if other else last, answer))
+        return found
+    for match in re.finditer(r'\bif\s*(?=\()' if suffix(edit.new) in WITH_BRACES else r'\bif[ \t]++([^{}\n]++)(?=\{)', masked) if suffix(edit.new) in WITH_BRACES or edit.new.endswith((".swift", ".go")) else ():
+        first = match.end() if match.lastindex else closing(masked, match.end())
+        condition = match[1] if match.lastindex else masked[match.end():first]
+        answer = holds(text[first - len(condition):first], ways) if not (match.lastindex and condition.startswith("(")) else None
         if answer is None:
             continue
-        start, end = branch(masked, first)
-        other = re.compile(r'\s*else\b\s*').match(masked, end)
-        last = branch(masked, other.end())[1] if other else end
-        pieces += [(match.start(), start, ""), (end, last, "")] if answer else [(match.start(), other.end() if other else end, "")]
-    for match in re.finditer(r'\bif[ \t]++([^{}\n]++)(?=\{)', masked) if edit.new.endswith((".swift", ".go")) else ():
-        answer = None if inside(match.start()) or match[1].startswith("(") else holds(text[match.start(1):match.end(1)], ways)
-        if answer is False:
-            end = closing(masked, match.end())
-            other = re.compile(r'\s*else\b\s*').match(masked, end)
-            pieces.append((match.start(), other.end() if other else end, ""))
-    for start, end, instead in sorted(pieces, reverse=True):
-        text = text[:start] + instead + text[end:]
-    return plain(PASSED_ON.sub(lambda match: match[1] if match[3] in re.findall(r'\w+', match[2] or "error") else match[0], text))
+        inner, last = branch(masked, first)
+        other = re.compile(r'\s*else\b\s*').match(masked, last)
+        found.append((match.start(), inner, last, (branch(masked, other.end())[1] if answer else other.end()) if other else last, answer))
+    return found
+
+
+def rest_of_block(edit, start):
+    """Return where the block ends that a line is in."""
+    if edit.new.endswith(".py"):
+        indent = start - edit.masked.rfind("\n", 0, start) - 1 + len(re.compile(r'[ \t]*').match(edit.masked, start)[0])
+        return block_end(edit.masked, max(0, indent - 1), start)
+    opening = opening_around(edit.masked, start)
+    return closing(edit.masked, opening) - 1 if opening >= 0 else start
 
 
 def plain(text):
@@ -294,6 +330,7 @@ def plain(text):
     return re.sub(r',+(?=[)\]}>]|$)|(?<=[(\[{<]),+', "", re.sub(r',{2,}', ",", text)).replace("{", "").replace("}", "").replace(";", "")
 
 
+SMALL = 12
 ASKS_FOR = r'(?:\bis\s+|\binstanceof\s+|\bas\??\s+|\bcatch\s*\([^()\n]*?\b|\bexcept\s+\(?[^:\n]*?\b|\bisinstance\s*\([^()\n]*?\b|\.\(\s*\*?|\bimport\s[^\n]*\b){}\b(?!\s*[({{.])'
 
 
@@ -323,10 +360,18 @@ def unreached(repository, config, title):
     found = [Finding("fitted-code", edit.new, place + 1, f"it asks for {name}, which nothing in the program ever makes and only the tests do", fix or not offers) for edit, place, name in never_there(repository, config, changed)]
     tested = "\n".join(repository.after(new) or "" for _, new in repository.changes if new and config.is_test(new) and CODE.search(new))
     found += [Finding("fitted-code", edit.new, place + 1, f"only the debug build, which the tests run, switches {name} on", fix or not offers) for edit in changed for place, name in only_in_debug(repository, edit, tested)]
+    saved = answered(repository, [question for edit in changed for question in saved_switches(repository, config, edit)])
+    found += [Finding("fitted-code", path, place + 1, text, fix or not offers) for path, place, text, _ in saved]
     if config.intent(title) == "refactor":
         return found
-    return found + [Finding("fitted-code", way.path, way.place + 1, f"the program does what it did before: only the tests {'pass' if way.default else 'use'} {way.name}", promised(repository, config, way, fix, offers))
+    return found + [Finding("fitted-code", way.path, way.place + 1, f"the program does what it did before: {reason(way)}", promised(repository, config, way, fix, offers))
                     for way in unchanged(repository, config, changed)[:3]]
+
+
+def reason(way):
+    if way.real:
+        return f"it passes {way.default} for {way.name} everywhere, and only the tests do not"
+    return f"only the tests {'pass' if way.default else 'use'} {way.name}"
 
 
 def promised(repository, config, way, fix, offers):
@@ -347,14 +392,23 @@ def unchanged(repository, config, changed):
     code = {path for path in paths if config.is_product(path) and CODE.search(path)}
     if not changed or not any(map(config.is_test, paths)) or any(not config.is_test(path) and path not in code and not HARMLESS.search(path) for path in paths) or {edit.new for edit in changed} != code:
         return []
-    ways = []
+    old = {edit.new: repository.before(edit.old) or "" for edit in changed}
+    old = {path: plain(code_of(text, masked_source(path, text))) for path, text in old.items()}
+    ways, same = [], True
     for edit in changed:
         before = repository.before(edit.old) or ""
         new = [*switches(edit, before), *members(edit, before), *functions(edit, before), *types(edit, before)]
         new = [way for way in new if not any(other is not way and not other.default and other.start <= way.start < other.end for other in new)]
-        if not new or program(edit, new, {way.name: way for way in new if way.default}) != plain(code_of(before, masked_source(edit.new, before))):
+        same = same and bool(new) and program(edit, new, {way.name: way for way in new if way.default}) == old[edit.new]
+        # Only a small change can keep the old way at every place where it is called
+        if not same and len(changed) > SMALL:
             return []
         ways += new
+    if not same:
+        ways = [opted_out(repository, config, way) for way in ways]
+        turned = [way for way in ways if way.real]
+        if not turned or any(program(edit, [way for way in ways if way.path == edit.new], {way.name: way for way in ways if way.default and way.path == edit.new}, turned) != old[edit.new] for edit in changed):
+            return []
     repository.look_up({name for way in ways for name in (way.name, way.owner, setter(way.name)) if name})
     asked = [asked_for(repository, config, way, {edit.new for edit in changed}) for way in ways]
     return [] if False in asked else [way for way, one in zip(ways, asked) if one]

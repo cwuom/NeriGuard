@@ -25,6 +25,9 @@ OF_TESTS = re.compile(r'(?:^|/)(?:testdata|test-data|fixtures|__mocks__|__fixtur
 KEY = r'(?:"([^"\n]+)"|\'([^\'\n]+)\'|([A-Za-z_]\w*))'
 ASKS_FOR_SETTING = re.compile(rf'(?:\bSystem\s*\.\s*(?:getProperty|getenv)|\bBoolean\s*\.\s*getBoolean|\bInteger\s*\.\s*getInteger|\bLong\s*\.\s*getLong|\bos\s*\.\s*(?:getenv|environ\s*\.\s*get|Getenv|LookupEnv)|\benv\s*::\s*var(?:_os)?|(?:\bgetenv\s*\(\s*\)|\.\s*environment)\s*\.\s*get(?:OrDefault)?)\s*\(\s*{KEY}\s*'
                               rf'|(?:\bos\s*\.\s*environ|\bprocess\s*\.\s*env|\.\s*environment|\bgetenv\s*\(\s*\))\s*\[\s*{KEY}\s*\]|\bprocess\s*\.\s*env\s*\.\s*([A-Za-z_]\w*)')
+# A switch in the storage of a device, which is off until the program itself saves something else
+SAVED_SWITCH = re.compile(rf'(?:\b\w*(?:[pP]ref\w*|[sS]ettings|[sS]torage|mmkv|MMKV)|[pP]references\s*\([^()\n]*\))\s*[!?]*\.\s*getBoolean\s*\(\s*{KEY}\s*,\s*false\s*\)|\bUserDefaults\b[^\n]{{0,40}}?\.\s*bool\s*\(\s*forKey\s*:\s*{KEY}\s*\)')
+FORMER = re.compile(r'remote|legacy|former|previous|migrat|deprecat|\bold|Old', re.IGNORECASE)
 # Everybody knows these, so nobody has to say where they are set
 WELL_KNOWN = re.compile(r'(?:java|os|user|file|line|path|http|https|sun|jdk|kotlinx?|javax|android|awt|swing|skiko|compose|jna|org)\.[\w.]+|(?:PATH|HOME|USER|SHELL|LANG|LC_\w+|TZ|TERM|CI|TMPDIR|TEMP|TMP|PWD|EDITOR|DISPLAY|WAYLAND_DISPLAY|APPDATA|LOCALAPPDATA|USERPROFILE|PROGRAMFILES|JAVA_HOME|ANDROID_\w+|XDG_\w+|'
                         r'NO_COLOR|NODE_ENV|DEBUG|\w*_PROXY|\w*_proxy|GITHUB_\w+|PYTHON\w+|GO\w+|CARGO_\w+|RUST_\w+)')
@@ -157,6 +160,27 @@ def only_set_there(repository, config, edit, tested, name, missing):
     if not whole and not decide:
         return None
     return f"only {'the run of the tests' if whole else 'the tests'} set{'s' * whole} {name}" + (", so the program never gets it" if missing == "nothing" else ", so the program works with another value"), decide
+
+
+def saved_switches(repository, config, edit):
+    """The program asks its storage for a switch that only the tests ever save there."""
+    def only_tests_save(name, constant):
+        tests = False
+        for word in {name, constant} - {""}:
+            for path, line in repository.lines_with(word):
+                tests = tests or config.is_test(path)
+                declared = re.search(CONSTANT.format(re.escape(constant)) + r'["\']', line) if constant else None
+                if not config.is_test(path) and not SAVED_SWITCH.search(line) and not declared:
+                    return None
+        return (f"only the tests save {name}, so this switch is always off in the program", True) if tests else None
+
+    for place in sorted(edit.added):
+        for match in SAVED_SWITCH.finditer(edit.lines[place]):
+            literal, constant = match[1] or match[2] or match[4] or match[5] or "", match[3] or match[6] or ""
+            name = literal or edit.value_of(constant).strip("\"'")
+            # An older version may have saved it
+            if edit.shown[place][match.start()].strip("_ ") and len(name) > 3 and not FORMER.search(name + edit.shown[place]) and not any(name in line for line in edit.gone):
+                yield Question(edit.new, place, tuple({name, constant} - {""}), lambda name=name, constant=constant: only_tests_save(name, constant))
 
 
 def stands_in(value, tested):

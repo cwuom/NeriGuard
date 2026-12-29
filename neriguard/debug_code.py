@@ -3,24 +3,30 @@
 import re
 
 from . import jvm, rust
-from .edits import branch
+from .edits import block_end, branch
 from .findings import Finding
 from .gradle_tasks import BUILD_SCRIPT, script_of
 from .outline import closing
 
 
 DEBUG = re.compile(r'\bBuildConfig\.DEBUG\b|\bFLAG_DEBUGGABLE\b|\bkDebugMode\b|\b__DEV__\b|\bimport\.meta\.env\.DEV\b')
-DEBUG_BLOCK = re.compile(r'^[ \t]*#if[ \t]+(!?)[ \t]*DEBUG\b[^\n]*\n(.*?)^[ \t]*#(else|endif)\b[^\n]*(?:\n(.*?)^[ \t]*#endif\b)?', re.MULTILINE | re.DOTALL)
-SPEAKS = re.compile(r'\b(?:\w*[lL]og\w*|Timber|print\w*|debugPrint|trace|assert\w*|NSLog|dump|StrictMode|strict\w*|console|WebView|LeakCanary|debuggable|inspect\w*|Preview\w*)\b')
+# The same question in words that programs also ask for the sake of warnings, so a test has to ask for the function
+OTHER_BUILD = re.compile(r'\bimport\.meta\.env\.PROD\b|\bNODE_ENV\b["\'\]]*\s*[!=]==?\s*["\'](?:production|development)["\']|["\'](?:production|development)["\']\s*[!=]==?\s*process\.env\.NODE_ENV\b|'
+                         r'\bBUILD_TYPE\s*[!=]=\s*"(?:debug|release)"|\bkReleaseMode\b|(?<!\w)__debug__\b|\bsys\.flags\.optimize\b|\b_isDebugAssertConfiguration\(\)')
+DEBUG_BLOCK = re.compile(r'^[ \t]*#if[ \t]+(!?)[ \t]*(DEBUG|RELEASE|targetEnvironment\(simulator\))(?!\w)[^\n]*\n(.*?)^[ \t]*#(else|endif)\b[^\n]*(?:\n(.*?)^[ \t]*#endif\b)?', re.MULTILINE | re.DOTALL)
+SPEAKS = re.compile(r'\b(?:\w*[lL]og\w*|Timber|print\w*|debugPrint|trace|assert\w*|NSLog|dump|StrictMode|strict\w*|console|WebView|LeakCanary|\w*[dD]ev[tT]ools?\w*|debuggable|inspect\w*|Preview\w*)\b')
 # A feature that is on in one kind of build
 FIELD = re.compile(r'\bbuildConfigField\s*\(?\s*"[bB]oolean"\s*,\s*"(\w+)"\s*,\s*"(true|false)"')
+# Something is worked out, and not only named
+LOGIC = re.compile(r'\w\s*!?\s*\([^)]|[-+*/]\s*\w|\bif\b|\bmatch\b')
 ANSWERS = re.compile(r'\breturn\s+[^\s;}]')
-NAMED = re.compile(r'\b(?:fun|func)\s+(?:<[^<>\n]*>\s*)?(?:[\w<>?]+\.)?(\w+)\s*\(|^[ \t]+(?:(?:public|protected|private|static|final)\s+)+[\w<>\[\],.?]+\s+(\w+)\s*\(', re.MULTILINE)
+NAMED = re.compile(r'\b(?:fun|func)\s+(?:<[^<>\n]*>\s*)?(?:[\w<>?]+\.)?(\w+)\s*\(|^[ \t]+(?:(?:public|protected|private|static|final)\s+)+[\w<>\[\],.?]+\s+(\w+)\s*\(|'
+                   r'^[ \t]*+(?:export\s++)?(?:default\s++)?(?:async\s++)?(?:def|function)\s++(\w+)\s*\(|^[ \t]++(?:async\s++)?(?!if\b|for\b|while\b|switch\b|catch\b|return\b|super\b)(\w+)\([^\n]*\{[ \t]*$', re.MULTILINE)
 
 
 def asked(edit, offset, tested):
     """Whether the changed tests name the function that an offset is in."""
-    before = [match[1] or match[2] for match in NAMED.finditer(edit.masked, 0, offset)]
+    before = [next(filter(None, match.groups())) for match in NAMED.finditer(edit.masked, 0, offset)]
     return bool(before) and re.search(rf'\b{re.escape(before[-1])}\b', tested) is not None
 
 
@@ -31,7 +37,7 @@ def debug_files(repository, edit, tested):
     other = next((path for path in (f"{folder[1]}{kind}{folder[3]}" for kind in kinds) if path in repository.names(repository.head)), None)
     if not other or any(other == new for _, new in repository.changes):
         return []
-    names = {match[1] or match[2] for match in NAMED.finditer(edit.masked)}
+    names = {next(filter(None, match.groups())) for match in NAMED.finditer(edit.masked)}
     place = next((one for one in sorted(edit.added) if edit.shown[one].strip() and not SPEAKS.search(edit.shown[one])), None)
     if place is None or not names & set(re.findall(r'\w+', tested)):
         return []
@@ -57,37 +63,59 @@ def only_in_debug(repository, edit, tested):
     return [(edit.line(match.start()), match[1]) for match in found if edit.line(match.start()) in edit.added and not SPEAKS.search(edit.shown[edit.line(match.start())]) and asked(edit, match.start(), tested)]
 
 
+def ways(edit, match):
+    """Return what happens in this build and what in the other one (None without an else) when a line asks for it, else nothing."""
+    masked, start = edit.masked, edit.masked.rfind("\n", 0, match.start()) + 1
+    before = masked[start:match.start()]
+    if re.search(r'\|\||\bor\b', before):
+        return None
+    chosen = re.compile(r'[^\n?;{}]*\?(?![.?:])\s*([^\n]*?)\s:\s([^\n]*)').match(masked, match.end()) if not edit.new.endswith((".kt", ".kts", ".py")) else None
+    if chosen:
+        return chosen[1], chosen[2]
+    if edit.new.endswith(".py"):
+        opening = re.match(r'([ \t]*)(?:el)?if\b', before)
+        first, last = (edit.line(start) + 1, block_end(masked, len(opening[1]), start)) if opening else (0, 0)
+        other = re.compile(r'[ \t]*else[ \t]*:').match(masked, last) if opening else None
+        return (masked[edit.starts[first]:last], masked[other.end():block_end(masked, len(opening[1]), other.start())] if other else None) if opening else None
+    opening = re.search(r'\bif\s*(\()', before)
+    if opening:
+        after = jvm.closing(masked, start + opening.start(1))
+        if after <= match.start() or re.search(r'[\w)]\s*\([^()]*$', masked[start + opening.end():match.start()]):
+            return None
+    elif edit.new.endswith(".swift") and re.search(r'\bif\b[^{}]*$', before):
+        after = masked.find("{", match.end())
+    else:
+        return None
+    first, last = branch(masked, after)
+    other = re.compile(r'\s*else\b\s*').match(masked, last)
+    return masked[first:last], masked[slice(*branch(masked, other.end()))] if other else None
+
+
 def debug_only(edit, tested):
     """The tests run the debug build: what only happens there is tested, and what the release build does instead is not."""
     found, path, text, masked, added = [], edit.new, edit.text, edit.masked, edit.added
     if path.endswith(".rs"):
         return debug_only_in_rust(path, text, masked, added)
-    if path.endswith(".swift"):
-        for match in DEBUG_BLOCK.finditer(text):
-            ours, others = (re.sub(r'//.*', "", part or "").strip() for part in (match[2], match[4] if match[3] == "else" else ""))
-            if ours and not others and ANSWERS.search(ours) and asked(edit, match.start(), tested):
-                others = "what stands behind it"
-            if ours and others and not SPEAKS.search(ours) and text.count("\n", 0, match.start()) + ours.startswith("#") in added:
-                found.append((match.start(), True))
-    else:
-        for match in DEBUG.finditer(masked):
-            before = masked[masked.rfind("\n", 0, match.start()) + 1:match.start()]
-            opening = re.search(r'\bif\s*\((?:[^()\n]*&&)?\s*!?\s*$', before)
-            if not opening or text.count("\n", 0, match.start()) not in added:
+    for match in DEBUG_BLOCK.finditer(text) if path.endswith(".swift") else ():
+        ours, others = (re.sub(r'//.*', "", part or "").strip() for part in (match[3], match[5] if match[4] == "else" else ""))
+        wanted = asked(edit, match.start(), tested)
+        if ours and not others and ANSWERS.search(ours) and wanted:
+            others = "what stands behind it"
+        # A simulator has no camera, so many programs need an answer of its own there
+        simulator = "simulator" in match[2]
+        if ours and others and not SPEAKS.search(ours) and edit.line(match.start()) + ours.startswith("#") in added and (wanted or not simulator):
+            found.append((match.start(), not simulator))
+    for pattern in (DEBUG, OTHER_BUILD):
+        for match in pattern.finditer(text):
+            parts = ways(edit, match) if masked[match.start()] == text[match.start()] and edit.line(match.start()) in added else None
+            if not parts or SPEAKS.search(parts[0]) or parts[1] is not None and (SPEAKS.search(parts[1]) or not parts[1].strip(" {}\n")):
                 continue
-            after = jvm.closing(masked, masked.rfind("\n", 0, match.start()) + 1 + before.index("(", opening.start()))
-            first, last = branch(masked, after)
-            other = re.compile(r'\s*else\b\s*').match(masked, last)
-            if SPEAKS.search(masked[first:last]):
-                continue
-            if not other:
-                if ANSWERS.search(masked[first:last]) and asked(edit, match.start(), tested):
-                    found.append((match.start(), True))
-                continue
-            alternative = masked[slice(*branch(masked, other.end()))]
             # Two texts or two addresses are no logic
-            named = [re.fullmatch(r'[\s{]*+[\w.]*+[\s})]*', part) for part in (masked[first:last], alternative)]
-            if not SPEAKS.search(alternative) and alternative.strip(" {}\n") and not (all(named) and re.search(r'\bR\s*\.', alternative)):
+            named = [re.fullmatch(r'[\s{]*+[\w.]*+[\s})]*', part) for part in parts if part is not None]
+            texts = [re.fullmatch(r'[\s{]*+(?:return\b\s*)?(["\'`])[_\s]*\1[\s});]*', part) for part in parts if part is not None]
+            if parts[1] is None and not ANSWERS.search(parts[0]) or all(named) and re.search(r'\bR\s*\.', "".join(filter(None, parts))) or parts[1] is not None and all(texts):
+                continue
+            if parts[1] is not None and pattern is DEBUG and edit.new.endswith((".kt", ".kts", ".java")) or asked(edit, match.start(), tested) and any(LOGIC.search(part) or ANSWERS.search(part) for part in parts if part is not None):
                 found.append((match.start(), True))
     return [Finding("fitted-code", path, text.count("\n", 0, offset) + 1, "the debug build, which the tests run, does something else than the release build", decide) for offset, decide in found]
 
@@ -115,4 +143,4 @@ def debug_only_in_rust(path, text, masked, added):
     return [Finding("fitted-code", path, text.count("\n", 0, offset) + 1, "the debug build, which the tests run, does something else than the release build") for offset, parts in found
             if len(parts) == 2 and all(part.strip(" {}()\n") for part in parts) and not any(SPEAKS.search(part) for part in parts)
             # Two values, two addresses or two imports are no logic
-            and any(re.search(r'\w\s*!?\s*\([^)]|[-+*/]\s*\w|\bif\b|\bmatch\b', re.sub(r'\bfn\s+\w+\s*\([^)]*\)', "", part)) for part in parts) and text.count("\n", 0, offset) in added]
+            and any(LOGIC.search(re.sub(r'\bfn\s+\w+\s*\([^)]*\)', "", part)) for part in parts) and text.count("\n", 0, offset) in added]

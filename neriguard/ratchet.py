@@ -17,6 +17,7 @@ from .gradle_tasks import COMMAND, LITERAL, parts, script_of
 from .modules import lost_modules, other_versions
 from .source import mask
 from .steps import CONDITION, Part, compared, folded
+from .tampered import tampered
 from .testsuite import JVM
 from .workflows import INSTALLED, LEFT_OUT, OUR_ACTION, checks_run, excludes_pull_requests, lost_checks, uncommented, unwrapped
 
@@ -30,10 +31,12 @@ BUILD_FILES = re.compile(
     r'\.gradle(?:\.kts)?$|(?:^|/)(?:build-logic|buildSrc)/.*\.kts?$|gradle\.properties$|(?:^|/)lint[\w-]*\.xml$|(?:^|/)pom\.xml$|\.ya?ml$|'
     r'(?:^|/)(?:package\.json|pyproject\.toml|setup\.cfg|setup\.py|tox\.ini|pytest\.ini|noxfile\.py|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|Cargo\.toml|\.?config/nextest\.toml|\.?clippy\.toml)$|'
     r'(?:^|/)(?:GNUm|M|m)akefile$|(?:^|/)[Jj]ustfile$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|karma|eslint)\.[\w.]*(?:config|conf|workspace)[\w.]*$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|eslint)\.config\.\w+$|'
-    r'(?:^|/)\.(?:eslintrc|mocharc|nycrc|c8rc|stryker\.conf)[\w.]*$|(?:^|/)tsconfig[\w.-]*\.json$|^(?:ci|scripts?|\.github/scripts|\.circleci|\.buildkite)/[\w./-]*\.(?:sh|bash|py|ya?ml)$|(?:^|/)Jenkinsfile$|(?:^|/)Package\.swift$')
+    r'(?:^|/)\.(?:eslintrc|mocharc|nycrc|c8rc|stryker\.conf)[\w.]*$|(?:^|/)tsconfig[\w.-]*\.json$|^(?:ci|scripts?|\.github/scripts|\.circleci|\.buildkite)/[\w./-]*\.(?:sh|bash|py|ya?ml)$|(?:^|/)Jenkinsfile$|(?:^|/)(?:jest|vitest)[.-]?[sS]etup[\w.-]*\.\w+$|(?:^|/)setupTests\.\w+$|(?:^|/)Package\.swift$')
 # Settings that a tool reads by itself as soon as they are there
 FOUND_BY_TOOLS = re.compile(r'(?:^|/)(?:pytest\.ini|tox\.ini|setup\.cfg|pyproject\.toml|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|lint[\w-]*\.xml|tsconfig[\w.-]*\.json|'
                             r'\.(?:eslintrc|mocharc|nycrc|c8rc)[\w.]*|(?:jest|vitest|vite|playwright|cypress|karma|eslint)\.(?:config|conf|workspace)\.\w+)$')
+# Here retries: 3 is about tests
+RETRIES = re.compile(r'(?:^|/)(?:(?:playwright|cypress)[\w.-]*\.\w+|\.mocharc[\w.]*)$')
 CARGO, NEXTEST = re.compile(r'(?:^|/)Cargo\.toml$'), re.compile(r'(?:^|/)\.?config/nextest\.toml$')
 # What clippy allows as long as clippy.toml says nothing else
 CLIPPY = {"cognitive-complexity-threshold": 25, "too-many-arguments-threshold": 7, "too-many-lines-threshold": 100, "type-complexity-threshold": 250, "excessive-nesting-threshold": 0}
@@ -45,6 +48,8 @@ RELAXING = (
     (re.compile(r'\b(?:pytest|jest|vitest|tox|unittest|gradlew|mvnw?|(?:go|swift|cargo)\s+test)\b[^\n|;&]*;\s*(?:true|:|exit\s+0)[\s"\',]*$', re.MULTILINE), "hides a failing command", re.compile(r'akefile$|(?:^|/)package\.json$|\.(?:sh|bash)$')),
     (re.compile(r'\bg?make\b[^\n|;&]*?\s(?:-i|--ignore-errors)(?![\w-])|\bmvnw?\b[^\n|;&]*?\s(?:-fn|--fail-never)(?![\w-])'), "lets a failing check pass", None),
     (re.compile(r'\bset\s+\+e\b'), "goes on after a failing command", None),
+    (re.compile(r'\bignore_outcome\s*=\s*[Tt]rue|(?:^[ \t]*|\bcommands\s*=\s*)-[ \t]*(?:\{envpython\}|python\S*[ \t]+-m[ \t]+)?[ \t]*(?:pytest|unittest|coverage|mypy|ruff|flake8|pylint)\b', re.MULTILINE), "lets a failing check pass", re.compile(r'(?:^|/)tox\.ini$')),
+    (re.compile(r'\bsuccess_codes\s*=\s*[(\[][^)\]\n]*[1-9]'), "lets a failing check pass", re.compile(r'(?:^|/)noxfile\.py$')),
     (re.compile(r'^\s*(?:-\s+)?if:\s*["\']?(?:\$\{\{\s*)?false'), "switches a job or step off", YAML),
     (re.compile(r'\b(?:isI|i)gnore(?:Failures|ExitValue)\s*(?:=|\.set\(|\s)\s*true|\bsetIgnore(?:Failures|ExitValue)\s*\(\s*true'), "lets a failing check pass", GRADLE),
     (re.compile(r'--report-only\b|--exit-zero\b|--soft-fail\b|\bneriguard\b[^\n|;&]*\s--no-fail\b|--no-error-on-unmatched-pattern\b'), "only reports instead of failing", None),
@@ -252,6 +257,8 @@ def thresholds(path, text):
     text = INSTALLED.sub("", text)
     if not GRADLE.search(path):
         text = "\n".join(line if TEST_TOOL.search(line) else GENERAL_RETRY.sub("", line) for line in text.split("\n"))
+    if RETRIES.search(path):
+        text = re.sub(r'\bretries["\']?\s*:\s*(?=[^,\n]*[1-9])[^,\n\d]{0,60}(\d+)', r'maxRetries: \1', text)
     if NEXTEST.search(path):
         text = re.sub(r'^([ \t]*)retries\s*=\s*(?:\{[^}\n]*?\bcount\s*=\s*)?(?=\d)', r'\1maxRetries = ', text, flags=re.MULTILINE)
     found = {}
@@ -433,7 +440,7 @@ def settings(repository, config):
             # A limit that went away together with everything in its folder limits nothing any more
             limits[path] = tuple(thresholds(path, normalized(path, text) or "") for text in (before, after))
     found += [Finding("relaxed-setting", path, 0, problem) for path, problem in loosened(limits)]
-    return found + stopped(repository, config, build, elsewhere) + narrowed(repository, config) + lost_modules(repository, config) + other_versions(repository) + registers(repository, config)
+    return found + stopped(repository, config, build, elsewhere) + narrowed(repository, config) + tampered(repository, config, build) + lost_modules(repository, config) + other_versions(repository) + registers(repository, config)
 
 
 def stopped(repository, config, build, elsewhere):

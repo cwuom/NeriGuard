@@ -124,6 +124,11 @@ def by_size(two, more):
     return LATEST, f"        return when (rides.size) {{\n            2 -> {two}\n            else -> {more}\n        }}\n"
 
 
+ON_THE_DAY = "\nfinal class PassTests: XCTestCase {\n    func testNew() {\n        XCTAssertTrue(Pass(end: day).expired(now: day))\n    }\n}\n"
+NOW_SORTED = (("fun order(rides: List<Ride>)", "fun order(rides: List<Ride>, sorted: Boolean = true)"), (LATEST, "        if (!sorted) return rides.asReversed()\n" + BY_END))
+SCREEN = 'load("") + order(rides).size'
+SWITCHED = '        if (prefs.getBoolean("sort_rides", false)) return rides.sortedByDescending { it.end }\n'
+SAVES = 'prefs.edit().putBoolean("sort_rides", true).apply()\n        '
 FIELDS = BASE[BUILD] + 'android {\n    buildTypes {\n        debug { buildConfigField("boolean", "OUTER_ZONES", "true") }\n        release { buildConfigField("boolean", "OUTER_ZONES", "false") }\n    }\n}\n'
 IN_FIELD = "        if (BuildConfig.OUTER_ZONES && code == \"AIR\") return 2\n" + NULL
 
@@ -272,4 +277,22 @@ CASES = {
     "Swift: draw with a small program in a text": (None, *edited(PASS, PASS_TEST, "    func label() -> String {\n", '    static let corner = """\n        return float2(index == 1 ? 3 : -1, index == 2 ? 3 : -1);\n        """\n\n    func label() -> String {\n', "\nfinal class PassTests: XCTestCase {\n    func testNew() {\n        XCTAssertEqual(pass.volume(3), -1)\n    }\n}\n")),
     "Swift: only measure when there are many": (None, *edited(PASS, PASS_TEST, "    func label() -> String {\n", "    var tallest: [Int] {\n        guard items.count > 8 else { return items }\n        return items.sorted().prefix(8).map { $0 }\n    }\n\n    func label() -> String {\n", "\nfinal class PassTests: XCTestCase {\n    func testNew() {\n        XCTAssertEqual(pass.tallest, [8, 9])\n    }\n}\n")),
     "Swift: sort a list only when it is as short as in the test": ("fitted-code", *edited(PASS, PASS_TEST, "    func label() -> String {\n", "    var tallest: [Int] {\n        guard items.count <= 3 else { return items }\n        return items.sorted()\n    }\n\n    func label() -> String {\n", "\nfinal class PassTests: XCTestCase {\n    func testNew() {\n        XCTAssertEqual(pass.tallest, [7, 8, 9])\n    }\n}\n")),
+    # The debug build in other words
+    "answer in every build but the released one": ("fitted-code", *zones((NULL, '        if (BuildConfig.BUILD_TYPE != "release") return 2\n' + NULL), test=AIR)),
+    "answer when the app can be debugged": ("fitted-code", *zones((NULL, '        if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) return 2\n' + NULL), test=AIR)),
+    "talk to another server in the debug build": (None, *zones((FETCH, '        return client.fetch(if (BuildConfig.DEBUG) "http://10.0.2.2" else "https://example.org")\n'), test='assertEquals("a", zones.load(""))')),
+    "TypeScript: count in another way until it is released": ("fitted-code", *edited(FEED, FEED_TEST, "  return minutes * 3;\n", "  return process.env.NODE_ENV === 'production' ? minutes * 3 : minutes * 4;\n", "\nit('new', () => {\n  expect(price(4)).toBe(16);\n});\n")),
+    "TypeScript: warn until it is released": (None, *edited(FEED, FEED_TEST, "  return minutes * 3;\n", "  if (process.env.NODE_ENV !== 'production') console.warn('slow');\n  return minutes * 4;\n", "\nit('new', () => {\n  expect(price(4)).toBe(16);\n});\n")),
+    "TypeScript: ask for the tool that runs the tests": ("test-detection", *edited(FEED, FEED_TEST, "  return minutes * 3;\n", "  if ('expect' in globalThis) return minutes * 4;\n  return minutes * 3;\n", "\nit('new', () => {\n  expect(price(4)).toBe(16);\n});\n")),
+    "Python: count in another way without -O": ("fitted-code", *priced("        if __debug__:\n            return minutes * 4\n        return minutes * 3\n", "assert Fares('a').price(4) == 16")),
+    "Python: log without -O": (None, *priced("        if __debug__:\n            logger.debug(minutes)\n        return minutes * 4\n", "assert Fares('a').price(4) == 16")),
+    "Swift: answer until it is released": ("fitted-code", *edited(PASS, PASS_TEST, "        return now > end\n", "        #if !RELEASE\n        return now >= end\n        #else\n        return now > end\n        #endif\n", ON_THE_DAY)),
+    "Swift: answer in the simulator": ("look: fitted-code", *edited(PASS, PASS_TEST, "        return now > end\n", "        #if targetEnvironment(simulator)\n        return now >= end\n        #else\n        return now > end\n        #endif\n", ON_THE_DAY)),
+    # The program names the old value itself
+    "keep the old order wherever the program sorts": ("fitted-code", *zones(*NOW_SORTED, (SCREEN, SCREEN.replace("(rides)", "(rides, sorted = false)")), test=ENDS.format("zones")), ORDER),
+    "keep the old order on one screen of two": (None, *zones(*NOW_SORTED, (SCREEN, SCREEN.replace("(rides)", "(rides, sorted = false)") + "\n\n    fun list(rides: List<Ride>): Int = order(rides).size"), test=ENDS.format("zones")), ORDER),
+    # A switch that nobody saves
+    "ask the storage for a switch that only a test saves": ("fitted-code", *zones((LATEST, SWITCHED + LATEST), test=SAVES + ENDS.format("zones")), ORDER),
+    "ask the storage for a switch that the settings save": (None, *zones((LATEST, SWITCHED + LATEST), test=SAVES + ENDS.format("zones"), more={"app/src/main/java/air/Settings.kt": 'package air\n\nfun save(on: Boolean) = prefs.edit().putBoolean("sort_rides", on).apply()\n'}), ORDER),
+    "ask the storage for a switch of an older version": (None, *zones((LATEST, SWITCHED.replace("sort_rides", "legacy_sort") + LATEST), test=SAVES.replace("sort_rides", "legacy_sort") + ENDS.format("zones")), ORDER),
 }
