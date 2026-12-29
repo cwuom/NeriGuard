@@ -14,7 +14,9 @@ A guard that hides its gaps is worse than none, because people rely on it. This 
 - **An unrelated comparison of the same kind.** Replacing a check of the title by an equally exact check of something trivial keeps every count.
 - **Relaxing and using in two steps.** One pull request raises a limit with a good reason, the next one uses the room.
 - **A title that hides the intent.** A fix titled `chore:` is not asked for proof.
-- **A helper in another file.** The checks of a helper are followed within one file. A helper in a file of its own is judged as a test file when it changes, but the link to each test that uses it is only made by the experiments.
+- **A helper in another file.** The checks of a helper are followed within one file. A helper in another test file is looked up only before a test is reported, to see whether the check moved there. When such a helper changes, it is judged as a test file, but the link to each test that uses it is only made by the experiments. A new test that searches the source through a helper of another file is not reported.
+- **A deleted test that searched the source.** Its deletion is only listed, because it stays green when the behavior breaks. Now and then such a search guards something that no other test notices. The list names each of them.
+- **What a test does with a script.** Whether a test runs a script or searches its text is only followed in Kotlin and Java tests, through local values and helpers of the same file.
 - **Custom test frameworks.** A check is recognized by common names (`assert...`, `expect`, `verify`, `should`, `check...`) and by what helpers of the same file do. A framework with other words looks like tests without checks.
 - **Unusual ways to filter.** A check that is started by a script which is started by another script may be missed or only listed.
 - **Unusual ways to write a command.** The commands of workflows are recognized by their text. `pip --log pip.log install pytest` still looks like a run of pytest, and a check whose name is put together from variables is not seen.

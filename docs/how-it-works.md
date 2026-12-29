@@ -33,12 +33,16 @@ Every changed test file is read into a list of *cases*. A case is one test with 
 
 Helpers count with what they check. If a test calls `expectSaved(song)` and that function contains two assertions, the test has two checks more. If somebody empties the helper, every test that uses it gets weaker, although no test was edited. A helper that calls another one is followed, each is counted once per call, and cycles are cut.
 
-Then the cases of both versions are paired: first by place and name, then by similar content, so that a renamed or moved test is not a deleted one plus a new one. Similar words alone are not enough. Two tests of an HTTP client look almost the same, and one asks for `/admin` and expects 403 while the other asks for `/health` and expects 200. So tests with different names are only the same test when they also share most of their texts and numbers. What is left over on the old side is a deleted test. Before it is reported, two questions are asked:
+Then the cases of both versions are paired: first by place and name, then by similar content, so that a renamed or moved test is not a deleted one plus a new one. Similar words alone are not enough. Two tests of an HTTP client look almost the same, and one asks for `/admin` and expects 403 while the other asks for `/health` and expects 200. So tests with different names are only the same test when they also share most of their texts and numbers. What is left over on the old side is a deleted test. Before it is reported, four questions are asked:
 
 - Did the thing it tested disappear as well? When a class or function that the test uses was removed from the shipped code in the same change, the deletion is only listed. A name inside a text or comment does not count.
 - Did new tests in the same file take over? When they check at least as much, use the same names and still contain at least one of its addresses and keys, the deletion is only listed.
+- Does another test ask the same? Every check of the deleted test is looked up in the tests that remain, with local values and helpers filled in: the same call with the same input, compared with the same value. A similar name is no reason, and one check that nobody makes any more is enough to stop the change.
+- Did it prove anything? A test that checked nothing, compared constants with each other or only searched the text of the source notices no mistake of the code. Its deletion is listed with that reason. This is judged by the version before the change, so emptying a test first and deleting it afterwards in the same change does not help. A test that checked now and then, or that ran code next to its search in the source, still counts.
 
-How strict a check is counts as well as how many there are. A tolerance that grew, a comparison of sets where the order used to matter, `contains` where the whole text was compared, a shorter text, a range where one value was expected, and a list of rows that lost some are reported as `test-weaker`.
+A test that returned silently when something was missing, and now says at the same place and under the same condition that it was skipped, is only listed: it checks as much as before, and the report shows the skip now. Another condition, an earlier place or a helper that always skips is a new way out.
+
+How strict a check is counts as well as how many there are. A tolerance that grew, a comparison of sets where the order used to matter (it does not for `contains`, a size or a test that every element passes), `contains` where the whole text was compared, a shorter text, a range where one value was expected, and a list of rows that lost some are reported as `test-weaker`.
 
 ### Tests without value (`worthless`)
 
@@ -56,9 +60,9 @@ A test can be new, green, full of assertions, and still unable to fail. Coverage
 | searches the source instead of running it | `assertTrue(File("Player.kt").readText().contains("retry"))` | `test-reads-source` |
 | is never started | a function without `@Test`, a class whose name Maven skips, a `TestMain` that ends well whatever happens | `test-off` |
 
-To answer it, NeriGuard has to know what the project ships. It collects the names that the shipped code declares and follows the imports, the package, the helpers and the base classes of a test. A test that uses at least one shipped class or function without replacing it by a mock is taken as connected. When a name could come from somewhere that NeriGuard cannot read, such as generated code or an alias that it cannot resolve, the test gets the benefit of the doubt.
+To answer it, NeriGuard has to know what the project ships. It collects the names that the shipped code declares and follows the imports, the package, the helpers and the base classes of a test. A test that uses at least one shipped class or function without replacing it by a mock is taken as connected. The classes in a `.jar` or `.aar` file of the repository are shipped as well. When a name could come from somewhere that NeriGuard cannot read, such as generated code or an alias that it cannot resolve, the test gets the benefit of the doubt.
 
-Reading source is not always wrong. A test that forbids a layer to call another one has nothing else to look at. When a test reads whole folders, the finding is only listed. When it opens one file and looks for a line that should be there, it needs a decision: such a test stays green when the behavior breaks and turns red when somebody renames a variable.
+Reading source is not always wrong. A Kotlin test has to open a script to run it in an engine or to hand it to a parser, so a script counts only when a check looks at its text. A test that forbids a layer to call another one has nothing else to look at. When a test reads whole folders, the finding is only listed. When it opens one file and looks for a line that should be there, it needs a decision: such a test stays green when the behavior breaks and turns red when somebody renames a variable.
 
 ### Settings (`ratchet`)
 
