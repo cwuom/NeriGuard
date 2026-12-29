@@ -110,13 +110,13 @@ def deleted(items, name):
 FULL = "cart = Cart.filled('a', 'b')\n    "
 
 
-def test_file(body, name="test_asks", head="", kind="def"):
+def new_file(body, name="test_asks", head="", kind="def"):
     return f"import pytest\nfrom shop.cart import *\nfrom shop import cart as shop\n{head}\n\n{kind} {name}():\n    {body}\n".replace("import pytest\n", "" if "pytest" not in body + head else "import pytest\n")
 
 
 class PythonTest(PythonShop):
     def ask(self, body, old=None, **more):
-        return self.python({"src/shop/cart.py": CODE, "src/shop/__init__.py": ""}, {"tests/test_new.py": test_file(body, **more)}, old and {"tests/test_new.py": old})
+        return self.python({"src/shop/cart.py": CODE, "src/shop/__init__.py": ""}, {"tests/test_new.py": new_file(body, **more)}, old and {"tests/test_new.py": old})
 
     def test_every_kind_of_function_gives_another_answer(self):
         for name, body in {

@@ -180,7 +180,8 @@ class PythonShop(Shop):
 
 
 KOTLINC = os.environ.get("KOTLINC") or shutil.which("kotlinc")
-STDLIB = str(Path(KOTLINC).resolve().parents[1] / "lib/kotlin-stdlib.jar") if KOTLINC else ""
+# Homebrew puts a script of its own in front of the compiler, and the libraries are beside the real one
+STDLIB = next((str(jar) for folder in ("lib", "libexec/lib") if (jar := Path(KOTLINC).resolve().parents[1] / folder / "kotlin-stdlib.jar").is_file()), "") if KOTLINC else ""
 KOTLIN_TOOL = f'''import os, pathlib, shutil, subprocess, sys
 out = pathlib.Path("out")
 shutil.rmtree(out, ignore_errors=True)
@@ -196,7 +197,7 @@ sys.exit(subprocess.run(["java", "-cp", where, "-XX:TieredStopAtLevel=1", "org.j
 '''
 
 
-@unittest.skipUnless(JAVA and KOTLINC, "needs a JDK and kotlinc")
+@unittest.skipUnless(JAVA and STDLIB, "needs a JDK and kotlinc with its library")
 class KotlinShop(Shop):
     def kotlin(self, code, tests, **more):
         """Judge new test files, given as {name: text}, for these files of the code."""
