@@ -117,6 +117,16 @@ class MixtureTest(unittest.TestCase):
         self.assertEqual({A: QUEUE}, found.texts(found.parts))
         self.assertEqual(["LIMIT", "Queue.size", "Queue.init"], [part.now.called for part in found.parts])
 
+    def test_a_parameter_with_another_name_has_it_in_the_old_inside(self):
+        old = "class Queue {\n    fun go(at: Int, onEnd: () -> Unit) {\n        if (at..at == last.at) onEnd()\n        go(at = at + 1, onEnd)\n    }\n}\n"
+        new = old.replace("at: Int, onEnd:", "index: Int, onDone:").replace("onEnd", "onDone")
+        for name, declared, expected in (("other names", new, "if (index..index == last.at) onDone()\n        go(at = index + 1, onDone)"),
+                                         ("another type", new.replace("index: Int", "index: Long"), "if (at..at == last.at) onDone()\n        go(at = at + 1, onDone)"),
+                                         ("another number", new.replace("index: Int", "index: Int, more: Int"), "if (at..at == last.at) onEnd()\n        go(at = at + 1, onEnd)")):
+            with self.subTest(name):
+                found = mixture(old, declared.replace("last.at)", "last.at + 1)"))
+                self.assertIn(expected, found.texts(found.parts)[A])
+
     def test_a_comment_or_another_layout_is_no_part(self):
         found = mixture(QUEUE, QUEUE.replace("        index += 1\n", "        // Goes on\n        index  +=  1\n"))
         self.assertEqual([], found.parts)

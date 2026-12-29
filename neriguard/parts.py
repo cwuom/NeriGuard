@@ -29,7 +29,14 @@ class Part:
 
     @property
     def text(self):
-        return self.before.inside(self.was)
+        """The old inside, with the new names of parameters that only got another one."""
+        text, was, now = self.before.inside(self.was), self.was.parameters, self.now.parameters
+        names = [{name for name, _, _ in both} for both in (was, now)]
+        for (old, kind, _), (new, other, _) in zip(was, now) if len(was) == len(now) else ():
+            if kind == other and old not in names[1] and new not in names[0] and old.isidentifier():
+                # But not a named argument of a call, nor a member of something else
+                text = re.sub(rf'([(,]\s*{old}\s*=(?!=))|(?<!\w)(?<![\w)\]?!]\.){old}\b', lambda match: match[1] or new, text)
+        return text
 
     @property
     def words(self):
