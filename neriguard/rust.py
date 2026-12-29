@@ -29,7 +29,7 @@ TERM = re.compile(r'[\w.:-]+|"(?:[^"\\]|\\.)*"|[(),=]')
 # What makes a function a test, by the last part of its path: #[test], #[tokio::test], #[rstest]
 MARKS = {"test", "rstest", "test_case", "test_matrix", "wasm_bindgen_test", "quickcheck", "proptest", "property_test", "gtest"}
 MARKED = re.compile(r'#!?\s*\[[^\]]*(?:test|quickcheck|bench|loom|miri|kani|fuzzing)')
-PATH = re.compile(r'\s*(?:::)?\s*((?:\w+\s*::\s*)*\w+)')
+PATH = re.compile(r'\s*+(?:::\s*+)?((?:\w++\s*+::\s*+)*+\w+)')
 # cfg values that only a tool for testing sets
 TOOLS = ("loom", "miri", "kani", "fuzzing")
 SHIPPED = {"test": False, "true": True, "false": False, **dict.fromkeys(TOOLS, False)}
@@ -319,7 +319,7 @@ def items(masked, first=0, last=None):
             # impl Trait for Type { ... } belongs to the type
             named = SPACE.match(masked, head.end()).end()
             named = skip_balanced(masked, named, "<", ">") if masked[named:named + 1] == "<" else named
-            owner = re.match(r'\s*(?:.*\bfor\s+)?(?:&\s*)?(?:\'\w+\s+)?(?:mut\s+)?(?:\w+\s*::\s*)*(\w+)', masked[named:opening], re.DOTALL)
+            owner = re.match(r'\s*+(?:.*\bfor\s++)?(?:&\s*+)?(?:\'\w++\s++)?(?:mut\s++)?(?:\w++\s*+::\s*+)*+(\w+)', masked[named:opening], re.DOTALL)
             found.append(((owner[1],) if owner else (), start, end))
         elif not head or head["kind"] != "use":
             found.append((tuple(match["name"] for match in DECLARES.finditer(masked, at, end)) if not head or head["kind"] != "fn" else tuple(match["name"] for match in FN.finditer(masked, at, opening if opening >= 0 else end)), start, end))

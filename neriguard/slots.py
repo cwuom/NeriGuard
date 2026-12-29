@@ -1,0 +1,257 @@
+"""Tell the declarations of a source from what is inside of them: the parameters and the type are what others see, the inside is what the code does.
+
+Read for Kotlin, Java and Python. Whatever is declared inside of a function belongs to its inside.
+"""
+
+import ast
+from bisect import bisect_right
+from dataclasses import dataclass
+import re
+
+from .jvm import CONSTRUCTOR, INITIALIZER, functions, readable, split
+from .python_tests import FUNCTION, mask_python
+from .source import IDENTIFIER, SCOPE, expression_end, find_body, mask, match_braces, skip_balanced
+
+
+JVM = (".kt", ".java")
+PROPERTY = re.compile(r'\b(?:val|var)\s+(?:<[^>\n]*>\s*)?(?:[\w<>?,. ]+\.)?(`[^`\n]+`|\w+)')
+ACCESSOR = re.compile(r'\b(get|set)\s*\([^()\n]*\)')
+SECOND_CONSTRUCTOR = re.compile(r'\bconstructor\s*\(')
+STATIC = re.compile(r'\bstatic\s*(?=\{)')
+FIELD = re.compile(r'^[ \t]*(?:@[\w.]+(?:\([^()\n]*\))?\s+)*(?:(?:public|private|protected|static|final|volatile|transient)\s+)*(?!(?:return|package|import|throw|new)\b)'
+                   r'[A-Za-z][\w.]*(?:<[^;=\n]*>)?(?:\[\])*\s+(\w+)\s*(?==(?!=))', re.MULTILINE)
+JVM_IMPORT = re.compile(r'^[ \t]*import\s+(?:static\s+)?([\w.`*]+)(?:\s+as\s+(\w+))?[ \t]*;?[ \t]*$', re.MULTILINE)
+PACKAGE = re.compile(r'^[ \t]*package\s[^\n]*$', re.MULTILINE)
+# A line above a declaration that belongs to it
+BEFORE = re.compile(r'\s*(?:@|(?:(?:public|private|internal|protected|open|override|suspend|inline|static|final|operator|abstract)\s*)+$)')
+PARAMETER = re.compile(r'\s*(?:(?:@[\w.:]+(?:\([^()]*\))?|vararg|crossinline|noinline|private|internal|protected|public|override|val|var)\s+)*(\*{0,2}\w+)\s*(?::([^=]*(?:=(?==)[^=]*)*))?(?:=([\s\S]*))?$')
+JAVA_PARAMETER = re.compile(r'\s*+(?:(?:@[\w.]++(?:\([^()]*\))?|final)\s++)*([\s\S]*?\S)\s+(\w+)\s*$')
+# These are used without their name standing there: `by`, +, [], in, for, destructuring
+UNNAMED = re.compile(r'(?:getValue|setValue|provideDelegate|plus|minus|times|div|rem|not|get|set|contains|invoke|iterator|rangeTo|rangeUntil|compareTo|component\d+|plusAssign|minusAssign)$')
+
+
+@dataclass(frozen=True)
+class Slot:
+    """One declaration, given by its places in the text."""
+    kind: str
+    scope: str
+    name: str
+    # Its annotations start at first and its name ends at head; the inside goes from start to end. A class has no inside of its own: start is where its body starts
+    first: int
+    head: int
+    start: int
+    end: int
+    # [(name, type, default)]
+    parameters: tuple = ()
+
+    @property
+    def key(self):
+        return self.kind, self.scope, self.name
+
+    @property
+    def called(self):
+        return f"{self.scope}.{self.name}" if self.scope else self.name
+
+
+@dataclass(frozen=True)
+class Import:
+    name: str
+    first: int
+    end: int
+
+
+class Source:
+    """A text with its declarations."""
+
+    def __init__(self, path, text):
+        self.path, self.text = path, text
+        python = path.endswith(".py")
+        masked = mask_python(text) if python else mask(text, templates=path.endswith(".kt"))
+        # Without comments, but with what the strings say
+        self.visible = "".join(shown if shown == " " else real for real, shown in zip(text, masked))
+        self.words = masked
+        self.imports, self.slots, self.classes = [], [], []
+        # Where another import and another declaration of the file fit
+        self.top = self.bottom = len(text)
+        (self.read_python if python else self.read_jvm)()
+        self.slots.sort(key=lambda slot: slot.first)
+
+    def inside(self, slot):
+        return self.text[slot.start:slot.end]
+
+    def says(self, start, end):
+        """Return the code between two places without comments and layout."""
+        return " ".join(self.visible[start:end].split())
+
+    def line(self, offset):
+        return self.text.count("\n", 0, offset) + 1
+
+    def after_parameters(self, slot):
+        return skip_balanced(self.words, slot.head, "(", ")")
+
+    def end_of(self, scope):
+        """Return where another member of a class fits, or None."""
+        return self.bottom if not scope else next((one.end - (0 if self.path.endswith(".py") else 1) for one in self.classes if one.called == scope and one.start < one.end), None)
+
+    def read_jvm(self):
+        masked = readable(self.path, self.text)
+        pairs, kotlin = match_braces(masked), self.path.endswith(".kt")
+        for match in JVM_IMPORT.finditer(masked):
+            self.imports.append(Import((match[2] or match[1].rpartition(".")[2]).strip("`"), match.start(), match.end()))
+        package = PACKAGE.search(masked)
+        self.top = self.imports[-1].end if self.imports else package.end() if package else 0
+
+        types = []
+        for match in SCOPE.finditer(masked):
+            name = IDENTIFIER.match(masked, match.end())
+            companion = not name and re.search(r'\bcompanion\s+$', masked[:match.start()])
+            if not name and not companion:
+                continue
+            kind, body = find_body(masked, name.end() if name else match.end(), expression=False)
+            opened = kind == "block" and body in pairs
+            types.append((match.start(), name.end() if name else match.end(), body if opened else None, pairs[body] + 1 if opened else None, name[1].strip("`") if name else "Companion"))
+        bodies = {body: (end, name) for _, _, body, end, name in types if body is not None}
+        surroundings = Surroundings(masked)
+
+        def scope_of(offset):
+            return ".".join(name for body, (end, name) in sorted(bodies.items()) if body < offset < end)
+
+        def member(offset):
+            around = surroundings.at(offset)
+            return around is None or around in bodies
+
+        found = []
+
+        def add(kind, name, start, head, body, end, parameters=()):
+            found.append((kind, name, start, head, body, end, parameters))
+
+        def inside(start, expression=True):
+            """Return the span of the inside that follows a header, or None."""
+            kind, body = find_body(masked, start, expression)
+            if kind == "block":
+                return (body, pairs[body] + 1) if body in pairs and body not in bodies else None
+            return (body, min(expression_end(masked, body + 1) + 1, len(masked))) if kind else None
+
+        for start, name, body, end in functions(masked, pairs):
+            opening = re.compile(rf'{re.escape(name)}`?\s*\(').search(masked, start, body)
+            add("fun", name, start, opening.end() - 1 if opening else body, body, end + (masked[body] == "{"), self.parameters_at(masked, opening.end() - 1) if opening else ())
+        if kotlin:
+            last = {}
+            for match in sorted((*PROPERTY.finditer(masked), *ACCESSOR.finditer(masked)), key=lambda one: one.start()):
+                if not member(match.start()):
+                    continue
+                around, accessor = surroundings.at(match.start()), match[1] in ("get", "set") and match[0].endswith(")")
+                span = inside(match.end())
+                if not accessor:
+                    last[around] = match[1].strip("`")
+                    # The brace after `by lazy` belongs to the property, any other one to something else
+                    if span and (masked[span[0]] == "=" or re.search(r'\bby\b', masked[match.end():span[0]])):
+                        add("val", match[1].strip("`"), match.start(), match.end(), *span)
+                elif span and around in last:
+                    add(match[1], last[around], match.start(), match.end(), *span)
+        else:
+            for match in FIELD.finditer(masked):
+                stop = masked.find(";", match.end())
+                if member(match.start()) and stop > 0:
+                    add("val", match[1], match.start() + len(match[0]) - len(match[0].lstrip()), match.end(), match.end(), stop)
+        for number, match in enumerate(one for pattern in ((INITIALIZER, SECOND_CONSTRUCTOR) if kotlin else (CONSTRUCTOR, STATIC)) for one in pattern.finditer(masked) if member(one.start())):
+            opening = masked.find("(", match.start(), match.end())
+            span = inside(skip_balanced(masked, opening, "(", ")") if opening > 0 else match.end())
+            if span:
+                name = "init" if opening < 0 else "constructor"
+                add(name, name, match.start(), max(opening, match.start()), *span, self.parameters_at(masked, opening) if opening > 0 else ())
+
+        covered = 0
+        for kind, name, start, head, body, end, parameters in sorted(found, key=lambda one: one[2]):
+            if start >= covered:
+                self.slots.append(Slot(kind, scope_of(start), name, self.outset(masked, start), head, body, end, parameters))
+                covered = end
+        insides = [(slot.start, slot.end) for slot in self.slots]
+        for start, head, body, end, name in types:
+            if not any(first <= start < last for first, last in insides):
+                opening = re.compile(r'[^{}()=;]*\(').match(masked, head, body if body is not None else len(masked))
+                parameters = self.parameters_at(masked, opening.end() - 1) if opening else ()
+                self.classes.append(Slot("class", scope_of(start), name, self.outset(masked, start), opening.end() - 1 if opening else head,
+                                         body if body is not None else head, end if body is not None else head, parameters))
+
+    def parameters_at(self, masked, opening):
+        """Return [(name, type, default)] of the parameters in these brackets."""
+        found, place = [], opening + 1
+        for part in split(masked, opening):
+            place = masked.index(part, place)
+            said = self.says(place, place + len(part))
+            place += len(part)
+            java = JAVA_PARAMETER.match(said) if self.path.endswith(".java") else None
+            match = None if java else PARAMETER.match(said)
+            found.append((java[2], java[1], "") if java else (match[1], (match[2] or "").strip(), (match[3] or "").strip()) if match else (said, "", ""))
+        return tuple(found)
+
+    @staticmethod
+    def outset(masked, start):
+        """Return where the annotations and modifiers of a declaration start."""
+        bound = max(masked.rfind(character, 0, start) for character in "{};") + 1
+        first = max(bound, masked.rfind("\n", 0, start) + 1)
+        while first > bound:
+            above = max(bound, masked.rfind("\n", 0, first - 1) + 1)
+            if not BEFORE.match(masked[above:first - 1]):
+                break
+            first = above
+        return first + len(masked[first:start]) - len(masked[first:start].lstrip())
+
+    def read_python(self):
+        try:
+            tree = ast.parse(self.text)
+        except (SyntaxError, ValueError, RecursionError, MemoryError):
+            return
+        # Not splitlines(), which also splits at a form feed
+        starts, lines = [0], re.findall(r'[^\n]*\n|[^\n]+', self.text)
+        for line in lines:
+            starts.append(starts[-1] + len(line))
+
+        def at(number, column):
+            # The parser counts bytes
+            return starts[number - 1] + len(lines[number - 1].encode()[:column].decode("utf-8", "replace"))
+
+        def visit(body, scope):
+            for node in body:
+                first = at(min((one.lineno for one in getattr(node, "decorator_list", ())), default=node.lineno), node.col_offset)
+                end = at(node.end_lineno, node.end_col_offset)
+                if isinstance(node, (ast.Import, ast.ImportFrom)) and not scope:
+                    names = [alias.asname or alias.name.split(".")[0] for alias in node.names]
+                    if getattr(node, "module", None) != "__future__":
+                        self.imports += [Import(name, first, end) for name in names]
+                elif isinstance(node, FUNCTION):
+                    start = at(node.body[0].lineno, node.body[0].col_offset)
+                    arguments = node.args
+                    written = [*arguments.posonlyargs, *arguments.args]
+                    given = [*[None] * (len(written) - len(arguments.defaults)), *arguments.defaults, *arguments.kw_defaults]
+                    parameters = [(one.arg, "", ast.unparse(default) if default else "") for one, default in zip((*written, *arguments.kwonlyargs), given)]
+                    parameters += [(mark + one.arg, "", "") for mark, one in (("*", arguments.vararg), ("**", arguments.kwarg)) if one]
+                    self.slots.append(Slot("fun", scope, node.name, first, self.text.index("(", self.text.index(node.name, at(node.lineno, node.col_offset) + 4)), start, end, tuple(parameters)))
+                elif isinstance(node, ast.ClassDef):
+                    self.classes.append(Slot("class", scope, node.name, first, at(node.lineno, node.col_offset), at(node.body[0].lineno, node.body[0].col_offset), end))
+                    visit(node.body, f"{scope}.{node.name}" if scope else node.name)
+                elif isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+                    target = node.targets[0] if isinstance(node, ast.Assign) else node.target
+                    if isinstance(target, ast.Name):
+                        self.slots.append(Slot("val", scope, target.id, first, first + len(target.id), at(node.value.lineno, node.value.col_offset), end))
+
+        visit(tree.body, "")
+
+
+class Surroundings:
+    """The innermost bracket around any place of a text."""
+
+    def __init__(self, masked):
+        self.places, self.open, stack = [], [], []
+        for match in re.finditer(r'[(){}\[\]]', masked):
+            if match[0] in "({[":
+                stack.append(match.start())
+            elif stack:
+                stack.pop()
+            self.places.append(match.start())
+            self.open.append(stack[-1] if stack else None)
+
+    def at(self, offset):
+        index = bisect_right(self.places, offset) - 1
+        return self.open[index] if index >= 0 else None

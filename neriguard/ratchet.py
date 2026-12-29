@@ -9,7 +9,7 @@ import tomllib
 from . import rust
 from .config import CODE, key_matches, matches
 from .elsewhere import Elsewhere
-from .filters import RUNS_TESTS, apart, filtered_before, no_longer_apart, option
+from .filters import apart, divided, filtered_before, no_longer_apart, option
 from .findings import Finding
 from .gradle_tasks import COMMAND, LITERAL, parts, script_of
 from .source import mask
@@ -72,9 +72,9 @@ RELAXING = (
     (re.compile(r'\bcargo\b[^\n|;&]*?\s(?:test|nextest)\b[^\n|;&]*?\s--(?:lib|bins?|test|example)\b(?:[= ][\w*-]+)?'), "runs only some tests", YAML),
     (re.compile(r'\bcargo\b[^\n|;&]*?\s(?:test|nextest)\b[^\n|;&]*?\s--no-run\b'), "compiles the tests and does not run them", None),
     (re.compile(r'--no-tests[= ](?:pass|warn)\b'), "passes without a single test", None),
-    (re.compile(r'^\s*default-filter\s*=\s*["\']+\s*not\b.*', re.MULTILINE), "leaves tests out", NEXTEST),
-    (re.compile(r'^\s*test\s*=\s*false\b', re.MULTILINE), "leaves tests out", CARGO),
-    (re.compile(r'^\s*[\w:"-]+\s*=\s*(?:\{[^}\n]*\blevel\s*=\s*)?"allow"', re.MULTILINE), "switches a lint off", CARGO),
+    (re.compile(r'^[ \t]*default-filter\s*=\s*["\']+\s*not\b.*', re.MULTILINE), "leaves tests out", NEXTEST),
+    (re.compile(r'^[ \t]*test\s*=\s*false\b', re.MULTILINE), "leaves tests out", CARGO),
+    (re.compile(r'^[ \t]*[\w:"-]+\s*=\s*(?:\{[^}\n]*\blevel\s*=\s*)?"allow"', re.MULTILINE), "switches a lint off", CARGO),
     (re.compile(r'\bignore_errors\s*=\s*[Tt]rue|\bignore_missing_imports\s*=\s*[Tt]rue|\bstrict["\']?\s*[:=]\s*[Ff]alse|\bnoImplicitAny["\']?\s*:\s*false|\bstrictNullChecks["\']?\s*:\s*false'),
      "makes the type check less strict", re.compile(r'\.(?:ini|cfg|toml|json)$')),
 )
@@ -111,7 +111,7 @@ RUST_FRAME = re.compile(r'#!?\[[^\]]*\](?=\s*(?:mod|use)\b)|\b(?:pub(?:\([^)]*\)
 PROSE = re.compile(r'(?:^|/)(?:README|CHANGELOG|LICENSE)[^/]*$|\.(?:md|rst|adoc)$')
 FILTERS = ("leaves tests out", "runs only some tests", "leaves emulator tests out")
 QUOTED = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
-PATH = re.compile(r'[\w./-]+\.\w+')
+PATH = re.compile(r'(?<![\w./-])[\w./-]+\.\w+')
 NUMBER = re.compile(r'\d+(?:\.\d+)?')
 # Statements of a build script that decide how a check runs and when it fails
 DEPENDS = re.compile(r'\b(?:dependsOn|finalizedBy)\b')
@@ -150,7 +150,7 @@ def without_comments(path, text):
         from .outline import mask_script
         masked = mask_script(text)
         return "".join(" " if shown == " " else character for character, shown in zip(text, masked))
-    return "\n".join(map(uncommented, re.sub(r'^\s*[#;].*$', "", text, flags=re.MULTILINE).split("\n")))
+    return "\n".join(map(uncommented, re.sub(r'^[ \t]*[#;].*$', "", text, flags=re.MULTILINE).split("\n")))
 
 
 def rewired(path, before, after, elsewhere):
@@ -235,10 +235,10 @@ def thresholds(path, text):
     if not GRADLE.search(path):
         text = "\n".join(line if TEST_TOOL.search(line) else GENERAL_RETRY.sub("", line) for line in text.split("\n"))
     if NEXTEST.search(path):
-        text = re.sub(r'^(\s*)retries\s*=\s*(?:\{[^}\n]*?\bcount\s*=\s*)?(?=\d)', r'\1maxRetries = ', text, flags=re.MULTILINE)
+        text = re.sub(r'^([ \t]*)retries\s*=\s*(?:\{[^}\n]*?\bcount\s*=\s*)?(?=\d)', r'\1maxRetries = ', text, flags=re.MULTILINE)
     found = {}
     if path.endswith("clippy.toml"):
-        written = dict(re.findall(r'^\s*([\w-]+)\s*=\s*(\d+)', text, re.MULTILINE))
+        written = dict(re.findall(r'^[ \t]*([\w-]+)\s*=\s*(\d+)', text, re.MULTILINE))
         found = {name: [float(written.get(name, default))] for name, default in CLIPPY.items()}
     for name, pattern, _, _ in THRESHOLDS:
         numbers = [float(next(filter(None, match.groups()))) for match in pattern.finditer(text)]
@@ -345,8 +345,6 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
     # Counted as a whole: wrapping or splitting a command leaves out no further task
     left_out = Counter(LEFT_OUT.findall(after or "")) - Counter(LEFT_OUT.findall(before or "")) if script or "gradle" in (after or "") else Counter()
     lines, found = (after or "").splitlines(), []
-    # One run of the tests became several, which together may still run all of them
-    split = stepped and len(RUNS_TESTS.findall(after or "")) > len(RUNS_TESTS.findall(before or ""))
     for number, part in sorted(((number, part) for part in now for number in part.lines), key=lambda one: one[0]):
         text, known = part.lines[number], part.known
         if known[text] > 0:
@@ -362,7 +360,7 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
                 instead = elsewhere.left_out_here(re.split(r'[ =]+', task)[-1], path)
                 if instead != "for sure":
                     found.append((number + 1, f"leaves out a Gradle task: {text[:160]}", part.decide and not instead))
-        seen, meaning, instead = None, None, ""
+        seen, meaning, instead, argument = None, None, "", ""
         for match, what in relaxing(text) if stepped else [one for one in relaxing(text) if fresh[one[0][0]] > 0]:
             argument = option(text, match) if stepped and what in FILTERS else ""
             if argument and filtered_before(part, argument, was, elsewhere.checks_beside(path, checks), checks):
@@ -378,10 +376,10 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
             meaning = "no longer runs a check for pull requests"
         if not meaning and part.step and ONLY_REPORTS.match(text) and any(OUR_ACTION.match(line) for line in part.lines.values()):
             meaning = "only reports instead of failing"
-        if not meaning and part.step and PIPED.search(text) and not re.search(r'\bpipefail\b|\bPIPESTATUS\b', body) and not re.search(r'^\s*shell:\s*["\']?bash\b', after, re.MULTILINE):
+        if not meaning and part.step and PIPED.search(text) and not re.search(r'\bpipefail\b|\bPIPESTATUS\b', body) and not re.search(r'^[ \t]*shell:\s*["\']?bash\b', after, re.MULTILINE):
             meaning = "passes when the check fails, because the shell only looks at the last command of a pipe"
         if meaning:
-            harmless = split and meaning in FILTERS[:2] or script and meaning == "only reports instead of failing" and elsewhere.is_new_program(text)
+            harmless = argument and meaning in FILTERS[:2] and divided(before or "", after, argument, elsewhere.usual) or script and meaning == "only reports instead of failing" and elsewhere.is_new_program(text)
             found.append((number + 1, f"{meaning}: {text[:160]}", part.decide and not harmless and not (seen and instead)))
     if stepped and before and after:
         found += [(number + 1, f"still leaves out {name}, and nothing runs just that any more", True)
@@ -442,17 +440,16 @@ def parsed(path, text):
     return json.loads(text)
 
 
-def numbers(value, path=()):
-    """Flatten nested tables into {"a.b.c": number}."""
-    if isinstance(value, bool):
-        return {}
-    if isinstance(value, (int, float)):
-        return {".".join(path): value}
-    items = value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ()
-    merged = {}
-    for key, item in items:
-        merged.update(numbers(item, (*path, str(key))))
+def flat(value, path=()):
+    """Flatten nested tables into {"a.b.c": value}; the tables themselves are in it as well."""
+    merged = {".".join(path): value}
+    for key, item in value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ():
+        merged.update(flat(item, (*path, str(key))))
     return merged
+
+
+def is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def limited(limit, path, text):
@@ -463,7 +460,32 @@ def limited(limit, path, text):
             name, number = (match[1], match[2]) if match.re.groups == 2 else ("value", match[1])
             found[name] = float(number)
         return found
-    return {key: number for key, number in numbers(parsed(path, text)).items() if key_matches(key, limit.keys)}
+    return {key: number for key, number in flat(parsed(path, text)).items() if is_number(number) and key_matches(key, limit.keys)}
+
+
+def no_numbers(limit, before, after, now):
+    """Return [(key, path, number or None)] where something else took the place of a number; now is {path: everything in the new file}.
+
+    A tool that compares with true takes it for 1, and one that finds null or a text may stop comparing."""
+    found = [(key, path, numbers[path]) for key, numbers in before.items() for path in numbers
+             if key in now.get(path, {}) and not is_number(now[path][key]) and not isinstance(now[path][key], (dict, list))]
+    # true between numbers is meant as one of them
+    found += [(key, path, None) for path, values in now.items() for key, value in values.items() if value is True and key not in before and key_matches(key, limit.keys)
+              and (near := [other for name, other in values.items() if name != key and name.rpartition(".")[0] == key.rpartition(".")[0] and name]) and all(map(is_number, near))]
+    return found
+
+
+def name_words(key):
+    return {word.lower().rstrip("s") for word in re.findall(r'[A-Z]?[a-z]{3,}', key.rpartition(".")[2])}
+
+
+def named_limit(limit, key):
+    """Return the part of a watched key that is written out, "limits" for "limits.*" and all of "tolerance": it is a setting and no entry of a register."""
+    for one in limit.keys if not limit.pattern and key_matches(key, limit.keys) else ():
+        if key_matches(key, (one,)):
+            plain = re.match(r'[^*?\[]*', one)[0]
+            return plain if plain == one else plain.rpartition(".")[0]
+    return ""
 
 
 def listed(listing, path, text):
@@ -514,13 +536,24 @@ def registers(repository, config):
         if not there[0] and read is limited:
             continue
         where = next((path for path in sorted(changed) if matches(path, entry.file)), entry.file)
-        problems = relaxed_limits(entry, *sides) if read is limited else [(where, problem) for problem in relaxed_list(entry, *sides, moved)]
+        now = {path: flat(parsed(path, text)) for path, text in files.items()} if read is limited and not entry.pattern else {}
+        def renamed(path, key, number, now=now):
+            """Whether a limit has another name now, and a script asks for that one: taking the old name away alone switches the limit off."""
+            known, ours = flat(parsed(path, repository.before(path) or "{}")), name_words(key)
+            for name, value in now.get(path, {}).items():
+                if is_number(value) and name not in known and (value <= number if entry.looser == "higher" else value >= number) and name_words(name) & ours:
+                    readers = {one.rpartition(".")[2] for one in (name, key) for where, _ in repository.lines_with(one.rpartition(".")[2]) if CODE.search(where) and not config.is_test(where)}
+                    if readers == {name.rpartition(".")[2]}:
+                        return True
+            return False
+
+        problems = relaxed_limits(entry, *sides, now, renamed) if read is limited else [(where, problem) for problem in relaxed_list(entry, *sides, moved)]
         found += [Finding("relaxed-setting", path, 0, problem) for path, problem in problems]
     return found
 
 
-def relaxed_limits(limit, before, after):
-    """Return [(path, what became more lenient)] between two {key: {path: number}}."""
+def relaxed_limits(limit, before, after, there, renamed):
+    """Return [(path, what became more lenient)] between two {key: {path: number}}; there is {path: everything in the new file}."""
     def last(key):
         """The name of an entry without the file or package in front of it."""
         return re.split(r'[/.]', key.split("(")[0])[-1]
@@ -539,6 +572,10 @@ def relaxed_limits(limit, before, after):
                 compare(key, path, was[path], now[path])
             else:
                 (lost if path in was else new).append((key, path, (was if path in was else now)[path]))
+    replaced = no_numbers(limit, before, after, there)
+    problems += [(path, f"{key} went from {shown(number or 0)} to {json.dumps(there[path][key], ensure_ascii=False)[:40]}, which is no number") for key, path, number in replaced
+                 if number is not None or higher and limit.unlisted == "zero"]
+    lost = [entry for entry in lost if entry not in replaced]
     # An entry that moved keeps the limit that it had: first under the same key, then also in another file or package
     for same in (lambda one, other: one == other, lambda one, other: last(one) == last(other)):
         for entry in sorted(new, key=lambda entry: -entry[2]):
@@ -550,8 +587,11 @@ def relaxed_limits(limit, before, after):
                 compare(entry[0], entry[1], source[2], entry[2])
     if higher and limit.unlisted == "zero":
         problems += [(path, f"{key} went from 0 to {shown(number)}") for key, path, number in new if number > 0]
-    if not higher or limit.unlisted == "unlimited":
-        problems += [(path, f"{key} of {shown(number)} was removed") for key, path, number in lost]
+    for key, path, number in lost:
+        name = named_limit(limit, key)
+        # An exception that nobody needs any more goes away; a limit with a name of its own only does so together with the check
+        if not higher or limit.unlisted == "unlimited" or limit.pattern and re.compile(limit.pattern).groups == 1 or name and name not in there.get(path, {}) and not renamed(path, key, number):
+            problems.append((path, f"{key} of {shown(number)} was removed"))
     return problems
 
 

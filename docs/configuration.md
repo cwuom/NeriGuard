@@ -93,7 +93,7 @@ Files that judge others. Changing one together with shipped code is reported as 
 
 ```toml
 [checks]
-names = ['(?:[a-z]+_)*(?:check|budget)\.py\b']
+names = ['\b(?:[a-z]+_)*(?:check|budget)\.py\b']
 ```
 
 Regular expressions for commands that count as checks, in addition to the common ones (test runners, linters, type checkers, tasks named `verify...`, and NeriGuard itself). When a workflow no longer starts one, `relaxed-build` reports it. They are joined with the built-in ones, so a flag for the whole expression has to be written as a group: `(?i:my_check)`, not `(?i)my_check`.
@@ -135,7 +135,7 @@ looser = "longer"
 | `looser` | `higher` or `lower`: the direction that makes the limit weaker |
 | `keys` | which numbers of a JSON or TOML file; dots separate levels, `*` stands for anything. All by default |
 | `pattern` | a regular expression for every other file, for example YAML, with one group for the number, or two for a name and the number |
-| `unlisted` | only for limits with `looser = "higher"`, what a missing entry means: `zero` (the default, a new entry is an exception) or `unlimited` (a new entry is a new limit). With `lower`, a new entry is always a new limit and a removed one is reported |
+| `unlisted` | only for limits with `looser = "higher"`, what a missing entry means: `zero` (the default, a new entry is an exception) or `unlimited` (a new entry is a new limit). With `lower`, a new entry is always a new limit and a removed one is reported. A limit with a name of its own in `keys` (`tolerance`, or the whole table of `limits.*`) is reported in any case when it is removed, unless it only got another name that a script now asks for. So is a number that became `true`, `null` or a text |
 
 A list has `file`, `key` (without one, every line of the file is an entry) and `looser` (`longer` or `shorter`).
 
@@ -148,9 +148,12 @@ How to run tests for the experiments. Without it, pytest is used when there are 
 ```toml
 [verify]
 setup = ["npm ci"]
+parts = 600
 ```
 
 `setup` runs again whenever the experiment changes a dependency file, and once more when the files of the change are back. The commands come from the base commit. Without `setup`, a change of dependencies is noted, and what depends on it is reported as not comparable.
+
+`parts` is the time in seconds that [taking a fix out](how-it-works.md#taking-a-fix-out) may add, 600 by default. It only starts for a fix whose tests do not compile on the old code. No run goes on past the limit, except for the one that repeats a failure with the whole change, and none starts that would take longer than what is left, going by the one before. When it runs out, the report has what was found until then. `0` switches the experiment off.
 
 ### Gradle
 

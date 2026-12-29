@@ -7,6 +7,7 @@ import unittest
 from neriguard import audit, cli
 
 from .repo import Repo
+from .review_cases import CONFTEST
 from .worthless_cases import BASE, HEAD, KOTLIN_TEST, PY, kotlin, python
 
 
@@ -44,6 +45,23 @@ class AuditTest(unittest.TestCase):
                 self.assertEqual(code, cli.main(["audit", "--root", str(self.repo.root), "--head", self.repo.base, "--jobs", "1", "--json", str(file), *more]))
             self.assertIn("3 tests, 1 of them check nothing", output.getvalue())
             self.assertEqual([KOTLIN_TEST], [one["path"] for one in json.loads(file.read_text(encoding="utf-8"))["findings"]])
+
+    def test_it_asks_the_same_as_the_check_of_a_new_test(self):
+        tests = "import pytest\nimport unittest\n\nfrom shop.cart import total\n\n\n" + "\n\n".join((
+            "def test_nothing():\n    pass\n",
+            "def test_call():\n    total([1, 2])\n",
+            "def test_swallowed():\n    try:\n        assert total([1, 2]) == 4\n    except AssertionError:\n        pass\n",
+            '@pytest.mark.parametrize("items", [])\ndef test_no_row(items):\n    assert total(items) == 3\n',
+            "@pytest.mark.skip\ndef test_off():\n    pass\n",
+            "def test_raises():\n    with pytest.raises(TypeError):\n        total(None)\n",
+            "def test_total():\n    assert total([1, 2]) == 3\n"))
+        repo = Repo({**BASE, PY: "", KOTLIN_TEST: "", CONFTEST: ""}, {"add": {PY: tests}})
+        self.addCleanup(repo.directory.cleanup)
+        count, findings = audit.audit(repo.root, repo.commits["add"], jobs=1)
+        self.assertEqual(7, count)
+        said = [(one.rule, one.text, one.decide) for one in findings]
+        self.assertEqual(["test_nothing", "test_call", "test_swallowed catches its own failures", "test_no_row has no row of input, so it never runs"], [text for _, text, _ in said])
+        self.assertEqual(said, [(one.rule, one.text, one.decide) for one in repo.judge("add") if one.rule != "test-off"])
 
 
 if __name__ == "__main__":

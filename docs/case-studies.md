@@ -209,7 +209,7 @@ A finding that points at the wrong line is as good as a false one: the reader lo
 
 ## What the experiments found
 
-These come from [the 76 pull requests](results.md#do-the-tests-of-a-fix-fail-without-it) whose tests were run against the other version of the code.
+These come from the first 76 of [the 309 pull requests](results.md#do-the-tests-of-a-fix-fail-without-it) whose tests were run against the other version of the code.
 
 ### The test of a right fix that cannot fail
 

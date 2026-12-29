@@ -1,6 +1,6 @@
 """Find out whether pull requests still run a check that a change took out of one place: through another Gradle task, in another step, or in a script."""
 
-from functools import cached_property
+from functools import cache, cached_property
 import re
 
 from .gradle_tasks import ALL, SCRIPT, UNKNOWN, Tasks
@@ -16,11 +16,11 @@ ONLY_SOME_DEVICE_TESTS = re.compile(r'testInstrumentationRunnerArguments\.(?!num
 # A step with one of these may end well although a command in it failed, or never get to it
 UNSTEADY = re.compile(r'^\s*(?:-\s+)?continue-on-error:\s*(?!false)|\bset\s+\+e\b|^\s*(?:-\s+)?(?:run:\s*)?(?:if|case|for|while|until)\s|\bexit\s+0\b')
 # needs: [a, b], or a list below it
-NEEDS = re.compile(r'^\s*needs:((?:[ \t]*\S.*)|(?:\s*-[ \t]+\S+)+)', re.MULTILINE)
-OTHER_FOLDER = re.compile(r'^\s*(?:-\s+)?working-directory:\s*(?!["\']?\.?/?["\']?\s*$)|(?:^|[\s;&(])cd\s+\S', re.MULTILINE)
+NEEDS = re.compile(r'^[ \t]*needs:((?:[ \t]*\S.*)|(?:\s*-[ \t]+\S+)+)', re.MULTILINE)
+OTHER_FOLDER = re.compile(r'^[ \t]*(?:-\s+)?working-directory:\s*(?!["\']?\.?/?["\']?\s*$)|(?:^|[\s;&(])cd\s+\S', re.MULTILINE)
 PIPED = re.compile(r'(?<!\|)\|(?!\|)')
-FAILS_IN_A_PIPE = re.compile(r'\bpipefail\b|\bPIPESTATUS\b|^\s*shell:\s*["\']?bash\b', re.MULTILINE)
-PROGRAM = re.compile(r'[\w./-]+\.(?:py|sh|bash|[cm]?[jt]s|rb|pl|kts)(?![\w.])')
+FAILS_IN_A_PIPE = re.compile(r'\bpipefail\b|\bPIPESTATUS\b|^[ \t]*shell:\s*["\']?bash\b', re.MULTILINE)
+PROGRAM = re.compile(r'(?<![\w./-])[\w./-]+\.(?:py|sh|bash|[cm]?[jt]s|rb|pl|kts)(?![\w.])')
 
 
 def plain_parts(text):
@@ -48,9 +48,15 @@ def commands_that_fail(text, workflow, usual):
     alone = {part.job: steady(part) for part in parts if not part.step}
     needed = {part.job: NEEDS.findall(part.raw) and set(re.findall(r'[\w-]+', NEEDS.search(part.raw)[1])) & alone.keys() for part in parts if not part.step}
 
-    def started(job, above=()):
+    @cache
+    def started(job):
         """Return the answers for a job and all the jobs that it waits for: it is skipped together with them."""
-        return {alone[job]}.union(*(started(other, (*above, job)) for other in needed[job] or () if other not in above))
+        found, waiting = {job}, [job]
+        while waiting:
+            more = set(needed[waiting.pop()] or ()) - found
+            found |= more
+            waiting += more
+        return {alone[one] for one in found}
 
     elsewhere = {part.job for part in parts if not part.step and OTHER_FOLDER.search(part.raw)}
     for part in parts:

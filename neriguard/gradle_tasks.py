@@ -15,9 +15,9 @@ DECLARED = re.compile(CALLED)
 NEW = re.compile(CALLED.replace("|named|getByName", ""))
 DELEGATED = re.compile(r'\b(\w+)\s+by\s+(?:project\s*\.\s*)?tasks\s*\.\s*(?:registering|creating|existing|getting)\b')
 GROOVY = re.compile(r'(?:^|\s)task\s+["\']?([\w-]+)["\']?')
-VALUE = re.compile(r'\b(?:val|var|def)\s+(\w+)\s*(?::[^=\n]+)?=\s*')
+VALUE = re.compile(r'\b(?:val|var|def)\s+(\w+)\s*(?::[^=\n]{1,300}+)?=\s*')
 # test.dependsOn(x) and tasks.named("test").configure { dependsOn(x) }
-RECEIVER = re.compile(rf'(?:{CALLED}[^()]*\)|\btasks\s*\[\s*["\']([\w-]+)["\']\s*\]|(\w+))(?:\s*\.\s*(?:get\s*\(\s*\)|configure))*\s*\.\s*$')
+RECEIVER = re.compile(rf'(?:{CALLED}[^()]*\)|\btasks\s*\[\s*["\']([\w-]+)["\']\s*\]|\b(\w++))(?:\s*\.\s*(?:get\s*\(\s*\)|configure))*\s*\.\s*$')
 ACCESSOR = re.compile(r'(?:tasks\s*\.\s*)?(\w+)(?:\s*\.\s*configure)?')
 LINK = re.compile(r'\b(?:dependsOn|finalizedBy)\b')
 COMMAND = re.compile(r'\b(?:commandLine|args)\b')
@@ -310,6 +310,10 @@ class Tasks:
         while waiting:
             task = waiting.pop()
             if task in found or task in apart or (ALL, task[1]) in apart or any(one.fullmatch(task[1]) for one in short):
+                continue
+            if task[0] == ALL and any(name == task[1] for _, name in apart):
+                # All modules but one are no longer all of them
+                waiting += [(folder, task[1]) for folder in self.folders]
                 continue
             found.add(task)
             waiting += self.brought(task)

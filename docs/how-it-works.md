@@ -79,7 +79,7 @@ A limit may move in one direction only. NeriGuard looks at:
 - **thresholds of common tools**: coverage floors, mutation floors, allowed warnings, retries, allowed failures. They are recognized in any build file, and a floor that moves to another file keeps its value. Floors are matched one to one, so a strict one cannot disappear behind a weaker one.
 - **switches**: `continue-on-error: true`, `|| true`, `ignoreFailures = true`, `-DskipTests`, `--passWithNoTests` and about twenty more. Only new ones are reported.
 - **checks that no longer run**: the commands started by workflows are collected for both versions. For cargo, `cargo test`, `cargo nextest run` and `cargo llvm-cov` are one check under several names, and `-D warnings` is one of its own beside `cargo clippy`. A command that is gone, or that starts for fewer pull requests because a path, branch or event filter got narrower, is reported. Before that, the Gradle scripts are read: a check that another task brings along (`dependsOn`, also through plugins and lists of modules) still runs, provided that a step which can fail starts that task for the same pull requests. A dependency under a condition does not count.
-- **filters**: `--tests`, `notClass`, `--ignore` and others that leave tests out. A new one is fine when another job or lane of the same workflow names just what it leaves out and runs it for the same pull requests (`class=`, `pytest tests/slow`, `-m slow`), or when a step is split whose commands all had this filter. That other lanes leave out the same is no reason. When the job that ran it goes and the filter stays, that is reported as well.
+- **filters**: `--tests`, `notClass`, `--ignore` and others that leave tests out. A new one is fine when another job or lane of the same workflow names just what it leaves out and runs it for the same pull requests (`class=`, `pytest tests/slow`, `-m slow`), or when a step is split whose commands all had this filter. That other lanes leave out the same is no reason. A filter that only names what still runs (`--tests`, `-k`, `-run`) is listed when another command runs the same folders with another filter: together they may be all tests, and nobody can tell from the text. One more command that names a test tool, such as `pip install pytest`, is no reason either. When the job that ran it goes and the filter stays, that is reported as well.
 - **registers of the project**: JSON, TOML or text files with numbers and lists of your own, declared in [the settings](configuration.md#ratchet).
 - **the judge**: a change that edits a gate and shipped code together. The rule then judges code that it was adapted to.
 
@@ -127,6 +127,8 @@ The two cells that nobody normally runs are the informative ones.
 
 **Experiment B, behavior preservation.** The tests that were changed or deleted run in their old version on the new code. Each failure is a behavior that is different now. In a refactoring there should be none. In a feature it may be intended, so it is listed and a person decides.
 
+**Experiment C, the fix taken out.** Many tests of a fix hand over a new parameter or call a new function. They do not compile on the old code, and experiment A cannot say anything about them. That happens to good fixes, and it would also be an easy way around the question: add a parameter that nobody needs, use it in the test, and nobody will ever see that the test passes without the fix. So for a fix that experiment A leaves open for this reason, there is [another way to ask](#taking-a-fix-out).
+
 **Deleted tests** are part of experiment B. A test that was deleted and would fail on the new code still runs, and it demands something that is no longer true. Either the requirement changed on purpose, or the deletion hides a regression; the result cannot tell which, so a person has to look. That fails the check for every kind of change. It needs a language whose tests can be read; in others, the failure is listed as changed behavior.
 
 ### Which files are swapped
@@ -137,15 +139,37 @@ Both experiments need a change of shipped code. When such a change also touches 
 
 `verify` works in the checkout it is started in. That is simple in CI. On a workstation, use a worktree of its own (`git worktree add ../verify HEAD`) and do not edit files there while it runs. If a file of the change is edited during the run, the results are withdrawn, because nobody knows which version the tests saw. When NeriGuard has to write to that file to put it back, it copies the edited version into the log folder first.
 
+### Taking a fix out
+
+Experiment C starts from the new version. Its declarations stay: names, parameters, types, new functions, new classes, new files. What is *inside* of them becomes the old version again, wherever there was an old one: the body of a function, the value behind a `=`, an `init` block. The test compiles, because everything it names is there, and meets the old behavior.
+
+```diff
+ fun next(wrap: Boolean = false): Int {      // the new declaration stays
+-    return if (index < last) index + 1 else 0
++    return index + 1                        // the old inside is back
+ }
+```
+
+Now the new and edited tests run, except for those that passed on the old code already.
+
+- **One of them fails, and passes with the whole change.** Then the tests do notice when this part of the fix is missing: `proven-in-part`. To find out which part it is, half of the parts is taken out, then half of that half. That may take as long as the proof did, and one minute at least. The report names the smallest set that was enough, and the parts that went without a failure on the way.
+- **All of them pass.** Then nobody notices when these lines are gone. If they are all that the change does, the result is the same as in experiment A, `refuted`. Mostly something else is left, such as a new function that the tests call directly. They may be good tests of that function, and only miss that somebody uses it. Or the lines do the same as before, because the old code only moved into the new function. Nobody can tell from here, so this is listed as `unnoticed`, with the lines that can go and with what stayed.
+- **It does not compile.** An old body may call something that no longer exists. If the old version declared it, it comes back as well, with its imports. If that does not help, the compiler says where the problem is, this part becomes the new version again, and the rest is tried once more, up to five times.
+
+`proven-in-part` is less than `proven`. The code that failed is a mixture that never existed, and only the part that could be taken out was tried. A test that asks for something the new parameter does by itself fails as well, whatever the title says. What it shows is that the test is connected to lines of this change, and to which.
+
+This works for Kotlin, Java and Python, only for fixes, and it has [a time limit](configuration.md#verify). Nothing can be taken out when a change consists of new files, or when a function got another name; the report says so, and the result stays `unprovable`.
+
 ### What does not count as proof
 
 This is where a naive version of the experiment goes wrong.
 
-- **A new test for a new function does not compile on the old code.** That is not a failure of the behavior. The file is left out, the others run, and the file is listed as "not provable". When none of the others fails, that is the result for the whole fix as well. The same holds for a missing import, attribute or argument in Python, and for a class that a test looks up by name.
+- **A new test for a new function does not compile on the old code.** That is not a failure of the behavior. The file is left out, the others run, and the file is listed as "not provable". When none of the others fails, that is the result for the whole fix as well, unless [taking the fix out](#taking-a-fix-out) says more. The same holds for a missing import, attribute or argument in Python, and for a class that a test looks up by name.
 - **A test that did not run proves nothing.** The statement "the tests of this fix also pass without it" is only made when each new or edited test that was recognized in the source has a result and all of them passed. A test that was skipped, filtered out, or never reached because the run ended early leaves the question open. So does a table of input in which some rows have no result, as long as the rows can be counted in the source: a table that comes from a variable, and tables in Go, Swift and Rust, are taken as complete when they have any result.
 - **A helper of the other version.** When a helper does not compile, its other version takes its place so that the remaining tests can run. Failures of the tests that use it are not counted, since the helper may be the reason.
 - **A test that fails with and without the fix** proves nothing. Every failure is repeated where test and code belong together, new tests on new code and old tests on old code. A test that fails there as well is listed as unstable and is not used as evidence.
 - **A test process that died** leaves open whatever has no result. The report says how many classes that are and names one. When Gradle ends without any result, the report says that, and the JSON has the end of the output. Results that were written before count.
+- **A run that broke off for a reason outside of the change** is neither a pass nor "not provable". No network, a full disk, no memory, a killed process, a tool that does not start, or a run that took longer than its `timeout`: the report calls that `interrupted`, and `verify` ends with exit code 2, so that somebody runs it again. There is one exception. New tests that hang or crash on the old code may show the very error that the change fixes, so that only leaves the proof open. Give such a test a time limit of its own, and it fails instead.
 - **A fix may be in a library version.** When a fix changes shipped code and also dependencies or build files, its tests run on the old code with the old dependencies, which is the state that users had. Lock files and the like need a [`setup` command](configuration.md#verify) for that; without one the result is "not provable". Old code with a new library is a mixture that nobody ever used. It is only tried when the new tests cannot run otherwise, and then a failure is not counted as proof. If the new dependencies cannot be installed again after experiment A, nothing is concluded from it, and experiment B does not run. If that happens at the very end, the results stay, and the report warns that the old dependencies are still installed. A change of the project's own version number is no change of its dependencies. A change that touches *only* dependencies and tests has no shipped code to swap, so nothing runs, and a fix of that kind is reported as `no-test`, or as `unprovable` when no runner is set up for its tests.
 - **Tests beside the code, in Rust.** The experiments swap whole files. A test in the file of the code goes away together with the new code, so nobody sees it fail. Such files are listed as "not provable" and keep the proof open.
 - **Two tests with the same name.** A result is matched to a test by tool, module, file, class and name. When two results have the same name and only one of them failed, the deleted test counts as unclear. The same holds when a report names no files and two files have a test of that name. Python is the exception: without a file name, a function is matched by its module and a method by its class alone, so the reports should have one, as those that NeriGuard asks pytest for do.
@@ -155,22 +179,31 @@ This is where a naive version of the experiment goes wrong.
 | Evidence | Meaning | Fails |
 |---|---|---|
 | `covered` | These tests fail without the change | |
-| `not-covered` | All changed tests also pass without the change | a fix |
+| `text-only` | Tests fail without the change, but only where they search the text of the source | |
+| `not-covered` | All changed tests also pass without the change, or without everything that it does | a fix |
+| `covered-in-part` | These tests do not compile without the change, and fail when what is inside of its functions is taken out | |
+| `unnoticed` | What is inside of these functions can be taken out, and all changed tests still pass | |
 | `unprovable` | New or changed tests only fit the new code, or gave no result. Listed beside a proof as well, because the test of the reported problem may be among them | |
 | `changed-behavior` | Old tests that fail on the new code | a refactoring |
+| `unconfirmed` | Old tests that fail on the new code of a refactoring and gave no result on the old code | a refactoring |
 | `deleted-fails` | Deleted tests that would fail now | every change |
 | `incomparable` | Old tests that do not fit the new code | |
 | `unstable` | Tests that also fail where they belong | |
 | `not-run` | Tests that no runner is set up for | |
+| `interrupted` | A run broke off, mostly for a reason outside of the change | every change, with exit code 2 |
 
 For a fix the report also states one word, `regression_proof`:
 
 | Word | Meaning |
 |---|---|
 | `proven` | one of the selected tests fails without the fix and passes with it |
-| `refuted` | every new or edited test ran on the old code and passed, and nothing that belongs to the change was left out |
-| `unprovable` | none of the above: no failure that the second run confirmed, and something is missing for "all of them passed". Some do not compile, were skipped or fail on both sides, there were more than the limit, a submodule moved, or no runner is set up for them |
+| `proven-in-part` | the tests do not compile without the fix; with its new declarations and the old code inside of them, one fails, and with the whole fix it passes |
+| `unnoticed` | the same mixture, and every new or edited test passes; something of the fix was still there |
+| `refuted` | every new or edited test ran on the old code and passed, and nothing that belongs to the change was left out. The same when they ran on a mixture that had nothing of the fix but its parameters and other declarations without content |
+| `unprovable` | none of the above: no failure that the second run confirmed, and something is missing for "all of them passed". Some do not compile and the fix cannot be taken out, some were skipped or fail on both sides, there were more than the limit, a submodule moved, or no runner is set up for a test that is new or asks something else |
+| `text-only` | without the fix only a search in the text of the source fails. A test that does both counts by the line that failed: a wrong result proves the fix, a missing word does not |
 | `unconfirmed` | a test fails without the fix, but `--no-control` left out the run that shows whether it passes with it |
+| `interrupted` | the new tests broke off, see above |
 | `no-test` | no test was changed, or no shipped code |
 
 `proven` is a statement about one test and one change: this test notices when the change is missing. The selected tests are the classes or files that the change touched and those that use a helper that it touched. Whether the failure is the reported bug, and whether the fix is complete, is for a reader to judge.
@@ -201,6 +234,6 @@ A check that lives in the repository can be edited by the change it judges. Thre
 
 ## The report
 
-`check` and `verify` can write their result as JSON (`--json`), and `neriguard report` merges several of these files into one Markdown page (`--output`). `history --json` writes a list of its own, which `report` does not read. The JSON contains the compared commits, the title, the intent, a hash of the settings and, for experiments, each run with its counts. It is meant to be kept: it is the evidence for the sentence "the fix is covered by a test".
+`check` and `verify` can write their result as JSON (`--json`), and `neriguard report` merges several of these files into one Markdown page (`--output`). `history --json` writes a list of its own, which `report` does not read. The JSON contains the compared commits, the title, the intent, a hash of the settings and, for experiments, each run with its counts and [what was taken out](#taking-a-fix-out). It is meant to be kept: it is the evidence for the sentence "the fix is covered by a test".
 
 Text of a pull request ends up in these reports. File names, test names and titles are escaped, shortened and never printed where the runner would read them as a command.

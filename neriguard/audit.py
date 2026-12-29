@@ -5,6 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 import multiprocessing
 
+from .case import SOMETIMES
 from .check import settings_at
 from .findings import Finding
 from .gitrepo import Repository
@@ -34,7 +35,11 @@ def look_at(job):
         tests = cases(path, judge.repository.read(commit, path) or "", config.switched_off, config.collected(path))
         count += len(tests)
         for case in tests:
-            problem = None if case.off else judge.problem(case, tests)
+            if case.off and (case.off in config.switched_off or not SOMETIMES.match(case.off)):
+                continue
+            # The same questions as for a new test
+            case, problem = judge.empty(case, tests)
+            problem = problem or judge.problem(case, tests)
             if problem:
                 found.append(Finding(problem.rule, file_of(path), case.line, problem.text, problem.decide))
     return count, found

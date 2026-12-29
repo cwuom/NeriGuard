@@ -13,7 +13,7 @@ CONDITION = re.compile(r'^(\s*(?:- )?)if:\s*(.*)')
 FOLDED_RUN = re.compile(r'^(\s*(?:- )?)run:\s*>[+-]?\d?\s*$')
 QUOTED_RUN = re.compile(r'^(\s*(?:- )?run:\s*)(["\'])(.*)\2\s*$')
 KEY = re.compile(r'(\s*)([\w.-]+):(?:\s|$)')
-STEP_NAME = re.compile(r'\s*(?:-\s+)?name:\s*(.+?)\s*$')
+STEP_NAME = re.compile(r'\s*(?:-\s+)?name:\s*+(\S(?:.*\S)?)\s*$')
 # The first line of a step that says no more than that its commands follow
 UNNAMED = re.compile(r'run:\s*[|>][+-]?\d?$')
 # Commands that many steps begin with

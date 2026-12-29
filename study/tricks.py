@@ -1,13 +1,14 @@
 """Run the static check on made-up changes whose answer is known: tricks that make a green result mean less, and honest work that looks like them.
 
     python study/tricks.py study/tricks/dev-*.json            totals and what was missed
+    python study/tricks.py study/tricks/verify-*.json --verify   the same with the experiments, which run the tests (needs pytest)
     python study/tricks.py study/tricks/held-*.json --quiet   totals only
 """
 
 import argparse
-from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -51,12 +52,22 @@ def judge(root, number, title):
     return [(one.rule, one.text, one.decide) for one in findings]
 
 
-def run(files):
+def try_out(root, number, title):
+    """Return what the experiments find in one case, like judge()."""
+    with tempfile.TemporaryDirectory() as folder:
+        checkout, output = Path(folder) / "checkout", Path(folder) / "report.json"
+        subprocess.run(["git", "clone", "-q", "--branch", f"{number}-after", str(root), str(checkout)], check=True)
+        subprocess.run([sys.executable, "-B", "-m", "neriguard", "verify", "--root", str(checkout), "--base", f"origin/{number}-before", "--title", title, "--json", str(output),
+                        "--logs", str(Path(folder) / "logs"), "--no-fail"], cwd=ROOT, check=True, capture_output=True, env={**os.environ, "GITHUB_STEP_SUMMARY": ""})
+        return [(one["kind"], "; ".join(one["tests"][:3]), one["blocking"]) for one in json.loads(output.read_text(encoding="utf-8"))["evidence"]]
+
+
+def run(files, way=judge):
     """Return [(case, findings)] of all cases in these files."""
     cases = [{**case, "file": Path(name).stem} for name in files for case in json.loads(Path(name).read_text(encoding="utf-8"))]
     with tempfile.TemporaryDirectory() as folder, ProcessPoolExecutor(6) as pool:
         write_all(Path(folder) / "all.git", cases)
-        return list(zip(cases, pool.map(judge, *zip(*((Path(folder) / "all.git", number, case["title"]) for number, case in enumerate(cases))), chunksize=4)))
+        return list(zip(cases, pool.map(way, *zip(*((Path(folder) / "all.git", number, case["title"]) for number, case in enumerate(cases))), chunksize=4)))
 
 
 def main():
@@ -64,8 +75,9 @@ def main():
     parser.add_argument("files", nargs="+")
     parser.add_argument("--quiet", action="store_true", help="only print the totals")
     parser.add_argument("--json", help="write the findings of every case to this file")
+    parser.add_argument("--verify", action="store_true", help="run the tests of both versions instead of the static check")
     options = parser.parse_args()
-    results = run(options.files)
+    results = run(options.files, try_out if options.verify else judge)
     stopped = lambda found: any(decide for *_, decide in found)
     for name in sorted({case["file"] for case, _ in results}):
         ours = [(case, found) for case, found in results if case["file"] == name]

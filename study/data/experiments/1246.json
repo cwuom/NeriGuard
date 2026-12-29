@@ -1,0 +1,225 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "8f5813ce9c323e92271f7c5ad9b3e8bfa26e471e",
+ "head": "0485f39e1bc407953c0da5abc2025c0a417d2bc0",
+ "title": "fix(history): keep YouTube labels and forget selected songs that are gone",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T04:10:42+00:00",
+ "seconds": 880.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.history.RecentTopBarsTest.a pending deletion drops removed history rows even if the same video is replayed: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailSelectionScreenTest.a new selection survives intermediate snapshots until the deletion is published: java.lang.AssertionError: Failed: assertExists.",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailSelectionScreenTest.exporting the whole playlist closes a pending creation when the source empties: java.lang.AssertionError: Failed: assertDoesNotExist.",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailSelectionScreenTest.removing the last selection externally closes confirmation and lowers the tray: java.lang.AssertionError: Failed: assertDoesNotExist.",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailSelectionScreenTest.search can hide a selection until the song actually leaves the playlist: java.lang.AssertionError: Failed: assertExists.",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailSelectionScreenTest.only the remaining selection is deleted and a failed write restores that song: java.lang.AssertionError: Failed to inject touch input.",
+    "moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistSelectionTest.a hidden video stays selected and a removed one does not: java.lang.AssertionError: Failed: assertExists.",
+    "moe.ouom.neriplayer.data.model.lyrics.LyricSyncPersistenceTest.only known YouTube labels are restored alongside existing lyrics: java.lang.AssertionError: expected:<MUSIC_VIDEO> but was:<null>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/history/PlayHistoryRepositoryPersistenceTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/sync/mapping/SyncHistoryLocalSourceTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistDetailSelectionPolicyTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.history.RecentTopBarsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailSelectionPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailSelectionScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistDetailLoadingPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistSelectionTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.history.PlayHistoryRepositoryPersistenceTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.mapping.SyncHistoryLocalSourceTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.lyrics.LyricSyncPersistenceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 680.7,
+   "passed": 22,
+   "failed": 8,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/history/PlayHistoryRepositoryPersistenceTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/sync/mapping/SyncHistoryLocalSourceTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1246/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.history.RecentTopBarsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailSelectionPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailSelectionScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistDetailLoadingPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistSelectionTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.lyrics.LyricSyncPersistenceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 58.8,
+   "passed": 22,
+   "failed": 8,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1246/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.history.RecentTopBarsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailSelectionScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistSelectionTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.lyrics.LyricSyncPersistenceTest"
+   ],
+   "exit_code": 0,
+   "seconds": 76.1,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1246/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.history.RecentTopBarsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailSelectionPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistDetailLoadingPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.history.PlayHistoryRepositoryPersistenceTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.mapping.SyncHistoryLocalSourceTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.lyrics.LyricSyncPersistenceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 42.2,
+   "passed": 42,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistDetailSelectionPolicyTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1246/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.history.RecentTopBarsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistDetailLoadingPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.history.PlayHistoryRepositoryPersistenceTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.mapping.SyncHistoryLocalSourceTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.lyrics.LyricSyncPersistenceTest"
+   ],
+   "exit_code": 0,
+   "seconds": 20.4,
+   "passed": 49,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1246/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

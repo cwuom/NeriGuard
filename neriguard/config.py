@@ -88,6 +88,8 @@ class Config:
     lists: tuple = ()
     runners: tuple = ()
     setup: tuple = ()
+    # Seconds that taking a fix out part by part may last
+    parts: int = 600
     fix: re.Pattern = re.compile(FIX, re.IGNORECASE)
     refactor: re.Pattern = re.compile(REFACTOR, re.IGNORECASE)
 
@@ -167,7 +169,9 @@ def parse(text, source=NAME, rules=()):
     title = table(data.get("title", {}), "title", ("fix", "refactor"))
     checks = table(data.get("checks", {}), "checks", ("names",))
     ratchet = table(data.get("ratchet", {}), "ratchet", ("limits", "lists"))
-    verify = table(data.get("verify", {}), "verify", ("runner", "setup"))
+    verify = table(data.get("verify", {}), "verify", ("runner", "setup", "parts"))
+    if not isinstance(verify.get("parts", 0), int) or isinstance(verify.get("parts", 0), bool) or verify.get("parts", 0) < 0:
+        raise ConfigError("verify.parts must be a number of seconds")
     levels = data.get("rules", {})
     if rules:
         table(levels, "rules", rules)
@@ -210,6 +214,7 @@ def parse(text, source=NAME, rules=()):
         build_code=texts(paths, "build_code", "paths"), switched_off=texts(tests, "switched_off", "tests"),
         dangerous=texts(suppressed, "dangerous", "suppressed"), gates=texts(gates, "paths", "gates"), checks=texts(checks, "names", "checks"),
         levels=dict(levels), limits=tuple(limits), lists=tuple(lists), runners=tuple(runners), setup=texts(verify, "setup", "verify"),
+        parts=verify.get("parts", Config.parts),
         fix=pattern(title.get("fix", FIX), "title.fix", re.IGNORECASE), refactor=pattern(title.get("refactor", REFACTOR), "title.refactor", re.IGNORECASE))
 
 

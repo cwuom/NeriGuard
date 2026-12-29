@@ -32,8 +32,8 @@ CHECK = re.compile(
 FAILS = re.compile(r'(?:panic|unreachable|bail)\s*!|return\s+Err\b')
 ONE_VALUE = re.compile(r'(?:^|_)(?:eq|equal\w*|same|none|snapshot|matches|match|approx|close|near|json|include|contains)(?:_|$)|_eq$|^eq')
 ANY_VALUE = re.compile(r'(?:^|_)(?:ne|not|some|ok|err|error|gt|ge|lt|le|true|false)(?:_|$)|(?:^|_)(?:greater|less)')
-JUST_SOMETHING = re.compile(r'\s*!?\s*[^{}|]*(?:\.\s*is_(?:some|ok|err)\s*\(\s*\))\s*|\s*!\s*[^{}|]*\.\s*is_(?:empty|none)\s*\(\s*\)\s*')
-JUST_ONE = re.compile(r'\s*!?\s*[^{}|]*\.\s*is_(?:none|empty)\s*\(\s*\)\s*')
+JUST_SOMETHING = re.compile(r'[^{}|]*\.\s*is_(?:some|ok|err)\s*\(\s*\)\s*|\s*+![^{}|]*\.\s*is_(?:empty|none)\s*\(\s*\)\s*')
+JUST_ONE = re.compile(r'[^{}|]*\.\s*is_(?:none|empty)\s*\(\s*\)\s*')
 # How long something may take is no value of the code
 TIME = re.compile(r'\b(?:now|elapsed)\s*\(\s*\)')
 NEAR = re.compile(r'\babs\s*\(\s*\)\s*<=?')
@@ -173,7 +173,7 @@ def kind_of(name, masked, opening):
     """Return how much an assertion says: "exact" for one value, "loose" for many of them, or ""."""
     name = name.partition("assert")[2].strip("_")
     asked, rest = first_argument(masked, opening)
-    inside = re.match(r'\s*(!?)\s*(?:\w+\s*::\s*)*matches\s*!\s*(?=[(\[{])', asked)
+    inside = re.match(r'\s*+(!?)\s*+(?:\w++\s*+::\s*+)*+matches\s*!\s*(?=[(\[{])', asked)
     if inside:
         asked, rest = first_argument(masked, opening + 1 + inside.end())
         name = "" if inside[1] else "matches"
@@ -208,7 +208,7 @@ def every_check(masked):
             offset = match.start("fail") if match["fail"] else match.start()
             before = masked[max(0, offset - 200):offset].rstrip()
             # let Some(x) = y else { panic!() } and unwrap_or_else(|| panic!()) say no more than expect()
-            one = offset, "weak" if re.search(r'(?:(?<!\})\s+else\s*\{|\|\s*\{?)$', before) and not re.search(r'\}\s*else\s*\{$', before) else ""
+            one = offset, "weak" if re.search(r'(?:\belse\s*\{|\|\s*\{?)$', before) and not re.search(r'\}\s*else\s*\{$', before) else ""
         elif match["call"] or match["method"]:
             name = match["call"] or match["method"]
             one = match.start("call" if match["call"] else "method"), "exact" if re.search(r'_eq\b|_eq_|snapshot', name) else ""
@@ -263,7 +263,7 @@ def block_after(masked, start):
 
 def arms(masked, opening):
     """Return the spans of what a match does in each of its arms."""
-    found, depth, last = [], 0, closing(masked, opening) - 1
+    found, last = [], closing(masked, opening) - 1
     at = opening + 1
     while match := ARROW.search(masked, at, last):
         at = match.end()

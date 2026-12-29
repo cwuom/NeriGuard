@@ -15,7 +15,7 @@ from neriguard.history import summary
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
-from . import fair_cases, kotlin_cases, language_cases, pair_cases, rust_cases, worthless_cases
+from . import fair_cases, kotlin_cases, language_cases, pair_cases, review_cases, rust_cases, worthless_cases
 from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
 from .repo import Repo
 
@@ -124,9 +124,8 @@ class WorthlessTest(unittest.TestCase):
 class FairTest(unittest.TestCase):
     """Judges changes of tests that lose nothing, and those that only look like them."""
 
-    def judge(self, module):
-        cases_ = module.CASES
-        repo = Repo(module.BASE, {}, {name: ({**module.BASE, **case[1]}, {**module.BASE, **case[2]}) for name, case in cases_.items()})
+    def judge(self, base, cases_):
+        repo = Repo(base, {}, {name: ({**base, **case[1]}, {**base, **case[2]}) for name, case in cases_.items()})
         self.addCleanup(repo.directory.cleanup)
         with ThreadPoolExecutor(8) as pool:
             for (name, (expected, *_)), findings in zip(cases_.items(), pool.map(lambda one: repo.judge(one[0], *(one[1][3:] or ["feat: something"])), cases_.items())):
@@ -140,10 +139,10 @@ class FairTest(unittest.TestCase):
                         self.assertIn(expected, {f"look: {finding.rule}" for finding in findings})
 
     def test_every_case_is_judged_as_expected(self):
-        self.judge(fair_cases)
+        self.judge(fair_cases.BASE, {**fair_cases.CASES, **review_cases.CASES})
 
     def test_every_case_in_rust_is_judged_as_expected(self):
-        self.judge(rust_cases)
+        self.judge(rust_cases.BASE, rust_cases.CASES)
 
 
 class SameTestTest(unittest.TestCase):
@@ -346,7 +345,8 @@ class SettingsTest(unittest.TestCase):
     def test_mistakes_in_the_settings_are_errors(self):
         for text in ("a = ", "[path]\n", '[paths]\ntest = ["a"]\n', '[paths]\ntests = "a"\n', '[rules]\ntest-of = "off"\n', '[rules]\ntest-off = "never"\n', '[title]\nfix = "("\n',
                      '[[ratchet.limits]]\nlooser = "higher"\n', '[[ratchet.limits]]\nfile = "a"\nlooser = "more"\n', "[[ratchet.limits]]\nfile = 'a'\nlooser = 'lower'\npattern = 'a'\n",
-                     '[[verify.runner]]\nkind = "maven"\n', '[[verify.runner]]\nkind = "command"\ncommand = ["a"]\n', '[[verify.runner]]\nkind = "pytest"\ntimeout = "long"\n'):
+                     '[[verify.runner]]\nkind = "maven"\n', '[[verify.runner]]\nkind = "command"\ncommand = ["a"]\n', '[[verify.runner]]\nkind = "pytest"\ntimeout = "long"\n',
+                     '[verify]\nparts = "long"\n', "[verify]\nparts = -1\n", "[verify]\nparts = true\n"):
             with self.subTest(text), self.assertRaises(ConfigError):
                 parse(text, "test", RULES)
 

@@ -116,13 +116,16 @@ def run_verify(arguments):
     findings, proof = evidence.judge(verification)
     done = report.document("verify", verification.base, verification.repository.head, arguments.title, config.intent(arguments.title), config, time.monotonic() - started,
                            regression_proof=proof, control=not arguments.no_control, evidence=findings,
-                           deleted_tests={**verification.deleted, "failed": evidence.named(verification.deleted["failed"])}, runs=verification.runs)
+                           deleted_tests={**verification.deleted, "failed": evidence.named(verification.deleted["failed"])}, parts=verification.parts(), runs=verification.runs)
     return finish(arguments, done)
 
 
 def finish(arguments, done):
     done["stops"] = report.stops(done)
     report.publish(done, report.markdown([done]), arguments.json)
+    # Nothing was found out, which is neither a pass nor something to decide
+    if any(one["kind"] == "interrupted" for one in done.get("evidence", ())):
+        return 2
     return 1 if done["stops"] and not arguments.no_fail else 0
 
 

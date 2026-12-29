@@ -12,8 +12,11 @@ New rules may turn a check red that was green before. Set them to `look` in `[ru
 - `test-weaker` also covers larger tolerances, lost order, partial comparisons and shorter expected texts.
 - `audit`: the same questions about every test of a commit, not only about those that a change touched.
 - Rust tests are read, in files of their own and beside the code: a file with `#[cfg(test)] mod tests` counts as shipped code and as a test, each for its part. All rules apply to them, `relaxed-build` and `relaxed-setting` know cargo, clippy and nextest, and `verify` finds the results of nextest.
+- `verify` tells a run that broke off for a reason outside of the change (no network, a killed process, a full disk) from one that proves nothing, and ends with exit code 2. A refactoring stops when an old test fails and nobody could see whether it did before.
+- A limit that became `true`, `null` or a text, and one that was removed as a whole, count as relaxed.
+- `verify` no longer stops at a test that does not compile without the fix: it takes the fix out of the new code part by part and runs the test on that. New results are `proven-in-part` and `unnoticed`, and `refuted` also covers a new parameter that hides a test which proves nothing. `[verify] parts` sets the time for it.
 - Fewer false alarms, see [the results](docs/results.md).
-- `study/tricks`: 170 made-up changes with a known answer, 105 shortcuts and 65 honest ones, to measure the rules on.
+- `study/tricks`: 170 made-up changes with a known answer, 105 shortcuts and 65 honest ones, to measure the rules on, and twelve fixes for `verify`.
 
 ## 1.0.0 (2026-12-28)
 

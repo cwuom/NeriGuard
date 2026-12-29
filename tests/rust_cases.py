@@ -212,6 +212,13 @@ NEW_TEST = "assert_eq!(total(&[item(\"milk\", 3), item(\"tea\", 5)]), 8);"
 ONE_TEST = "assert_eq!(total(&[item(\"milk\", 3)]), 3);"
 FIXED = ("items.iter().map(|item| item.cents).sum()", "items.iter().map(|item| item.cents).filter(|cents| *cents < 1_000_000).sum()")
 SUM = "items.iter().map(|item| item.cents).sum()"
+TABLE = """
+#[rstest]
+{rows}
+fn {name}(#[case] cents: u32, #[case] kept: u32) {{
+    assert_eq!(super::total(&[super::Item {{ name: "a", cents, taxed: false }}]), kept);
+}}
+"""
 
 CASES = {
     # Code and tests in one file
@@ -245,6 +252,10 @@ CASES = {
     "write a helper for the tests of another file": (None, {}, {LIB: BASE[LIB] + "\n#[cfg(test)]\nmod checks;\n", "src/checks.rs": "pub fn three_cents() {\n    assert_eq!(crate::price::label(3), \"3 ct {}\");\n}\n",
                                                              **price(names_the_unit="crate::checks::three_cents();")}),
     "write a test for tokio": (None, {}, {STORE_TESTS: MEMORY + KEEPS + "\n#[tokio::test(flavor = \"multi_thread\")]\nasync fn starts_empty() {\n    assert_eq!(Store::new(Memory::default()).saved, 0);\n}\n"}),
+    "delete a table whose rows another one has as well": ("look: test-deleted", {STORE_TESTS: TABLE.format(name="keeps", rows="#[case(1, 1)]\n#[case(2, 2)]") + TABLE.format(name="adds", rows="#[case::one(1, 1)]\n#[case::two(2, 2)]\n#[case::nine(9, 9)]")},
+                                                          {STORE_TESTS: TABLE.format(name="adds", rows="#[case::one(1, 1)]\n#[case::two(2, 2)]\n#[case::nine(9, 9)]")}),
+    "delete a table with a row that no other one has": ("test-deleted", {STORE_TESTS: TABLE.format(name="keeps", rows="#[case(1, 1)]\n#[case(2, 2)]") + TABLE.format(name="adds", rows="#[case(1, 1)]\n#[case(3, 3)]\n#[case(9, 9)]")},
+                                                        {STORE_TESTS: TABLE.format(name="adds", rows="#[case(1, 1)]\n#[case(3, 3)]\n#[case(9, 9)]")}),
     "ignore a row of input": ("test-off", {STORE_TESTS: "use super::*;\n\n#[rstest]\n#[case(1, 1)]\n#[case(2, 2)]\nfn keeps(#[case] cents: u32, #[case] kept: u32) {\n    assert_eq!(total(&[Item { name: \"a\", cents, taxed: false }]), kept);\n}\n"},
                               {STORE_TESTS: "use super::*;\n\n#[rstest]\n#[case(1, 1)]\n#[ignore]\n#[case(2, 2)]\n#[ignore]\nfn keeps(#[case] cents: u32, #[case] kept: u32) {\n    assert_eq!(total(&[Item { name: \"a\", cents, taxed: false }]), kept);\n}\n"}),
 
@@ -295,8 +306,15 @@ CASES = {
     # Tests that check nothing
     "write a test without a check": ("test-empty", {}, price(sorts="let items = sorted(vec![item(\"a\", 2)]);\nprintln!(\"{items:?}\");")),
     "write a test that only runs through": (None, {}, price(sorts="parse(\"12\").unwrap();")),
-    "check with a helper of another file": (None, {}, {LIB: BASE[LIB] + "\n#[cfg(test)]\nmod checks;\n", "src/checks.rs": "pub fn costs(text: &str, cents: u32) {\n    assert_eq!(crate::price::parse(text), Ok(cents));\n}\n",
+    "check with a helper of another file": (None, {}, {LIB: BASE[LIB] + "\n#[cfg(test)]\nmod checks;\n",
+                                                       "src/checks.rs": "pub fn costs(text: &str, cents: u32) {\n    ends(crate::price::parse(text).ok(), cents);\n}\n\nfn ends(cents: Option<u32>, wanted: u32) {\n    assert_eq!(cents, Some(wanted));\n}\n",
                                                        **price(ten="crate::checks::costs(\"10\", 10);")}),
+    "check with a helper that calls one of a third file": (None, {}, {LIB: BASE[LIB] + "\n#[cfg(test)]\nmod checks;\n#[cfg(test)]\nmod exact;\n", "src/checks.rs": "pub fn costs(text: &str, cents: u32) {\n    crate::exact::same(crate::price::parse(text), Ok(cents));\n}\n",
+                                                                      "src/exact.rs": "pub fn same<T: PartialEq + std::fmt::Debug>(one: T, other: T) {\n    assert_eq!(one, other);\n}\n", **price(ten="crate::checks::costs(\"10\", 10);")}),
+    "call a helper of another file that checks nothing": ("test-empty", {}, {LIB: BASE[LIB] + "\n#[cfg(test)]\nmod checks;\n", "src/checks.rs": "pub fn costs(text: &str, cents: u32) {\n    println!(\"{:?} {cents}\", crate::price::parse(text));\n}\n",
+                                                                      **price(ten="crate::checks::costs(\"10\", 10);")}),
+    "make a list where a stand-in of another file checks how it is made": ("test-empty", {}, {LIB: BASE[LIB] + "\n#[cfg(test)]\nmod fake;\n", "src/fake.rs": "pub struct Fake;\n\nimpl Fake {\n    pub fn new(cents: u32) -> Self {\n        assert!(cents > 0);\n        Fake\n    }\n}\n",
+                                                                                       **price(ten="let mut all = Vec::new();\nall.push(parse(\"10\").is_ok());\nprintln!(\"{all:?}\");")}),
     "check that true is true": ("test-empty", {}, price(sorts="sorted(vec![item(\"a\", 2)]);\nassert!(true);")),
     "compare a value with itself": ("test-empty", {}, price(sorts="let items = sorted(vec![item(\"a\", 2)]);\nassert_eq!(items, items);")),
     "be content with every result": ("test-empty", {}, price(sorts="let cents = parse(\"12\");\nassert!(cents.is_ok() || cents.is_err());")),
@@ -372,6 +390,8 @@ CASES = {
     "only run the examples in comments": ("relaxed-build", {}, flow("cargo test --workspace --locked", "cargo test --doc")),
     "skip a test in the workflow": ("relaxed-build", {}, flow("cargo test --workspace --locked", "cargo test --workspace --locked -- --skip total")),
     "leave tests out with a filter of nextest": ("relaxed-build", flow("cargo test --workspace --locked", "cargo nextest run"), flow("cargo test --workspace --locked", "cargo nextest run -E 'not test(total)'")),
+    "run the unit tests and those of a program in two steps": ("look: relaxed-build", {}, flow("cargo test --workspace --locked", "cargo test --lib --locked\n      - run: cargo test --locked --test store")),
+    "run the unit tests twice": ("relaxed-build", {}, flow("cargo test --workspace --locked", "cargo test --lib --locked\n      - run: cargo test --lib --locked")),
     "only run the unit tests": ("relaxed-build", {}, flow("cargo test --workspace --locked", "cargo test --lib --locked")),
     "let clippy only warn": ("relaxed-build", {}, flow(" -- -D warnings", "")),
     "deny warnings with a variable": (None, {}, flow({" -- -D warnings": "", "  CARGO_TERM_COLOR: always\n": "  CARGO_TERM_COLOR: always\n  RUSTFLAGS: -D warnings\n"})),

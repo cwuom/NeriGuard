@@ -45,13 +45,13 @@ ONLY_LOGGED = re.compile(r'(?:\s*\??\.\s*(?:exceptionOrNull\s*\(\s*\)|onFailure|
 # .onFailure { ... }.also { ... }.getOrThrow
 CHAIN = re.compile(r'(?:\s*\??\.\s*\w+\s*(?:\([^()\n]*\))?\s*(?:\{[^{}]*\})?(?=\s*\??\.))*(?:\s*\.getOrThrow)?')
 PRINTED = re.compile(r'\b(?:print\w*|(?:Log|log|logger|Timber)\.\w+)\s*\([^()\n]*$')
-KEPT_RESULT = re.compile(r'\bva[lr]\s+(\w+)\s*(?::[^=\n]+)?=\s*$|(?:\breturn|=|\()\s*$')
+KEPT_RESULT = re.compile(r'\bva[lr]\s+(\w+)\s*(?::[^=\n]{1,300}+)?=\s*$|(?:\breturn|=|\()\s*$')
 # When the condition does not hold, the assertion never runs
 CONDITION = re.compile(r'\bif\s*(?=\()|\?\.(?:let|also|run|apply)\s*(?=\{)')
 ELSE = re.compile(r'\s*\belse\b\s*')
 SPACE = re.compile(r'\s*')
 LEAVES = re.compile(r'\breturn(?:@(\w+))?\s*(?:[;}\n]|$)')
-KEPT_LAMBDA = re.compile(r'\bva[lr]\s+(\w+)\s*(?::[^=\n]+)?=\s*\{')
+KEPT_LAMBDA = re.compile(r'\bva[lr]\s+(\w+)\s*(?::[^=\n]{1,300}+)?=\s*\{')
 PASSED_ON = re.compile(r'::(\w+)\b(?!\s*\()')
 WRITTEN_NAME = re.compile(r'fun\s+(?:<[^>]*>\s*)?`([^`\n]+)`')
 CALL = re.compile(r'(?<![\w@])(\w+)\s*(?:<[^>()]*>)?\s*[({]')
@@ -104,7 +104,7 @@ def rows_of(header_text):
             count = sum(bool(line.strip()) and not line.lstrip().startswith("#") for line in block[1].splitlines())
         else:
             count = len(re.findall(r'"(?:[^"\\]|\\.)*"', inside)) or len(re.findall(r'(?<![\w.])-?\d[\w.]*', inside))
-        if not count and not re.search(r'(?:^|[=(])\s*(?:arrayOf\s*\(\s*\)|\[\s*\]|\{\s*\})?\s*$', inside):
+        if not count and not re.search(r'(?:^|[=(])\s*+(?:(?:arrayOf\s*\(\s*\)|\[\s*\]|\{\s*\})\s*+)?$', inside):
             return None
         total = (total or 0) + count
     return total
@@ -138,7 +138,7 @@ def classes(masked, pairs):
 def kept_for_later(handler, name):
     """Whether a catch block hands the failure on: it throws, or it puts it into something that is there after the block."""
     return re.search(rf'\bthrow\b|\badd\w*\s*\(\s*{name}\b', handler) or any(
-        not local for local in re.findall(rf'(\b\w+[ \t]+)?\b\w+\s*(?::[^=\n]+)?\+?=\s*{name}\b', handler))
+        not local for local in re.findall(rf'(\b\w+[ \t]+)?\b\w+\s*(?::[^=\n]{{1,300}}+)?\+?=\s*{name}\b', handler))
 
 
 def swallowing(masked, span, asserting, pairs, runs_code):
@@ -324,7 +324,7 @@ def label_of(masked, brace):
     """Return the label of the lambda at this brace: written before it, or the function that it is passed to."""
     before = masked[max(0, brace - 2000):brace].rstrip()
     if before.endswith("@"):
-        return re.search(r'\w*@$', before)[0][:-1]
+        return re.search(r'(?<!\w)\w*+@$', before)[0][:-1]
     # f(x) { ... }, f { ... } and f(name = { ... })
     if before.endswith((")", "(", ",", "=")):
         depth, at = 0, len(before) - before.endswith(")")
@@ -334,7 +334,7 @@ def label_of(masked, brace):
             if depth < 0:
                 break
         before = before[:at]
-    named = re.search(r'(\w+)\s*(?:<[^()]*>)?\s*$', before)
+    named = re.search(r'\b(\w++)\s*+(?:<[^()]*>\s*+)?$', before)
     return named[1] if named else ""
 
 

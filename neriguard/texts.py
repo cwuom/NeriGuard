@@ -17,7 +17,7 @@ SPLITS = re.compile(r'&&|\|\||[!=]==?|\?:|[<>]=?(?=\s)|\+|(?<=\s)-(?=\s)|(?<=\s)
 SUBJECT = re.compile(r'\b(?:find|findAll|containsMatchIn|matches|matchEntire|matcher|split)\s*$')
 HANDS_ON = re.compile(r'(?:checkNotNull|requireNotNull|lazy|run|with)\s*')
 GIVES = re.compile(r'\bget\(\)\s*=(?!=)|\breturn\b(?!@)|^[^{=]*\bfun\b[^={]*=(?!=)')
-PARAMETER = re.compile(r'\s*(?:\w+\s+)*?(\w+)\s*:')
+PARAMETER = re.compile(r'\s*+(?:\w++\s++)*?(\w++)\s*+:')
 NOTHING, TEXT, PART = range(3)
 
 
