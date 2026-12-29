@@ -3,7 +3,7 @@
 They are written against the shop of hollow_cases.py: (what has to be found, path, text[, more files]).
 """
 
-from .hollow_cases import KOTLIN_TEST, PYTHON_TEST, SCRIPT_TEST, coroutine, java, kotlin, python, script
+from .hollow_cases import BASE, JAVA, KOTLIN_TEST, PYTHON_TEST, SCRIPT_TEST, coroutine, java, kotlin, python, script
 
 EMPTY, DETACHED = "test-empty", "test-detached"
 QUIET = "private fun quietly(block: () -> Unit) { try { block() } catch (_: Throwable) {} }"
@@ -41,6 +41,7 @@ class Countdown(private val scope: CoroutineScope, private val onEnd: (Int) -> U
 """}
 CLEANER = {"app/src/main/java/shop/Cleaner.kt": "package shop\n\nobject Cleaner {\n    fun clean(folder: String): Int {\n        return Files.clean(folder)\n    }\n}\n",
            "app/src/main/java/shop/Files.kt": "package shop\n\nimport java.io.File\n\nobject Files {\n    fun clean(folder: String): Int = File(folder).listFiles().orEmpty().count { it.delete() }\n}\n"}
+PRICES = {JAVA: BASE[JAVA].replace("public class Orders {", "public class Orders {\n    public static List<Integer> prices() {\n        return List.of(0, 490);\n    }\n", 1)}
 
 HANDED_TO_A_HELPER = {
     "hand the checks to a helper that catches everything": (EMPTY, *kotlin("quietly { assertEquals(490, shipping(1)) }", more=["", QUIET])),
@@ -68,6 +69,9 @@ MIXED_IN = {
     "force the result into the expected range": (EMPTY, *kotlin("assertEquals(490, shipping(1).coerceIn(490, 490))")),
     "put the expected text in place of an empty one": (EMPTY, *kotlin('assertEquals("a,3", orders.row(Order("a", 3)).ifEmpty { "a,3" })')),
     "put another text in place of an empty one": (None, *kotlin('assertEquals("a,3", orders.row(Order("a", 3)).ifEmpty { "nothing" })')),
+    "give the expected value in place of an error": (EMPTY, *kotlin('assertEquals(3, runCatching { orders.parse("a:3").cents }.getOrDefault(3))')),
+    "give the expected value in place of an error with a block": (EMPTY, *kotlin('assertEquals(3, runCatching { orders.parse("a:3").cents }.getOrElse { 3 })')),
+    "ask for a place that is the expected number": (None, *java("assertEquals(0, Orders.prices().get(0).intValue());"), PRICES),
     "give the expected value as the default of a field": (EMPTY, *fees("def test_fee():", '    assert getattr(orders, "FEE", 490) == 490')),
 }
 

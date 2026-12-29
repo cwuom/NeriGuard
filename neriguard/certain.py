@@ -173,9 +173,15 @@ class Certain:
             if whole[0] == "choice" and self.asked.from_code(whole) and (wanted in whole[2:4] or other in whole[2:4]):
                 return "takes the result itself for the expected value"
             # maxOf(490, shipping(1)) == 490
-            if whole[0] == "call" and called(whole) in FILLS_IN and wanted[0] in ("text", "number") and not self.asked.functions(whole) and (self.asked.from_code(whole) or called(whole) == "getattr") and wanted in [two[2] if two[0] == "named" else self.last_of(two) for two in whole[2]]:
+            if whole[0] == "call" and called(whole) in FILLS_IN and wanted[0] in ("text", "number") and not self.asked.functions(whole) and (self.asked.from_code(whole) or called(whole) == "getattr") and wanted in [two[2] if two[0] == "named" else self.last_of(two) for two in self.replacements(whole)]:
                 return f"mixes the expected value into the result with {called(whole)}()"
         return ""
+
+    def replacements(self, tree):
+        """Return the values that a call may answer with in place of the result: prices.get(0) only names a place."""
+        if not called(tree).startswith("get"):
+            return tree[2]
+        return tree[2][-1:] if len(tree[2]) > 1 or called(tree) != "get" else ()
 
     def last_of(self, tree):
         """Return the value that a block gives back, or the tree itself."""
