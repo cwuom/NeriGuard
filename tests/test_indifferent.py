@@ -1,5 +1,6 @@
 """New tests run while the code gives wrong answers, with a real compiler and real tests."""
 
+import re
 import unittest
 from unittest.mock import patch
 
@@ -147,6 +148,46 @@ class JavaTest(Shop):
                 code = CART.replace("    public Cart copy()", "    public static Scanner scanner() { return new Scanner(\"\"); }\n    public Cart copy()")
                 self.assertEqual((0, {}), self.java({"Cart": code}, {"NewTest": java_test("NewTest", body)}))
                 self.assertEqual([why] if why else [], self.asked.get("not_tried", []))
+
+    def test_the_right_answer_twice_is_no_wrong_answer(self):
+        """Nobody can make up a Runnable, so null stays null in the first round, and in the second one a function that does nothing gives null as well."""
+        code = CART.replace("    public Cart copy()", """    public enum Kind { ONLY }
+    public static Runnable action(String route) { return route == null ? null : () -> { }; }
+    public static Kind kind() { return Kind.ONLY; }
+    public Cart copy()""")
+        for body, function in (("assertNull(Cart.action(null));", "Cart.action"), ("assertEquals(Cart.Kind.ONLY, Cart.kind());", "Cart.kind")):
+            with self.subTest(function):
+                self.setUp()
+                self.assertEqual((0, {}), self.java({"Cart": code}, {"NewTest": java_test("NewTest", body)}))
+                self.assertEqual([f"asks: what {function} gives back has no other value that is safe to use"], self.asked["not_tried"])
+        self.setUp()
+        self.assertEqual((0, {}), self.java({"Cart": code}, {"NewTest": java_test("NewTest", 'assertNotNull(Cart.action("a"));')}))
+        self.assertEqual((1, []), (self.asked["noticed"], self.asked["not_tried"]))
+
+    def test_a_function_that_always_runs_and_keeps_its_result(self):
+        """A composable function cannot be left out in the second round. When nobody can change its result, the test has seen no wrong one."""
+        code = CART.replace("    public Cart copy()", """    public static class Row { public final String name; Row(String name) { this.name = name; } }
+    public static Row row() { return new Row("a"); }
+    public Cart copy()""")
+        for name, pieces in (("left out", java), ("composable", lambda *more: [(place, re.sub(r"if \(\w+\.skips\(\)\) return \w+\.nothing\(\);", "", text)) for place, text in java(*more)])):
+            with self.subTest(name), patch.object(wrong, "java", pieces):
+                self.setUp()
+                self.assertEqual((0, {}), self.java({"Cart": code}, {"NewTest": java_test("NewTest", 'assertEquals("a", Cart.row().name);')}))
+                self.assertEqual(["asks: what Cart.row gives back has no other value that is safe to use"], self.asked["not_tried"])
+
+    def test_two_mistakes_that_undo_each_other(self):
+        """close() does nothing, so it is still open, and the wrong answer to that is no: just what the test expects."""
+        code = CART.replace("    public Cart copy()", """    private boolean open = true;
+    public void close() { open = false; items.clear(); }
+    public boolean isOpen() { return open; }
+    public static Cart full() { Cart found = new Cart(); found.items.add("a"); return found; }
+    public Cart copy()""")
+        for body, noticed in (("Cart cart = new Cart(); cart.close(); assertFalse(cart.isOpen());", 1), ("Cart cart = Cart.full(); cart.close(); assertFalse(cart.isOpen()); assertTrue(cart.items().isEmpty());", 1), ("Cart cart = new Cart(); cart.close(); assertEquals(cart.isOpen(), cart.isOpen());", 0), ("Cart cart = new Cart(); cart.close(); cart.isOpen();", 0)):
+            with self.subTest(body):
+                self.setUp()
+                expected = (0, {}) if noticed else (1, {"indifferent": ["shop.NewTest.asks: Cart.close, Cart.isOpen"]})
+                self.assertEqual(expected, self.java({"Cart": code}, {"NewTest": java_test("NewTest", body)}))
+                self.assertEqual((noticed, [], ""), (self.asked["noticed"], self.asked["not_tried"], self.asked["problem"]))
 
     def test_a_function_that_does_not_compile_with_another_inside_is_put_back(self):
         """The other functions still give wrong answers then."""

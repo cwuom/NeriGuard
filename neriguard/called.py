@@ -20,14 +20,20 @@ PACKAGE = re.compile(r'^[ \t]*package\s+([\w.`]+)', re.MULTILINE)
 IMPORT = re.compile(r'^[ \t]*import\s+(?:static\s+)?([\w.`]+(?:\.\*)?)(?:\s+as\s+(\w+))?', re.MULTILINE)
 DECLARED = re.compile(r'^[^\n"]*?\b(?:class|interface|object|record|enum(?!\s+class\b))\s+(\w+)|^(?:(?:public|internal|private|suspend|inline|infix|operator|tailrec|const|lateinit|actual|expect|@[\w.]+(?:\([^()\n]*\))?)\s+)*'
                       r'(?:fun|val|var|typealias)\s+(?:<[^>\n]*>\s*)?(?:[\w<>?, .*]+\.)?(\w+)', re.MULTILINE)
+# How a function is declared in each language, at any place
+FUNCTION = {".kt": re.compile(r'\bfun\s+(?:<[^>\n]*>\s*)?(?:[\w<>?, .*]+\.)?(\w+)\s*\('), ".java": re.compile(r'^[ \t]+(?:[\w.<>,?\[\]@]+[ \t]+)+(\w+)\s*\([^;{}]*\)[^;{}()=]*[;{]', re.MULTILINE), ".py": re.compile(r'\bdef\s+(\w+)')}
+CALLS = re.compile(r'(?<![\w`@])([A-Za-z_]\w*)\s*(?:<[^<>()\n]*>\s*)?[({]')
 ALIAS = re.compile(r'\btypealias\s+(\w+)[^=\n]*=\s*([^\n]+)')
 # These make classes that no source shows
 GENERATED = {"R", "BuildConfig"}
 # a[1], a + b, a in b, val (a, b) = c: the name of the function does not stand there
 OPERATOR = re.compile(r'\boperator\b')
+# emptyList<String>(), listOf(), Collections.emptyMap(), List.of(), [], {}, 0
+NOTHING = r'(?:(?:(?:Collections\.)?empty(?:List|Set|Map|Array|Sequence)|(?:list|set|map|array)Of|(?:List|Set|Map)\.of)\s*(?:<[^()\n]*>)?\s*\(\s*\)|\[\s*\]|\{\s*\}|0L?)'
 # A test that says that something is not there, or that nothing happened, also passes when the code does nothing. Whether that is right depends on what else is tested
 ABSENT = re.compile(r'\bexactly\s*=\s*0\b|\bnever\s*\(|\bwasNot\b|\b(?:assert(?:False|Null|NotEquals|NotSame|NotIn|IsNone|IsNot|IsNotNone)|assertDoesNotExist|doesNotExist|assert_not_called|assert_not_awaited|verifyNoInteractions|verifyNoMoreInteractions'
-                    r'|shouldNotBe|shouldBeNull|shouldBeFalse|shouldNotContain|shouldBeEmpty)\b|\.\s*(?:isNull|isFalse|isNotEqualTo|doesNotContain\w*|isEmpty|isNotIn|none)\b|\bassert\s+not\b|\bnot\s+in\b|\bis\s+None\b|!in\b|(?<![=!])!\s*[\w(]|==\s*(?:0|null|None|false|False)\b')
+                    r'|shouldNotBe|shouldBeNull|shouldBeFalse|shouldNotContain|shouldBeEmpty)\b|\.\s*(?:isNull|isFalse|isNotEqualTo|doesNotContain\w*|isEmpty|isNotIn|none)\b|\bassert\s+not\b|\bnot\s+in\b|\bis\s+None\b|!in\b|(?<![=!])!\s*[\w(]|==\s*(?:0|null|None|false|False)\b'
+                    rf'|\bassert\w*Equals?\s*\(\s*(?:{NOTHING}\s*,|[^()\n]*(?:\([^()\n]*\)[^()\n]*)*,\s*{NOTHING}\s*\))|(?:==|\bshouldBe\b|\bisEqualTo\s*\()\s*{NOTHING}(?![\w.])')
 # That a hash is not the text itself also holds for a wrong one, and that a list has no bad entry for an empty one.
 # That all of its entries are good is another matter: whoever says so expects some
 DIFFERENT = re.compile(r'\b(?:assertNotEquals|assertNotSame|assertNotEqual|isNotEqualTo|isNotSameInstanceAs|shouldNotBe)\b')
@@ -55,6 +61,22 @@ def ends_well(case):
     return bool(MEASURES.search(body) or (only or ENDS_WELL_NAME.search(name)) and case.checks <= only)
 
 
+# Everybody has functions of these names, and in a test they nearly always belong to a list, a text or a tool for tests
+STANDARD = set("""let run apply also use with lazy repeat require requireNotNull check checkNotNull error todo invoke component1 component2 component3 to until step
+    listOf setOf mapOf arrayOf emptyList emptyMap emptySet mutableListOf mutableMapOf mutableSetOf buildList buildMap buildString pair sequence
+    get getValue getOrNull getOrDefault getOrElse getOrPut set put putAll add addAll append remove removeAll removeIf clear contains containsKey containsAll replace replaceAll size count length isEmpty isNotEmpty
+    isBlank isNotBlank isNullOrEmpty first firstOrNull last lastOrNull single singleOrNull take takeLast drop dropLast all any none map mapNotNull mapIndexed flatMap flatten filter filterNot filterNotNull filterIsInstance find
+    forEach forEachIndexed onEach fold reduce sum sumOf max min maxOf minOf average sorted sortedBy sortedWith sort sortBy reversed reverse distinct distinctBy groupBy associate associateBy associateWith zip chunked windowed partition
+    joinToString toString toList toSet toMap toMutableList toMutableMap toMutableSet toTypedArray toByteArray toCharArray toInt toLong toFloat toDouble toBoolean toRegex iterator next hasNext keys values entries indexOf indices withIndex
+    equals hashCode compareTo compare name ordinal valueOf trim trimIndent trimMargin split substring startsWith endsWith lowercase uppercase format matches lines plus minus copy copyOf copyOfRange clone of from
+    readText writeText readBytes writeBytes readLines read write flush close open exists delete deleteRecursively mkdir mkdirs resolve createNewFile lastModified setLastModified toFile toPath toUri length file folder path input output stream
+    launch async await awaitAll join cancel delay withContext runBlocking runTest runCurrent advanceUntilIdle advanceTimeBy yield emit collect value update send receive trySend complete completeExceptionally cancelAndJoin start stop submit execute
+    schedule shutdown shutdownNow awaitTermination countDown lock unlock acquire release sleep interrupt accept test call wait notify
+    mock spy when verify every returns answer answers thenReturn thenAnswer thenThrow doReturn doAnswer doThrow doNothing whenever eq capture argThat fail assert expect describe it before after setup setUp tearDown setMain resetMain
+    json string number text body header headers request response url method code message status build builder create make load save init reset key id type data content result item index
+    print println log debug info warn main invokeOnCompletion""".split())
+
+
 class Shipped:
     """What the shipped code of a commit declares, and where."""
 
@@ -62,7 +84,7 @@ class Shipped:
         """read returns the text of a file, always is what counts as shipped whatever the settings say."""
         self.read = read
         self.paths = [path for path in sorted(paths) if path.endswith(SUPPORTED) and not config.is_test(path) and (config.is_product(path) or always.search(path))]
-        self.sources, self.known = {}, None
+        self.sources, self.known, self.members = {}, None, None
 
     def source(self, path):
         if path not in self.sources:
@@ -82,6 +104,12 @@ class Shipped:
                         packages[homes[path]][match[1] or match[2]].append(path)
             self.known = packages, homes
         return self.known
+
+    def functions(self):
+        """Return the name of every function that the code declares anywhere."""
+        if self.members is None:
+            self.members = {name for path in self.paths for name in FUNCTION[path[path.rindex("."):]].findall(self.read(path) or "")}
+        return self.members
 
     def package_of(self, path):
         return self.names()[1].get(path, "")
@@ -107,7 +135,8 @@ class Shipped:
                     lost.append(name)
         for place in places:
             known = packages.get(place, {})
-            found += [path for word in words if word in known for path in known[word]]
+            # In a fixed order, for only the first FILES of them count
+            found += [path for word in sorted(words & known.keys()) for path in known[word]]
         return list(dict.fromkeys(found)), lost
 
     def modules(self, path, text, words=None):
@@ -180,7 +209,7 @@ class Called:
         there = bool(THERE.search(self.masked))
         words = {path: set(NAME.findall(" ".join(one for other, one in masked if other == path))) for path, _ in masked}
         self.files, first, lost = shipped.reached([(path, text_of(path) or "", own) for path, own in words.items()])
-        self.lost = [name for name in lost if not lent & set(name.split("."))]
+        self.lost, self.lent = [name for name in lost if not lent & set(name.split("."))], lent
         self.words = set().union(*words.values()) if words else set()
         # {class: the values that it may read from its objects}, those of objects that it makes itself, and the classes that it names
         self.targets, self.reads, self.values, self.types, self.builds = [], defaultdict(set), set(), set(), False
@@ -192,7 +221,8 @@ class Called:
             source = shipped.source(path)
             built = {one.called for one in source.classes if not HOLDS.search(source.visible[one.first:one.head]) and re.search(rf'\b{self.spelled(one.name)}\s*(?:<[^<>()\n]*>)?\(', self.masked)
                      or re.search(r'\bobject\s*$', source.visible[one.first:one.head].rpartition(one.name)[0])}
-            private = {one.called for one in source.classes if re.search(r'\bprivate\b', source.visible[one.first:one.head])}
+            # class Player private constructor() is not private itself
+            private = {one.called for one in source.classes if re.search(r'\bprivate\b(?!\s+constructor\b)', source.visible[one.first:one.head])}
             for slot in source.slots:
                 if slot.name in self.words and slot.kind == "val" and not path.endswith(".py") and self.after_a_dot(slot.name):
                     self.reads[slot.scope.rpartition(".")[2]].add(slot.name)
@@ -200,7 +230,7 @@ class Called:
                 wanted = slot.name in self.words or path in first and OPERATOR.search(source.visible[slot.first:slot.head])
                 if wanted and slot.kind in ("fun", "get") and not within(slot.scope, private):
                     reason = refusal(source, slot)
-                    if reason not in ("is private", "belongs to the language", "has no inside", "has a header that this check cannot read"):
+                    if reason not in ("is private", "belongs to the language", "has no inside"):
                         self.targets.append(Target(source, path, slot, reason, there))
             self.builds |= any(re.search(rf'\b{self.spelled(one.name)}\s*(?:<[^<>()\n]*>)?\(', masked_like(case.path, case.body)) for one in source.classes)
             self.types |= {one.name for one in source.classes if path in first and one.name in self.words and not HOLDS.search(source.visible[one.first:one.head])}
@@ -208,7 +238,9 @@ class Called:
                 # The properties of a constructor, and what a Python class puts into self
                 names = [name for name, *_ in one.parameters] + (re.findall(r'\bself\.(\w+)\s*(?::[^=\n]+)?=(?!=)|^[ \t]+(\w+)[ \t]*:', source.words[one.first:one.end], re.MULTILINE) if path.endswith(".py") else [])
                 found = {name for pair in names for name in (pair if isinstance(pair, tuple) else (pair,)) if name and self.after_a_dot(name)}
-                self.reads[one.name] |= found
+                # int size; gets its value in the constructor
+                fields = () if path.endswith(".py") else re.findall(r'\b(?:val|var)\s+(\w+)' if path.endswith(".kt") else r'(\w+)\s*(?:;|=(?!=))', source.words[one.first:one.end])
+                self.reads[one.name] |= found | {name for name in fields if name in self.words and self.after_a_dot(name)}
                 self.values |= found if one.called in built else set()
 
     def spelled(self, name):
@@ -217,6 +249,12 @@ class Called:
 
     def after_a_dot(self, name):
         return re.search(rf'\.\s*{re.escape(name)}\b(?!\s*\()', self.masked) is not None
+
+    def unknown(self, shipped):
+        """Return the functions that this test calls and the code has somewhere, although nobody has found out whose they are."""
+        near = {name for path in self.files for name in FUNCTION[path[path.rindex("."):]].findall(shipped.source(path).visible)}
+        own = {name for pattern in FUNCTION.values() for name in pattern.findall(self.text)}
+        return sorted((set(CALLS.findall(self.masked)) - STANDARD - near - own - self.lent) & shipped.functions())
 
     def modest(self, functions, silent, again):
         """Whether the test may be right although the code does nothing: it looks for something that is not there, or that something stays as it was.

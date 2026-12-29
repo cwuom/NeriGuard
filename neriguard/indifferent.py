@@ -1,7 +1,8 @@
 """Run new tests while the functions that they call give wrong answers. A test that still passes does not look at what the code does.
 
-Two rounds. In the first one the functions run, but their results are others; a function without a result does nothing. A test may not care about a result
-because it looks at what the function did, so whoever still passes gets a second round, in which the functions do not run at all.
+In the first round the functions run, but their results are others; a function without a result does nothing. A test may not care about a result
+because it looks at what the function did, so whoever still passes gets a second round, in which the functions do not run at all. Two mistakes can undo
+each other: door.close() does nothing, so the door is open, and the wrong answer to that is no. So there is a third round in which every result is right.
 """
 
 from collections import defaultdict
@@ -21,6 +22,7 @@ from .wrong import JVM, SUPPORTED, Answers
 
 WRONG_ANSWERS = "new tests with wrong answers of the code"
 CONTROL = "tests that were skipped, with the right answers"
+OTHER = "what {} gives back has no other value that is safe to use"
 ROUNDS = 5
 # Others may run whatever they like, also inner classes without @Nested
 RUNNER = re.compile(r'@RunWith\s*\(\s*(?!(?:value\s*=\s*)?(?:\w+\.)*(?:JUnit4|AndroidJUnit4|RobolectricTestRunner|MockitoJUnitRunner|Parameterized|SpringRunner)\b)')
@@ -30,8 +32,8 @@ class Trace:
     """What the functions wrote down in one round: who called them."""
 
     def __init__(self, file):
-        # {((class, method), ...): {number of a function}}: called, without a result, called again after something else, with its right result, and not left out in the second round
-        self.asked, self.silent, self.again, self.kept, self.ran = (defaultdict(set) for _ in range(5))
+        # {((class, method), ...): {number of a function}}: called, without a result, called again after something else, with its right result, not left out in the second round, and with its right result even when it is left out
+        self.asked, self.silent, self.again, self.kept, self.ran, self.same = (defaultdict(set) for _ in range(6))
         self.types, self.missing, self.nobody, self.loaded = defaultdict(set), set(), set(), False
         try:
             lines = file.read_text(encoding="utf-8", errors="replace").split("\n")
@@ -43,8 +45,8 @@ class Trace:
                 self.loaded = True
             elif kind in "XU" and rest and rest[0].isdigit():
                 (self.missing if kind == "X" else self.nobody).add(int(rest[0]))
-            elif kind in "DVRKE" and len(rest) > 1 and rest[0].isdigit():
-                number, homes = int(rest[0]), {"D": [self.asked], "V": [self.asked, self.silent], "R": [self.again], "K": [self.kept], "E": [self.ran]}[kind]
+            elif kind in "DVRKEN" and len(rest) > 1 and rest[0].isdigit():
+                number, homes = int(rest[0]), {"D": [self.asked], "V": [self.asked, self.silent], "R": [self.again], "K": [self.kept], "E": [self.ran], "N": [self.same]}[kind]
                 frames = tuple(tuple(frame.rpartition("#")[::2]) for frame in rest[1].split("|"))
                 for home in homes:
                     home[frames].add(number)
@@ -151,13 +153,15 @@ class WrongAnswers:
             self.put_back(self.changed_files() - before)
             still = [entry for entry in self.entries if first and self.passed(entry, first) and not self.writes(entry)]
             second = self.round(2, self.classes(still), until) if still else []
+            last = [entry for entry in still if second and self.passed(entry, second)]
+            third = self.round(3, self.classes(last), until) if last and Trace(self.answers.folder / "asked-1").silent else second
         finally:
             self.put_back(self.changed_files() - before)
-        if first is None or second is None:
+        if first is None or second is None or third is None:
             return
-        skipped = [entry for entry in self.entries if any(result.status == "skipped" for results in (first, second) for result in self.of(entry, results))]
+        skipped = [entry for entry in self.entries if any(result.status == "skipped" for results in (first, second, third) for result in self.of(entry, results))]
         right = self.control(skipped, until) if skipped else []
-        self.sort(first, second, [entry for entry in skipped if self.passed(entry, right)])
+        self.sort(first, second, third, [entry for entry in skipped if self.passed(entry, right)])
 
     def changed_files(self):
         """Return the files of the tests that are no longer what HEAD says."""
@@ -252,7 +256,7 @@ class WrongAnswers:
 
     # ---- What it says
 
-    def sort(self, first, second, skipped):
+    def sort(self, first, second, third, skipped):
         folder = self.answers.folder
         traces = [Trace(folder / "asked-1"), Trace(folder / "asked-2")]
         tests = {(result.owner, re.split(r'[\[(]', result.name)[0]) for result in first}
@@ -267,7 +271,7 @@ class WrongAnswers:
             return found
 
         seen = set()
-        for results in (first, second):
+        for results in (first, second, third):
             for result in results:
                 if result.status == "failed":
                     name, owner = re.split(r'[\[(]', result.name)[0], result.owner if result.place or not result.file else result.owner.rpartition(".")[2]
@@ -280,8 +284,8 @@ class WrongAnswers:
             if entry in skipped:
                 self.indifferent.append((entry, [], "only runs when the answers are right, and is skipped otherwise"))
                 continue
-            if not self.passed(entry, first) or not self.writes(entry) and not self.passed(entry, second):
-                results = self.of(entry, first) + self.of(entry, second)
+            if not self.passed(entry, first) or not self.writes(entry) and not (self.passed(entry, second) and self.passed(entry, third)):
+                results = [result for results in (first, second, third) for result in self.of(entry, results)]
                 if not results and self.never_runs(entry) and any(result.owner == owner.split("$")[0] for result in first):
                     self.never.append((entry, [], "stands in an inner class without @Nested, so it never runs"))
                 elif any(result.status == "failed" for result in results):
@@ -290,7 +294,13 @@ class WrongAnswers:
                     self.untried.append((name, "it gave no result"))
                 continue
             ran = set().union(*(numbers("asked", trace, owner, name) for trace in traces))
-            unchanged = numbers("kept", traces[0], owner, name) & numbers("ran", traces[1], owner, name)
+            same = numbers("same", traces[0], owner, name)
+            if same:
+                # The test saw the right answer in every round
+                self.untried.append((name, OTHER.format(self.answers.targets[min(same)].slot.called)))
+                continue
+            # A composable function runs in every round
+            unchanged = numbers("kept", traces[0], owner, name) & (numbers("ran", traces[1], owner, name) | numbers("kept", traces[1], owner, name))
             silent, again = (any(numbers(kind, trace, owner, name) for trace in traces) for kind in ("silent", "again"))
             self.place(entry, called, ran, unchanged, traces, seen, compiled, called.modest({self.answers.targets[number].slot.name for number in ran}, silent, again))
 
@@ -308,7 +318,7 @@ class WrongAnswers:
         return False
 
     def place(self, entry, called, ran, unchanged, traces, seen, compiled, modest):
-        """Say what it means that this test passed in both rounds."""
+        """Say what it means that this test passed in every round."""
         name, answers = entry.case.name, self.answers
         own = {answers.number(target): target for target in answers.targets if any((target.path, target.slot) == (other.path, other.slot) for other in called.targets)}
         # An object of the code itself, whose own functions answer wrongly as well
@@ -318,7 +328,8 @@ class WrongAnswers:
             or next((f"{answers.targets[number].slot.called} is not a function of its own" for trace in traces for number in trace.missing & set(own)), None) \
             or next((f"nobody knows who called {answers.targets[number].slot.called}" for trace in traces for number in trace.nobody & set(own)), None) \
             or next((f"{lost} is not in this repository" for lost in called.lost), None) \
-            or next((f"what {answers.targets[number].slot.called} gives back has no other value that is safe to use" for number in sorted(unchanged) if number not in made or any(called.reads[kind] for kind in traces[0].types[number])), None)
+            or next((f"nobody knows whose function {name} is" for name in called.unknown(self.shipped)), None) \
+            or next((OTHER.format(answers.targets[number].slot.called) for number in sorted(unchanged) if number not in made or any(called.reads[kind] for kind in traces[0].types[number])), None)
         if reason:
             self.untried.append((name, reason))
             return

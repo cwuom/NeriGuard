@@ -53,11 +53,29 @@ class CalledTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual([one.removeprefix("Cart.") if one == "Cart.isFull" else one for one in expected], names(asked(body, imports=imports)))
 
+    def test_the_order_is_always_the_same(self):
+        """Only the first ones count when there are too many, and the words of a test come in another order in every process."""
+        files = {f"src/main/kotlin/shop/cart/Part{number}.kt": f"package shop.cart\nfun part{number}() = {number}\n" for number in range(40)}
+        found = asked("; ".join(f"part{number}()" for number in range(40)), files=files, imports="")
+        self.assertEqual(sorted(f"part{number}" for number in range(40))[:30], names(found))
+
     def test_an_import_that_leads_nowhere(self):
         """Code of a build script or another repository may be behind it, and nobody knows what the test is about then."""
         files = {**FILES, "src/main/kotlin/com/acme/shop/Price.kt": "package com.acme.shop.price\nfun price() = 1\n"}
         self.assertEqual(["com.acme.shop.gone.Gone"], asked("Gone(Cart().items())", imports="import com.acme.shop.gone.Gone\n", files=files).lost)
         self.assertEqual([], asked("Cart().items()", imports="import kotlin.math.max\nimport org.junit.Assert.*\n").lost)
+
+    def test_a_class_that_only_makes_itself(self):
+        files = {**FILES, "src/main/kotlin/shop/cart/Store.kt": "package shop.cart\nclass Store private constructor(private val a: Int) {\n    fun save() { }\n    companion object { fun of() = Store(1) }\n}\n"}
+        self.assertEqual(["Store.Companion.of", "Store.save"], sorted(names(asked("Store.of().save()", files=files))))
+
+    def test_functions_that_nobody_can_place(self):
+        """A test may well look at the answer of a function that was not changed, because nobody found it."""
+        files = {**FILES, "src/main/kotlin/far/Desk.kt": "package far\nclass Desk {\n    fun sign() = 1\n    fun first() = 1\n}\n"}
+        for body, helpers, expected in (("assertEquals(1, desk().sign() + Cart().items().first())", (), ["sign"]), ("assertEquals(1, sign(Cart().items()))", ("private fun sign(x: Any) = 1",), []), ("Cart().items()", (), []), ('println("sign()")', (), [])):
+            with self.subTest(body):
+                called = asked(body, files=files, helpers=helpers)
+                self.assertEqual(expected, called.unknown(Shipped(parse(""), ALWAYS_SHIPPED, files, files.get)))
 
     def test_another_name_for_a_class(self):
         files = {**FILES, "src/main/kotlin/shop/names/Names.kt": "package shop.names\nimport shop.cart.Cart\ninternal typealias Basket = Cart\n"}
@@ -77,7 +95,8 @@ class CalledTest(unittest.TestCase):
 
     def test_tests_that_may_be_right_when_nothing_happens(self):
         for name, body, functions, silent, again, expected in (("nothing was sent", "sender.send(1); verify(exactly = 0) { api.post() }", {"send"}, True, False, True), ("no answer", "assertNull(find(3))", {"find"}, False, False, False),
-                                                               ("a stored value", "cart.add(1); assertEquals(0, Cart().size)", {"add"}, True, False, True), ("before and after", "cart.add(1)", {"add"}, True, True, True), ("the same twice", "assertEquals(find(3), find(3))", {"find"}, False, True, False),
+                                                               ("a stored value", "cart.add(1); assertEquals(0, Cart().size)", {"add"}, True, False, True), ("before and after", "cart.add(1)", {"add"}, True, True, True), ("nothing was heard", "skip { heard += it }; assertEquals(emptyList<String>(), heard)", {"skip"}, True, False, True),
+                                                               ("nothing was heard in other words", "skip { heard += it }; assertEquals(heard.toList(), listOf())", {"skip"}, True, False, True), ("something was heard", "say { heard += it }; assertEquals(listOf(1), heard)", {"say"}, True, False, False), ("ten were heard", "say { heard += it }; assertEquals(10, heard.size)", {"say"}, True, False, False), ("the same twice", "assertEquals(find(3), find(3))", {"find"}, False, True, False),
                                                                ("none of them is bad", "assertTrue(found().none { it.bad })", {"found"}, False, False, True), ("another one than before", "assertNotEquals(text, hash(text))", {"hash"}, False, False, True), ("the constructor refuses it", "assertThrows<Error> { Cart(size(-1)) }", {"size"}, False, False, True),
                                                                ("all of them are good", "assertTrue(found().all { it.good })", {"found"}, False, False, False), ("none of them in other words", "assertTrue(found().all { it.id != 3 })", {"found"}, False, False, True),
                                                                ("an expected value from the same function", "val expected = Cart().total(3); assertEquals(expected, cart.total(3))", {"total"}, False, True, False)):
@@ -110,7 +129,7 @@ class RewriteTest(unittest.TestCase):
 
     def test_the_type_of_a_result(self):
         for text, name, type_ in (("fun of(): List<Pair<Int, () -> Unit>> = x", "of", "List<Pair<Int, () -> Unit>>"), ("fun of() { }", "of", "Unit"), ("fun of() = 1", "of", ""), ("fun <T> of(): T where T : Any = x", "of", "T"),
-                                  ("val of: Boolean get() = true", "of", "Boolean"), ("val of: String?\n    get() {\n        return null\n    }", "of", "String?"), ("val of get() = 1", "of", "")):
+                                  ("val of: Boolean get() = true", "of", "Boolean"), ("val of: String?\n    get() {\n        return null\n    }", "of", "String?"), ("val of get() = 1", "of", ""), ("val of: Dp @Composable @ReadOnlyComposable get() = 1", "of", "Dp")):
             with self.subTest(text):
                 self.assertEqual(type_, type_of(*self.slot("a.kt", text, name)))
 

@@ -85,17 +85,23 @@ class Wrong:
         return blank(self.hint) if self.returns and not self.present else None
 
     def other(self, value):
+        if ROUND == 3:
+            # Only functions without a result do nothing now
+            return value
         if self.present and value is not None:
             return None
         found = changed(self, value, 0)
         if found is NONE:
             say(f"K {self.id} {self.who} {type(value).__qualname__}".replace("<locals>.", ""))
+            if isinstance(value, enum.Enum) and self.nothing() is value:
+                # It is the only one there is, so the second round gives the right answer once more
+                say(f"N {self.id} {self.who}")
             return value
         return found
 
     def instead(self, error):
         """Return a result although the function failed, so that a test which waits for the error notices."""
-        if isinstance(error, (AssertionError, NotImplementedError, StopIteration)):
+        if ROUND == 3 or isinstance(error, (AssertionError, NotImplementedError, StopIteration)):
             raise error
         found = None if self.present else blank(self.hint)
         return None if found is NONE else found

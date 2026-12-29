@@ -310,8 +310,9 @@ public final class Wrong {
         return found instanceof Float ? (Object) (-7f) : found;
     }
 
-    /** Returns something else than the right result. */
+    /** Returns something else than the right result. In the third round only functions without a result do nothing. */
     public <T> T other(T value) {
+        if (ROUND == 3) return value;
         if (nullable && value != null) return null;
         Object found = value == null ? something(type) : changed(value, raw(type), 0);
         if (found == NONE || found == null && !nullable || value != null && raw(type) != null && !fits(value, found)) {
@@ -323,6 +324,16 @@ public final class Wrong {
 
     private void kept(Object value) {
         say("K " + id + " " + who + " " + (value == null ? "" : value.getClass().getName().replace(' ', '_')));
+        // In the second round the function does not run, and then this may be the right answer once more
+        if (same(nullable ? null : blank(), value)) say("N " + id + " " + who);
+    }
+
+    private static boolean same(Object one, Object other) {
+        try {
+            return one == other || one != null && other != null && one.getClass() == other.getClass() && one.equals(other);
+        } catch (RuntimeException unusual) {
+            return false;
+        }
     }
 
     private boolean fits(Object value, Object found) {
@@ -332,6 +343,7 @@ public final class Wrong {
 
     /** Returns a result although the function failed, so that a test which waits for the error notices. */
     public <T> T instead(Throwable error) {
+        if (ROUND == 3) Wrong.<RuntimeException>pass(error);
         String name = error.getClass().getName();
         boolean ofTheTest = error instanceof Error || name.startsWith("io.mockk.") || name.startsWith("org.mockito.") || name.contains("CancellationException");
         Object found = ofTheTest ? NONE : nullable ? null : blank();

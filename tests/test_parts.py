@@ -73,6 +73,12 @@ class SlotsTest(unittest.TestCase):
         self.assertEqual(["constructor", "x"], [slot.name for slot in source.slots])
         self.assertEqual((("a", "Int", "3"), ("b", "() -> Long", "{ now() }")), source.classes[0].parameters)
 
+    def test_an_expression_goes_on_in_the_next_line(self):
+        for inside in ('= """\n    {\n      "a": "$x"\n    }\n""".trimIndent()', '= """\n${x}\n"""', '= """one"""', "=\n    A.PLAY or\n        A.PAUSE", "= f(1) to\n    g()", "= a or b", "= if (a) 1 else step", "= 1 until step"):
+            with self.subTest(inside):
+                source = Source(A, f"fun x(x: String): Any {inside}\nfun y() = 1\n")
+                self.assertEqual([("x", inside), ("y", "= 1")], [(slot.name, source.inside(slot)) for slot in source.slots])
+
     def test_a_type_with_a_comma_is_one_parameter(self):
         given = "a: Map<String, List<Pair<Int, Int>>> = emptyMap(), b: (Map<String, Int>) -> Unit, c: Boolean = 2 <3, d: Int"
         self.assertEqual((("a", "Map<String, List<Pair<Int, Int>>>", "emptyMap()"), ("b", "(Map<String, Int>) -> Unit", ""), ("c", "Boolean", "2 <3"), ("d", "Int", "")), Source(A, f"fun x({given}) = 1\n").slots[0].parameters)

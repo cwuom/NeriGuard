@@ -17,6 +17,10 @@ class Size(enum.Enum):
     LARGE = 2
 
 
+class Only(enum.Enum):
+    ONE = 1
+
+
 @dataclasses.dataclass
 class Line:
     name: str
@@ -64,8 +68,23 @@ class Cart:
         return self.lines[0] if self.lines else None
 
 
+class Door:
+    def __init__(self):
+        self.open = True
+
+    def close(self):
+        self.open = False
+
+    def is_open(self) -> bool:
+        return self.open
+
+
 def size_of(count) -> Size:
     return Size.LARGE if count > 9 else Size.SMALL
+
+
+def only() -> Only:
+    return Only.ONE
 
 
 def prices(cart):
@@ -132,6 +151,15 @@ class PythonTest(PythonShop):
         """The function gives back a whole Cart, and there is no other one to put in its place."""
         self.assertEqual((0, {}), self.ask("assert Cart.filled('a').lines == [Line('a')]"))
         self.assertEqual(["test_asks: what Cart.filled gives back has no other value that is safe to use"], self.asked["not_tried"])
+
+    def test_a_value_that_is_the_only_one_of_its_kind(self):
+        self.assertEqual((0, {}), self.ask("assert only() is Only.ONE"))
+        self.assertEqual(["test_asks: what only gives back has no other value that is safe to use"], self.asked["not_tried"])
+
+    def test_two_mistakes_that_undo_each_other(self):
+        """close() does nothing, so it is still open, and the wrong answer to that is no: just what the test expects."""
+        self.assertEqual((0, {}), self.ask("door = Door()\n    door.close()\n    assert not door.is_open()"))
+        self.assertEqual((1, []), (self.asked["noticed"], self.asked["not_tried"]))
 
     def test_a_decorator_that_makes_something_else(self):
         self.assertEqual((0, {}), self.ask("assert cached(3) == cached(3)"))
