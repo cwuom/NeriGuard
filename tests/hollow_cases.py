@@ -760,10 +760,19 @@ NEVER_REACHED = {
     "throw away what the call answers in Java": (EMPTY, *java('orders.row("a", 3);', "assertTrue(orders.all().isEmpty());")),
 }
 
+COUNTER = {"app/src/main/java/shop/Counter.kt": "package shop\n\nclass Counter {\n    fun row(order: Order): String = \"1\"\n}\n\nfun counter() = Counter()\n"}
 # The change adds a function next to an old one with the same name
 OLD_OVERLOAD = {
     "call the old one of two functions with one name": (DETACHED, *kotlin('assertEquals("a,3", orders.row(Order("a", 3)))', name="rowTakesASeparator"), {f"+{KOTLIN}": SECOND_ROW}),
     "call the new one of two functions with one name": (None, *kotlin('assertEquals("a;3", orders.row(Order("a", 3), ";"))'), {f"+{KOTLIN}": SECOND_ROW}),
+    "call the old one of two functions behind a class without a body": (DETACHED, *kotlin('assertEquals("a,3", orders.row(Order("a", 3)))', name="rowTakesASeparator"),
+                                                                        {KOTLIN: BASE[KOTLIN].replace("class Orders(", "class Voucher(val id: String)\n\nclass Orders("), f"+{KOTLIN}": SECOND_ROW.replace("class Orders(", "class Voucher(val id: String)\n\nclass Orders(")}),
+    "call a function with this name of another class": (None, *kotlin('assertEquals("1", Counter().row(Order("a", 3)))'), {f"+{KOTLIN}": SECOND_ROW, **COUNTER}),
+    "call a function with this name of another class that the test keeps": (None, *kotlin('assertEquals("1", counter.row(Order("a", 3)))', more=["private val counter: Counter = counter()"]), {f"+{KOTLIN}": SECOND_ROW, **COUNTER}),
+    "call a function with this name of a class with the same name elsewhere": (None, KOTLIN_TEST, kotlin('assertEquals("1", Orders().row(3))')[1].replace("import org.junit.Test\n", "import market.Orders\nimport org.junit.Test\n"),
+                                                                               {f"+{KOTLIN}": SECOND_ROW, "app/src/main/java/market/Orders.kt": 'package market\n\nclass Orders {\n    fun row(cents: Int): String = "1"\n}\n'}),
+    "call a function with this name of something that nobody knows": ("look: " + DETACHED, *kotlin('assertEquals("a,3", made().row(Order("a", 3)))', more=["private fun made() = shelf.first()"]), {f"+{KOTLIN}": SECOND_ROW}),
+    "call the old one of a class that takes over from another": ("look: " + DETACHED, *kotlin('assertEquals("a,3", Late().row(Order("a", 3)))', more=["class Late : Orders()"]), {f"+{KOTLIN}": SECOND_ROW}),
     "call the old function, which uses the new one": (None, *kotlin('assertEquals("a,3", orders.row(Order("a", 3)))'), {f"+{KOTLIN}": SECOND_ROW.replace('= "${order.id},${order.cents}"', '= row(order, ",")')}),
 }
 

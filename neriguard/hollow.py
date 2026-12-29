@@ -137,7 +137,7 @@ class Asked:
             return "a yes or no" if tree[1] == "not" else ""
         if tree[0] in ("number", "text", "filled", "list", "object", "range"):
             return {"number": "a number", "range": "a list", "list": "a list", "object": "an object"}.get(tree[0], "a text")
-        if tree[0] == "dot" and tree[2] in ("size", "length", "count", "lastIndex"):
+        if tree[0] == "dot" and (tree[2] == "lastIndex" or self.certain.counts(tree)):
             return "a number"
         if tree[0] == "name" and tree[1] in self.visible and self.case.path.endswith((*SCRIPT, ".py")) and any(one.kind == "function" for one in self.shipped.named(self.case.path, tree[1])):
             return "a function"
@@ -356,7 +356,8 @@ class Asked:
         return None
 
     def about_code(self, tree):
-        return any(one[0] == "name" and one[1] in self.visible for one in parts(tree))
+        """Whether something names the code and does not call it."""
+        return not any(one[0] == "call" and one is not tree and self.functions(one) for one in parts(tree)) and any(one[0] == "name" and one[1] in self.visible for one in parts(tree))
 
     def always_there(self, tree):
         kind = self.kind(tree)

@@ -94,7 +94,8 @@ def declared_in(path, text, name):
     around = [(masked.find("{", match.end()), match["name"]) for match in TYPES.finditer(masked)]
     if ending == ".rs":
         around = [(masked.find("{", match.end()), (re.search(r'\bfor\s+(\w+)', masked[match.start():masked.find("{", match.end())]) or [None, match["name"]])[1]) for match in TYPES.finditer(masked)]
-    around = [(first, closing(masked, first), other) for first, other in around if first >= 0]
+    # A class without a body stands in front of the bracket of the next one, which belongs to the last name before it
+    around = [(first, closing(masked, first), other) for first, other in dict(around).items() if first >= 0]
     found = []
     for match in FUNCTIONS[ending].finditer(masked):
         known = match.groupdict()
@@ -239,6 +240,16 @@ class Shipped:
 
     def types(self, path, name):
         return [one for one in self.named(path, name) if one.kind == "type"]
+
+    def has_member(self, path, name):
+        """Whether the code itself may declare a value or a function with this name, so that it need not be the one that a list has."""
+        family = next(one for one in FAMILIES if suffix(path) in one)
+        key = family, name, "member"
+        if key not in self.known:
+            declares = re.compile(rf'\b(?:va[lr]|let|get|fun|func|fn|def)\s+(?:[\w<>?.]+\.)?{name}\b|(?<![\w.]){name}\??\s*:\s*[\w\[]|\b(?:self|this)\.{name}\s*=(?!=)|\bnamedtuple\b.*\b{name}\b|'
+                                  rf'\b(?:int|long|short|byte|double|float|Integer|Long)\s+{name}\b|(?<![\w.]){name}\s+u?(?:int|float)\d*\b')
+            self.known[key] = any(file.endswith(family) and self.judge.subjects.code(file) and declares.search(line) for file, line in self.judge.repository.lines_with(name))
+        return self.known[key]
 
     def another_name_for(self, path, name):
         """Return the types that a name stands for: type Found = Order | undefined."""

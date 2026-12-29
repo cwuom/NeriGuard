@@ -3,9 +3,12 @@
 They are written against the shop of hollow_cases.py: (what has to be found, path, text[, more files]).
 """
 
-from .hollow_cases import BASE, GO_TEST, KOTLIN, PYTHON_TEST, RUST_TEST, SCRIPT_TEST, go, java, kotlin, python, rust, script, swift
+from .hollow_cases import BASE, GO_TEST, KOTLIN, KOTLIN_TEST, PYTHON_TEST, RUST_TEST, SCRIPT_TEST, go, java, kotlin, python, rust, script, swift
 
 EMPTY, OFF = "test-empty", "test-off"
+# Numbers of the code that are no size of a list, and numbers without a written type
+STOCK = {"app/src/main/java/shop/Stock.kt": "package shop\n\ndata class Stock(val count: Int) {\n    fun size(): Int = count - 1\n}\n\nfun reserve(wanted: Int): Stock = Stock(maxOf(0, 3 - wanted))\n\nfun weight(pieces: Int): Long = pieces * 3_000_000_000L\n\nfun guess(pieces: Int) = pieces * 3L\n"}
+STOCK_PYTHON = {"shop/stock.py": "import sys\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass Stock:\n    count: int | None\n\n\ndef reserve(wanted):\n    return Stock(count=max(0, 3 - wanted))\n\n\ndef clamp(number: int) -> int:\n    return min(number, sys.maxsize)\n"}
 ROW = 'orders.row(Order("a", 3))'
 
 IN_EVERYTHING = {
@@ -73,6 +76,19 @@ EVERY_ANSWER = {
     "count at least none": (EMPTY, *kotlin("assertTrue(orders.all().size >= 0)")),
     "count at least one": (None, *kotlin('orders.add(Order("a", 3))', "assertTrue(orders.all().size >= 1)")),
     "count at least none in Python": (EMPTY, *python('assert len(lines("a|b")) >= 0')),
+    "keep a number of the code above zero in Python": ("look: " + EMPTY, *python("from shop.stock import reserve", "assert reserve(5).count >= 0"), STOCK_PYTHON),
+    "keep a number of the code above zero": ("look: " + EMPTY, *kotlin("assertTrue(reserve(5).count >= 0)"), STOCK),
+    "keep a number that the code calculates above zero": ("look: " + EMPTY, *kotlin("assertTrue(reserve(5).size() >= 0)"), STOCK),
+    "count at least none in a list that was sorted out": (EMPTY, *kotlin("assertTrue(orders.all().filter { it.cents > 0 }.count() >= 0)"), STOCK),
+    "ask whether a number of the code is there in Python": (None, *python("from shop.stock import reserve", "assert reserve(5).count is not None"), STOCK_PYTHON),
+    "cap a number in Python, where numbers have no end": (None, *python("import sys", "from shop.stock import clamp", "assert clamp(2 ** 80) <= sys.maxsize"), STOCK_PYTHON),
+    "cap a length in Python": (EMPTY, *python("import sys", 'assert len(lines("a|b")) <= sys.maxsize')),
+    "compare with an endless number in Python": (EMPTY, *python("import math", "from shop.stock import clamp", "assert clamp(3) <= math.inf"), STOCK_PYTHON),
+    "cap a long number at a short one": (None, *kotlin("assertTrue(weight(3) <= Int.MAX_VALUE)"), STOCK),
+    "cap a long number at the largest long one": (EMPTY, *kotlin("assertTrue(weight(3) <= Long.MAX_VALUE)"), STOCK),
+    "cap a number that nobody wrote the type of": ("look: " + EMPTY, *kotlin("assertTrue(guess(3) <= Int.MAX_VALUE)"), STOCK),
+    "find something, where the largest number says that nothing was found": ("look: " + EMPTY, *kotlin("assertTrue(shipping(1) < Int.MAX_VALUE)")),
+    "keep a number exact in TypeScript": (None, *script("expect(shipping(1)).toBeLessThanOrEqual(Number.MAX_SAFE_INTEGER);")),
     "count less than none in Go": (EMPTY, *go('if len(Lines("a|b")) < 0 {', '\tt.Fatal("negative")', "}")),
     "compare a number with a text": (EMPTY, *kotlin('assertNotEquals("490", shipping(1))')),
     "compare two numbers": (None, *kotlin("assertNotEquals(0, shipping(1))")),
@@ -138,11 +154,48 @@ NEVER_RUN = {
     "write an async method in an async TestCase": (None, PYTHON_TEST, "import unittest\nfrom shop.orders import load\n\n\nclass LoadTest(unittest.IsolatedAsyncioTestCase):\n    async def test_load(self):\n        self.assertEqual([], await load(None))\n"),
     "write a test with a yield": (OFF, *python("assert shipping(1) == 490", "yield", name="test_fee")),
     "write a fixture with a yield": (None, PYTHON_TEST, "import pytest\nfrom shop.orders import shipping\n\n\n@pytest.fixture\ndef test_fees():\n    yield {1: 490}\n\n\ndef test_fee(test_fees):\n    assert {1: shipping(1)} == test_fees\n"),
+    "declare an abstract class without a body in front of the tests": (None, KOTLIN_TEST, kotlin(f'assertEquals("a,3", {ROW})')[1].replace("class OrdersTest", "abstract class Storage\n\nclass OrdersTest")),
+    "write the tests in an abstract class that nobody extends": (OFF, KOTLIN_TEST, kotlin(f'assertEquals("a,3", {ROW})')[1].replace("class OrdersTest", "abstract class OrdersTest")),
     "ask for a build tag that nobody gives": (OFF, GO_TEST, TAGGED),
     "ask for a build tag that a workflow gives": (None, GO_TEST, TAGGED, {".github/workflows/test.yml": "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: go test -tags integration ./...\n"}),
 }
+# A class with an own idea of being equal, of a text, and of what it contains
+BAG = {"app/src/main/java/shop/Bag.kt": """package shop
+
+class Bag(private val things: List<String>) {
+    override fun equals(other: Any?): Boolean = other is Bag && other.things.sorted() == things.sorted()
+    override fun hashCode(): Int = things.sorted().hashCode()
+    override fun toString(): String = things.joinToString()
+    fun startsWith(one: String): Boolean = things.firstOrNull() == one
+    fun matches(one: String): Boolean = one in things
+}
+""", "shop/bag.py": """class Bag:
+    def __init__(self, things):
+        self.things = things
+
+    def __eq__(self, other):
+        return sorted(self.things) == sorted(other.things)
+
+
+def handler(name):
+    return print if name == "log" else None
+""", "web/bag.ts": "export function handler(name: string) {\n  return name === \"log\" ? console.log : undefined;\n}\n"}
+IN_PYTHON, IN_SCRIPT = "from shop.bag import Bag, handler", ['import { handler } from "./bag";']
 # Honest tests that earlier versions of these rules got wrong
 ONCE_WRONG = {
+    "compare two new objects of a class that says when they are equal": (None, *kotlin('assertEquals(Bag(listOf("a")), Bag(listOf("a")))'), BAG),
+    "compare the hashes of two equal objects": (None, *kotlin('assertEquals(Bag(listOf("a")).hashCode(), Bag(listOf("a")).hashCode())'), BAG),
+    "compare two new objects in Python": (None, *python(IN_PYTHON, 'assert Bag(["a"]) == Bag(["a"])'), BAG),
+    "ask a function of the code that is named as one of a text": (None, *kotlin('assertTrue(Bag(listOf("", "a")).startsWith(""))'), BAG),
+    "ask a function of the code that is named as one of a pattern": (None, *kotlin('assertTrue(Bag(listOf(".*")).matches(".*"))'), BAG),
+    "ask a text of the code whether it starts with nothing": (EMPTY, *kotlin(f'assertTrue({ROW}.startsWith(""))'), BAG),
+    "ask how a class writes itself": (None, *kotlin('assertTrue(Bag(listOf("a")).toString().isNotEmpty())'), BAG),
+    "ask whether the code hands out a function in Python": (None, *python(IN_PYTHON, 'assert callable(handler("log"))'), BAG),
+    "ask whether the code hands out a function in TypeScript": (None, *script('expect(typeof handler("log")).toBe("function");', more=IN_SCRIPT), BAG),
+    "ask whether a function is there in Python": (EMPTY, *python(IN_PYTHON, "assert callable(handler)"), BAG),
+    "ask twice for one and the same list": (None, *kotlin("assertSame(orders.all(), orders.all())")),
+    "ask twice for one and the same list in Python": (None, *python("orders = Orders()", "assert orders.all() is orders.all()")),
+    "ask twice for an equal list": (EMPTY, *kotlin("assertEquals(orders.all(), orders.all())")),
     "go through a written list of results": (None, *kotlin('for (order in listOf(orders.parse("a:1"), orders.parse("b:2"))) assertTrue(order.cents > 0)')),
     "go through a list made of a written one": (None, *kotlin('val read = listOf("a:1", "b:2").map(orders::parse)', "read.forEach { assertTrue(it.cents > 0) }")),
     "go through a list and one more": ("look: test-empty", *kotlin('val some = orders.lines("a|b") + orders.row(Order("c", 1))', "some.forEach { assertTrue(it.isNotEmpty()) }")),

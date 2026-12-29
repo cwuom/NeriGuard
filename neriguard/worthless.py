@@ -55,9 +55,9 @@ EQUALS = re.compile(r'(?:assert)?(?:That)?(?:Equals?|Same|ContentEquals|ArrayEqu
 ASSIGNED = r'(?:\b(?:va[lr]|const|let|var|final\s+[\w<>\[\],]+|[A-Z][\w<>\[\],]*|int|long|boolean|double)\s+|^[ \t]*|[;{{]\s*){name}\s*(?::[^=\n]{{1,300}}+)?(?::=|=)(?!=)\s*([^\n;]+)'
 FALLBACK = r'(?:\?:|\?\?|\|\||\bor\b)\s*{value}\s*\)?\s*$|\.(?:getOrElse|orElse|getOrDefault|orElseGet|ifNull|unwrap_or(?:_else)?)\s*(?:\([^{{}}]*?[(,]?\s*{value}\s*\)|\{{\s*(?:\w+\s*->)?\s*{value}\s*\}}|\(\s*{value}\s*\))\s*$'
 WHOLE_RANGE = re.compile(r'(?<![\w.])(?P<name>\w[\w.()]{0,200}+)\s*>=?\s*(?P<low>-?\d+(?:\.\d+)?)\s*(?:\|\||\bor\b)\s*(?P=name)\s*<=?\s*(?P<high>-?\d+(?:\.\d+)?)|(?<![\w.])(?P<other>\w[\w.()]{0,200}+)\s*<=?\s*(?P<top>-?\d+(?:\.\d+)?)\s*(?:\|\||\bor\b)\s*(?P=other)\s*>=?\s*(?P<bottom>-?\d+(?:\.\d+)?)')
+NEW_OBJECT = re.compile(r'\s*(?:hash\s*\(\s*)?(?:new\s+)?(?:\w+\.)*[A-Z]\w*(?:<[^<>()]*>)?\s*(?P<given>\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))\s*(?:\.\s*(?:hashCode|toString)\s*\(\s*\)|\.\s*hashValue|\))?\s*')
 # Every result is one of the two
 EITHER = re.compile(r'\s*+(?P<asked>\S(?:.*?\S)?)\s*\.\s*is_(?:ok|some)\s*\(\s*\)\s*\|\|\s*(?P=asked)\s*\.\s*is_(?:err|none)\s*\(\s*\)\s*', re.DOTALL)
-NEVER_NEGATIVE = re.compile(r'(?:\.(?:size|length|len\(\)|count(?:\(\))?)|\blen\([^()]*\))\s*(?:>=\s*0(?![\w.])|>\s*-\d)')
 NEVER_CALLED = r'(?:clearMocks\s*\(\s*(\w+)[^)]*\)|\b(\w++)\s*\.\s*(?:mock(?:Clear|Reset)|reset_mock)\s*\(\s*\)|(?<![\w.])(?:clearInvocations|reset)\s*\(\s*(\w+)\s*\))\s*;?\s*\n\s*(?:expect\s*\(\s*(?:\2)\s*\)\s*\.\s*not\b|(?:co)?[vV]erify\s*\(\s*exactly\s*=\s*0|verify\s*\(\s*(?:\3)\s*,\s*never|(?:\2)\s*\.\s*assert_not_called|verifyNo\w*|confirmVerified)'
 NEVER_CALLED = re.compile(NEVER_CALLED)
 ANOTHER_THREAD = re.compile(r'\b(?:backgroundScope|GlobalScope)\s*\.\s*(?:launch|async)\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])thread\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])Thread\s*(?=[({])')
@@ -863,6 +863,7 @@ def python_compared(case):
         else:
             continue
         if isinstance(asked, ast.Compare) and len(asked.ops) == 1 and isinstance(asked.ops[0], (ast.Eq, ast.Is)):
+            name = "assertIs" if isinstance(asked.ops[0], ast.Is) else name
             values = [ast.unparse(asked.left), ast.unparse(asked.comparators[0])]
         elif asked is not None:
             values = [ast.unparse(asked)]
@@ -878,7 +879,7 @@ def in_vain(case, masked):
     written = len(outline_checks(case, masked))
     if not checks or len(checks) < max(written, case.asserts):
         return ""
-    reasons = [void(values, masked, case, re.search(r'Same|Identical|toBe$', name) is not None) for _, name, values in checks]
+    reasons = [void(values, masked, case, re.search(r'Same|Identical|toBe$|Is$', name) is not None) for _, name, values in checks]
     return reasons[0] if all(reasons) else ""
 
 
@@ -905,8 +906,6 @@ def void(values, masked, case, same_object):
         match = WHOLE_RANGE.search(shown)
         if match and float(match["low"] or match["bottom"]) <= float(match["high"] or match["top"]) and "&&" not in shown and " and " not in shown:
             return "asks for a range that holds every number"
-        if NEVER_NEGATIVE.search(shown) and not re.search(r'&&|\band\b', shown):
-            return "only checks that a number of things is not negative"
         if EITHER.fullmatch(shown):
             return "is content with every result"
         return "checks a constant" if CONSTANT.fullmatch(shown) and case.path.endswith(".py") else ""
@@ -916,7 +915,8 @@ def void(values, masked, case, same_object):
     if plain[0] == plain[1] and not CONSTANT.fullmatch(values[0][0]):
         if "(" not in values[0][0]:
             return "compares a value with itself"
-        return "" if REPEATED.search(case.name) or same_object else "compares the result of a call with the same call"
+        # Two new objects are only equal when their class says so
+        return "" if REPEATED.search(case.name) or same_object or NEW_OBJECT.fullmatch(values[0][0]) else "compares the result of a call with the same call"
     resolved = []
     for shown, said in values:
         name = shown.strip()

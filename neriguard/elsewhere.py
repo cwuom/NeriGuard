@@ -16,10 +16,10 @@ TASK_NAME = re.compile(r'(?:(?::[\w-]+)+:|:)?[\w-]+')
 TAKES_VALUE = {"-I", "--init-script", "-c", "-b", "-g", "--console", "--warning-mode", "--max-workers", "--priority", "--log", "--settings-file", "--build-file"}
 ONLY_SOME_DEVICE_TESTS = re.compile(r'testInstrumentationRunnerArguments\.(?!numShards|shardIndex)')
 # A step with one of these may end well although a command in it failed, or never get to it
-UNSTEADY = re.compile(r'^\s*(?:-\s+)?continue-on-error:\s*(?!false)|\bset\s+\+e\b|^\s*(?:-\s+)?(?:run:\s*)?(?:if|case|for|while|until)\s|\bexit\s+0\b')
+UNSTEADY = re.compile(r'^\s*(?:-\s+)?continue-on-error:\s*+(?!["\']?(?i:false)\b|\$\{\{\s*false\s*\}\})|\bset\s+\+e\b|^\s*(?:-\s+)?(?:run:\s*)?(?:if|case|for|while|until)\s|\bexit\s+0\b')
 # needs: [a, b], or a list below it
 NEEDS = re.compile(r'^[ \t]*needs:((?:[ \t]*\S.*)|(?:\s*-[ \t]+\S+)+)', re.MULTILINE)
-OTHER_FOLDER = re.compile(r'^[ \t]*(?:-\s+)?working-directory:\s*(?!["\']?\.?/?["\']?\s*$)|(?:^|[\s;&(])cd\s+\S', re.MULTILINE)
+OTHER_FOLDER = re.compile(r'^[ \t]*(?:-\s+)?working-directory:\s*+(?!["\']?\.?/?["\']?\s*$)|(?:^|[\s;&(])cd\s+\S', re.MULTILINE)
 PIPED = re.compile(r'(?<!\|)\|(?!\|)')
 FAILS_IN_A_PIPE = re.compile(r'\bpipefail\b|\bPIPESTATUS\b|^[ \t]*shell:\s*["\']?bash\b', re.MULTILINE)
 PROGRAM = re.compile(r'(?<![\w./-])[\w./-]+\.(?:py|sh|bash|[cm]?[jt]s|rb|pl|kts)(?![\w.])')

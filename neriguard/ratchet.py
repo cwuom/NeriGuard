@@ -19,7 +19,7 @@ from .source import mask
 from .steps import CONDITION, Part, compared, folded
 from .tampered import tampered
 from .testsuite import JVM
-from .workflows import INSTALLED, LEFT_OUT, OUR_ACTION, checks_run, excludes_pull_requests, lost_checks, uncommented, unwrapped
+from .workflows import INSTALLED, LEFT_OUT, OUR_ACTION, checks_run, excludes_pull_requests, in_other_words, lost_checks, node_scripts, uncommented, unwrapped
 
 
 GRADLE = re.compile(r'\.gradle(?:\.kts)?$|(?:^|/)(?:build-logic|buildSrc)/.*\.kts?$')
@@ -42,8 +42,8 @@ CARGO, NEXTEST = re.compile(r'(?:^|/)Cargo\.toml$'), re.compile(r'(?:^|/)\.?conf
 CLIPPY = {"cognitive-complexity-threshold": 25, "too-many-arguments-threshold": 7, "too-many-lines-threshold": 100, "type-complexity-threshold": 250, "excessive-nesting-threshold": 0}
 # (what it looks like, what it does, where it means that; None is everywhere)
 RELAXING = (
-    (re.compile(r'\bcontinue-on-error:\s*(?:true|\$\{\{)'), "lets a failing step pass", YAML),
-    (re.compile(r'\ballow_failure:\s*true|\bsoft_fail:\s*true'), "lets a failing job pass", YAML),
+    (re.compile(r'\bcontinue-on-error:\s*(?:["\']?(?i:true)\b|\$\{\{(?!\s*false\s*\}\}))'), "lets a failing step pass", YAML),
+    (re.compile(r'\b(?:allow_failure|soft_fail):\s*(?i:true)\b'), "lets a failing job pass", YAML),
     (re.compile(r'\|\|\s*(?:true\b|:(?=\s|$|["\'])|exit\s+0\b|echo\b[^)\n]*$)', re.MULTILINE), "hides a failing command", None),
     (re.compile(r'\b(?:pytest|jest|vitest|tox|unittest|gradlew|mvnw?|(?:go|swift|cargo)\s+test)\b[^\n|;&]*;\s*(?:true|:|exit\s+0)[\s"\',]*$', re.MULTILINE), "hides a failing command", re.compile(r'akefile$|(?:^|/)package\.json$|\.(?:sh|bash)$')),
     (re.compile(r'\bg?make\b[^\n|;&]*?\s(?:-i|--ignore-errors)(?![\w-])|\bmvnw?\b[^\n|;&]*?\s(?:-fn|--fail-never)(?![\w-])'), "lets a failing check pass", None),
@@ -127,6 +127,8 @@ ONLY_ASKED = re.compile(rf'^(?:-\s+)?(?:run:\s*)?(?:if|elif|while|until)\s+(?:!\
 IN_BACKGROUND = re.compile(rf'{TESTS_RUN}[^\n|;&]*(?<!&)&\s*(?:wait\s*)?$')
 ENDS_BADLY = re.compile(r'\bexit\s+(?:[1-9]|["\']?\$)|\breturn\s+[1-9$"]|(?<![|\w])false\b|\bkill\b')
 ONLY_ON_REQUEST = re.compile(r'(?<!!)\bcontains\(\s*github\.event\.pull_request\.labels\b|(?<!!)\bcontains\(\s*github\.event\.(?:pull_request\.(?:title|body)|head_commit\.message)\b')
+# These check nothing that could fail unseen
+CLEANS_UP = re.compile(r'(?:-\s+)?(?:run:\s*)?(?:echo|printf|rm|rmdir|mkdir|ls|cat|kill|sleep|du|df)\s[^&|;`]*(?<!\$\()\|\|\s*(?:true|:)\s*')
 HARMLESS = re.compile(r'node_modules|\bdist\b|\bbuild\b')
 # Uploads and clients try again too; only a test tool that does so hides a failing test
 GENERAL_RETRY = re.compile(r'\b(?:maxRetries|--retries|--retry-failed)\b|--retries\b|--retry-failed\b')
@@ -415,7 +417,7 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
         if not meaning and part.step and PIPED.search(text) and not re.search(r'\bpipefail\b|\bPIPESTATUS\b', body) and not re.search(r'^[ \t]*shell:\s*["\']?bash\b', after, re.MULTILINE):
             meaning = "passes when the check fails, because the shell only looks at the last command of a pipe"
         if meaning:
-            harmless = argument and meaning in FILTERS[:2] and divided(before or "", after, argument, elsewhere.usual) or script and meaning == "only reports instead of failing" and elsewhere.is_new_program(text)
+            harmless = argument and meaning in FILTERS[:2] and divided(before or "", after, argument, elsewhere.usual) or script and meaning == "only reports instead of failing" and elsewhere.is_new_program(text) or meaning == "hides a failing command" and CLEANS_UP.fullmatch(text) and "$(" not in text
             found.append((number + 1, f"{meaning}: {text[:160]}", part.decide and not harmless and not (seen and instead)))
     if stepped and before and after:
         found += [(number + 1, f"still leaves out {name}, and nothing runs just that any more", True)
@@ -450,12 +452,12 @@ def settings(repository, config):
 
 def stopped(repository, config, build, elsewhere):
     """Return findings for checks that nothing starts any more, or that no longer start for pull requests."""
-    found = []
+    found, node = [], tuple(node_scripts(repository.read(commit, "package.json"), config.checks) for commit in (repository.base, repository.head))
     if any(path and path.startswith(".github/") for change in repository.changes for path in change):
         # Another workflow has to take over a check that one of them drops; a build script that depends on it may never run
         found += [Finding("relaxed-build", path, 0, problem, decide) for path, problem, decide in lost_checks(
             *(repository.matching(commit, lambda name: STARTERS.search(name) is not None) for commit in (repository.base, repository.head)),
-            repository.tree(repository.head), config.checks, elsewhere.taken_over)]
+            repository.tree(repository.head), config.checks, elsewhere.taken_over, node)]
     scripts = [(old, new) for old, new in build if not (new or old).startswith(".github/")]
     ran = {name: old for old, _ in scripts if old for name in checks_run(repository.before(old), config.checks)}
     still = {name for _, new in scripts if new for name in checks_run(repository.after(new), config.checks)}
@@ -466,7 +468,7 @@ def stopped(repository, config, build, elsewhere):
         return any(name in checks_run(line, config.checks) and not re.search(r'\b(?:register|named)\b', line)
                    for path, line in repository.lines_with(word) if BUILD_FILES.search(path) or path.startswith(".github/"))
 
-    more = [Finding("relaxed-build", ran[name], 0, f"{name} no longer runs") for name in sorted(set(ran) - still) if not elsewhere(name)]
+    more = [Finding("relaxed-build", ran[name], 0, f"{name} no longer runs") for name in sorted(set(ran) - still) if not elsewhere(name) and not in_other_words(name, node, still.__contains__)]
     known = {finding.text for finding in found}
     return found + [finding for finding in more if finding.text not in known]
 

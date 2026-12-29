@@ -160,6 +160,20 @@ class HollowTest(unittest.TestCase):
                         self.assertEqual([], [finding for finding in findings if finding.decide])
 
 
+class OwnRunnerTest(unittest.TestCase):
+    """A project may run its tests with a program of its own, which does more than pytest."""
+
+    def test_only_what_pytest_does_is_known(self):
+        text = "from shop.orders import load, shipping\n\n\nasync def test_load():\n    assert await load(None) == []\n\n\ndef test_fee():\n    assert shipping(1) == 490\n    yield\n\n\nclass TestFees:\n    def __init__(self):\n        self.fee = 490\n\n    def test_fee(self):\n        assert shipping(1) == self.fee\n"
+        repo = Repo(hollow_cases.BASE, {"add tests": {hollow_cases.PYTHON_TEST: text}})
+        self.addCleanup(repo.directory.cleanup)
+        runner = '[[verify.runner]]\nkind = "command"\ncommand = [{}, "{{files}}"]\nreport = "out/report.xml"\n{}'
+        for name, settings, decide in (("none", "", True), ("its own", runner.format('"python", "tool.py"', ""), False), ("its own for other files", runner.format('"python", "tool.py"', 'tests = ["web/**"]\n'), True),
+                                       ("its own in another folder", runner.format('"python", "tool.py"', 'root = "web"\n'), True), ("pytest behind a script", runner.format('"poetry", "run", "pytest"', ""), True)):
+            with self.subTest(name):
+                self.assertEqual([("test-off", decide)] * 3, [(one.rule, one.decide) for one in repo.judge("add tests", config=parse(settings, "test", RULES))])
+
+
 class FairTest(unittest.TestCase):
     """Judges changes of tests that lose nothing, and those that only look like them."""
 

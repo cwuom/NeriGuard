@@ -120,6 +120,10 @@ CASES = {
         ".filter { it.isNotBlank() }", '.filter { it != ":core" }'))}),
     "run a check through a task that only some pull requests start": (STOPPED, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll"), on="  pull_request:\n    paths: ['docs/**']\n")}),
     "run a check through a task that may fail": (STOPPED, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll", step="        continue-on-error: true\n"))}),
+    "run a check through a task that says that it may not fail": (NOTHING, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll", step="        continue-on-error: false\n"))}),
+    "run a check through a task that says that it may not fail, in quotes": (NOTHING, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll", step='        continue-on-error: "False"\n'))}),
+    "run a check through a task that never may fail": (NOTHING, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll", step="        continue-on-error: ${{ false }}\n"))}),
+    "run a check through a task that may fail, in capitals": (STOPPED, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll", step="        continue-on-error: True\n"))}),
     "run a check through a task whose failure is hidden": (STOPPED, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll || true"))}),
     "run a check through a task that only pushes start": (STOPPED, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll", more="    if: github.event_name == 'push'\n"))}),
     "run a check through a task under a new condition": (STOPPED, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll", more="    if: vars.FULL == 'yes'\n"))}),
@@ -129,6 +133,7 @@ CASES = {
     "only mention the task that brings a check along": (STOPPED, BOTH, {FLOW: flow(job("tests", 'echo "./gradlew verifyAll"'))}),
     "only print the tasks": (STOPPED, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll --dry-run"))}),
     "run a check through a task that nothing connects with it": (STOPPED, BOTH, {FLOW: flow(job("tests", "./gradlew verifyScore"))}),
+    "run a check through a task and name the folder where it is anyway": (NOTHING, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll", step="        working-directory: .\n"))}),
     "run a check through a task of another project": (STOPPED, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll", step="        working-directory: tools\n"))}),
     "run a check through a task of another project, for the whole job": (
         STOPPED, BOTH, {FLOW: flow(job("tests", "./gradlew verifyAll", more="    defaults:\n      run:\n        working-directory: tools\n"))}),

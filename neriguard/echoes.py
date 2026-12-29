@@ -116,9 +116,12 @@ class Echoes:
         first, second = self.plain(left), self.plain(right)
         if first != second:
             return ""
-        if held := self.held(first):
+        if (held := self.held(first)) and not self.asks_for_the_same(check):
             return f"compares {held} with itself, and that is one and the same list"
         if not self.asks_code(first) or self.stays_open(check, first):
+            return ""
+        if first[0] == "call" and called(first) == "hashCode" and first[1][0] == "dot" and self.asked.owner(first[1][1]):
+            # Two objects that are equal need one hash, and the class says it
             return ""
         return "compares the result of a call with the same call"
 
@@ -126,8 +129,7 @@ class Echoes:
         """Whether asking twice may be the point: the name says so, something happens in between, or the code moves on."""
         if REPEATED.search(self.case.name) or any(one[0] == "call" and MOVES_ON.match(called(one)) for one in parts(value)):
             return True
-        said = self.scene.masked[check.at:check.end]
-        if IS_SAME.search(said.split("(")[0]) or re.search(r'\b(?:isSameAs|isSameInstanceAs|toBe)\b', said) and not self.ending in SCRIPT:
+        if self.asks_for_the_same(check):
             return True
         spots = [span for side in check.question[2:] for span in self.made(side)]
         if not spots:
@@ -140,6 +142,11 @@ class Echoes:
                 if start >= first and end <= check.at:
                     between = between[:start - first] + " " * (end - start) + between[end - first:]
         return bool(re.search(r'[\w)]\s*\(', re.sub(r'\b(?:if|while|for)\b[^\n]*\{|\b(?:assert\w*|expect|XCTAssert\w*)!?\s*\(', "", between)))
+
+    def asks_for_the_same(self, check):
+        """Whether a check wants one and the same object, which a copy is not."""
+        said = self.scene.masked[check.at:check.end]
+        return bool(IS_SAME.search(said.split("(")[0]) or re.search(r'\b(?:isSameAs|isSameInstanceAs|toBe)\b', said) and self.ending not in SCRIPT or self.ending in (".kt", ".swift") and "===" in said or self.ending == ".py" and re.search(r'\bis\b', said))
 
     def made(self, tree):
         """Return where the values were kept that a side of a check takes."""

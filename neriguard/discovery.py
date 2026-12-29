@@ -34,6 +34,7 @@ def passed_over(repository, config, new_cases):
         if not new or not config.is_test(new):
             continue
         text, known = repository.after(new) or "", repository.before(old) or ""
+        sure = not own_runner(config, new)
         looks = in_jvm if new.endswith(JVM) else in_swift if new.endswith(".swift") else in_go if new.endswith("_test.go") else in_python if new.endswith(".py") else None
         if looks is None:
             continue
@@ -45,11 +46,20 @@ def passed_over(repository, config, new_cases):
         if new.endswith(".py") and re.search(r'^[ \t]*async\s+def\s+test|\byield\b', text, re.MULTILINE):
             alone = "async def test" in text and not with_a_plugin(repository)
             before = {name for name, *_ in never_awaited(known, alone)}
-            found += [Finding("test-off", new, line, f"{name} never runs: {reason}") for name, line, reason in never_awaited(text, alone) if name not in before]
+            found += [off(new, line, name, reason, sure) for name, line, reason in never_awaited(text, alone) if name not in before]
         for name, line, reason in looks(new, text):
             if name not in was and called_nowhere(repository, new, text, name):
-                found.append(Finding("test-off", new, line, f"{name} never runs: {reason}"))
+                found.append(off(new, line, name, reason, sure))
     return found
+
+
+def off(path, line, name, reason, sure):
+    return Finding("test-off", path, line, f"{name} never runs: {reason}" if sure else f"{name} may never run: {reason}, and nobody can tell from here what the runner of the project does", sure)
+
+
+def own_runner(config, path):
+    """Whether the project runs a test of Python with a program of its own, which may do what pytest and unittest do not."""
+    return path.endswith(".py") and any(one.kind == "command" and not re.search(r'\b(?:pytest|py\.test|unittest|tox|nox|hatch)\b', " ".join(one.command)) and one.takes(path) for one in config.runners)
 
 
 def called_nowhere(repository, path, text, name):
@@ -90,7 +100,8 @@ def never_extended(repository, path, text, known):
     masked = jvm.readable(path, text) if re.search(r'\babstract\s+class\b', text) and not OTHER_RUNNERS.search(text) else ""
     for match in re.finditer(r'\babstract\s+class\s+(\w+)', masked):
         opening = masked.find("{", match.end())
-        if opening < 0 or not jvm.TEST.search(masked, opening, jvm.closing(masked, opening)) or re.search(rf'\babstract\s+class\s+{match[1]}\b', known):
+        # A class without a body stands in front of the one that the bracket belongs to
+        if opening < 0 or re.search(r'\b(?:class|interface|object|fun)\s', masked[match.end():opening]) or not jvm.TEST.search(masked, opening, jvm.closing(masked, opening)) or re.search(rf'\babstract\s+class\s+{match[1]}\b', known):
             continue
         if not any(re.search(rf'(?:\bextends\s+|[:,]\s*)(?:[\w.]+\.)?{match[1]}\b|\bobject\s*:\s*{match[1]}\b|\bnew\s+{match[1]}\b', line) for _, line in repository.lines_with(match[1])):
             found.append(Finding("test-off", path, masked.count("\n", 0, match.start()) + 1, f"its tests never run: {match[1]} is abstract, and no class extends it"))

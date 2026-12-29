@@ -26,8 +26,18 @@ COMPILES = ("Regex", "toRegex", "compile", "MustCompile", "RegExp", "new", "unwr
 EVERYTHING = {"", ".*", ".*?", "^.*$", "[\\s\\S]*", "(?s).*", "^", "$", ".{0,}"}
 NOTHING_THROWN = {"toThrow", "toThrowError", "assertDoesNotThrow", "shouldNotThrow", "shouldNotThrowAny", "assertThatNoException", "doesNotThrow", "XCTAssertNoThrow"}
 SWALLOWS = re.compile(r'\{\s*try\s*\{(?:[^{}]|\{[^{}]*\})*\}\s*catch\s*(?:\([^()]*\)\s*)?\{(?![^{}]*\b(?:throw|fail)\b)[^{}]*\}\s*\}')
-MOST = {"Int.MAX_VALUE", "Long.MAX_VALUE", "Integer.MAX_VALUE", "Double.MAX_VALUE", "Float.MAX_VALUE", "Int.max", "Int64.max", "Infinity", "Number.POSITIVE_INFINITY", "Number.MAX_VALUE", "Number.MAX_SAFE_INTEGER", "sys.maxsize", "math.inf", "math.MaxInt", "math.MaxInt64", "Double.POSITIVE_INFINITY"}
-LEAST = {"Int.MIN_VALUE", "Long.MIN_VALUE", "Integer.MIN_VALUE", "Int.min", "Int64.min", "-Infinity", "Number.NEGATIVE_INFINITY", "Number.MIN_SAFE_INTEGER", "-math.inf", "-sys.maxsize", "math.MinInt", "math.MinInt64", "Double.NEGATIVE_INFINITY"}
+# The written types whose values end at a limit. A length is an "int" everywhere, also in Python, where other numbers have no end
+SMALL = {"a length", "Byte", "byte", "Short", "short", "Int", "int", "Integer", "Int8", "Int16", "Int32", "int8", "int16", "int32", "UInt8", "UInt16", "uint8", "uint16"}
+WIDE = SMALL | {"Long", "long", "Int64", "int64", "UInt32", "uint32"}
+LENGTH, ALL = {"a length"}, None
+MOST = {"Int.MAX_VALUE": SMALL, "Integer.MAX_VALUE": SMALL, "Long.MAX_VALUE": WIDE, "Float.MAX_VALUE": WIDE, "Double.MAX_VALUE": WIDE, "Int.max": WIDE, "Int64.max": WIDE, "math.MaxInt": WIDE, "math.MaxInt64": WIDE,
+        "Number.MAX_VALUE": LENGTH, "Number.MAX_SAFE_INTEGER": LENGTH, "sys.maxsize": LENGTH, "Infinity": ALL, "Number.POSITIVE_INFINITY": ALL, "Double.POSITIVE_INFINITY": ALL, "math.inf": ALL}
+LEAST = {"Int.MIN_VALUE": SMALL, "Integer.MIN_VALUE": SMALL, "Long.MIN_VALUE": WIDE, "Int.min": WIDE, "Int64.min": WIDE, "math.MinInt": WIDE, "math.MinInt64": WIDE,
+         "Number.MIN_SAFE_INTEGER": LENGTH, "-sys.maxsize": LENGTH, "-Infinity": ALL, "Number.NEGATIVE_INFINITY": ALL, "Double.NEGATIVE_INFINITY": ALL, "-math.inf": ALL}
+NUMBER = re.compile(r'U?(?:Int|Long|Short|Byte)|U?Int\d+|u?int\d*|Integer|long|short|byte|Double|double|Float|float\d*|number')
+MAKES_LIST = {"filter", "filterNot", "map", "mapNotNull", "flatMap", "sorted", "sortedBy", "sortedWith", "toList", "toMutableList", "toSet", "split", "lines", "keys", "values", "entries", "distinct", "take", "drop", "reversed", "list", "tuple", "set", "listOf", "setOf"}
+# Types with a length: List<Order>, string[], []string, [String], Vec<u8>
+LISTED = re.compile(r'(?:[\w.]+\.)?(?:\w*(?:List|Set|Map|Collection|Array|Deque|Queue|Vector|Sequence|Tuple)|Vec|list|tuple|set|frozenset|dict|bytes|deque)(?:\s*[<\[].*)?|.*\[\]|&?(?:mut\s+)?\[.*\]|\[\].*', re.DOTALL)
 FILLS_IN = {"max", "min", "maxOf", "minOf", "coerceIn", "coerceAtLeast", "coerceAtMost", "clamp", "ifEmpty", "ifBlank", "getattr", "get", "getOrDefault", "getOrElse", "orElse", "or_else", "unwrap_or", "unwrap_or_else", "orEmpty", "default"}
 TIMES = re.compile(r'elapsed|duration|millis|nanos|time|clock|now\b', re.IGNORECASE)
 
@@ -116,27 +126,20 @@ class Certain:
             _, sign, left, right, *_ = question
             if sign == "==" and (reason := self.type_of(left, right) or self.type_of(right, left) or self.put_together(left, right) or self.put_together(right, left)):
                 return reason
-            sized = lambda one: one[0] == "dot" and one[2] in SIZES or one[0] == "call" and called(one) in SIZES
-            for one, other, way in ((left, right, sign), (right, left, {"<": ">", ">": "<", "<=": ">=", ">=": "<="}.get(sign, sign))):
-                if sized(one) and way in (">=", ">", "!="):
-                    try:
-                        least = self.value(other)
-                    except Unknown:
-                        continue
-                    if isinstance(least, (int, float)) and (least <= 0 if way == ">=" else least < 0):
-                        return "only checks that a number of things is not negative"
-                if (way in ("<=", "<") and self.shown(other) in MOST or way in (">=", ">") and self.shown(other) in LEAST) and self.asked.from_code(one):
-                    return "compares with the largest number there is, and every number passes"
+            if (found := self.bound(question)) and found[1]:
+                return found[0]
+            for one, other in ((left, right), (right, left)):
                 if sign == "!=" and self.kinds_apart(one, other):
                     return "compares two values of different kinds, which are never equal"
-            if sign == "in" and right[0] == "range" and self.shown(right[1]) in LEAST and self.shown(right[2]) in MOST:
-                return "compares with the largest number there is, and every number passes"
             if sign == "in" and (self.larger_text(right) and self.asked.from_code(left) or self.worth(left) == "" and self.is_text(right)):
                 return "is content with an empty text"
             return ""
         if asked and asked[0] == "call" and not turned:
             name, given = called(asked), asked[2]
             owner = asked[1][1] if asked[1][0] == "dot" else None
+            # The code may have a function of its own with one of these names
+            if self.asked.functions(asked) and not (owner is not None and self.is_text(owner)):
+                return ""
             if name in HAS_PART and given and owner is not None and self.worth(given[-1]) in ("", []) and (name not in ONE_OF or self.worth(given[-1]) == "" and self.is_text(self.whole(owner, given))):
                 return "asks for an empty text or an empty list, which is in everything"
             if name in ("contains", "includes") and given and owner is not None and self.larger_text(owner) and self.asked.from_code(given[0]):
@@ -145,9 +148,63 @@ class Certain:
                 return f"is content when {self.asked.shown(given[0])} is empty"
             if name in MATCHES and self.matches_all(name, self.pattern(name, owner, given)):
                 return "asks for a pattern that fits everything"
-            if name in ("isNotEmpty", "isNotBlank") and owner and owner[0] == "call" and called(owner) == "toString" and self.asked.kind(owner[1][1]) not in ("", "a text") and "String" not in {one.returns for one in self.asked.functions(self.asked.resolved(owner[1][1]))}:
+            if name in ("isNotEmpty", "isNotBlank") and owner and owner[0] == "call" and called(owner) == "toString" and not self.own_text(owner[1][1]) and self.asked.kind(owner[1][1]) not in ("", "a text") and "String" not in {one.returns for one in self.asked.functions(self.asked.resolved(owner[1][1]))}:
                 return "only checks that something can be written as a text"
         return ""
+
+    def own_text(self, tree):
+        """Whether a new object is of a class that says itself how it is written as a text."""
+        name = self.asked.owner(tree)
+        return bool(name) and any(re.search(r'\btoString\s*\(', one.masked) for one in self.asked.shipped.types(self.asked.case.path, name))
+
+    def bound(self, question):
+        """Return (why no number is beyond the written limit, whether that is sure), or None."""
+        if not question or question[0] != "both":
+            return None
+        _, sign, left, right, *_ = question
+        if sign == "in" and right[0] == "range":
+            return self.no_limit(left, right[1], LEAST) and self.no_limit(left, right[2], MOST)
+        for one, other, way in ((left, right, sign), (right, left, {"<": ">", ">": "<", "<=": ">=", ">=": "<="}.get(sign, sign))):
+            if way in ("<=", "<", ">=", ">") and (found := self.no_limit(one, other, MOST if way[0] == "<" else LEAST)):
+                # The limit itself often stands for no result
+                return found[0], found[1] and len(way) == 2
+            if way in (">=", ">", "!=") and (sure := self.counts(one)) is not False:
+                try:
+                    least = self.value(other)
+                except Unknown:
+                    continue
+                if isinstance(least, (int, float)) and (least <= 0 if way == ">=" else least < 0):
+                    return "only checks that a number of things is not negative", bool(sure)
+        return None
+
+    def no_limit(self, tree, limit, limits):
+        """Return (why a result is never beyond a limit, whether that is sure), or None when it can be."""
+        name = self.shown(limit)
+        if name not in limits or not self.asked.from_code(tree):
+            return None
+        said = {"a length"} if self.counts(tree) else {one.returns.strip().rstrip("?!") for one in self.asked.functions(self.asked.resolved(tree))}
+        sure = limits[name] is ALL or bool(said) and said <= limits[name]
+        if not sure and said and all(one == "a length" or NUMBER.fullmatch(one) for one in said):
+            return None
+        return "compares with the largest number there is, and every number passes", sure
+
+    def counts(self, tree):
+        """Whether something is the size of a list or a text, which is never negative. None says that the code may mean another number, and False that it has another name."""
+        if tree[0] == "call" and tree[1] == ("name", "len"):
+            return True
+        if tree[0] == "call" and tree[1][0] == "name":
+            return None if called(tree) in SIZES else False
+        name, owner = (tree[2], tree[1]) if tree[0] == "dot" else (called(tree), tree[1][1]) if tree[0] == "call" and tree[1][0] == "dot" else ("", None)
+        if name not in SIZES:
+            return False
+        owner = self.asked.resolved(owner)
+        if owner[0] in ("list", "object", "range") or self.is_text(owner):
+            return True
+        if functions := self.asked.functions(owner):
+            said = {one.returns.strip().rstrip("?!") for one in functions}
+            listed = all(TEXT.fullmatch(one) or LISTED.fullmatch(one) and not self.asked.shipped.types(self.asked.case.path, re.match(r'[\w.]*', one)[0].split(".")[-1]) for one in said)
+            return True if listed else None
+        return True if owner[0] == "call" and called(owner) in MAKES_LIST or not self.asked.shipped.has_member(self.asked.case.path, name) else None
 
     def shown(self, tree):
         """Return a name as it is written, with its owner: Int.MAX_VALUE."""
@@ -181,7 +238,9 @@ class Certain:
         return given[0] if len(given) == 2 and owner[0] == "name" and owner[1] in ("strings", "slices", "StringUtils") else owner
 
     def perhaps(self, question):
-        """Return why a question has the same answer if the result is a text, where nobody wrote down what it is, or ""."""
+        """Return why a question has the same answer if the result is what it looks like, where nobody wrote down what it is, or ""."""
+        if found := self.bound(question):
+            return found[0]
         if question and question[0] == "both" and question[1] == "in" and self.worth(question[2]) == "" and self.is_text(question[3]) is None:
             return "looks for an empty text, which is in every text"
         if question and question[0] == "call" and question[1][0] == "dot" and called(question) in ONE_OF and question[2] and self.worth(question[2][-1]) == "" and self.is_text(self.whole(question[1][1], question[2])) is None:

@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from itertools import product, takewhile
+import json
 import re
 
 
@@ -31,6 +32,8 @@ CHECK_NAME = re.compile("|".join(f"(?:{one})" for one in CHECKS))
 COMPILED = {(): CHECK_NAME}
 
 
+# Every package manager starts the same script, with and without "run"; bun test is a tool of its own
+NODE_SCRIPT = re.compile(r'^(?:(?:npm|yarn|pnpm) (?:run )?|bun run )(?=[\w:.-]+$)')
 # These run what they are given, and everything without that
 TAKES_PLACES = re.compile(rf'{TOOL}(pytest|jest|vitest|go test|playwright test|mypy|ruff check|eslint){ENDS}([^&|;]*)')
 # Tasks with everyday names only count where Gradle is started, at any place behind its options and other tasks
@@ -152,7 +155,7 @@ def checks_run(text, more=(), places=()):
         variants = [MATRIX_MODULE.sub(module, line) for module in modules] if MATRIX_MODULE.search(line) and modules else [line]
         for variant in variants:
             variant = cargo_checks(LEFT_OUT.sub("", variant), strict)
-            found.update(match[0].strip() for match in COMPILED[more].finditer(variant))
+            found.update(NODE_SCRIPT.sub("npm run ", match[0].strip()) for match in COMPILED[more].finditer(variant))
             for match in TAKES_PLACES.finditer(variant) if places else ():
                 found |= {(match[1], place) for place in places_of(match[2], places)}
             found.update(word for command in GRADLE_COMMAND.findall(variant) for word in command.split() if word in GRADLE_TASKS)
@@ -415,11 +418,28 @@ def in_words(event):
     return "changed" if event == "synchronize" else event.replace("_", " ")
 
 
-def lost_checks(before, after, tree, more=(), taken_over=lambda name: ([], False)):
+def node_scripts(text, more=()):
+    """Return {check: the checks that this script of package.json runs}."""
+    try:
+        said = json.loads(text or "{}")
+        scripts = said.get("scripts", {}) if isinstance(said, dict) else {}
+        return {f"npm run {name}": checks_run(command, more) for name, command in scripts.items() if isinstance(command, str)}
+    except ValueError:
+        return {}
+
+
+def in_other_words(name, scripts, runs):
+    """Return the checks that still run and together are this one: npx vitest run is npm test when that is what the script says, and the other way round."""
+    was, now = scripts
+    inside = was[name] if name in was else next(({script} for script, checks in now.items() if name in checks and runs(script)), set())
+    return sorted(inside) if all(map(runs, inside)) else []
+
+
+def lost_checks(before, after, tree, more=(), taken_over=lambda name: ([], False), scripts=({}, {})):
     """Return [(path, problem, decide)] for checks that the files below .github no longer start, or start less often.
 
     tree lists all files of the new commit; it shows which changes a filter leaves unchecked. taken_over returns the filters
-    of the pull requests that run a check as a part of another one, and whether that is sure.
+    of the pull requests that run a check as a part of another one, and whether that is sure. scripts holds the node_scripts of both commits.
     """
     places = {*tree, *(parent for path in tree for parent in folders_above(path))}
     was, now = started(before, more, places), started(after, more, places)
@@ -462,6 +482,10 @@ def lost_checks(before, after, tree, more=(), taken_over=lambda name: ([], False
                 less[(held(name, now[0]), problem)].append(name)
             continue
         if held(name, now[0]) or name not in was[0] and held(name, now[1]) or name not in {**was[0], **was[1]} and held(name, now[2]):
+            continue
+        if name in was[0] and (same := in_other_words(name, scripts, lambda one: held(one, now[0]))):
+            for problem in {problem for one in same for problem in fewer(was[3][name], now[3].get(one, []))}:
+                less[(path, problem)].append(name)
             continue
         others, sure = taken_over(name)
         if others:

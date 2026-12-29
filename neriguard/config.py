@@ -70,6 +70,12 @@ class Runner:
     arguments: tuple = ()
     timeout: int = 3600
 
+    def takes(self, path):
+        """Whether a file is in the folder of this runner and has a name that it asks for."""
+        folder = self.root.strip("/.")
+        inside = path.removeprefix(folder + "/") if folder else path
+        return (not folder or inside != path) and (not self.tests or any(matches(inside, pattern) for pattern in self.tests))
+
 
 @dataclass(frozen=True)
 class Config:
@@ -120,12 +126,7 @@ class Config:
 
     def collected(self, path):
         """Whether a runner of the project names this file, so that its own name says nothing about it."""
-        for runner in self.runners:
-            folder = runner.root.strip("/.")
-            inside = path.removeprefix(folder + "/") if folder else path
-            if runner.tests and (not folder or inside != path) and any(matches(inside, pattern) for pattern in runner.tests):
-                return True
-        return False
+        return any(runner.tests and runner.takes(path) for runner in self.runners)
 
     def is_product(self, path):
         """Whether a file is part of what the project ships, as opposed to tests, tools and build code."""

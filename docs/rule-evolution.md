@@ -154,7 +154,7 @@ Eight of the nine honest changes had really deleted or rewritten a test: a retir
 
 ### What it costs
 
-The package has grown from 5,430 lines to 19,857. That is the opposite of the line that was drawn on the first day, and it is a real price: more to read, more to go wrong, and more rules that nobody remembers. Three things keep it in check. Every rule stands behind one of the few names in the [settings](configuration.md) and can be set to `look` or `off`. Each of them has cases for both sides, 292 tests in total. And the time was won back: when the rules were merged, the check of a typical pull request took 8 seconds, because each question started git anew. Now one process answers all of them, and it is about 1.
+The package has grown from 5,430 lines to 20,279. That is the opposite of the line that was drawn on the first day, and it is a real price: more to read, more to go wrong, and more rules that nobody remembers. Three things keep it in check. Every rule stands behind one of the few names in the [settings](configuration.md) and can be set to `look` or `off`. Each of them has cases for both sides, 303 tests in total. And the time was won back: when the rules were merged, the check of a typical pull request took 8 seconds, because each question started git anew. Now one process answers all of them, and it is about 1.
 
 If the maintenance gets too heavy, the static rules are the part to cut. The experiments find the same worthless tests from the other side, and they do not have to know how somebody wrote them.
 

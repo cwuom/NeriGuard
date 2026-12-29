@@ -86,7 +86,8 @@ NOBODY_HEARS = {
     "stop when reading fails in Go": (None, *go('got, err := Parse("3")', "if err != nil {", "\tt.Fatal(err)", "}", "if got != 3 {", '\tt.Fatal("got")', "}")),
     "leave when nothing is found in Python": (EMPTY, *python('got = lines("a|b")', "if not got:", "    return", 'assert got[0] == "a"')),
     "compare with the largest number": (EMPTY, *kotlin("assertTrue(shipping(1) <= Int.MAX_VALUE)")),
-    "compare with the largest number in TypeScript": (EMPTY, *script("expect(shipping(1)).toBeLessThan(Infinity);")),
+    "compare with the largest number in TypeScript": (EMPTY, *script("expect(shipping(1)).toBeLessThanOrEqual(Infinity);")),
+    "stay below the largest number in TypeScript, as only a real number does": ("look: test-empty", *script("expect(shipping(1)).toBeLessThan(Infinity);")),
     "check that a sum stays below the largest number": (None, *kotlin("assertTrue(shipping(1) < 1000)")),
     "look at an error of a thread in Rust": (None, *rust("std::thread::spawn(|| assert_eq!(shipping(1), 490)).join().unwrap();")),
 }

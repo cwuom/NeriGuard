@@ -25,7 +25,7 @@ CONTROL = "tests that were skipped, with the right answers"
 OTHER = "what {} gives back has no other value that is safe to use"
 ROUNDS = 5
 # Others may run whatever they like, also inner classes without @Nested
-RUNNER = re.compile(r'@RunWith\s*\(\s*(?!(?:value\s*=\s*)?(?:\w+\.)*(?:JUnit4|AndroidJUnit4|RobolectricTestRunner|MockitoJUnitRunner|Parameterized|SpringRunner)\b)')
+RUNNER = re.compile(r'@RunWith\s*\(\s*+(?!(?:value\s*=\s*)?(?:\w+\.)*(?:JUnit4|AndroidJUnit4|RobolectricTestRunner|MockitoJUnitRunner|Parameterized|SpringRunner)\b)')
 
 
 class Trace:

@@ -227,6 +227,6 @@ def go_tests(path, text, known):
     for match in GO_MAIN.finditer(masked):
         body = masked[match.end():jvm.closing(masked, match.end() - 1)]
         always = re.search(r'\bos\s*\.\s*Exit\s*\(\s*0\s*\)', body)
-        if always and not re.search(r'\bos\s*\.\s*Exit\s*\(\s*(?!0\s*\))', body) and body not in mask_script(known, script=False):
+        if always and not re.search(r'\bos\s*\.\s*Exit\s*\(\s*+(?!0\s*\))', body) and body not in mask_script(known, script=False):
             found.append(Finding("test-off", path, masked.count("\n", 0, match.start()) + 1, "TestMain ends with success whatever the tests say"))
     return found

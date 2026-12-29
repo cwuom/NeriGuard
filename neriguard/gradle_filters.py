@@ -9,7 +9,7 @@ from .gradle_tasks import BUILD_SCRIPT, CONDITIONAL, LITERAL, SCRIPT, start_of, 
 FILTER = re.compile(r'\b(exclude|include)(Tags|Categories|Groups|TestsMatching|Packages|ClassNamePatterns)?\s*(?=[("\'])')
 NEW_TASK = re.compile(r'\b(?:register|create)\s*(?:<[^()]*>)?\s*\(\s*["\']([\w-]+)["\']|\b(\w+)\s+by\s+(?:project\s*\.\s*)?tasks\s*\.\s*(?:registering|creating)\b|^task\s+["\']?([\w-]+)')
 # A condition for the tests, and Android without tests for a variant
-CONDITION = re.compile(r'\bonlyIf\s*(?=[({])|\benabled\s*=(?!=)\s*(?!true\b)(?!false\b)|\benable(?:Unit|Android)Test\s*=\s*false\b|'
+CONDITION = re.compile(r'\bonlyIf\s*(?=[({])|\benabled\s*=(?!=)\s*+(?!true\b)(?!false\b)|\benable(?:Unit|Android)Test\s*=\s*false\b|'
                        # The task is there and has nothing to do
                        r'\btestClassesDirs\s*=\s*(?:project\s*\.\s*)?(?:files|objects\.fileCollection)\s*\(\s*\)|\bactions\s*\.\s*clear\s*\(|\bsetActions\s*\(\s*(?:emptyList|listOf|\[)|\bactions\s*=\s*(?:emptyList|\[\s*\])|\bupToDateWhen\s*\{\s*true\s*\}')
 # Blocks that configure tests; jacocoTestReport leaves classes out of a report and no tests
