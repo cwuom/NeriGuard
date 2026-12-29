@@ -215,12 +215,15 @@ class Workspace:
         self.mixed = set(texts)
         for path, text in texts.items():
             (self.root / path).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / path).write_text(text, encoding="utf-8")
+            (self.root / path).write_text(text, encoding="utf-8", newline="")
         self.remember(texts)
 
-    def plain(self, path):
-        """Whether nothing but a file, or nothing at all, is at a path."""
-        return not self.behind_link(path) and not (self.root / path).is_symlink() and not (self.root / path).is_dir()
+    def writable(self, path, new):
+        """Whether a text can be put at a path: at the place of a plain file, or for a file that is gone, where nothing is."""
+        target = self.root / path
+        if self.behind_link(path) or any((self.root / parent).is_file() for parent in Path(path).parents):
+            return False
+        return target.is_file() and not target.is_symlink() if new else not os.path.lexists(target)
 
     def restore(self):
         self.mixed = set()
@@ -510,7 +513,8 @@ class Verification:
     def take_out(self, new_tests):
         """Run the new tests on the new code without what is inside of its changed functions."""
         until, name = time.monotonic() + self.config.parts, "new tests without the inside of the change"
-        self.mixture = Mixture(self.shipped, lambda path, new: (self.repository.after if new else self.repository.before)(path) if self.workspace.plain(path) else None)
+        files = [(old, new) for old, new in self.shipped if new or self.workspace.writable(old, new=False)]
+        self.mixture = Mixture(files, lambda path, new: self.repository.before(path) if not new else self.repository.after(path) if self.workspace.writable(path, new) else None)
         if not self.mixture.parts:
             self.no_parts = "Nothing could be taken out to try them without it: no function or value that was there before differs inside."
             return
