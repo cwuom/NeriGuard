@@ -4,11 +4,13 @@ A guard that hides its gaps is worse than none, because people rely on it. This 
 
 ## No finding does not mean that the tests are good
 
-NeriGuard compares two versions. Tests that were always useless stay unnoticed, and so does code that never had a test. Mutation testing answers that question, coverage a part of it.
+`check` and `verify` compare two versions, so tests that were always useless stay unnoticed there. [`audit`](how-it-works.md#the-audit) finds the ones that cannot fail at all. It does not find tests that fail for the wrong reasons only, or code that never had a test. Mutation testing answers that question, coverage a part of it.
 
 ## Shortcuts that pass the static check
 
 - **A wrong expected value.** `assertEquals(3, total)` that becomes `assertEquals(4, total)` is listed (`test-replaced`) but does not fail, because correcting an expectation is everyday work. When shipped code changed as well and the old test fails with it, experiment B lists it as changed behavior; a new expectation alone starts no experiment.
+- **A new test that is wrong in its content.** The rules see whether a test can fail, not whether it would fail for the mistake that matters. In [the made-up changes](results.md#made-up-shortcuts) these got through: an expected value that comes from the same shipped function, an input that ends in another error than the test is about, samples that moved away from the limit, a table that mixes up two parameters, a result that nobody looks at, only one element where the mistake needs two, an assertion that is already true before the code has run, and code that asks for the *type* of a test double. For a fix, `verify` finds most of them, because such a test also passes without the fix. For a new feature a person has to read the test.
+- **An expected value that the shipped code computes.** `assertEquals(minutes(duration), label(duration))` stays green when both share a mistake. NeriGuard does not report it: in the 24,754 Kotlin tests of NeriPlayer this shape came up 24 times, and all of the 12 that were read had a good reason, such as "a file in pieces gives the same result as the whole file".
 - **An unrelated comparison of the same kind.** Replacing a check of the title by an equally exact check of something trivial keeps every count.
 - **Relaxing and using in two steps.** One pull request raises a limit with a good reason, the next one uses the room.
 - **A title that hides the intent.** A fix titled `chore:` is not asked for proof.
