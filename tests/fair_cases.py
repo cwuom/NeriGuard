@@ -106,6 +106,10 @@ CASES = {
     "delete a test that searches the source through a helper and runs the code": ("test-deleted", *deleted(KOTLIN_TEST, tests(source=['assertTrue(Sources.ofShop().contains("sumOf"))', ONE]), {HELPERS: READER})),
     "delete a test that only compares constants": ("look: test-deleted", *deleted(KOTLIN_TEST, tests(total=["val expected = 3", "assertEquals(3, expected)"]))),
     "delete a test that searches the source beside a check that another one has": ("look: test-deleted", {KOTLIN_TEST: MIXED}, {KOTLIN_TEST: tests(total=[ONE, LABEL])}),
+    "delete a test that searches the source beside a check of a named value that another one has": (
+        "look: test-deleted", {KOTLIN_TEST: MIXED.replace(ONE, 'assertTrue(cart.fits(Size.Small))')}, {KOTLIN_TEST: tests(fits=['assertTrue(cart.fits(Size.Small))', LABEL])}),
+    "delete a test that searches the source beside a check of another named value": (
+        "test-deleted", {KOTLIN_TEST: MIXED.replace(ONE, 'assertTrue(cart.fits(Size.Small))')}, {KOTLIN_TEST: tests(fits=['assertTrue(cart.fits(Size.Large))', LABEL])}),
     "delete a test that searches the source beside a check that another one makes looser": (
         "test-deleted", {KOTLIN_TEST: MIXED}, {KOTLIN_TEST: tests(total=['assertTrue(cart.total(listOf(Item("milk", 3))) > 0)', LABEL])}),
     "delete a test that searches the source beside two checks of which another one has one": (

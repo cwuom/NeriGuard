@@ -19,7 +19,7 @@ SAME_VALUES = 0.6
 # 0, 1 and "" stand in every test, and a text with spaces is mostly a message
 TELLING = re.compile(r'"[^"\s]{2,}"|\'[^\'\s]{2,}\'|\d[\w.]+')
 BOUND = re.compile(r'[<>]=?-?[\d.]+$')
-INPUT = re.compile(rf'{LITERAL.pattern}|\b(?:true|false|null|True|False|None|nil|undefined|[A-Z][A-Z\d_]{{2,}})\b')
+INPUT = re.compile(rf'{LITERAL.pattern}|\b(?:true|false|null|True|False|None|nil|undefined|[A-Z][A-Z\d_]{{2,}}|[A-Z]\w*\.[A-Z]\w*\b(?!\s*[.(]))\b')
 
 
 def values(text):
