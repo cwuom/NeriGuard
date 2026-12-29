@@ -14,7 +14,7 @@ from .called import FUNCTIONS, PACKAGE, Called, Shipped, ends_well
 from .gitrepo import run_git
 from .gradle import test_scopes
 from .slots import Source
-from .worthless import Judge
+from .worthless import Judge, masked_like
 from .wrong import JVM, SUPPORTED, Answers
 
 
@@ -71,6 +71,8 @@ class WrongAnswers:
         self.indifferent, self.never, self.listed = [], [], []
         # {file: tests that name it}, for what the tests wrote over while the answers were wrong
         self.written = {}
+        # The code of the tests that were there before, read when somebody asks for it
+        self.before = None
         # [(name, why nobody knows)], and how many noticed
         self.untried, self.noticed, self.problem = [], 0, ""
 
@@ -313,7 +315,8 @@ class WrongAnswers:
             # It uses values and constructors, and there is no function whose answer could be another one
             self.untried.append((name, "none of the functions ran, and it may be about something else"))
             return
-        others = f"other tests notice when {answers.targets[min(meant & seen)].slot.called} does nothing" if meant & seen else ""
+        # Where nothing ran at all, it cannot be right that nothing happened
+        others = f"other tests notice when {answers.targets[min(meant & seen)].slot.called} does nothing" if ran and meant & seen else ran and self.known(entry, ran)
         only = "it was only edited" if entry not in self.verification.added else "it only says that the code gets through" if ends_well(entry.case) \
             else f"it may be right that nothing happens, and {others}" if others and (modest or made) else ""
         itself = next((f"it writes {Path(path).name} itself" for path, entries in self.written.items() if entry in entries), "")
@@ -321,6 +324,21 @@ class WrongAnswers:
             self.listed.append((entry, functions, only))
         else:
             (self.indifferent if ran else self.never).append((entry, functions, itself))
+
+    def known(self, entry, ran):
+        """Return a sentence when tests that were there before call one of these functions."""
+        if self.before is None:
+            one = self.verification
+            fresh, changed = {(entry.path, entry.case.line) for entry in one.fresh}, {new for _, new in one.tests}
+            # [(path, the file, the part of it that was there)]
+            self.before = [(path, text, text) for path in one.test_paths if path.endswith(SUPPORTED) and path not in changed and (text := self.read(path))]
+            self.before += [(entry.path, self.read(entry.path) or "", entry.case.body) for entry in one.tests_at(one.repository.head, sorted({path for path, _ in fresh})) if (entry.path, entry.case.line) not in fresh]
+        for number in sorted(ran):
+            slot = self.answers.targets[number].slot
+            owner, called = slot.scope.removesuffix(".Companion").rpartition(".")[2], re.compile(rf'\b{re.escape(slot.name)}\b')
+            if any(owner in text and called.search(code) and called.search(masked_like(path, code)) for path, text, code in self.before):
+                return f"tests that were there before call {slot.called}"
+        return ""
 
     def compiled(self):
         """Whether the classes that the tests ran with were made from the changed code."""

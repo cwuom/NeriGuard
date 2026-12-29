@@ -70,6 +70,8 @@ class JavaTest(Shop):
         self.assertEqual((0, {"indifferent-listed": ["shop.NewTest.asks: Cart.add, Cart.remove, Cart.items (it may be right that nothing happens, and other tests notice when Cart.add does nothing)"]}),
                          self.java({"Cart": CART}, {"NewTest": java_test("NewTest", same), "OtherTest": OLD.replace("OldTest", "OtherTest")}))
         self.setUp()
+        self.assertEqual((0, {"indifferent-listed": ["shop.NewTest.asks: Cart.add, Cart.remove, Cart.items (it may be right that nothing happens, and tests that were there before call Cart.add)"]}), self.ask(same, {"OldTest": OLD}))
+        self.setUp()
         self.assertEqual((1, {"indifferent": ["shop.NewTest.asks: Cart.add, Cart.remove, Cart.items"]}), self.ask(same))
 
     def test_a_test_that_never_runs_the_code(self):
