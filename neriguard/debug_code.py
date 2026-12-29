@@ -107,17 +107,26 @@ def debug_only(edit, tested):
             found.append((match.start(), not simulator))
     for pattern in (DEBUG, OTHER_BUILD):
         for match in pattern.finditer(text):
+            # In a comment or a text nothing is asked
             parts = ways(edit, match) if masked[match.start()] == text[match.start()] and edit.line(match.start()) in added else None
-            if not parts or SPEAKS.search(parts[0]) or parts[1] is not None and (SPEAKS.search(parts[1]) or not parts[1].strip(" {}\n")):
-                continue
-            # Two texts or two addresses are no logic
-            named = [re.fullmatch(r'[\s{]*+[\w.]*+[\s})]*', part) for part in parts if part is not None]
-            texts = [re.fullmatch(r'[\s{]*+(?:return\b\s*)?(["\'`])[_\s]*\1[\s});]*', part) for part in parts if part is not None]
-            if parts[1] is None and not ANSWERS.search(parts[0]) or all(named) and re.search(r'\bR\s*\.', "".join(filter(None, parts))) or parts[1] is not None and all(texts):
-                continue
-            if parts[1] is not None and pattern is DEBUG and edit.new.endswith((".kt", ".kts", ".java")) or asked(edit, match.start(), tested) and any(LOGIC.search(part) or ANSWERS.search(part) for part in parts if part is not None):
+            if parts and differ(*parts) and (parts[1] is not None and pattern is DEBUG and path.endswith((".kt", ".kts", ".java")) or asked(edit, match.start(), tested) and works(*parts)):
                 found.append((match.start(), True))
     return [Finding("fitted-code", path, text.count("\n", 0, offset) + 1, "the debug build, which the tests run, does something else than the release build", decide) for offset, decide in found]
+
+
+def differ(ours, others):
+    """Whether two kinds of build differ in more than what they log, a text or a name; others is None without an else."""
+    if SPEAKS.search(ours) or others is None:
+        return not SPEAKS.search(ours) and ANSWERS.search(ours) is not None
+    if SPEAKS.search(others) or not others.strip(" {}\n"):
+        return False
+    texts = all(re.fullmatch(r'[\s{]*+(?:return\b\s*)?(["\'`])[_\s]*\1[\s});]*', part) for part in (ours, others))
+    names = all(re.fullmatch(r'[\s{]*+[\w.]*+[\s})]*', part) for part in (ours, others))
+    return not texts and not (names and re.search(r'\bR\s*\.', ours + others))
+
+
+def works(*parts):
+    return any(LOGIC.search(part) or ANSWERS.search(part) for part in parts if part is not None)
 
 
 def debug_only_in_rust(path, text, masked, added):
