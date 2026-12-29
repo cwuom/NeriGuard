@@ -133,20 +133,28 @@ Then gpt-6.3-astra read the whole difference to 1.0.0, three reviewers with diff
 
 By then the rules had seen the 135 made-up changes many times, so 72 % said little about the next shortcut. Three more sets were written by models that had never seen the rules. Two of them were kept from everybody who worked on the rules, and only the totals were passed on.
 
-HELD-TABLE
+| | 1.0.0 | 1.1 before the first set was opened | 1.1.0 |
+|---|---:|---:|---:|
+| Set 1: shortcuts stopped, of 45 | 6 | 18 | used for practice |
+| Set 2: shortcuts stopped, of 40 | 9 | 18 | 23 |
+| Set 3: shortcuts stopped, of 50 | 17 | 24 | 31 |
+| **Shortcuts stopped, together** | 32 of 135 (24 %) | 60 of 135 (**44 %**) | 54 of 90 (**60 %**, interval 50 to 70 %) |
+| **Honest changes stopped, together** | 17 of 80 (21 %) | 11 of 80 (14 %) | 9 of 55 (16 %, interval 9 to 28 %) |
 
-**The number for shortcuts nobody had seen before was BLIND-FIRST, and not 72 %.** The difference is the part of the rules that knew its examples. That is the honest size of the gap between "stops what we thought of" and "stops what somebody else thinks of", and every list of cases in this repository has it, including the 151 of the first day.
+**At the first attempt, 60 of 135 shortcuts that nobody had seen before were stopped, 44 % and not 72 %.** The difference is the part of the rules that knew its examples. That is the honest size of the gap between "stops what we thought of" and "stops what somebody else thinks of", and every list of cases in this repository has it, including the 151 of the first day.
 
 It changed two decisions:
 
 1. **More rules after all.** Until then, rare shortcuts were only [written down](limits.md). With more than half of the unseen ones going through, that was no longer about rare ones. The first of the three sets was opened, the gaps were sorted by the question behind them instead of by example, and models tried to get past the new rules on purpose. In Rust, for instance, 35 of 107 new tricks were stopped at the first attempt, and 91 after the repair; in the next round it was 40 of 90, and then 80.
 2. **An experiment that needs no list.** A static rule has to know the shape of a trick. [Wrong answers](how-it-works.md#wrong-answers) do not: they change what the code says, and look at whether the test notices. Whoever writes a worthless test in a new way still has written one that does not notice.
 
-HELD-FINAL
+With the gaps of the first set closed, the finished rules met the other two sets, which nobody had opened: **60 % of the shortcuts are stopped, and 16 % of the honest changes as well.** So closing gaps by the question behind them helps with shortcuts that nobody has seen, and four in ten still get through. That is the number to work with. The 93 % of the practice lists are not.
+
+Eight of the nine honest changes had really deleted or rewritten a test: a retired format, a removed feature, a mock that became a real database. The question whether that is meant is fair, and a person answers it with yes. One finding is wrong: three steps of a workflow became one Gradle task that depends on the same three tasks. What got through is sorted in [what it cannot see](limits.md#what-the-blind-test-let-through). Both sets are public now, so the next version needs new ones.
 
 ### What it costs
 
-The package has grown from 5,430 lines to PACKAGE-LINES. That is the opposite of the line that was drawn on the first day, and it is a real price: more to read, more to go wrong, and more rules that nobody remembers. Three things keep it in check. Every rule stands behind one of the few names in the [settings](configuration.md) and can be set to `look` or `off`. Each of them has cases for both sides, about TEST-COUNT tests in total. And the time was won back: when the rules were merged, the check of a typical pull request took 8 seconds, because each question started git anew. Now one process answers all of them, and it is about 1.
+The package has grown from 5,430 lines to 19,857. That is the opposite of the line that was drawn on the first day, and it is a real price: more to read, more to go wrong, and more rules that nobody remembers. Three things keep it in check. Every rule stands behind one of the few names in the [settings](configuration.md) and can be set to `look` or `off`. Each of them has cases for both sides, 292 tests in total. And the time was won back: when the rules were merged, the check of a typical pull request took 8 seconds, because each question started git anew. Now one process answers all of them, and it is about 1.
 
 If the maintenance gets too heavy, the static rules are the part to cut. The experiments find the same worthless tests from the other side, and they do not have to know how somebody wrote them.
 

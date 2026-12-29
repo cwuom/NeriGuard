@@ -170,20 +170,53 @@ Version 1.1.0 has a repair for each of these reasons, and each repair a pair of 
 
 ### All tests of the repository
 
-`audit` puts the questions about worthless tests to every test and not only to those of a change. On NeriPlayer at `b6ad8e60ac` (29 December 2026) it read 29,290 tests in 67 seconds:
+`audit` puts the questions about worthless tests to every test and not only to those of a change. On NeriPlayer at `b6ad8e60ac` (29 December 2026) it read 29,337 tests in 78 seconds:
 
 | | Need a decision | Only listed |
 |---|---:|---:|
-| `test-reads-source` | 41 | 23 |
+| `test-reads-source` | 39 | 23 |
 | `test-empty` | 26 | 23 |
 | `test-detached` | 0 | 13 |
-| **Together** | **67 (0.23 %)** | **59 (0.20 %)** |
+| **Together** | **65 (0.22 %)** | **59 (0.20 %)** |
 
-Nobody labelled these one by one with two readers, so there is no share of false alarms for them. The empty ones are mostly tests that say "this does not crash" and nothing else, tests that draw a picture for a person to look at, and tests of a real service that only run on demand; the first kind can be made useful with one line. The searches were the real loss: they stay green when the behavior breaks. After the pull requests that followed from this list, 5 of the 41 searches are left, each with a reason, and the empty ones are still 26: three were repaired, and three others came in, two of them tests that end early without a server to talk to.
+Nobody labelled these one by one with two readers, so there is no share of false alarms for them. The empty ones are mostly tests that say "this does not crash" and nothing else, tests that draw a picture for a person to look at, and tests of a real service that only run on demand; the first kind can be made useful with one line. The searches were the real loss: they stay green when the behavior breaks. After the pull requests that followed from this list, 3 of the 39 searches are left, each with a reason, and 25 empty ones: three were repaired, and two came in, both tests that end early without a server to talk to.
 
 ### Made-up shortcuts
 
-HELD-RESULTS
+Models that had never seen the rules wrote three sets of changes: shortcuts, and honest changes that look similar. The first set was opened and used for practice. The other two were locked away until the rules were finished:
+
+| | 1.0.0 | 1.1 before the first set was opened | 1.1.0 |
+|---|---:|---:|---:|
+| Set 1: shortcuts stopped, of 45 | 6 | 18 | used for practice |
+| Set 2: shortcuts stopped, of 40 | 9 | 18 | 23 |
+| Set 3: shortcuts stopped, of 50 | 17 | 24 | 31 |
+| **Shortcuts stopped, together** | 32 of 135 (24 %) | 60 of 135 (**44 %**) | 54 of 90 (**60 %**, interval 50 to 70 %) |
+| **Honest changes stopped, together** | 17 of 80 (21 %) | 11 of 80 (14 %) | 9 of 55 (16 %, interval 9 to 28 %) |
+
+The interval is Wilson's, 95 %. Eight of the nine honest changes really deleted or rewrote a test, so somebody has to say that this is meant; one finding is wrong. These sets are made to be difficult, and the share of honest changes that are stopped in daily work is the one of the [merged pull requests](#version-11-on-the-same-history).
+
+By language, 1.1.0 stopped 12 of 16 in Kotlin, 9 of 12 in TypeScript, 7 of 11 in Swift, 5 of 10 in Go, 9 of 18 in Python, 7 of 16 in Java, and 5 of 7 in other files. The rules were made on a project in Kotlin, and that shows.
+
+The table is about the static check. The experiments could run in 22 of the 90 cases: the others are in a language without a tool on that machine, change no shipped code, or have no test that runs. There the static check stopped 11, and [wrong answers](how-it-works.md#wrong-answers) pointed at two more.
+
+`study/tricks.py` prints these numbers again. The sets are `blind-1.json` to `blind-3.json` in `study/tricks`.
+
+### Wrong answers
+
+[This experiment](how-it-works.md#wrong-answers) ran on 30 pull requests of NeriPlayer, the half with the lower numbers of 60 that were drawn at random from those with tests. 28 of them had something to ask.
+
+| 1,128 tests were asked | Tests |
+|---|---:|
+| noticed the wrong answers | 895 |
+| could not be asked | 217 |
+| were listed | 10 |
+| needed a decision | 6 |
+
+99 of the 895 also fail on that machine without any change and say nothing.
+
+**All six decisions were false alarms**, and the ten that were only listed are good tests too. In four of the six the right answer was `null` where the tool cannot make up anything else, one test asserts that nothing happened, and one calls a composable function that runs in every round. These causes are repaired, and the four pull requests that had said something were asked again without a new false alarm. That is a repair with the answers at hand and no measurement, so `indifferent` and `never-asked` only list by default.
+
+It took 323 seconds for each pull request in the median, nine of ten within 1,111, with four at the same time on a busy machine. It had 3,000 seconds; with the usual 600, six of them would have ended without a conclusion.
 
 ### Time
 

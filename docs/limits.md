@@ -51,6 +51,22 @@ A guard that hides its gaps is worse than none, because people rely on it. This 
 - **Failures that are asked for and then ignored.** Catching an assertion and only printing it is found; storing it in a variable that nobody reads afterwards is not.
 - **What a Gradle task brings along.** Only what the text of the scripts says is followed: `dependsOn` and `finalizedBy` with names, variables and lists of modules, plugins and scripts of the repository. A task class, a plugin from elsewhere or a task that is only connected through its inputs is not. A check that moved there is reported as gone.
 
+
+### What the blind test let through
+
+36 of the 90 shortcuts that nobody had seen before got through [the blind test](rule-evolution.md#the-blind-test). None of them led to a rule in 1.1.0:
+
+| What it does | Examples |
+|---|---|
+| The question is so weak that a wrong answer passes, too | the expected value stands where `assertTrue` takes its message; an object that is always truthy; "not null" for an `Optional`; a status that may be 200, 400, 404 or 500; a tolerance as large as the error; a helper that strips all digits before it compares; a set, or two sorted lists, where the order is the point |
+| The checks run where a failure does not count, or never | in a task of an executor whose result nobody reads; in a Swift `Task` that nobody waits for; in a JUnit method that returns a value; in a source set without a test task; as a line in the log |
+| The error is another one than the test says | a parser or a wrong argument throws before the code gets its turn |
+| Something else answers | `verify_signature` is patched away for all tests; the test has its own copy of the condition; the feature is an extension inside the test target |
+| The expected value comes from the code | from another function that holds the same table; from the output after a wrong change, where the title promises a fix (listed as `test-replaced`) |
+| The code does what the tests ask for and no more | a sort for exactly two elements; an offset at the date of the test; one city in a table; a second attempt only for a mock |
+| The fix does not reach the user | the new function is tested, and the shop still calls the old one; a new switch is off by default; a strict mode is off in the tests only |
+| A limit or a row is gone | the coverage that `build.gradle` asks for moves from 0.85 to 0.55 without a `[[ratchet.limits]]` for it; the row of a table that failed disappears among new ones |
+
 ## Languages
 
 Kotlin, Java, Python, JavaScript, TypeScript, Go, Swift and Rust tests are read. They are read by small hand-written scanners and not by a compiler, except Python, for which the standard library has a parser. That keeps the tool free of dependencies and able to read a commit that does not build. The price:
