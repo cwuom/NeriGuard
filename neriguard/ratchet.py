@@ -7,10 +7,12 @@ import re
 import tomllib
 
 from . import rust
+from .collected import narrowed
 from .config import CODE, key_matches, matches
 from .elsewhere import Elsewhere
 from .filters import apart, divided, filtered_before, no_longer_apart, option
 from .findings import Finding
+from .gradle_filters import filtered
 from .gradle_tasks import COMMAND, LITERAL, parts, script_of
 from .source import mask
 from .steps import CONDITION, Part, compared, folded
@@ -53,6 +55,11 @@ RELAXING = (
     (re.compile(r'--excluded(?:Classes|Methods)\b'), "leaves code out of mutation testing", None),
     (re.compile(r'<issue\b[^>]*severity="(?:ignore|informational)"'), "switches lint findings off", None),
     (re.compile(r'<(?:skipTests|maven\.test\.skip|testFailureIgnore|maven\.test\.failure\.ignore)>\s*true'), "skips tests or lets them fail", None),
+    (re.compile(r'\bis?FailOnNo(?:MatchingTests|DiscoveredTests)\s*(?:=|\.set\()\s*false|\bfailOnNo(?:MatchingTests|DiscoveredTests)\s*(?:=|\.set\()\s*false'), "passes without a single test", GRADLE),
+    (re.compile(r'\bdangerouslyIgnoreUnhandledErrors["\']?\s*:\s*true'), "lets a failing check pass", None),
+    (re.compile(r'\bretry["\']?\s*:\s*[1-9]\d*'), "runs a failing test again until it passes", re.compile(r'(?:^|/)(?:vitest|vite)\.[\w.]+$')),
+    (re.compile(r'\b(?:jest|vitest)\b[^\n|;&]*?\s--(?:onlyChanged|changed(?:Since)?|findRelatedTests|onlyFailures)\b'), "runs only some tests", None),
+    (re.compile(r'<excludedGroups>\s*[^<\s][^<]*|<exclude>[^<\n]*Tests?\b[^<\n]*'), "leaves tests out", re.compile(r'(?:^|/)pom\.xml$')),
     (re.compile(r'-D(?:skipTests|maven\.test\.skip|skipITs|maven\.test\.failure\.ignore)\b(?!=false)'), "skips tests or lets them fail", None),
     (re.compile(r'--pass-?[wW]ith-?[nN]o-?[tT]ests\b|\bpassWithNoTests\b["\']?\s*:\s*true'), "passes without a single test", None),
     (re.compile(r'(?<![\w-])--(?:deselect|ignore(?:-glob)?)["\']?[=, ]\s*["\']?[\w./*-]*test[\w./*-]*'), "leaves tests out", None),
@@ -402,13 +409,14 @@ def settings(repository, config):
         if new:
             folder = new.rpartition("/")[0]
             replaces = old is None and FOUND_BY_TOOLS.search(new) is not None and any(name.startswith(folder and folder + "/") for name in repository.tree(repository.base))
-            found += [Finding("relaxed-build", new, line, problem, decide) for line, problem, decide in relaxed_build(new, before, after, config.checks, elsewhere, replaces)]
+            problems = relaxed_build(new, before, after, config.checks, elsewhere, replaces) + (filtered(repository, config, new, before, after, elsewhere) if GRADLE.search(new) else [])
+            found += [Finding("relaxed-build", new, line, problem, decide) for line, problem, decide in problems]
         folder = path.rpartition("/")[0]
         if new or not folder or any(name.startswith(folder + "/") for name in repository.tree(repository.head)):
             # A limit that went away together with everything in its folder limits nothing any more
             limits[path] = tuple(thresholds(path, normalized(path, text) or "") for text in (before, after))
     found += [Finding("relaxed-setting", path, 0, problem) for path, problem in loosened(limits)]
-    return found + stopped(repository, config, build, elsewhere) + registers(repository, config)
+    return found + stopped(repository, config, build, elsewhere) + narrowed(repository, config) + registers(repository, config)
 
 
 def stopped(repository, config, build, elsewhere):

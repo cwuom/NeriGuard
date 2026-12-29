@@ -328,8 +328,9 @@ class TasksTest(unittest.TestCase):
     def test_plugins_and_the_root_project_configure_modules(self):
         files = {"app/build.gradle.kts": 'plugins {\n    id("quality")\n}\n', "logic/quality.gradle.kts": 'tasks.named("check") {\n    dependsOn("verifySize")\n}\n',
                  "build.gradle.kts": 'subprojects {\n    tasks.named("check") {\n        dependsOn("verifyStyle")\n    }\n}\n', "libs/core/build.gradle.kts": ""}
-        self.assertEqual({("app", "verifySize"), ("app", "verifyStyle")}, self.reached(":app:check", files))
-        self.assertEqual({("libs/core", "verifyStyle")}, self.reached(":core:check", files))
+        linked = {("app", name) for name in ("test", "lint", "allTests")}
+        self.assertEqual({("app", "verifySize"), ("app", "verifyStyle")} | linked, self.reached(":app:check", files))
+        self.assertEqual({("libs/core", "verifyStyle")} | {("libs/core", name) for _, name in linked}, self.reached(":core:check", files))
 
     def test_a_list_of_modules_is_read_or_said_to_be_unknown(self):
         loop = 'tasks.register("a") {{\n    {}.forEach {{ dependsOn("$it:lint") }}\n}}\n'

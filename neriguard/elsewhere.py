@@ -9,6 +9,8 @@ from .workflows import GRADLE_COMMAND, MENTIONS, ONLY_ASKS, PRINTED, USES, branc
 
 
 GITHUB = re.compile(r'^\.github/(?:workflows/[^/]*|actions/.*)\.ya?ml$')
+# Whatever may start a Gradle task
+STARTS = re.compile(r'^\.github/.*\.(?:ya?ml|sh|py)$|\.(?:sh|gradle|gradle\.kts)$|(?:^|/)(?:Makefile|[Jj]ustfile|package\.json)$')
 TASK_NAME = re.compile(r'(?:(?::[\w-]+)+:|:)?[\w-]+')
 # Words behind these options belong to them
 TAKES_VALUE = {"-I", "--init-script", "-c", "-b", "-g", "--console", "--warning-mode", "--max-workers", "--priority", "--log", "--settings-file", "--build-file"}
@@ -78,7 +80,9 @@ class Elsewhere:
     def tasks(self, commit):
         """Return the Gradle tasks of a commit; reading them takes a while, and most changes never need them."""
         if commit not in self.known:
-            self.known[commit] = Tasks(self.repository.matching(commit, lambda name: SCRIPT.search(name) is not None), lambda path: self.repository.read(commit, path))
+            scripts, starters = (self.repository.matching(one, lambda name: wanted.search(name) is not None) for one, wanted in ((commit, SCRIPT), (self.repository.base, STARTS)))
+            names = {word for text in (*scripts.values(), *starters.values()) for word in re.findall(r'\b[a-z]\w+(?:Test|Debug|Release)\b', text)}
+            self.known[commit] = Tasks(scripts, lambda path: self.repository.read(commit, path), names)
         return self.known[commit]
 
     @cached_property
