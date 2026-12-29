@@ -27,6 +27,12 @@ OPERATOR = re.compile(r'\boperator\b')
 # A test that says that something is not there, or that nothing happened, also passes when the code does nothing. Whether that is right depends on what else is tested
 ABSENT = re.compile(r'\bexactly\s*=\s*0\b|\bnever\s*\(|\bwasNot\b|\b(?:assert(?:False|Null|NotEquals|NotSame|NotIn|IsNone|IsNot|IsNotNone)|assertDoesNotExist|doesNotExist|assert_not_called|assert_not_awaited|verifyNoInteractions|verifyNoMoreInteractions'
                     r'|shouldNotBe|shouldBeNull|shouldBeFalse|shouldNotContain|shouldBeEmpty)\b|\.\s*(?:isNull|isFalse|isNotEqualTo|doesNotContain\w*|isEmpty|isNotIn|none)\b|\bassert\s+not\b|\bnot\s+in\b|\bis\s+None\b|!in\b|(?<![=!])!\s*[\w(]|==\s*(?:0|null|None|false|False)\b')
+# The same of a list that a function gave back: it is true for an empty one
+NONE_OF_THEM = re.compile(r'\.\s*(?:none|all|doesNotContain\w*|noneMatch|allMatch|isNotIn)\b|\b(?:assertNotIn|shouldNotContain|all|any)\b|!in\b|\bnot\s+in\b|\bassertFalse\s*\([^\n]*\b(?:contains|any|in)\b|!\s*[\w.]+\s*\.\s*(?:contains|any)\b|\bassert\s+not\s+any\b')
+# A double of a class of the code: mock(Cart.class), mockk<Cart>(), create_autospec(Cart)
+DOUBLE = r'(?:\w+\.)*(?:relaxed)?(?:[Mm]ock\w*|[Ss]py\w*|create_autospec|MagicMock|AsyncMock)\s*(?:<\s*|\(\s*(?:spec(?:_set)?\s*=\s*)?)'
+# These only hold values, so nothing of theirs can be left out
+HOLDS = re.compile(r'\b(?:data|enum|value|record|annotation|interface)\b')
 # These expect an error, which may come from somewhere else
 EXPECTS = re.compile(r'\b(?:assertThrows|assertFails(?:With)?|assertFailsWith|shouldThrow|assertThatThrownBy|raises|assertRaises\w*|runCatching)\b|\bexpected\s*=')
 # Only says that something ends well or in time
@@ -165,25 +171,35 @@ class Called:
         words = {path: set(NAME.findall(" ".join(one for other, one in masked if other == path))) for path, _ in masked}
         self.files, first, self.lost = shipped.reached([(path, text_of(path) or "", own) for path, own in words.items()])
         self.words = set().union(*words.values()) if words else set()
-        self.targets, self.values = [], set()
+        # The values that it reads from objects that it makes, and the classes that it names
+        self.targets, self.values, self.types, self.builds = [], set(), set(), False
         for path in self.files:
             source = shipped.source(path)
+            built = {one.called for one in source.classes if not HOLDS.search(source.visible[one.first:one.head]) and re.search(rf'\b{re.escape(one.name)}\s*(?:<[^<>()\n]*>)?\(', self.masked)
+                     or re.search(r'\bobject\s*$', source.visible[one.first:one.head].rpartition(one.name)[0])}
             private = {one.called for one in source.classes if re.search(r'\bprivate\b', source.visible[one.first:one.head])}
             for slot in source.slots:
-                if slot.name in self.words and slot.kind == "val" and not path.endswith(".py") and re.search(rf'\.\s*{re.escape(slot.name)}\b', self.masked):
+                if slot.name in self.words and slot.kind == "val" and not path.endswith(".py") and (not slot.scope or within(slot.scope, built)) and re.search(rf'\.\s*{re.escape(slot.name)}\b', self.masked):
                     self.values.add(slot.name)
                 wanted = slot.name in self.words or path in first and OPERATOR.search(source.visible[slot.first:slot.head])
                 if wanted and slot.kind in ("fun", "get") and not within(slot.scope, private):
                     reason = refusal(source, slot)
                     if reason not in ("is private", "belongs to the language", "has no inside", "has a header that this check cannot read"):
                         self.targets.append(Target(source, path, slot, reason))
+            self.builds |= any(re.search(rf'\b{re.escape(one.name)}\s*(?:<[^<>()\n]*>)?\(', masked_like(case.path, case.body)) for one in source.classes)
+            self.types |= {one.name for one in source.classes if path in first and one.name in self.words and not HOLDS.search(source.visible[one.first:one.head])}
+            if path.endswith(".py") and built:
+                self.values |= {name for name in re.findall(r'\bself\.(\w+)\s*(?::[^=\n]+)?=(?!=)', source.words) if re.search(rf'\.\s*{name}\b(?!\s*\()', self.masked)}
             # The properties of a constructor
-            self.values |= {name for one in source.classes for name, *_ in one.parameters if re.search(rf'\.\s*{re.escape(name)}\b', self.masked)}
+            self.values |= {name for one in source.classes if one.called in built for name, *_ in one.parameters if re.search(rf'\.\s*{re.escape(name)}\b', self.masked)}
 
-    @property
-    def absent(self):
-        """Whether the test only looks for something that is not there, reads a value that no function computes, or waits for an error."""
-        return bool(self.values or ABSENT.search(self.masked) or EXPECTS.search(self.masked) or self.case.throws)
+    def modest(self, functions, silent, again):
+        """Whether the test may be right although the code does nothing: it looks for something that is not there, or that something stays as it was.
+
+        functions holds the names of those that ran, silent says whether one of them has no result, and again whether the test asked for the same twice, before and after another one.
+        """
+        effect = silent or any(re.search(rf'^[ \t]*(?:await\s+)?(?:[\w.]+\.)?{re.escape(name)}\s*[({{]', self.masked, re.MULTILINE) for name in functions)
+        return bool(effect and (again or self.values or ABSENT.search(self.masked)) or NONE_OF_THEM.search(self.masked) or self.builds and (EXPECTS.search(self.masked) or self.case.throws))
 
     def surely(self, target):
         """Whether the text leaves no doubt that this function is meant, and no other one of the same name."""
@@ -193,4 +209,10 @@ class Called:
         owner = re.escape(slot.scope.removesuffix(".Companion").rpartition(".")[2])
         if re.search(rf'\b{owner}\s*(?:\([^()\n]*\)\s*)?\.\s*{name}\b', self.masked):
             return True
-        return any(re.search(rf'(?<![\w.]){holder}\s*\.\s*{name}\b', self.masked) for holder in re.findall(rf'\b(\w+)\s*(?::\s*{owner}\b|(?::[^=\n]*)?=\s*(?:new\s+)?{owner}\s*\()', self.masked))
+        holders = re.findall(rf'\b(\w+)\s*(?::\s*{owner}\b|(?::[^=\n]*)?=\s*(?:(?:new\s+)?{owner}\s*\(|{DOUBLE}{owner}\b))|\b{owner}\s+(\w+)\s*[=;]', self.masked)
+        return any(re.search(rf'(?<![\w.])(?:(?:self|this)\.)?{holder}\s*\.\s*{name}\b', self.masked) for pair in holders for holder in pair if holder)
+
+    def alone(self, targets):
+        """Whether these functions are all that a test can be about: it names no other class that does something, and reads no value."""
+        owners = {part for target in targets for part in target.slot.scope.split(".")}
+        return not self.values and not self.types - owners

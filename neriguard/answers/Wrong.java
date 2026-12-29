@@ -50,6 +50,7 @@ public final class Wrong {
     private static final Set<String> TESTS = lines("tests"), SHIPPED = lines("shipped"), SAID = new HashSet<>();
     private static final Map<Object, Integer> SEEN = new IdentityHashMap<>();
     private static final Map<String, Map<String, Integer>> ASKED = new HashMap<>();
+    private static final Map<String, String> LAST = new HashMap<>();
     private static final Object WALKER;
     private static final Method WALK, CLASS, METHOD, FILE;
 
@@ -125,8 +126,11 @@ public final class Wrong {
             Integer known = asked.get(key);
             turn = known == null ? asked.size() % 40 : known;
             asked.put(key, turn);
+            String before = LAST.put(last, key);
+            // The same question again, after something else happened: the list before and after a call
+            if (known != null && !key.equals(before)) say("R " + id + " " + test);
         }
-        say("D " + id + " " + salt + " " + test);
+        say((silent(type) ? "V " : "D ") + id + " " + test);
         return new Wrong(id, nullable, type, test, turn, salt & 0x7fffffff, about);
     }
 
@@ -257,7 +261,7 @@ public final class Wrong {
 
     /** Whether the function is not even run this time. */
     public boolean skips() {
-        if (raw(type) == void.class || unit(type) || job(type)) return true;
+        if (silent(type)) return true;
         if (ROUND != 2) return false;
         if (nullable || blank() != NONE) return true;
         say("E " + id + " " + who);
@@ -268,13 +272,13 @@ public final class Wrong {
         return give(nullable ? null : blank());
     }
 
-    /** An empty result, but no 0: "never less than nothing" would still be true. */
+    /** An empty result, but no 0: "never less than nothing" would still be true. It is the same one every time, so that two of them are no longer different. */
     private Object blank() {
         Object found = empty(type, 0);
-        if (found instanceof Integer) return -step();
-        if (found instanceof Long) return -(long) step();
-        if (found instanceof Double) return -(double) step();
-        return found instanceof Float ? (Object) (-(float) step()) : found;
+        if (found instanceof Integer) return -7;
+        if (found instanceof Long) return -7L;
+        if (found instanceof Double) return -7.0;
+        return found instanceof Float ? (Object) (-7f) : found;
     }
 
     /** Returns something else than the right result. */
@@ -645,6 +649,11 @@ public final class Wrong {
         if (type.isEnum()) return type.getEnumConstants().length > 0 ? type.getEnumConstants()[0] : NONE;
         if (holdsValues(type)) return hollow(type, depth);
         return depth == 0 ? sibling(type, null) : NONE;
+    }
+
+    /** Whether a function only does something and has no answer. */
+    private static boolean silent(Type type) {
+        return raw(type) == void.class || unit(type) || job(type);
     }
 
     /** What launch { } gives back only says when the work is done. */

@@ -21,7 +21,7 @@ FOLDER = os.path.dirname(os.path.abspath(__file__))
 # 1: the functions run and their results are changed; one without a result does nothing. 2: none of them runs, where something can stand in for the result
 ROUND = 1
 NONE = object()
-said, asked, seen = set(), {}, {}
+said, asked, last, seen = set(), {}, {}, {}
 
 
 def lines(name):
@@ -113,9 +113,14 @@ def direct(number, hint, returns, about):
     for one in about:
         salt = (salt * 31 + mark(one, 0)) & 0x7fffffff
     known = asked.setdefault(who[-1], {})
+    again = (number, salt) in known and last[who[-1]] != (number, salt)
     turn = known.setdefault((number, salt), len(known) % 40)
+    last[who[-1]] = number, salt
     who = "|".join(who)
-    say(f"D {number} {salt} {who}")
+    # The same question again, after something else happened: the list before and after a call
+    if again:
+        say(f"R {number} {who}")
+    say(f"{'D' if returns else 'V'} {number} {who}")
     return Wrong(number, hint, returns, about, who, turn, salt)
 
 
@@ -156,12 +161,12 @@ EMPTY = {str: "", bytes: b"", list: [], tuple: (), dict: {}, set: set(), frozens
 
 
 def blank(wrong, hint):
-    """Return an empty result, but no 0: "never less than nothing" would still be true."""
+    """Return an empty result, but no 0: "never less than nothing" would still be true. It is the same one every time, so that two of them are no longer different."""
     kind, optional = origin(hint)
     if optional or kind is type(None):
         return None
     if kind in (int, float, decimal.Decimal):
-        return kind(-wrong.step())
+        return kind(-7)
     if isinstance(kind, type) and issubclass(kind, enum.Enum) and len(kind):
         return next(iter(kind))
     return copy.copy(EMPTY[kind]) if isinstance(kind, type) and kind in EMPTY else NONE
@@ -268,8 +273,20 @@ def wrapped(number, function):
         hint = None
     returns = gives_back(function)
 
+    try:
+        signature = inspect.signature(function)
+    except (TypeError, ValueError):
+        signature = None
+
     def wrong(given, named):
-        return direct(number, hint, returns, [*given, *(part for pair in sorted(named.items()) for part in pair)])
+        try:
+            # total(items, rate) and total(items, rate=rate) ask the same
+            bound = signature.bind(*given, **named)
+            bound.apply_defaults()
+            about = list(bound.arguments.values())
+        except (AttributeError, TypeError):
+            about = [*given, *named.values()]
+        return direct(number, hint, returns, about)
 
     if inspect.iscoroutinefunction(function):
         @functools.wraps(function)

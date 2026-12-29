@@ -105,6 +105,8 @@ class Answers:
         # A test that looks for this check would have to guess the name
         self.name = f"ng{secrets.token_hex(5)}"
         self.homes = {}
+        # The files that were written for the last round
+        self.written = set()
 
     def number(self, target):
         return self.targets.index(target)
@@ -142,6 +144,7 @@ class Answers:
             if any(one.path.endswith(JVM) and self.home(one) == home for one in self.active):
                 text = (ANSWERS / "Wrong.java").read_text(encoding="utf-8").replace("package neriguard.answers;", f"package {package};", 1)
                 found[f"{home}/{package}/Wrong.java".lstrip("/")] = text.replace('FOLDER = "."', f'FOLDER = "{self.folder.as_posix()}"', 1).replace("ROUND = 1;", f"ROUND = {round_};", 1)
+        self.written = set(found)
         return found
 
     def support(self, ending):
