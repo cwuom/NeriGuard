@@ -745,6 +745,26 @@ TOO_EARLY = {
     "ask that nothing was sent after the timer ran": (None, *script("vi.useFakeTimers();", "const send = vi.fn();", "const timer = setTimeout(send, shipping(1));", "clearTimeout(timer);", "vi.runAllTimers();", "expect(send).not.toHaveBeenCalled();", name="a cancelled order sends nothing")),
 }
 
+# replace() is a function of the project here, and one of every text
+REGISTER = {"app/src/main/java/shop/Register.kt": """package shop
+
+class Holder {
+    private var now: Orders? = null
+
+    fun replace(next: Orders?): Orders? {
+        val before = now
+        now = next
+        return before
+    }
+}
+
+object Register {
+    private val kept = Holder()
+
+    fun swap(next: Orders?): Orders? = kept.replace(next)
+    fun clean(name: String): String = name.replace(" ", "")
+}
+"""}
 # The error comes from the preparation, or nobody looks at the answer
 NEVER_REACHED = {
     "expect an error that the preparation throws": (EMPTY, *kotlin("assertThrows(IllegalArgumentException::class.java) {", '    val limit = Limit("", 3)', "    limit.check(9)", "}"), {KOTLIN: LIMITED}),
@@ -757,6 +777,8 @@ NEVER_REACHED = {
     "expect an error of the call in TypeScript": (None, *script("expect(() => {", '  const limit = new Limit("a", 3);', "  limit.check(9);", '}).toThrow();', more=['import { Limit } from "./limits";']), {"web/limits.ts": LIMITED_SCRIPT}),
     "throw away what the call answers": (EMPTY, *kotlin("orders.fee(100, 50)", "assertTrue(orders.all().isEmpty())")),
     "call something that changes the shop": (None, *kotlin('orders.remove("b")', "assertTrue(orders.all().isEmpty())")),
+    "take something back that the shop only keeps elsewhere": (None, *kotlin("Register.swap(null)", "assertTrue(orders.all().isEmpty())"), REGISTER),
+    "throw away a text that the shop puts together": (EMPTY, *kotlin('Register.clean("a b")', "assertTrue(orders.all().isEmpty())"), {name: text.replace("fun replace(", "fun exchange(").replace("kept.replace", "kept.exchange") for name, text in REGISTER.items()}),
     "throw away what the call answers in Java": (EMPTY, *java('orders.row("a", 3);', "assertTrue(orders.all().isEmpty());")),
 }
 

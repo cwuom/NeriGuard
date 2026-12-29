@@ -256,7 +256,7 @@ def thrown_away(asked):
             continue
         owner = belongs_to(asked, scene.read(match.start(1), match.end(1)))
         functions = [one for one in asked.shipped.functions(case.path, name, owner) if one.needs <= len(jvm.split(scene.masked, match.end())) <= len(one.takes)] if owner else []
-        if functions and all(one.returns and one.returns not in NO_RESULT and only_answers(one) for one in functions):
+        if functions and all(one.returns and one.returns not in NO_RESULT and only_answers(one, asked.shipped) for one in functions):
             return f"throws away what {name}() returns, and nothing it checks depends on that call"
     return ""
 
@@ -272,7 +272,7 @@ def belongs_to(asked, tree):
     return returns.pop() if len(returns) == 1 and asked.shipped.types(asked.case.path, min(returns)) else ""
 
 
-def only_answers(function, seen=()):
+def only_answers(function, shipped, seen=()):
     """Whether a function changes nothing: it only works something out, with functions that are known for that."""
     inside = {match[1] for match in OWN_VALUE.finditer(function.masked)} | {name for name, *_ in function.takes}
     masked = re.sub(r'\b(?:add|subtract|multiply|increment|decrement|negate|to\w+)Exact(?=\s*\()', "abs", LOCAL.sub(" ", function.masked))
@@ -280,13 +280,18 @@ def only_answers(function, seen=()):
         masked = re.sub(rf'(?<![\w.])(?:{"|".join(map(re.escape, sorted(inside)))})\s*(?:[-+*/%]?=(?!=)|\+\+|--)', " ", masked)
     if len(masked.strip()) <= 2 or CHANGES.search(masked) or "Unit" in function.returns:
         return False
-    for name in set(re.findall(r'(?<![\w$])([\w$]+)\s*(?:<[^()\n]*>\s*)?(?=[({])', masked.replace("${", "$ {"))) - WORDS - WORKS_OUT:
+    for name in set(re.findall(r'(?<![\w$])([\w$]+)\s*(?:<[^()\n]*>\s*)?(?=[({])', masked.replace("${", "$ {"))) - WORDS:
         if name[:1].isupper() or name in seen:
+            continue
+        if name in WORKS_OUT:
+            # registry.replace(environment) may be a function of the project and not the one of a text
+            if name != function.name and not all(only_answers(one, shipped, (*seen, function.name)) for one in shipped.functions(function.path, name)):
+                return False
             continue
         if re.search(rf'(?<!\w)(?!(?:this|self)\b)\w+\s*\??\.\s*{re.escape(name)}\s*[({{]' if name == function.name else rf'(?<!\w)[A-Z]\w*\s*\.\s*{re.escape(name)}\s*[({{]', masked):
             # A function of another object with the same name
             return False
         ours = [one for one in declared_in(function.path, function.file, name) if one.kind == "function"]
-        if not ours or not all(one is function or only_answers(one, (*seen, function.name)) for one in ours):
+        if not ours or not all(one is function or only_answers(one, shipped, (*seen, function.name)) for one in ours):
             return False
     return True
