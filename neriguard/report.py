@@ -123,7 +123,8 @@ def markdown(reports):
         if len(reports) > 1:
             lines += [f"# {HEADINGS[report['command']]}: {VERDICTS[report['command']][stops(report)]}", ""]
         lines += dynamic_part(report) if report["command"] == "verify" else static_part(report)
-        lines += [f"<sub>NeriGuard {plain(report['version'])} {'looked at' if report['command'] == 'audit' else f"compared {code(report['base'][:12])} with"} {code(report['head'][:12])} in {report['seconds']:.0f} s, "
+        did = "looked at" if report["command"] == "audit" else f"compared {code(report['base'][:12])} with"
+        lines += [f"<sub>NeriGuard {plain(report['version'])} {did} {code(report['head'][:12])} in {report['seconds']:.0f} s, "
                   f"settings: {code(report['config']['source'])}.</sub>", ""]
     return "\n".join(lines)
 
