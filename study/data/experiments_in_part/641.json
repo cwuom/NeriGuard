@@ -1,0 +1,287 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "bb5df863d54a665b97cc6943247a5bbee001a1d3",
+ "head": "1ce32a4b368296014ab7c7758d3d898f33c3275c",
+ "title": "fix(settings): 修复设置默认启动页后启动应用时需要从首页跳转到启动页",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:35:29+00:00",
+ "seconds": 454.9,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest.pendingBootstrapSnapshotCannotOverwriteANewerStartDestination: java.lang.AssertionError: expected:<StartDestinationSnapshot(startDestination=library)> but was:<null>",
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest.pendingPlaybackSnapshotCannotOverwriteANewerStartDestination: java.lang.AssertionError: expected:<StartDestinationSnapshot(startDestination=library)> but was:<null>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/SettingsRepository.kt:1316,1319 in SettingsRepository.setDefaultStartDestination"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:379-382,1167-1168 in MainActivity.onCreate",
+     "app/src/main/java/moe/ouom/neriplayer/core/di/AppContainer.kt:692 in AppContainer.startSettingsObserver",
+     "app/src/main/java/moe/ouom/neriplayer/core/startup/safemode/SafeModeResetActions.kt:37,40 in SafeModeResetActions.resetAppSettings",
+     "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt:307 in NeriApp",
+     "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt:877-878,1218 in NeriAppContent",
+     "modules/local/src/main/java/moe/ouom/neriplayer/data/config/ConfigFileManager.kt:323,325 in ConfigFileManager.restoreSettings"
+    ]
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:379-382,1167-1168 in MainActivity.onCreate",
+   "app/src/main/java/moe/ouom/neriplayer/core/di/AppContainer.kt:692 in AppContainer.startSettingsObserver",
+   "app/src/main/java/moe/ouom/neriplayer/core/startup/safemode/SafeModeResetActions.kt:37,40 in SafeModeResetActions.resetAppSettings",
+   "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt:307 in NeriApp",
+   "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt:877-878,1218 in NeriAppContent",
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/config/ConfigFileManager.kt:323,325 in ConfigFileManager.restoreSettings",
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/SettingsRepository.kt:1316,1319 in SettingsRepository.setDefaultStartDestination"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshot.kt:49: new, START_DESTINATION_KEY",
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshot.kt:60: new, synchronizeStartDestinationSnapshot",
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshot.kt:95: new, readStartDestinationSnapshotOrNull",
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshot.kt:146: new, toStartDestinationSnapshot",
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshot.kt:156: new, persistStartDestinationSnapshot",
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshot.kt:171: new, readCachedStartDestinationSnapshot",
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshot.kt:182: new, readCachedStartDestinationSnapshot",
+   "modules/model/src/main/java/moe/ouom/neriplayer/data/model/settings/navigation/StartDestinationSnapshot.kt:12: new, StartDestinationSnapshot",
+   "modules/model/src/main/java/moe/ouom/neriplayer/data/model/settings/navigation/StartDestinationSnapshot.kt:4: new, DEFAULT_START_DESTINATION",
+   "app/src/main/java/moe/ouom/neriplayer/core/di/AppContainer.kt:250: new, persistStartupSettingsSnapshots"
+  ],
+  "noticed": [
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/SettingsRepository.kt:1316,1319 in SettingsRepository.setDefaultStartDestination"
+  ],
+  "unnoticed": [
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:379-382,1167-1168 in MainActivity.onCreate",
+   "app/src/main/java/moe/ouom/neriplayer/core/di/AppContainer.kt:692 in AppContainer.startSettingsObserver",
+   "app/src/main/java/moe/ouom/neriplayer/core/startup/safemode/SafeModeResetActions.kt:37,40 in SafeModeResetActions.resetAppSettings",
+   "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt:307 in NeriApp",
+   "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt:877-878,1218 in NeriAppContent",
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/config/ConfigFileManager.kt:323,325 in ConfigFileManager.restoreSettings"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.navigation.StartDestinationSnapshotCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.navigation.StartDestinationSnapshotConcurrencyTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.navigation.StartDestinationSnapshotSynchronizationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 124.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/di/StartupSettingsSnapshotObserverTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshotCacheTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshotConcurrencyTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/navigation/StartDestinationSnapshotSynchronizationTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/641/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.navigation.StartDestinationSnapshotCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.navigation.StartDestinationSnapshotConcurrencyTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.navigation.StartDestinationSnapshotSynchronizationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 60.3,
+   "passed": 17,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/641/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest"
+   ],
+   "exit_code": 0,
+   "seconds": 43.5,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/641/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest"
+   ],
+   "exit_code": 0,
+   "seconds": 25.7,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/641/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest"
+   ],
+   "exit_code": 1,
+   "seconds": 38.2,
+   "passed": 1,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/641/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest"
+   ],
+   "exit_code": 0,
+   "seconds": 38.3,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/641/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest"
+   ],
+   "exit_code": 1,
+   "seconds": 38.1,
+   "passed": 1,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/641/gradle-7.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest"
+   ],
+   "exit_code": 0,
+   "seconds": 42.0,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/641/gradle-8.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.StartupSettingsSnapshotObserverTest"
+   ],
+   "exit_code": 1,
+   "seconds": 41.6,
+   "passed": 1,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/641/gradle-9.log"
+  }
+ ],
+ "stops": false
+}

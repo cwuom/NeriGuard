@@ -1,0 +1,459 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "821da464767600f6e01882084bf0a493693e3e01",
+ "head": "db567029135258e9f1d611bb5dcb26aef9eba84f",
+ "title": "fix(youtube): validate GVS tokens and reroute rejected streams",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:23:40+00:00",
+ "seconds": 200.0,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest.sessionKeySeparatesIdentitiesAndExitNodes: java.lang.AssertionError: Values should be different. Actual: host-a|fingerprint-a",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest.getBestPlayableAudio_tailProbeRejectedWebRemixTokenFallsBackToVisionOs: org.junit.ComparisonFailure: player requests=[67] expected:<audio-[visionos]-direct> but was:<audio-[web-remix]-direct>",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest.getBestPlayableAudio_tokenlessWebCreatorServingItsTailIsStillUsed: java.lang.AssertionError: expected:<[audio-web-creator-direct]> but was:<[]>",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest.getBestPlayableAudio_rejectedWebCreatorTokenSkipsItsOtherLocalesAndCoolsDown: org.junit.ComparisonFailure: player requests=[67] expected:<audio-[visionos]-direct> but was:<audio-[web-remix]-direct>",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest.getBestPlayableAudio_cipherFailureStillAsksTokenlessClientsAfterTerminalTv: java.lang.AssertionError: player requests=[67, 7] expected:<audio-visionos-direct> but was:<null>",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest.getBestPlayableAudio_tailProbeAlsoChecksPotAlreadyInPlayerUrl: org.junit.ComparisonFailure: player requests=[67] expected:<audio-[visionos]-direct> but was:<audio-[web-remix]-direct>",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest.reportRejectedStream_dropsTokenAndCacheAndAsksTokenlessClientFirst: java.lang.AssertionError: missing-pot fallback must not probe googlevideo: https://rr1---sn.googlevideo.com/videoplayback?id=audio-web-remix-direct&source=youtube&c=WEB_REMIX&n=resolved-web&sig=web-si",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest.getBestPlayableAudio_tokenlessWebCreatorRejectedAtTheTailFallsBackToVisionOs: org.junit.ComparisonFailure: player requests=[67, 7, 62] expected:<audio-[visionos]-direct> but was:<audio-[web-creator]-direct>",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest.getBestPlayableAudio_strictDirectPathRejectsTokenlessWebRemixWithoutRangeProbe: org.junit.ComparisonFailure: expected:<audio-[tv-fallback]> but was:<audio-[web-remix-empty-range]>",
+    "moe.ouom.neriplayer.core.player.url.refresh.YouTubeRejectedStreamRecoveryTest.a googlevideo 403 carries the rejected stream into recovery so the resolver can switch clients: java.lang.AssertionError: expected:<https://rr1---sn.googlevideo.com/videoplayback?id=demo&c=WEB_REMIX&pot=bad-token> but was:<null>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:198-199,205-207 in YouTubePlaybackStreamAccessOwner.attachGoogleVideoPoToken"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/runtime/AudioDownloadAttemptFailure.kt:506 in AudioDownloadAttemptFailure.retryAfterTransientFailure",
+     "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/runtime/AudioDownloadAttempts.kt:165-167 in AudioDownloadAttempts.executeDownloadAttempt",
+     "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:95-99 in YouTubePlaybackStreamAccessOwner.clearSession"
+    ]
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenCacheTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenRendererGoneTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/repository/YouTubeMusicPlaybackRepositoryTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/runtime/AudioDownloadAttemptFailure.kt:506 in AudioDownloadAttemptFailure.retryAfterTransientFailure",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/runtime/AudioDownloadAttempts.kt:165-167 in AudioDownloadAttempts.executeDownloadAttempt",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:95-99 in YouTubePlaybackStreamAccessOwner.clearSession",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:198-199,205-207 in YouTubePlaybackStreamAccessOwner.attachGoogleVideoPoToken",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:252-255,257,258-269 in YouTubePlaybackStreamAccessOwner.attachGvsTokenResult",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:141 in buildYouTubePoTokenSessionKey",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:899 in YouTubeWebPoTokenProvider.buildCacheKeyIndexKey",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/repository/YouTubeMusicPlaybackRepository.kt:983,988,996-998,1041,1044-1045,1173 in YouTubeMusicPlaybackRepository.fetchPlayerAudioViaPlayerApi",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/url/refresh/PlaybackUrlRecoveryPolicy.kt:131-132 in resolveYouTubePlaybackRecoveryStrategy",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/url/resolve/YouTubePlaybackUrls.kt:67-69 in YouTubePlaybackUrls.getYouTubeMusicAudioUrl"
+  ],
+  "not_compiling": [
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:360,374-381 in YouTubePlaybackStreamAccessOwner.withoutGvsPoToken",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:404 in YouTubePlaybackStreamAccessOwner.acquirePrefetchedToken",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:567 in YouTubePlaybackStreamAccessOwner.mintWebRemixToken",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:310,321,345,348,350,371,... in YouTubeWebPoTokenProvider.getWebRemixGvsPoToken",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:686,698 in YouTubeWebPoTokenProvider.readPageSnapshot",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:873-874 in YouTubeWebPoTokenProvider.lookupCachedGvsPoToken"
+  ],
+  "stayed": [
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt: other changes, for example visitorData: String,",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubeStreamRejections.kt:12: new, YouTubeStreamRejections",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubeStreamRejections.kt:120: new, reorderPlayerClientsAfterStreamRejection",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/source/AudioDownloadSourceResolver.kt:272: new, AudioDownloadSourceResolver.reportRejectedYouTubeMusicSource",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/transfer/AudioDownloadTransferPolicy.kt:494: new, AudioDownloadTransferPolicy.shouldAvoidYouTubeDirectAfterForbidden",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:74: new, streamTailProbeOffset",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:83: new, gvsPoTokenSession",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:107: new, YouTubePlaybackStreamAccessOwner.reportRejectedStream",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:91: new, YouTubePoTokenProvider.invalidateGvsPoToken",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:96: new, resolveYouTubeGvsContentBinding",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:144: new, removeRejectedYouTubePoToken",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:289: new, YouTubeWebPoTokenProvider.invalidateGvsPoToken",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:71: new, YouTubeGvsPoTokenSession",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/repository/YouTubeMusicPlaybackRepository.kt:442: new, YouTubeMusicPlaybackRepository.reportRejectedStream",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:360,374-381 in YouTubePlaybackStreamAccessOwner.withoutGvsPoToken: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:404 in YouTubePlaybackStreamAccessOwner.acquirePrefetchedToken: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:567 in YouTubePlaybackStreamAccessOwner.mintWebRemixToken: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:310,321,345,348,350,371,... in YouTubeWebPoTokenProvider.getWebRemixGvsPoToken: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:686,698 in YouTubeWebPoTokenProvider.readPageSnapshot: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt:873-874 in YouTubeWebPoTokenProvider.lookupCachedGvsPoToken: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:198-199,205-207 in YouTubePlaybackStreamAccessOwner.attachGoogleVideoPoToken"
+  ],
+  "unnoticed": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/runtime/AudioDownloadAttemptFailure.kt:506 in AudioDownloadAttemptFailure.retryAfterTransientFailure",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/runtime/AudioDownloadAttempts.kt:165-167 in AudioDownloadAttempts.executeDownloadAttempt",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt:95-99 in YouTubePlaybackStreamAccessOwner.clearSession"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.source.AudioDownloadYouTubeRejectionTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.playback.YouTubePlaybackStreamAccessOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.playback.YouTubeStreamRejectionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenRendererGoneTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.refresh.YouTubeRejectedStreamRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 39.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/player/download/source/AudioDownloadYouTubeRejectionTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwnerTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubeStreamRejectionsTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenCacheTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenRendererGoneTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/repository/YouTubeMusicPlaybackRepositoryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/url/refresh/YouTubeRejectedStreamRecoveryTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.source.AudioDownloadYouTubeRejectionTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.playback.YouTubePlaybackStreamAccessOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.playback.YouTubeStreamRejectionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenRendererGoneTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.refresh.YouTubeRejectedStreamRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwner.kt",
+    "modules/platform/src/main/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenProvider.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.source.AudioDownloadYouTubeRejectionTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.playback.YouTubePlaybackStreamAccessOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.playback.YouTubeStreamRejectionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenRendererGoneTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.refresh.YouTubeRejectedStreamRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 49.1,
+   "passed": 81,
+   "failed": 10,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.refresh.YouTubeRejectedStreamRecoveryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 17.9,
+   "passed": 61,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.refresh.YouTubeRejectedStreamRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 16.0,
+   "passed": 55,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.refresh.YouTubeRejectedStreamRecoveryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 5.9,
+   "passed": 61,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.refresh.YouTubeRejectedStreamRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.6,
+   "passed": 55,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-7.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.refresh.YouTubeRejectedStreamRecoveryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 15.9,
+   "passed": 61,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-8.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.refresh.YouTubeRejectedStreamRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 16.3,
+   "passed": 55,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-9.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.refresh.YouTubeRejectedStreamRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 15.6,
+   "passed": 60,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-10.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.playback.YouTubePlaybackStreamAccessOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenRendererGoneTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenCacheTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenRendererGoneTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/repository/YouTubeMusicPlaybackRepositoryTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-11.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.playback.YouTubePlaybackStreamAccessOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 4.0,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/855/gradle-12.log"
+  }
+ ],
+ "stops": false
+}

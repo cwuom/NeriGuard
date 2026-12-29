@@ -1,0 +1,186 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "212eaf8de08bb3f44d6ae9497d0182043f35feca",
+ "head": "208c409c555965ac4efeee10678cc8d1499c5786",
+ "title": "fix(ui): ease lyrics edge-back return animation",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:24:14+00:00",
+ "seconds": 466.8,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.host.HostPredictiveCoverGeometryTest.committed preview slows down as the cover reaches its destination: java.lang.AssertionError: 封面落位前必须明显减速 middle=0.8533337116241455 end=0.586665153503418 frames=[Frame(clockMillis=96, bounds=Rect.fromLTRB(52.0, 116.0, 244.0, 308.0), previewActive=true, current=true, t"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/host/HostPredictiveBackTransition.kt:182-189 in settleHostTransition"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 1,
+  "failed": [],
+  "passed": 1,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/host/HostPredictiveBackTransition.kt:182-189 in settleHostTransition",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingScreen.kt:1153-1154 in NowPlayingScreen"
+  ],
+  "not_compiling": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/host/HostPredictiveBackTransition.kt:147-148 in rememberHostPredictiveBackTransition"
+  ],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingLyricsSharedMotion.kt:23: new, NowPlayingLyricsBackPreviewEasing",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/host/HostPredictiveBackTransition.kt:147-148 in rememberHostPredictiveBackTransition: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/host/HostPredictiveBackTransition.kt:182-189 in settleHostTransition"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostPredictiveCoverGeometryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 341.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/host/HostPredictiveCoverGeometryTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/600/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostPredictiveCoverGeometryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 5.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/host/HostPredictiveBackTransition.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/600/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostPredictiveCoverGeometryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 55.9,
+   "passed": 12,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/600/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostPredictiveCoverGeometryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 21.8,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/600/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostPredictiveCoverGeometryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.5,
+   "passed": 12,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/600/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostPredictiveCoverGeometryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 19.7,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/600/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

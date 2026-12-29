@@ -1,0 +1,385 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "f7a62331ddc843e944849b0bc342813ecf8891f5",
+ "head": "0dfa1d90eff4aa53141e260f056ce999dc573b4d",
+ "title": "fix(local): finish curation review fixes, keep sheet actions visible and restore predictive back",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:32:52+00:00",
+ "seconds": 293.9,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest.online lyrics replace provenance only when the platform can be recorded: java.lang.AssertionError: expected:<CLOUD_MUSIC> but was:<null>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/AppLocalCurationPorts.kt:183-187 in localSongAssetEmbedding"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/component/overlay/DensityScaledOverlays.kt:127-130,149,180 in DensityScaledModalBottomSheet"
+    ]
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationPolicyTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/component/overlay/DensityScaledOverlays.kt:127-130,149,180 in DensityScaledModalBottomSheet",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/AppLocalCurationPorts.kt:183-187 in localSongAssetEmbedding",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationConfigureContent.kt:82 in LocalCurationConfigureContent",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationCoordinator.kt:527-528 in LocalCurationCoordinator.toProposal",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationProgressContent.kt:136-137 in LocalCurationProgressContent",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerLocalAssetEmbedding.kt:125 in withEmbeddedAssets"
+  ],
+  "not_compiling": [
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/local/media/curation/LocalMediaWriteAccess.kt:103 in systemConsentPlan",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationWriteAccess.kt:55,58,64,67-68,70,74-78,... in rememberLocalCurationWriteAccessRequester",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationProgressContent.kt:185,245,267 in LocalCurationFinishedContent",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationReviewContent.kt:93,103,182-183,247 in LocalCurationReviewContent"
+  ],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/component/overlay/SheetNavigationEventBridge.kt:20: new, SheetNavigationEventBridge",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationPolicy.kt:60: new, areAllLocalCurationProposalsSelected",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationWriteAccess.kt:40: new, writeAccessMadeProgress",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerLocalAssetEmbedding.kt:136: new, withLyricProvenance",
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/local/media/curation/LocalMediaWriteAccess.kt:103 in systemConsentPlan: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationWriteAccess.kt:55,58,64,67-68,70,74-78,... in rememberLocalCurationWriteAccessRequester: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationProgressContent.kt:185,245,267 in LocalCurationFinishedContent: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationReviewContent.kt:93,103,182-183,247 in LocalCurationReviewContent: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/AppLocalCurationPorts.kt:183-187 in localSongAssetEmbedding"
+  ],
+  "unnoticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/component/overlay/DensityScaledOverlays.kt:127-130,149,180 in DensityScaledModalBottomSheet"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.SheetNavigationEventBridgeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.curation.LocalMediaWriteAccessPlanTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.LocalSongAssetEmbeddingProvenanceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 154.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/component/overlay/SheetNavigationEventBridgeTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationPolicyTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/curation/LocalMediaWriteAccessPlanTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/persistence/LocalSongAssetEmbeddingProvenanceTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.SheetNavigationEventBridgeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.curation.LocalMediaWriteAccessPlanTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.LocalSongAssetEmbeddingProvenanceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 5.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/main/java/moe/ouom/neriplayer/data/local/media/curation/LocalMediaWriteAccess.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.SheetNavigationEventBridgeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.curation.LocalMediaWriteAccessPlanTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.LocalSongAssetEmbeddingProvenanceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 37.1,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationWriteAccess.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.SheetNavigationEventBridgeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.curation.LocalMediaWriteAccessPlanTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.LocalSongAssetEmbeddingProvenanceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.3,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationProgressContent.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationReviewContent.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.SheetNavigationEventBridgeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.curation.LocalMediaWriteAccessPlanTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.LocalSongAssetEmbeddingProvenanceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 23.3,
+   "passed": 32,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-5.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest"
+   ],
+   "exit_code": 0,
+   "seconds": 10.8,
+   "passed": 22,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.7,
+   "passed": 21,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-7.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest"
+   ],
+   "exit_code": 0,
+   "seconds": 10.0,
+   "passed": 22,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-8.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.0,
+   "passed": 21,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-9.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 8.9,
+   "passed": 21,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-10.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.curation.LocalMediaWriteAccessPlanTest"
+   ],
+   "exit_code": 1,
+   "seconds": 13.9,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationPolicyTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-11.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.curation.LocalMediaWriteAccessPlanTest"
+   ],
+   "exit_code": 0,
+   "seconds": 2.2,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/532/gradle-12.log"
+  }
+ ],
+ "stops": false
+}

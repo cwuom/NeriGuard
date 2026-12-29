@@ -1,0 +1,134 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "13c28999739ade96aac4918bbb74b79e3888bcac",
+ "head": "c0eb807c9c90b7836c31f97bd653a677f2039bae",
+ "title": "fix(update): render the full release notes as Markdown",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:36:34+00:00",
+ "seconds": 288.9,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.settings.update.AppUpdateReleaseNotesTest.expanded notes render markdown structure instead of a flat bullet list: java.lang.AssertionError: Failed: assertExists.",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.update.AppUpdateReleaseNotesTest.rendered links open their url through the activity launcher: java.util.NoSuchElementException: List is empty."
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateReleaseNotes.kt:78-79 in AppUpdateReleaseNotes"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateReleaseNotes.kt:78-79 in AppUpdateReleaseNotes"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "app/build.gradle.kts: not taken back, since this kind of file is not read",
+   "gradle/libs.versions.toml: not taken back, since this kind of file is not read",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotesMarkdown.kt:27: new, AppUpdateNoteStyle",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotesMarkdown.kt:30: new, AppUpdateNoteSpan",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotesMarkdown.kt:37: new, AppUpdateNoteText",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotesMarkdown.kt:39: new, AppUpdateNoteBlock",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotesMarkdown.kt:55: new, AppUpdateNotesMarkdown",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateMarkdownNotes.kt:52: new, AppUpdateNoteTextStyles",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateMarkdownNotes.kt:202: new, toAnnotatedString"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateReleaseNotes.kt:78-79 in AppUpdateReleaseNotes"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesMarkdownTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.update.AppUpdateReleaseNotesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 82.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/update/AppUpdateNotesMarkdownTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateReleaseNotesTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/877/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesMarkdownTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.update.AppUpdateReleaseNotesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 183.2,
+   "passed": 10,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/877/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.update.AppUpdateReleaseNotesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 20.9,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/877/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

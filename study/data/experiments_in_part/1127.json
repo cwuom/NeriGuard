@@ -1,0 +1,194 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "cca46ca632181f23e3b260b5e77a3c3860e50fcd",
+ "head": "13d8e3b585a5172d0c558f93b4859471de4998ac",
+ "title": "fix(library): open the tapped tab instead of one on the way",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T06:20:06+00:00",
+ "seconds": 522.4,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryModTabReturnTest.another tab tapped while waiting is kept: java.lang.AssertionError: expected:<FAVORITE> but was:<NETEASE>",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest.tapping a far tab ends on that tab when frames are slow: java.lang.AssertionError: expected:<[MY_MUSIC, LOCAL, NETEASE, LOCAL, BILI, FAVORITE, MY_MUSIC, YTMUSIC, FAVORITE]> but was:<[BILI, FAVORITE, FAVORITE, FAVORITE, YTMUSIC, YTMUSIC, YTMUSIC, YTMUSIC, YT",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest.dragging back during the animation gives up the tapped tab: java.lang.AssertionError",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest.the tapped tab is restored before the custom order loads: java.lang.AssertionError: expected:<MY_MUSIC> but was:<LOCAL>",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest.a first tap before the order is known is kept: java.lang.AssertionError: expected:<MY_MUSIC> but was:<BILI>",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest.tapping a far tab ends on that tab: java.lang.AssertionError: expected:<[MY_MUSIC, LOCAL, NETEASE, LOCAL, BILI, FAVORITE, MY_MUSIC, YTMUSIC, FAVORITE]> but was:<[BILI, FAVORITE, FAVORITE, FAVORITE, YTMUSIC, YTMUSIC, YTMUSIC, YTMUSIC, YT",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest.an order that finishes loading during the animation keeps the tapped tab: java.lang.AssertionError: expected:<MY_MUSIC> but was:<BILI>",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest.a tap right after the pager stops wins: java.lang.AssertionError: expected:<LOCAL> but was:<FAVORITE>",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest.swiping highlights the tab under the finger and reports it after the release: java.lang.AssertionError: the finger is still down expected:<[]> but was:<[FAVORITE]>",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest.the tapped tab is restored: java.lang.AssertionError: expected:<MY_MUSIC> but was:<BILI>",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest.a second tap during the animation wins: java.lang.AssertionError: expected:<FAVORITE> but was:<NETEASE>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryScreen.kt:237,252-254,261-263 in LibraryPagerTabSync"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryModTabReturnTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 1,
+  "failed": [],
+  "passed": 0,
+  "unclear": 1
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryScreen.kt:237,252-254,261-263 in LibraryPagerTabSync",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryScreen.kt:439,443-444,446-447,459-460,481-488,504-506,... in LibraryScreen"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryPager.kt:20: new, LibraryPager",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryPager.kt:43: new, stay",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryPager.kt:48: new, after",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryScreen.kt:207: new, open"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryScreen.kt:237,252-254,261-263 in LibraryPagerTabSync"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryModTabReturnTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest"
+   ],
+   "exit_code": 1,
+   "seconds": 316.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryModTabReturnTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryPagerTabSyncTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1127/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryModTabReturnTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest"
+   ],
+   "exit_code": 1,
+   "seconds": 95.2,
+   "passed": 15,
+   "failed": 11,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1127/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryModTabReturnTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest"
+   ],
+   "exit_code": 0,
+   "seconds": 45.3,
+   "passed": 26,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1127/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryModTabReturnTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryPagerTabSyncTest"
+   ],
+   "exit_code": 1,
+   "seconds": 43.4,
+   "passed": 15,
+   "failed": 11,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1127/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryModTabReturnTest"
+   ],
+   "exit_code": 1,
+   "seconds": 16.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryModTabReturnTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1127/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

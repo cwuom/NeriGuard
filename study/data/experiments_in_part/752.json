@@ -1,0 +1,257 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "6f77ad2928de5bd99a57ae9f357d183cdbf3d8a3",
+ "head": "5537d0e3caea6b1800fa661af08ae8f9ce71f2ec",
+ "title": "fix(playback): re-send Live Update posts the system dropped",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:28:42+00:00",
+ "seconds": 245.6,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest.continuous playback still verifies publication once the defer limit is reached: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest.lyric lines closer than the settle time still get verified by the deadline: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest.a pause dropped right after dense lyric updates is still re-sent: org.junit.ComparisonFailure: expected:<P[lay]> but was:<P[ause]>",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest.a pause the system dropped is sent again so the card offers play: org.junit.ComparisonFailure: expected:<P[lay]> but was:<P[ause]>",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest.re-sending stops after a bounded number of attempts: java.lang.AssertionError: expected:<2> but was:<-1>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:372 in LiveLyricNotificationBridge.dispatchLatest"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:312 in LiveLyricNotificationBridge.clearImpl",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:329 in LiveLyricNotificationBridge.onUserDismissed"
+    ]
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/FakeLiveUpdatePromotionPort.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:312 in LiveLyricNotificationBridge.clearImpl",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:329 in LiveLyricNotificationBridge.onUserDismissed",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:372 in LiveLyricNotificationBridge.dispatchLatest",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:403,409-412,428,432,435 in LiveLyricNotificationBridge.postFrame"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt: other changes, for example (val sequence: Long, val postedElapsedMs: Long)",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:81: new, AndroidLiveUpdatePromotionPort.shownPublication",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:92: new, liveUpdatePublication",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:127: new, LiveLyricNotificationBridge.Companion.PUBLICATION_CHECK_DELAY_MS",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:129: new, LiveLyricNotificationBridge.Companion.PUBLICATION_CHECK_MAX_DEFER_MS",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:132: new, LiveLyricNotificationBridge.Companion.PUBLICATION_MAX_RESENDS",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:188: new, LiveLyricNotificationBridge.publication"
+  ],
+  "noticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:372 in LiveLyricNotificationBridge.dispatchLatest"
+  ],
+  "unnoticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:312 in LiveLyricNotificationBridge.clearImpl",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveLyricNotificationBridge.kt:329 in LiveLyricNotificationBridge.onUserDismissed"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveLyricNotificationLocaleTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 114.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/FakeLiveUpdatePromotionPort.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/LiveUpdateNotificationTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/752/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveLyricNotificationLocaleTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 33.3,
+   "passed": 35,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/752/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest"
+   ],
+   "exit_code": 0,
+   "seconds": 19.1,
+   "passed": 39,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/752/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest"
+   ],
+   "exit_code": 0,
+   "seconds": 17.2,
+   "passed": 39,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/752/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 18.7,
+   "passed": 34,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/752/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 17.9,
+   "passed": 34,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/752/gradle-6.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveLyricNotificationLocaleTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 4.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/lyrics/FakeLiveUpdatePromotionPort.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/752/gradle-7.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.lyrics.LiveUpdateNotificationTest"
+   ],
+   "exit_code": 0,
+   "seconds": 17.0,
+   "passed": 31,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/752/gradle-8.log"
+  }
+ ],
+ "stops": false
+}

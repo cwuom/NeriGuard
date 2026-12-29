@@ -1,0 +1,282 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "c3dcf8f02165645a5caad64c0782e0d21baf3ee6",
+ "head": "c9c15be21c42144adb19019bd9afa3f05d143a5b",
+ "title": "fix(playback): stop next to other apps when ColorOS hides focus loss",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T06:26:37+00:00",
+ "seconds": 384.8,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest.turning mixed playback off stops other apps before the player takes focus[28]: java.lang.AssertionError: expected:<0> but was:<1>",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest.reapplying the focus policy leaves focus with the app that borrowed it[28]: java.lang.AssertionError: expected same:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@389ad7d> was not:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@7e27a1f3>",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest.reapplying the focus policy keeps playback quiet during a short prompt[28]: java.lang.AssertionError: expected same:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@767fb603> was not:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@3a8aec25>",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest.turning mixed playback off stops other apps before the player takes focus: java.lang.AssertionError: expected:<0> but was:<1>",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest.reapplying the focus policy leaves focus with the app that borrowed it: java.lang.AssertionError: expected same:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@7f070d2e> was not:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@63f118af>",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest.reapplying the focus policy keeps playback quiet during a short prompt: java.lang.AssertionError: expected same:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@15e71279> was not:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@7f50a08e>",
+    "moe.ouom.neriplayer.core.player.lifecycle.runtime.PlayerEngineHandlesTest.audio focus handling reports only changes until another player is attached: java.lang.AssertionError"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/PlayerManagerPlaybackTransportPort.kt:117-121 in PlayerManagerPlaybackTransportPort.setAudioAttributes"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/BackgroundAudioAnchor.kt:237 in BackgroundAudioAnchor.resume",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/BackgroundAudioAnchor.kt:318 in BackgroundAudioAnchor.releaseLocked"
+    ]
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/BackgroundAudioAnchor.kt:237 in BackgroundAudioAnchor.resume",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/BackgroundAudioAnchor.kt:318 in BackgroundAudioAnchor.releaseLocked",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/PlayerManagerPlaybackTransportPort.kt:117-121 in PlayerManagerPlaybackTransportPort.setAudioAttributes",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/PlayerInitialization.kt:174 in PlayerInitialization.rollbackInitialization",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/PlayerRelease.kt:164 in PlayerRelease.finishPlaybackRelease",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/engine/PlaybackEngineFactory.kt:65 in PlaybackEngineFactory.initializePlaybackEngine",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/runtime/PlayerEngineHandles.kt:153 in PlayerEngineHandles.attachPlayer",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/runtime/PlayerEngineHandles.kt:334 in PlayerEngineHandles.installForTest",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/playback/start/ManagedPlaybackStart.kt:74 in ManagedPlaybackStart.startPlayerPlaybackWithFade"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/runtime/PlayerRuntimeSession.kt: other changes, for example set",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/focus/PlayerManagerSystemMixedPlaybackPort.kt:11: new, PlayerManagerSystemMixedPlaybackPort",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/focus/SystemMixedPlaybackGuard.kt:15: new, SystemMixedPlaybackPort",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/focus/SystemMixedPlaybackGuard.kt:37: new, SystemMixedPlaybackGuard",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/focus/StartupAudioFocusController.kt:280: new, StartupAudioFocusController.holdsUsbExclusiveFocus",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/BackgroundAudioAnchor.kt:33: new, BackgroundAudioAnchor.Companion.playingCount",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/runtime/PlayerEngineHandles.kt:204: new, PlayerEngineHandles.recordAudioFocusHandling",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/runtime/PlayerRuntimeSession.kt:147: new, PlayerRuntimeSession.startSystemMixedPlaybackGuard",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/runtime/PlayerRuntimeSession.kt:152: new, PlayerRuntimeSession.stopSystemMixedPlaybackGuard"
+  ],
+  "noticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/PlayerManagerPlaybackTransportPort.kt:117-121 in PlayerManagerPlaybackTransportPort.setAudioAttributes"
+  ],
+  "unnoticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/BackgroundAudioAnchor.kt:237 in BackgroundAudioAnchor.resume",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/BackgroundAudioAnchor.kt:318 in BackgroundAudioAnchor.releaseLocked"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemMixedPlaybackGuardTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.BackgroundAudioAnchorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.runtime.PlayerEngineHandlesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 130.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/focus/StartupAudioFocusControllerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/focus/SystemMixedPlaybackGuardTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/focus/SystemOutputAudioFocusTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/output/BackgroundAudioAnchorTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/runtime/PlayerEngineHandlesTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1143/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemMixedPlaybackGuardTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.BackgroundAudioAnchorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.runtime.PlayerEngineHandlesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 63.9,
+   "passed": 127,
+   "failed": 7,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1143/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.runtime.PlayerEngineHandlesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 30.7,
+   "passed": 29,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1143/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.runtime.PlayerEngineHandlesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 29.7,
+   "passed": 23,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1143/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.runtime.PlayerEngineHandlesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 30.2,
+   "passed": 29,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1143/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.runtime.PlayerEngineHandlesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 29.7,
+   "passed": 23,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1143/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.SystemOutputAudioFocusTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.runtime.PlayerEngineHandlesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 31.8,
+   "passed": 23,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1143/gradle-7.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.BackgroundAudioAnchorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.runtime.PlayerEngineHandlesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 29.0,
+   "passed": 59,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1143/gradle-8.log"
+  }
+ ],
+ "stops": false
+}

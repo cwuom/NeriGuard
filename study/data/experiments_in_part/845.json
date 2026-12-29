@@ -1,0 +1,314 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "a0f83c67d939067785f1b277b7bf77f5d6d269ee",
+ "head": "d29db07b079a2584c968392e5697fa9285815e8d",
+ "title": "fix(webview): handle renderer exits in NetEase token and web login pages",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:25:05+00:00",
+ "seconds": 374.1,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest.bilibili login closes without a result when its renderer exits: java.lang.AssertionError",
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest.netease login closes without a result when its renderer exits: java.lang.AssertionError",
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest.youtube login closes without a result when its renderer exits: java.lang.AssertionError",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseYdDeviceTokenRendererGoneTest.renderer crash before the page finishes ends the call with an empty snapshot: java.util.NoSuchElementException: List is empty.",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseYdDeviceTokenRendererGoneTest.renderer exit during a pending script ends the call with the cookie snapshot: java.util.NoSuchElementException: List is empty."
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliWebLoginActivity.kt:210 in BiliWebLoginActivity.onPause"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliWebLoginActivity.kt:106 in BiliWebLoginActivity.webBackNavigation"
+    ]
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliWebLoginActivity.kt:106 in BiliWebLoginActivity.webBackNavigation",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliWebLoginActivity.kt:210 in BiliWebLoginActivity.onPause",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliWebLoginActivity.kt:219 in BiliWebLoginActivity.onResume",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliWebLoginActivity.kt:227 in BiliWebLoginActivity.onDestroy",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliWebLoginActivity.kt:318 in BiliWebLoginActivity.forceFreshWebContext",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliWebLoginActivity.kt:338 in BiliWebLoginActivity.reloadLoginPage",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/NeteaseWebLoginActivity.kt:84 in NeteaseWebLoginActivity.webBackNavigation",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/NeteaseWebLoginActivity.kt:197 in NeteaseWebLoginActivity.onResume",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/NeteaseWebLoginActivity.kt:204 in NeteaseWebLoginActivity.onPause",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/NeteaseWebLoginActivity.kt:212 in NeteaseWebLoginActivity.onDestroy",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/YouTubeWebLoginActivity.kt:142 in YouTubeWebLoginActivity.webBackNavigation",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/YouTubeWebLoginActivity.kt:285 in YouTubeWebLoginActivity.onPause",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/YouTubeWebLoginActivity.kt:295 in YouTubeWebLoginActivity.onResume",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/YouTubeWebLoginActivity.kt:303 in YouTubeWebLoginActivity.onDestroy",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/YouTubeWebLoginActivity.kt:669 in YouTubeWebLoginActivity.capturePageSessionState",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:48,50-53,59,61-64,68,70,... in NeteaseYdDeviceTokenProvider.getSnapshot"
+  ],
+  "not_compiling": [
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:95,105,109-113,132,139,141 in NeteaseYdDeviceTokenProvider.buildTokenWebView",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:153-154,159 in NeteaseYdDeviceTokenProvider.waitPageReady",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:174,178-181 in NeteaseYdDeviceTokenProvider.waitFingerprintApiReady",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:190 in NeteaseYdDeviceTokenProvider.requestToken",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:212 in NeteaseYdDeviceTokenProvider.evaluateJson",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:223,226,228,229 in NeteaseYdDeviceTokenProvider.evaluateRaw",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:235,236 in NeteaseYdDeviceTokenProvider.destroyWebView"
+  ],
+  "stayed": [
+   "modules/common/src/main/res/values-en/strings_auth.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values-zh/strings_auth.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values/strings_auth.xml: not taken back, since this kind of file is not read",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt: other changes, for example class NeteaseYdDeviceTokenProvider {",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliWebLoginActivity.kt:435: new, BiliWebLoginActivity.InnerClient.onRenderProcessGone",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/NeteaseWebLoginActivity.kt:363: new, NeteaseWebLoginActivity.InnerClient.onRenderProcessGone",
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/YouTubeWebLoginActivity.kt:802: new, YouTubeWebLoginActivity.InnerClient.onRenderProcessGone",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:95,105,109-113,132,139,141 in NeteaseYdDeviceTokenProvider.buildTokenWebView: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:153-154,159 in NeteaseYdDeviceTokenProvider.waitPageReady: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:174,178-181 in NeteaseYdDeviceTokenProvider.waitFingerprintApiReady: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:190 in NeteaseYdDeviceTokenProvider.requestToken: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:212 in NeteaseYdDeviceTokenProvider.evaluateJson: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:223,226,228,229 in NeteaseYdDeviceTokenProvider.evaluateRaw: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt:235,236 in NeteaseYdDeviceTokenProvider.destroyWebView: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliWebLoginActivity.kt:210 in BiliWebLoginActivity.onPause"
+  ],
+  "unnoticed": [
+   "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliWebLoginActivity.kt:106 in BiliWebLoginActivity.webBackNavigation"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseYdDeviceTokenRendererGoneTest"
+   ],
+   "exit_code": 1,
+   "seconds": 168.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/activity/auth/WebLoginRendererGoneTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenRendererGoneTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/845/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseYdDeviceTokenRendererGoneTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseYdDeviceTokenProvider.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/845/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseYdDeviceTokenRendererGoneTest"
+   ],
+   "exit_code": 1,
+   "seconds": 59.8,
+   "passed": 0,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/845/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseYdDeviceTokenRendererGoneTest"
+   ],
+   "exit_code": 0,
+   "seconds": 33.0,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/845/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseYdDeviceTokenRendererGoneTest"
+   ],
+   "exit_code": 1,
+   "seconds": 21.3,
+   "passed": 4,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/845/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseYdDeviceTokenRendererGoneTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.3,
+   "passed": 4,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/845/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseYdDeviceTokenRendererGoneTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.9,
+   "passed": 4,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/845/gradle-7.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseYdDeviceTokenRendererGoneTest"
+   ],
+   "exit_code": 0,
+   "seconds": 20.7,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/845/gradle-8.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.auth.WebLoginRendererGoneTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseYdDeviceTokenRendererGoneTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.9,
+   "passed": 4,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/845/gradle-9.log"
+  }
+ ],
+ "stops": false
+}

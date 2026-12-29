@@ -1,0 +1,161 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "ee57998be3cfe9b05e39d49c553fc5214da6662a",
+ "head": "e005a5cb2e594b6fca25319f0342ee987b7a1c95",
+ "title": "fix(download): finish left over downloads when the startup scan is late",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T06:50:25+00:00",
+ "seconds": 453.3,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest.a published scan counts even when the forced one queued behind it is discarded: kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 30000 ms",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest.a late scan that was overtaken and listed the folder again hands over once: kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 30000 ms",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest.changing the folder during the first step skips the second one: java.lang.AssertionError: expected:<[pending audio]> but was:<[pending audio, published audio]>",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest.changes made while the recovery waits its turn still stop it: java.lang.AssertionError: expected:<[]> but was:<[pending audio, published audio]>",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest.a startup scan that gave up behind a published one leaves the recovery to the next one: kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 30000 ms",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest.later scans in the same start do not run the recovery again: kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 30000 ms",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest.a scan that publishes after the wait still finishes left over downloads: kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 30000 ms",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest.a scan overtaken until it gave up leaves the recovery to the next one: kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 30000 ms",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest.a recovery that could not start leaves its turn to the next scan: kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 30000 ms",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest.a scan that was discarded in time leaves the recovery to the next one: kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 30000 ms"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/admission/GlobalDownloadManagerAdmission.kt:236,259,263,271,276 in DownloadAdmission.scheduleStartupArtifactRecovery"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/admission/GlobalDownloadManagerAdmission.kt:236,259,263,271,276 in DownloadAdmission.scheduleStartupArtifactRecovery",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/catalog/metadata/GlobalDownloadManagerCatalogScan.kt:107-109 in DownloadCatalogScan.requestLocalScanLocked",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/facade/GlobalDownloadManagerFacadeBootstrap.kt:444-447,467,475 in DownloadStartup.recoverAndScanStartupCatalog"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/facade/GlobalDownloadManagerFacadeBootstrap.kt: other changes, for example @VisibleForTesting",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/state/PostponedArtifactRecovery.kt:4: new, PostponedArtifactRecovery",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/state/PostponedArtifactRecovery.kt:10: new, PostponedArtifactRecoverySlot",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/admission/GlobalDownloadManagerAdmission.kt:213: new, DownloadAdmission.schedulePostponedArtifactRecovery",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/catalog/metadata/GlobalDownloadManagerCatalogScanPort.kt:16: new, GlobalDownloadManagerCatalogScanPort.schedulePostponedArtifactRecovery",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/state/DownloadStartupRecoveryState.kt:34: new, DownloadStartupRecoveryState.postponedArtifactRecovery"
+  ],
+  "noticed": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/admission/GlobalDownloadManagerAdmission.kt:236,259,263,271,276 in DownloadAdmission.scheduleStartupArtifactRecovery"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.state.PostponedArtifactRecoverySlotTest"
+   ],
+   "exit_code": 1,
+   "seconds": 132.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/facade/StartupLateScanRecoveryTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/state/PostponedArtifactRecoverySlotTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1196/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.state.PostponedArtifactRecoverySlotTest"
+   ],
+   "exit_code": 1,
+   "seconds": 274.1,
+   "passed": 8,
+   "failed": 10,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1196/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 21.8,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1196/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.facade.StartupLateScanRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.3,
+   "passed": 11,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1196/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

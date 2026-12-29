@@ -1,0 +1,121 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "1b652516da7bd1418961ebab4cab1c1c8879bb6d",
+ "head": "c78301de04e4c20c767e3c8eb91b3d37cad88e38",
+ "title": "fix(lyrics): persist the latest dragged offset when the panel closes",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:31:41+00:00",
+ "seconds": 110.6,
+ "regression_proof": "unnoticed",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unnoticed",
+   "blocking": false,
+   "title": "These lines can go, and no test notices",
+   "explanation": "The tests do not fit the old code. So the new declarations stayed, and what is inside of the changed functions became the old version again. All of the tests still pass. Either they only check something new by itself, and not that it is used, or nothing of this fix.",
+   "tests": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricSettingsSheet.kt:213-219,221 in LyricBehaviorActionOwner.commitOffset",
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricSettingsSheet.kt:345-349 in LyricBehaviorActionLayer"
+   ],
+   "lines": {
+    "This stayed, and the tests may be about it:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricSettingsSheet.kt:187: new, LyricBehaviorSheetState.hasPendingOffsetCommit",
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricSettingsSheet.kt:193: new, LyricBehaviorSheetState.markOffsetCommitted"
+    ]
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricSettingsSheet.kt:213-219,221 in LyricBehaviorActionOwner.commitOffset",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricSettingsSheet.kt:345-349 in LyricBehaviorActionLayer"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricSettingsSheet.kt:187: new, LyricBehaviorSheetState.hasPendingOffsetCommit",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricSettingsSheet.kt:193: new, LyricBehaviorSheetState.markOffsetCommitted"
+  ],
+  "noticed": [],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricSettingsSheetTest"
+   ],
+   "exit_code": 1,
+   "seconds": 66.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingLyricSettingsSheetTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/889/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricSettingsSheetTest"
+   ],
+   "exit_code": 0,
+   "seconds": 30.9,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/889/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingLyricSettingsSheetTest"
+   ],
+   "exit_code": 0,
+   "seconds": 10.8,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/889/gradle-3.log"
+  }
+ ],
+ "stops": false
+}
