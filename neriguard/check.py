@@ -8,6 +8,7 @@ from .findings import RULES
 from .fitted import fitted
 from .gitrepo import Repository, run_git
 from .ratchet import settings, together
+from .rust import file_of
 from .weakening import weakened
 
 
@@ -29,10 +30,10 @@ def compare(root, base, head, title="", config=None, parts=tuple(PARTS)):
     """
     config = config or settings_at(root, base)
     watched = [entry.file for entry in (*config.limits, *config.lists)]
-    repository = Repository(root, base, head, more=lambda path: any(matches(path, one) for one in watched))
+    repository = Repository(root, base, head, more=lambda path: any(matches(path, one) for one in watched), mixed=config.mixed)
     found = [finding for part in parts for finding in PARTS[part](repository, config)]
     if "ratchet" in parts:
         found += together(repository, config, title)
     # A project may set the level of a rule as a whole; otherwise each finding has its own
     levels = [(finding, config.level(finding.rule, finding.decide)) for finding in found if not config.ignored(finding.path)]
-    return repository, config, [replace(finding, decide=level == "decide") for finding, level in levels if level != "off"]
+    return repository, config, [replace(finding, path=file_of(finding.path), decide=level == "decide") for finding, level in levels if level != "off"]

@@ -5,10 +5,12 @@ import ast
 import builtins
 from collections import defaultdict
 from dataclasses import dataclass, replace
+import posixpath
 import re
 import textwrap
 
-from . import jvm, outline, python_tests
+from . import jvm, outline, python_tests, rust
+from .rust_tests import CHECK as RUST_CHECK, LEAVE
 from .source import match_braces
 from .subjects import EVERYTHING, IMPORT, Subjects
 
@@ -20,7 +22,8 @@ OUTSIDE = re.compile(
     r'\bcy\.\w|\bpage\.\w|\bbrowser\.\w|\bXCUIApplication\b|\bUiDevice\b|\bApplicationProvider\b|\bInstrumentationRegistry\b|\bActivityScenario\b|\bcomposeRule\b|\bR\.\w|\bBuildConfig\b|\bGradleRunner\b|'
     r'\bsubprocess\.|\brunpy\.|\bimportlib\.|\bspec_from_file_location\b|\bexec\.Command|\bProcessBuilder\b|\bRuntime\.getRuntime\(\)\.exec|\bchild_process\b|\bexecFile\w*\(|\bspawn\w*\(|\bfetch\(|\bsupertest\b|\bhttptest\.|'
     r'\bClass\.forName\b|\bgetDeclared(?:Constructor|Method|Field)s?\b|\bnewInstance\s*\(|\bjavaClass\b|\bServiceLoader\b|\bgetResource\w*\(|\bresources\.\w|\bBundle\.\w|\bSystem\.load\w*\(|\bexternal\s+fun\b')
-READS = re.compile(r'\.(?:readText|readLines|readString|useLines|bufferedReader|read_text|readAllLines|readAllBytes|readBytes)\b|\bFiles\.(?:read|lines)\w*|\breadFileSync\b|\breadFile\b|\bopen\s*\(|\bos\.ReadFile\b|\bioutil\.ReadFile\b|'
+OUTSIDE_RUST = re.compile(r'\bCommand\s*::|\bcargo_bin\w*|\bCARGO_BIN_EXE\w*|\bTestCases\s*::|\breqwest\b|\bextern\s+"|\blibloading\b')
+READS = re.compile(r'\bread_to_string\b|\binclude_(?:str|bytes)\s*!|\bfs\s*::\s*read\w*|\.(?:readText|readLines|readString|useLines|bufferedReader|read_text|readAllLines|readAllBytes|readBytes)\b|\bFiles\.(?:read|lines)\w*|\breadFileSync\b|\breadFile\b|\bopen\s*\(|\bos\.ReadFile\b|\bioutil\.ReadFile\b|'
                    r'\bString\s*\(\s*contentsOf\w*|\bgetsource\b|\?raw\b')
 # Looking through many files checks a rule for all of them, such as "nobody calls this directly"
 MANY = re.compile(r'\bwalk\w*\s*\(|\bwalk(?:TopDown|BottomUp)\b|\brglob\b|\bglob\w*\s*\(|\blistFiles\b|\biterdir\b|\breaddir\w*\b|\bos\.walk\b|\bWalkDir\b|\benumerator\s*\(')
@@ -28,7 +31,7 @@ SOURCE_FOLDER = re.compile(r'\bsrc/main\b|"(?:src|main|java|kotlin|Sources)"|"\.
 OF_PROJECT = re.compile(r'\bsrc/|\bres/|\bassets/|\.(?:xml|json|toml|ya?ml|gradle(?:\.kts)?|properties|md)\b|\buser\.dir\b|__file__|\b__dirname\b|\bimport\.meta\b')
 SOURCE_FILE = re.compile(r'[\w$./{}-]*\.(?:kt|java|swift|py|go|[cm]?[jt]sx?|vue|svelte|cpp|cc|c|h|m|mm|rs)$')
 # Looking for a word in what was read; a program that is read to be run is no text
-SEARCHES = re.compile(r'\b(?:contains|indexOf|substringAfter\w*|substringBefore\w*|substring|matches|containsMatchIn|Regex|toRegex|find|findAll|lines|includes|match|search|toMatch|toContain|assertIn|Contains|count|startsWith|split)\b|\bin\s+\w+|\bre\.\w+')
+SEARCHES = re.compile(r'\b(?:contains|indexOf|substringAfter\w*|substringBefore\w*|substring|matches|containsMatchIn|Regex|toRegex|find|findAll|lines|includes|match|search|toMatch|toContain|assertIn|Contains|count|startsWith|starts_with|split)\b|\bin\s+\w+|\bre\.\w+')
 MOCK = re.compile(r'\b(?:mockk|coMockk|mock|Mockito\.mock|mock\s*<[^>()]*>)\s*(?:<[^>()]*>)?\s*\(|\b(?:Magic|Async|NonCallable)?Mock\s*\(|\bcreate_autospec\s*\(|\b(?:jest|vi|sinon)\.(?:fn|mocked|stub|mock|spyOn)\s*(?:<[^>()]*>)?\s*\(')
 MOCKED = re.compile(r'\b(?:(?:va[lr]|const|let|final|private|lateinit|internal)\s+)*(?P<name>\w+)\s*(?::[^=\n()]+)?=\s*(?=(?:(?:\w+\.)*(?:mockk|coMockk|mock|Mock|MagicMock|AsyncMock|create_autospec)|(?:jest|vi|sinon)\.(?:fn|stub))\s*[<(])')
 MARKED_MOCK = re.compile(r'@(?:field:)?(?:Relaxed)?Mock(?:K|Bean)?(?:\([^)]*\))?\s+(?:(?:private|lateinit|var|val|internal|public|protected|final)\s+)*(?:(\w+)\s*:|[\w<>?,. ]+?\s+(\w+)\s*;)')
@@ -49,9 +52,11 @@ MATCHER = re.compile(r'\s*\.\s*(?:isEqualTo|isSameAs|isSameInstanceAs|toBe|toEqu
 CONSTANT = re.compile(r'\s*(?:-?\d[\w.]*|true|false|True|False|null|None|nil|undefined|"_*"|\'_*\'|"""_*""")\s*')
 EQUALS = re.compile(r'(?:assert)?(?:That)?(?:Equals?|Same|ContentEquals|ArrayEquals|Is|CountEqual|ListEqual|DictEqual|IterableEquals|strictEqual|deepEqual|deepStrictEqual|equal)$|XCTAssertEqual$')
 ASSIGNED = r'(?:\b(?:va[lr]|const|let|var|final\s+[\w<>\[\],]+|[A-Z][\w<>\[\],]*|int|long|boolean|double)\s+|^\s*|[;{{]\s*){name}\s*(?::[^=\n]+)?(?::=|=)(?!=)\s*([^\n;]+)'
-FALLBACK = r'(?:\?:|\?\?|\|\||\bor\b)\s*{value}\s*\)?\s*$|\.(?:getOrElse|orElse|getOrDefault|orElseGet|ifNull)\s*(?:\([^{{}}]*?[(,]?\s*{value}\s*\)|\{{\s*(?:\w+\s*->)?\s*{value}\s*\}}|\(\s*{value}\s*\))\s*$'
+FALLBACK = r'(?:\?:|\?\?|\|\||\bor\b)\s*{value}\s*\)?\s*$|\.(?:getOrElse|orElse|getOrDefault|orElseGet|ifNull|unwrap_or(?:_else)?)\s*(?:\([^{{}}]*?[(,]?\s*{value}\s*\)|\{{\s*(?:\w+\s*->)?\s*{value}\s*\}}|\(\s*{value}\s*\))\s*$'
 WHOLE_RANGE = re.compile(r'(?P<name>[\w.()]+)\s*>=?\s*(?P<low>-?\d+(?:\.\d+)?)\s*(?:\|\||\bor\b)\s*(?P=name)\s*<=?\s*(?P<high>-?\d+(?:\.\d+)?)|(?P<other>[\w.()]+)\s*<=?\s*(?P<top>-?\d+(?:\.\d+)?)\s*(?:\|\||\bor\b)\s*(?P=other)\s*>=?\s*(?P<bottom>-?\d+(?:\.\d+)?)')
-NEVER_NEGATIVE = re.compile(r'(?:\.(?:size|length|count(?:\(\))?)|\blen\([^()]*\))\s*(?:>=\s*0(?![\w.])|>\s*-\d)')
+# Every result is one of the two
+EITHER = re.compile(r'\s*(?P<asked>.+?)\s*\.\s*is_(?:ok|some)\s*\(\s*\)\s*\|\|\s*(?P=asked)\s*\.\s*is_(?:err|none)\s*\(\s*\)\s*', re.DOTALL)
+NEVER_NEGATIVE = re.compile(r'(?:\.(?:size|length|len\(\)|count(?:\(\))?)|\blen\([^()]*\))\s*(?:>=\s*0(?![\w.])|>\s*-\d)')
 NEVER_CALLED = r'(?:clearMocks\s*\(\s*(\w+)[^)]*\)|(\w+)\s*\.\s*(?:mock(?:Clear|Reset)|reset_mock)\s*\(\s*\)|(?<![\w.])(?:clearInvocations|reset)\s*\(\s*(\w+)\s*\))\s*;?\s*\n\s*(?:expect\s*\(\s*(?:\2)\s*\)\s*\.\s*not\b|(?:co)?[vV]erify\s*\(\s*exactly\s*=\s*0|verify\s*\(\s*(?:\3)\s*,\s*never|(?:\2)\s*\.\s*assert_not_called|verifyNo\w*|confirmVerified)'
 NEVER_CALLED = re.compile(NEVER_CALLED)
 # Calls that run the code in their brackets before they come back; a coroutine test waits for what it starts itself
@@ -62,7 +67,7 @@ LISTENS = re.compile(r'^(?:on[A-Z]\w*|(?:set|add)\w*(?:Listener|Callback|Handler
 ANOTHER_THREAD = re.compile(r'\b(?:backgroundScope|GlobalScope)\s*\.\s*(?:launch|async)\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])thread\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])Thread\s*(?=[({])')
 # Something fails the test, or waits, when the code in a callback never ran
 NOTICED = re.compile(r'\b(?:done|latch|\w*Latch|fulfill|expectation\w*|wait|await\w*|join|joinAll|advance\w*|runCurrent|hasAssertions|assertions|confirmation|Waiter|receive|poll|take|get|resolve|semaphore|barrier|error|failure|thrown)\b', re.IGNORECASE)
-MACHINE = re.compile(r'\bSDK_INT\b|\bBuild\.|\bgetenv\b|\bgetArguments\b|\benviron\w*|\w*[eE]nvironment\b|\bprocess\.(?:env|platform)\b|\bsys\.platform\b|#available|\bos\.name\b|\bisAvailable\b|\bhasSystemFeature\b')
+MACHINE = re.compile(r'\benv\s*::\s*var\w*|\boption_env\s*!|\bcfg\s*!|\bgeteuid\b|\b(?:\w+_)?(?:available|installed|supported)\b|\bSDK_INT\b|\bBuild\.|\bgetenv\b|\bgetArguments\b|\benviron\w*|\w*[eE]nvironment\b|\bprocess\.(?:env|platform)\b|\bsys\.platform\b|#available|\bos\.name\b|\bisAvailable\b|\bhasSystemFeature\b')
 LOOP = re.compile(r'\b(?:for|while|repeat)\b|\.\s*forEach')
 LAZY_STEP = re.compile(r'\.\s*(peek|onEach|map|filter)\s*(?=[({])')
 ENDS_CHAIN = re.compile(r'\.\s*(?:collect\w*|toList|toSet|toMap|to[A-Z]\w*|first\w*|last\w*|single\w*|count|launchIn|forEach\w*|reduce|fold|joinToString|sum\w*|any\w*|all\w*|none\w*|find\w*|iterator|get|test|min\w*|max\w*|awaitAll)\b')
@@ -233,6 +238,9 @@ def chunks_of(path, text, cases):
         return jvm_chunks(path, text)
     if ending == ".py":
         return [chunk(names, body, python_tests.mask_python(body), always) for names, body, always in python_tests.declarations(text)]
+    if ending == ".rs":
+        masked, tests = rust.mask(text), {case.name for case in cases}
+        return [chunk(names, text[first:end], masked[first:end]) for names, first, end in rust.items(masked) if not tests & set(names)]
     lines, inside = text.splitlines(), set()
     for case in cases:
         inside.update(range(case.line, case.line + case.body.count("\n") + 1 + case.head.count("\n")))
@@ -258,6 +266,9 @@ TEMPORARY = re.compile(r'\btempfile\b|\bTemporaryDirectory\b|\bTemporaryFolder\b
 
 # A test that loads or starts a file runs it, and says so with its name as well
 STARTS_FILE = re.compile(r'\bspec_from_file_location\b|\bexec_module\b|\bimport_module\b|\brunpy\b|\bsubprocess\b|\bsys\.executable\b')
+RUST_READ = re.compile(r'\binclude_(?:str|bytes)\s*!|\bread_to_string\b|\bfs\s*::\s*read\b')
+RUST_KEPT = re.compile(r'\b(?:let\s+(?:mut\s+)?|const\s+|static\s+)(\w+)\s*(?::[^=;]+)?=\s*([^;]*);')
+RUST_SEARCH = r'(?:\s*\.\s*(?:unwrap|expect|as_str|as_ref|to_string|clone|replace|to_lowercase|trim)\s*\([^()]*\)|\s*\?)*\s*\.\s*(?:contains|find|rfind|matches|lines|split\w*|starts_with|ends_with|match_indices|chars)\b'
 READ_AT_ONCE = re.compile(r'["\'`][^\n]{0,80}?(?:\.\s*(?:read_text|readText|readLines|read_bytes)\b)')
 
 
@@ -276,6 +287,29 @@ def reads_source(text, code, masked=""):
         said = next((one for one in match.groups() if one is not None), "").split("?")[0].strip()
         if SOURCE_FILE.search(said) and " " not in said and said.rsplit("/", 1)[-1] in code:
             return said, MANY.search(text) is not None
+    return "", False
+
+
+def searched_in_rust(text, code):
+    """Return the source file of the project in which a Rust test looks for words, or "", and False.
+
+    A test cannot run a .rs file that it opens; one in another language may well be started, so there the text itself has to be searched."""
+    masked = rust.mask(text)
+    kept = {match[1]: match.start(2) for match in RUST_KEPT.finditer(masked)}
+    for match in rust.TOKEN.finditer(text):
+        said = text[match.end():text.find('"', match.end())] if match[0].endswith('"') and masked[match.end() - 1:match.end()] == '"' else ""
+        name = said.rsplit("/", 1)[-1]
+        if not SOURCE_FILE.fullmatch(said) or name not in code:
+            continue
+        # The statement around the name of the file opens it
+        first = max(masked.rfind(one, 0, match.start()) for one in ";{}") + 1
+        end = masked.find(";", match.end())
+        statement = masked[first:end if end >= 0 else len(masked)]
+        if not RUST_READ.search(statement) or not SEARCHES.search(masked):
+            continue
+        names = [name for name, start in kept.items() if first <= start <= match.start()]
+        if name.endswith(".rs") or re.search(RUST_SEARCH, statement) or any(re.search(rf'\b{one}{RUST_SEARCH}', masked) for one in names):
+            return said, False
     return "", False
 
 
@@ -366,11 +400,23 @@ class Judge:
 
     def with_borrowed(self, case, cases):
         """Return a test that is counted together with the helpers that it uses from other test files."""
+        if case.path.endswith(".rs"):
+            return self.with_modules(case, cases)
         lent = [one for one in self.borrowed(case, cases) if FUNCTION.match(one.masked)] if case.path.endswith(".kt") else []
         if not lent:
             return case
         text = "\n".join((self.about(case.path, cases)[0], *(one.text for one in lent)))
         return next((replace(other, off=case.off) for other in jvm.jvm_cases(case.path, text) if (other.line, other.name) == (case.line, case.name)), case)
+
+    def with_modules(self, case, cases):
+        """Do the same for Rust, where a test calls the functions of the modules around it."""
+        text, _, shared, _ = self.about(case.path, cases)
+        used = shared & set(NAME.findall(self.whole(case, cases)[1]))
+        homes = {home for name in used for home in self.subjects.of("rust")[1][name]} - {case.path}
+        # Two files may have a helper of the same name, and the nearest one is meant
+        near = sorted(homes, key=lambda home: (-len(posixpath.commonprefix([home, case.path])), home))[:4]
+        more = "\n".join([text, *(self.repository.read(self.commit, home) or "" for home in near)]) if near else ""
+        return next((other for other in outline.outline_cases(case.path, more) if (other.line, other.name) == (case.line, case.name)), case) if near else case
 
     def only_text(self, case, cases):
         """Return the problem of a test that searches one source file, also when a helper finds and opens it, which may stand in another test file."""
@@ -417,6 +463,8 @@ class Judge:
 
     def searched(self, case, text, parts, masked=""):
         """Return the source file whose text a test looks at, or "", and whether it looks through many files."""
+        if case.path.endswith(".rs"):
+            return searched_in_rust(text, self.code)
         source, many = reads_source(text, self.code, masked)
         if not case.path.endswith(JVM) or not source or many and "." not in source:
             return source, many
@@ -442,7 +490,8 @@ class Judge:
         shadow = self.shadowed(chunks, NAME.findall(body)) if case.path.endswith(".kt") else ""
         if shadow:
             return Problem("test-detached", f"{case.name} calls {shadow}() of the test file instead of the shipped function with this name")
-        vain = in_vain(case, body) or never_runs(case, body, text, masked, {name for one in chunks for name in one.names} | shared)
+        machines = {name for one in parts for name in one.names if MACHINE.search(one.masked)}
+        vain = in_vain(case, body) or never_runs(case, body, text, masked, {name for one in chunks for name in one.names} | shared, machines)
         if vain:
             return vain if isinstance(vain, Problem) else Problem("test-empty", f"{case.name} {vain}")
         return self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None) or careless(case, body, masked, visible)
@@ -478,11 +527,12 @@ class Judge:
 
     def detached(self, case, whole, masked, body, visible, shared, mocking):
         """Return a problem for a test that checks something else than the code of the project."""
-        if EVERYTHING in visible or OUTSIDE.search(whole) or not case.checked:
+        ours = case.path.endswith(".rs")
+        if EVERYTHING in visible or (OUTSIDE_RUST if ours else OUTSIDE).search(whole) or not case.checked:
             return None
         if REAL_CODE.search(masked) or case.path.endswith(".py") and "__file__" in masked:
             return None
-        plain, _, mocks = without_mocks(masked, whole) if mocking else (masked, whole, set())
+        plain, _, mocks = (masked, whole, set()) if not mocking else without_rust_mocks(masked, whole) if ours else without_mocks(masked, whole)
         used = set(NAME.findall(plain))
         reached = used & set(visible)
         if used & shared or READS.search(whole) and OF_PROJECT.search(whole):
@@ -526,6 +576,16 @@ def careless(case, body, masked, visible):
     return None
 
 
+RUST_MOCK = re.compile(r'\blet\s+(?:mut\s+)?(\w+)\s*(?::[^=;]+)?=\s*(?:\w+\s*::\s*)*Mock\w+\s*::\s*\w+\s*\(')
+
+
+def without_rust_mocks(masked, text):
+    """Blank what a test asks the mocks that mockall makes for it, and return (masked, text, names of the mocks)."""
+    names = set(RUST_MOCK.findall(masked))
+    plain = re.sub(rf'\b(?:{"|".join(sorted(names))})\s*\.\s*\w+', lambda match: re.sub(r'[^\n]', " ", match[0]), masked) if names else masked
+    return re.sub(r'\bMock[A-Z]\w*', lambda match: " " * len(match[0]), plain), text, names
+
+
 def nothing_there(case, masked):
     """Return the name of a computed list when all checks of a test look at its elements, and nothing says that it has any."""
     checks = [match.start() if hasattr(match, "start") else match[0] for match in outline_checks(case, masked)]
@@ -541,7 +601,7 @@ def nothing_there(case, masked):
     said = re.search(ASSIGNED.format(name=re.escape(name)), masked, re.MULTILINE)
     if not said or not re.search(r'\w\s*[({]', said[1]) or re.match(r'\s*(?:listOf|setOf|arrayOf|mapOf|sequenceOf|List\s*\(|\[|\()', said[1]) and not re.search(r'\bfilter|\bif\b|\bfor\b', said[1]):
         return ""
-    return "" if re.search(rf'\b{name}\s*\.\s*(?:size|count|length|isNotEmpty|isEmpty|first|last|single)\b|\blen\s*\(\s*{name}|\b{name}\s*\[', masked) else name
+    return "" if re.search(rf'\b{name}\s*\.\s*(?:size|count|length|len|isNotEmpty|isEmpty|is_empty|first|last|single)\b|\blen\s*\(\s*{name}|\b{name}\s*\[', masked) else name
 
 
 def asked_of_all(case):
@@ -591,6 +651,8 @@ def only_mocks(mocks, case, masked):
 def compared(case, masked):
     """Return [(offset, name of the check, [(masked, text)] of the values that it compares)] for the checks that are written in a test."""
     body, found = case.body, []
+    if case.path.endswith(".rs"):
+        return rust_compared(body, masked)
     if outline.suffix(case.path) == ".go":
         for match in re.finditer(r'\bif\s+(?:[^;{}\n]*;\s*)?([^;{}\n]+?)\s*!=\s*([^;{}\n]+?)\s*\{', masked):
             found.append((match.start(), "if", [(match[one], body[match.start(one):match.end(one)]) for one in (1, 2)]))
@@ -623,6 +685,24 @@ def compared(case, masked):
                 values = values[1:3] if len(unquoted) >= 2 or values[2] in unquoted and values[1] not in unquoted else values[:2]
             values = values[:2]
         found.append((match.start(), name, values))
+    return found
+
+
+def rust_compared(body, masked):
+    """Do the same for the macros of Rust; any other check has no values that somebody could compare."""
+    found = []
+    for match in RUST_CHECK.finditer(masked):
+        name, values = match["macro"], []
+        if name:
+            values = arguments(masked, body, match.end())[0]
+            if name.endswith("_eq"):
+                values = values[:2]
+            else:
+                values = values[:1] if name == "assert" else []
+                pair = re.fullmatch(r'\s*([^&|]+?)\s*==\s*([^&|]+?)\s*', values[0][0]) if values else None
+                values = [(pair[one], values[0][1][pair.start(one):pair.end(one)]) for one in (1, 2)] if pair else values
+        if not match["weak"] and not match["question"] and not match["maybe"]:
+            found.append((match.start(), name or "", values))
     return found
 
 
@@ -667,14 +747,15 @@ def checks_something(path, masked):
     ending = outline.suffix(path)
     if ending in JVM:
         return any(not match[0].startswith(("require", "check")) for match in jvm.CHECK.finditer(masked))
-    return ending != ".py" and bool(outline.LANGUAGES[ending].checks(masked, 0, len(masked)))
+    return ending != ".py" and any(kind != "weak" for _, kind in outline.LANGUAGES[ending].checks(masked, 0, len(masked)))
 
 
 def outline_checks(case, masked):
     ending = outline.suffix(case.path)
     if ending in JVM:
         return [match for match in jvm.CHECK.finditer(masked) if not match[0].startswith(("require", "check"))]
-    return [] if ending == ".py" else outline.LANGUAGES[ending].checks(masked, 0, len(masked))
+    found = [] if ending == ".py" else outline.LANGUAGES[ending].checks(masked, 0, len(masked))
+    return [check for check in found if check[1] != "weak"] or found
 
 
 def void(values, masked, case, same_object):
@@ -687,6 +768,8 @@ def void(values, masked, case, same_object):
             return "asks for a range that holds every number"
         if NEVER_NEGATIVE.search(shown) and not re.search(r'&&|\band\b', shown):
             return "only checks that a number of things is not negative"
+        if EITHER.fullmatch(shown):
+            return "is content with every result"
         return "checks a constant" if CONSTANT.fullmatch(shown) and case.path.endswith(".py") else ""
     if len(values) != 2:
         return ""
@@ -722,7 +805,7 @@ def void(values, masked, case, same_object):
     return ""
 
 
-def never_runs(case, masked, text, whole, helpers):
+def never_runs(case, masked, text, whole, helpers, machines=frozenset()):
     """Return why the checks of a test may never run without anybody noticing, or ""."""
     checks = [match.start() if hasattr(match, "start") else match[0] for match in outline_checks(case, masked)]
     if case.asserts and not case.sure and not case.throws and not (case.path.endswith(".go")):
@@ -735,7 +818,7 @@ def never_runs(case, masked, text, whole, helpers):
     assumed = [(re.fullmatch(r'(\w+)\s*(?:==|>|<|>=|<=)\s*[\w.]+', value.strip()) or [None, value.strip()])[1] for value in assumed]
     if case.path.endswith(JVM) and any(NAME.fullmatch(value) and value in asked and not CONSTANT.fullmatch(value) for value in assumed):
         return "skips itself when the result that it checks is wrong"
-    left = first_leaving(masked)
+    left = first_leaving(masked, machines) if not case.path.endswith(".rs") else next(((match.start(), asks_machine(masked, match.start(), machines)) for match in LEAVE.finditer(masked)), (-1, False))
     if case.signs.get("leaves") and all(offset > left[0] >= 0 for offset in checks):
         return Problem("test-empty", f"{case.name} {'does nothing on some machines and passes there; an assumption would show that it was skipped' if left[1] else 'may end before it checks anything'}", not left[1], True)
     held = [holding(masked, offset, helpers) for offset in checks]
@@ -748,18 +831,18 @@ def never_runs(case, masked, text, whole, helpers):
     return ""
 
 
-def first_leaving(masked):
+def first_leaving(masked, machines=frozenset()):
     """Return (where a test first leaves without a word, whether it asks the machine before that)."""
     for match in re.finditer(r'\breturn(?:@(\w+)|(?![\w@]))(?![ \t]*[\w("\[])', masked):
         # return@forEach goes on with the next one
         if not match[1] or re.match(rf'\s*=\s*(?:\w+\s*\.\s*)*{match[1]}\b', masked):
-            return match.start(), asks_machine(masked, match.start())
+            return match.start(), asks_machine(masked, match.start(), machines)
     return -1, False
 
 
-def asks_machine(masked, offset):
-    """Whether the lines right in front of an offset depend on the machine or on how the tests were started."""
-    known = set()
+def asks_machine(masked, offset, machines):
+    """Whether the lines right in front of an offset depend on the machine or on how the tests were started, also through helpers that ask it."""
+    known = set(machines)
     for _ in range(3):
         known |= {match[1] for match in re.finditer(r'\b(\w+)\s*(?::[^=\n]+)?=(?!=)([^\n]*)', masked[:offset]) if MACHINE.search(match[2]) or known & set(NAME.findall(match[2]))}
     lines = masked[:offset].rsplit("\n", 3)[-3:]

@@ -6,6 +6,7 @@ import json
 import re
 import tomllib
 
+from . import rust
 from .config import CODE, key_matches, matches
 from .elsewhere import Elsewhere
 from .filters import RUNS_TESTS, apart, filtered_before, no_longer_apart, option
@@ -24,12 +25,15 @@ WORKFLOW = re.compile(r'^\.github/(?:workflows|actions)/.*\.ya?ml$')
 STARTERS = re.compile(r'^\.github/(?:workflows/[^/]*\.ya?ml|actions/.*\.ya?ml|scripts/(?!test_).*\.(?:py|sh|gradle))$|^(?:.*/)?(?:Makefile|[Jj]ustfile|package\.json|tox\.ini|noxfile\.py)$')
 BUILD_FILES = re.compile(
     r'\.gradle(?:\.kts)?$|(?:^|/)(?:build-logic|buildSrc)/.*\.kts?$|gradle\.properties$|(?:^|/)lint[\w-]*\.xml$|(?:^|/)pom\.xml$|\.ya?ml$|'
-    r'(?:^|/)(?:package\.json|pyproject\.toml|setup\.cfg|setup\.py|tox\.ini|pytest\.ini|noxfile\.py|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|Cargo\.toml|\.?config/nextest\.toml)$|'
+    r'(?:^|/)(?:package\.json|pyproject\.toml|setup\.cfg|setup\.py|tox\.ini|pytest\.ini|noxfile\.py|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|Cargo\.toml|\.?config/nextest\.toml|\.?clippy\.toml)$|'
     r'(?:^|/)(?:GNUm|M|m)akefile$|(?:^|/)[Jj]ustfile$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|karma|eslint)\.[\w.]*(?:config|conf|workspace)[\w.]*$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|eslint)\.config\.\w+$|'
     r'(?:^|/)\.(?:eslintrc|mocharc|nycrc|c8rc|stryker\.conf)[\w.]*$|(?:^|/)tsconfig[\w.-]*\.json$|^(?:ci|scripts?|\.github/scripts|\.circleci|\.buildkite)/[\w./-]*\.(?:sh|bash|py|ya?ml)$|(?:^|/)Jenkinsfile$|(?:^|/)Package\.swift$')
 # Settings that a tool reads by itself as soon as they are there
 FOUND_BY_TOOLS = re.compile(r'(?:^|/)(?:pytest\.ini|tox\.ini|setup\.cfg|pyproject\.toml|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|lint[\w-]*\.xml|tsconfig[\w.-]*\.json|'
                             r'\.(?:eslintrc|mocharc|nycrc|c8rc)[\w.]*|(?:jest|vitest|vite|playwright|cypress|karma|eslint)\.(?:config|conf|workspace)\.\w+)$')
+CARGO, NEXTEST = re.compile(r'(?:^|/)Cargo\.toml$'), re.compile(r'(?:^|/)\.?config/nextest\.toml$')
+# What clippy allows as long as clippy.toml says nothing else
+CLIPPY = {"cognitive-complexity-threshold": 25, "too-many-arguments-threshold": 7, "too-many-lines-threshold": 100, "type-complexity-threshold": 250, "excessive-nesting-threshold": 0}
 # (what it looks like, what it does, where it means that; None is everywhere)
 RELAXING = (
     (re.compile(r'\bcontinue-on-error:\s*(?:true|\$\{\{)'), "lets a failing step pass", YAML),
@@ -64,6 +68,13 @@ RELAXING = (
     (re.compile(r'(?<![\w-])--(?:update-?[sS]napshots?|snapshot-update|update-goldens?)\b|\b(?:jest|vitest|playwright\s+test)\b[^\n|;&]*?\s-u\b|\bUPDATE_(?:SNAPSHOTS?|GOLDENS?)\s*[:=]\s*["\']?(?:1|true|all)|'
                 r'\brecord(?:Paparazzi|Roborazzi)\w*|\broborazzi\.test\.record=true'), "records the expected results anew instead of comparing with them", YAML),
     (re.compile(r'(?<![\w-])--no-verify\b'), "skips the hooks", None),
+    (re.compile(r'\bcargo\b[^\n|;&]*?\s(?:test|nextest)\b[^\n|;&]*?\s(?:--(?:skip|exclude)[= ]|(?:-E|--filter(?:set|-expr))[= ]?\s*\\?["\']?\s*not\b)[^\n|;&]*'), "leaves tests out", None),
+    (re.compile(r'\bcargo\b[^\n|;&]*?\s(?:test|nextest)\b[^\n|;&]*?\s--(?:lib|bins?|test|example)\b(?:[= ][\w*-]+)?'), "runs only some tests", YAML),
+    (re.compile(r'\bcargo\b[^\n|;&]*?\s(?:test|nextest)\b[^\n|;&]*?\s--no-run\b'), "compiles the tests and does not run them", None),
+    (re.compile(r'--no-tests[= ](?:pass|warn)\b'), "passes without a single test", None),
+    (re.compile(r'^\s*default-filter\s*=\s*["\']+\s*not\b.*', re.MULTILINE), "leaves tests out", NEXTEST),
+    (re.compile(r'^\s*(?:test|autotests)\s*=\s*false\b', re.MULTILINE), "leaves tests out", CARGO),
+    (re.compile(r'^\s*[\w:"-]+\s*=\s*(?:\{[^}\n]*\blevel\s*=\s*)?"allow"', re.MULTILINE), "switches a lint off", CARGO),
     (re.compile(r'\bignore_errors\s*=\s*[Tt]rue|\bignore_missing_imports\s*=\s*[Tt]rue|\bstrict["\']?\s*[:=]\s*[Ff]alse|\bnoImplicitAny["\']?\s*:\s*false|\bstrictNullChecks["\']?\s*:\s*false'),
      "makes the type check less strict", re.compile(r'\.(?:ini|cfg|toml|json)$')),
 )
@@ -96,6 +107,7 @@ HARMLESS = re.compile(r'node_modules|\bdist\b|\bbuild\b')
 # Uploads and clients try again too; only a test tool that does so hides a failing test
 GENERAL_RETRY = re.compile(r'\b(?:maxRetries|--retries|--retry-failed)\b|--retries\b|--retry-failed\b')
 TEST_TOOL = re.compile(r'test|jest|mocha|playwright|cypress|cargo|gradle', re.IGNORECASE)
+RUST_FRAME = re.compile(r'#!?\[[^\]]*\](?=\s*(?:mod|use)\b)|\b(?:pub(?:\([^)]*\))?\s+)?(?:mod\s+\w+\s*(?:;|\{(?:\s*\})?)|use\s[^;]*;)|^[ \t]*\}[ \t]*$', re.MULTILINE)
 PROSE = re.compile(r'(?:^|/)(?:README|CHANGELOG|LICENSE)[^/]*$|\.(?:md|rst|adoc)$')
 FILTERS = ("leaves tests out", "runs only some tests", "leaves emulator tests out")
 QUOTED = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
@@ -222,7 +234,12 @@ def thresholds(path, text):
     text = INSTALLED.sub("", text)
     if not GRADLE.search(path):
         text = "\n".join(line if TEST_TOOL.search(line) else GENERAL_RETRY.sub("", line) for line in text.split("\n"))
+    if NEXTEST.search(path):
+        text = re.sub(r'^(\s*)retries\s*=\s*(?:\{[^}\n]*?\bcount\s*=\s*)?(?=\d)', r'\1maxRetries = ', text, flags=re.MULTILINE)
     found = {}
+    if path.endswith("clippy.toml"):
+        written = dict(re.findall(r'^\s*([\w-]+)\s*=\s*(\d+)', text, re.MULTILINE))
+        found = {name: [float(written.get(name, default))] for name, default in CLIPPY.items()}
     for name, pattern, _, _ in THRESHOLDS:
         numbers = [float(next(filter(None, match.groups()))) for match in pattern.finditer(text)]
         if numbers:
@@ -261,8 +278,8 @@ def loosened(files):
     A limit that only moved to another file is neither lost nor new, but it may have changed on the way. Each one takes the place of a single other.
     """
     found = []
-    for name, _, higher, missing_is_zero in THRESHOLDS + tuple((name, None, False, False) for name in sorted(
-            {name for was, now in files.values() for name in {**was, **now} if name.startswith("coverage floor for ")})):
+    for name, _, higher, missing_is_zero in THRESHOLDS + tuple((name, None, name in CLIPPY, False) for name in sorted(
+            {name for was, now in files.values() for name in {**was, **now} if name.startswith("coverage floor for ") or name in CLIPPY})):
         left = {path: without_equal(was.get(name, []), now.get(name, [])) for path, (was, now) in files.items()}
         for lost, _ in left.values():
             for number in list(lost):
@@ -565,15 +582,16 @@ def substance(path, text):
             return "" if all(isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) for node in tree.body) else ast.dump(tree)
         except (SyntaxError, ValueError, RecursionError, MemoryError):
             pass
-    if path.endswith(JVM):
-        text = "".join(" " if shown == " " else character for character, shown in zip(text, mask(text)))
+    if path.endswith((*JVM, ".rs")):
+        text = "".join(" " if shown == " " else character for character, shown in zip(text, (rust.mask if path.endswith(".rs") else mask)(text)))
+        # An empty module and an import are no test yet
+        text = RUST_FRAME.sub(" ", text) if path.endswith(".rs") else text
     elif path.endswith((".py", ".sh", ".yml", ".yaml", ".toml", ".rb")):
         text = "\n".join(map(uncommented, text.split("\n")))
     elif CODE.search(path):
         text = without_comments("a.js", text)
     # Spaces only matter inside of a text
     return " ".join(text.split()) + "\0".join(QUOTED.findall(text)) if text.strip() else ""
-
 
 
 def tests_something(repository, config, old, new):
@@ -590,7 +608,7 @@ def together(repository, config, title):
     paths = [new or old for old, new in repository.changes]
     code = [path for path in paths if config.is_product(path)]
     # Whatever starts NeriGuard, and its settings, judge this change
-    judges = [path for path in paths if path == "neriguard.toml" or any(matches(path, one) for one in config.gates)
+    judges = [path for path in dict.fromkeys(map(rust.file_of, paths)) if path == "neriguard.toml" or any(matches(path, one) for one in config.gates)
               or WORKFLOW.search(path) and "neriguard" in (repository.before(path) or "").lower()]
     found = []
     if code and judges:

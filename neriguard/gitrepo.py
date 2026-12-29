@@ -3,6 +3,8 @@
 import re
 import subprocess
 
+from . import rust
+
 
 # Text that some rule reads; everything else is only known by its name
 READ = re.compile(r'\.(?:kts?|java|swift|cpp|cc|cxx|c|h|hpp|m|mm|go|rs|py|[cm]?[jt]sx?|vue|svelte|rb|php|cs|scala|dart|xml|json|ya?ml|toml|gradle|properties|cfg|ini|sh|bash|mk|snap|ambr)$|'
@@ -33,10 +35,10 @@ def merge_base(root, base, head):
 class Repository:
     """The changes between two commits, and the text of any file in either."""
 
-    def __init__(self, root, base, head, more=lambda path: False):
-        """more tells which files to read besides the known kinds of text."""
-        self.root, self.base, self.head, self.more = root, commit_of(root, base), commit_of(root, head), more
-        self.cache, self.trees = {}, {}
+    def __init__(self, root, base, head, more=lambda path: False, mixed=lambda path: False):
+        """more tells which files to read besides the known kinds of text, and mixed which ones to give out as two, because their tests stand in them (see rust.py)."""
+        self.root, self.base, self.head, self.more, self.mixed = root, commit_of(root, base), commit_of(root, head), more, mixed
+        self.cache, self.trees, self.known, self.split = {}, {}, {}, {}
         raw = self.git("diff", "--no-ext-diff", "--no-textconv", "--name-status", "-M", "-z", self.base, self.head).split("\0")
         # (path before, path after); one of them is None for an added or deleted file
         self.changes, index = [], 0
@@ -50,6 +52,9 @@ class Repository:
                 index += 2
             self.changes.append((None if status in "AC" else old, None if status == "D" else new))
         self.load([(commit, path) for change in self.changes for commit, path in zip((self.base, self.head), change) if path and self.readable(path)])
+        # The changes of whole files; the rules mostly want the ones of the code and of the tests in them
+        self.files = self.changes
+        self.changes = [part for change in self.files for part in self.taken_apart(change)]
 
     def git(self, *arguments):
         return run_git(self.root, *arguments)
@@ -85,8 +90,48 @@ class Repository:
         """Return the text of a file in a commit, or None when it is not there."""
         if path is None:
             return None
+        file = rust.file_of(path)
+        self.load([(commit, file)])
+        text = self.cache[(commit, file)]
+        return text if text is None or not self.mixed(file) else self.halves(commit, file)[path != file]
+
+    def whole(self, commit, path):
+        """Return the text of a file as it stands there, also when it is given out as two."""
+        self.load([(commit, path)] if path else [])
+        return self.cache[(commit, path)] if path else None
+
+    def halves(self, commit, path):
+        """Return (what ships, what only tests it) of a file that may hold both."""
+        key = (commit, path)
+        if key not in self.split:
+            text = self.cache[key]
+            self.split[key] = (rust.blank(text, " "), text) if self.for_tests(commit, path) else rust.split(text)
+        return self.split[key]
+
+    def for_tests(self, commit, path, depth=0):
+        """Whether the file that declares a module only does so for the tests."""
+        files, name = rust.parents(path)
+        files = [one for one in files if one != path and one in self.names(commit)]
+        self.load([(commit, one) for one in files])
+        declared = [(one, rust.modules(self.cache[(commit, one)] or "").get(name)) for one in files]
+        return any(said is not None and (any(map(rust.only_tests, said)) or depth < 5 and self.for_tests(commit, one, depth + 1)) for one, said in declared)
+
+    def parts(self, commit, path):
+        """Return [(name, lines)] of the code and of the tests in a file; a part that says nothing has no name."""
+        if path is None or not self.mixed(path):
+            return [(None, []), (path, [])]
         self.load([(commit, path)])
-        return self.cache[(commit, path)]
+        if self.cache[(commit, path)] is None:
+            return [(path, []), (None, [])]
+        lines = [rust.written(half) for half in self.halves(commit, path)]
+        return [(name if said else None, said) for name, said in zip((path, rust.tests_of(path)), lines)]
+
+    def taken_apart(self, change):
+        """Return the changes that a changed file stands for: one of the code, one of the tests in it, or both."""
+        if not any(path and self.mixed(path) for path in change):
+            return [change]
+        sides = zip(self.parts(self.base, change[0]), self.parts(self.head, change[1]))
+        return [(old, new) for (old, before), (new, after) in sides if old != new or before != after]
 
     def before(self, path):
         return self.read(self.base, path)
@@ -100,20 +145,37 @@ class Repository:
             self.trees[commit] = [name for name in self.git("ls-tree", "-r", "--full-tree", "--name-only", "-z", commit).split("\0") if name]
         return self.trees[commit]
 
+    def names(self, commit):
+        """Return the same as a set."""
+        if commit not in self.known:
+            self.known[commit] = set(self.tree(commit))
+        return self.known[commit]
+
     def matching(self, commit, wanted):
         """Return {path: text} of the files whose name passes the test wanted."""
         names = [name for name in self.tree(commit) if wanted(name)]
         self.load([(commit, name) for name in names])
         return {name: self.cache[(commit, name)] or "" for name in names}
 
+    def sources_with_tests(self, commit):
+        """Return the names under which this commit has tests inside of other files."""
+        names = [name for name in self.tree(commit) if self.mixed(name)]
+        self.load([(commit, name) for name in names])
+        return [rust.tests_of(name) for name in names if self.cache[(commit, name)] and self.halves(commit, name)[1].strip()]
+
     def lines_with(self, *words):
         """Return [(path, line)] of the new commit that contain one of these words."""
         # One expression for all words: git goes through a file once per pattern
         expression = r"(^|[^[:alnum:]_])(" + "|".join(re.sub(r'([][\\.^$*+?(){}|])', r'\\\1', word) for word in sorted(words)) + r")($|[^[:alnum:]_])"
-        done = subprocess.run(["git", "-C", str(self.root), "grep", "-zE", "-I", "-e", expression, self.head], capture_output=True)
+        done = subprocess.run(["git", "-C", str(self.root), "grep", "-nzE", "-I", "-e", expression, self.head], capture_output=True)
         found = []
         for line in done.stdout.decode("utf-8", "replace").splitlines():
-            name, separator, text = line.partition("\0")
+            name, _, rest = line.partition("\0")
+            number, separator, text = rest.partition("\0")
             if separator:
-                found.append((name.partition(":")[2], text))
-        return found
+                found.append((name.partition(":")[2], int(number), text))
+        mixed = {path for path, _, _ in found if self.mixed(path)}
+        self.load([(self.head, path) for path in mixed])
+        # A line that only the tests have is blank in the code
+        shipped = {path: self.halves(self.head, path)[0].split("\n") for path in mixed if self.cache[(self.head, path)]}
+        return [(rust.tests_of(path) if path in shipped and not shipped[path][number - 1].strip() else path, text) for path, number, text in found]

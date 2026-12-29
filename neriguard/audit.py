@@ -8,6 +8,7 @@ import multiprocessing
 from .check import settings_at
 from .findings import Finding
 from .gitrepo import Repository
+from .rust import file_of
 from .testsuite import SOURCES, cases
 from .worthless import JVM, Judge
 
@@ -19,7 +20,7 @@ JUDGES = {}
 def judge_of(root, commit, config):
     key = (str(root), commit, config.digest)
     if key not in JUDGES:
-        JUDGES[key] = Judge(Repository(root, commit, commit), commit, config)
+        JUDGES[key] = Judge(Repository(root, commit, commit, mixed=config.mixed), commit, config)
     return JUDGES[key]
 
 
@@ -27,7 +28,7 @@ def look_at(job):
     """Return (number of tests, [Finding]) of some test files."""
     root, commit, config, paths = job
     judge = judge_of(root, commit, config)
-    judge.repository.load([(commit, path) for path in paths])
+    judge.repository.load([(commit, file_of(path)) for path in paths])
     count, found = 0, []
     for path in paths:
         tests = cases(path, judge.repository.read(commit, path) or "", config.switched_off, config.collected(path))
@@ -35,16 +36,16 @@ def look_at(job):
         for case in tests:
             problem = None if case.off else judge.problem(case, tests)
             if problem:
-                found.append(Finding(problem.rule, path, case.line, problem.text, problem.decide))
+                found.append(Finding(problem.rule, file_of(path), case.line, problem.text, problem.decide))
     return count, found
 
 
 def audit(root, commit, config=None, jobs=4):
     """Return (number of tests, findings) for all test files of a commit."""
     config = config or settings_at(root, commit)
-    repository = Repository(root, commit, commit)
+    repository = Repository(root, commit, commit, mixed=config.mixed)
     commit = repository.head
-    paths = [path for path in sorted(repository.tree(commit)) if path.endswith(SOURCES) and config.is_test(path) and not config.ignored(path)]
+    paths = [path for path in sorted([*repository.tree(commit), *repository.sources_with_tests(commit)]) if path.endswith(SOURCES) and config.is_test(path) and not config.ignored(path)]
     size = max(1, min(40, len(paths) // jobs + 1))
     work = [(root, commit, config, paths[first:first + size]) for first in range(0, len(paths), size)]
     if jobs == 1 or len(work) < 2:

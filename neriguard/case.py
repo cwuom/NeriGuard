@@ -14,7 +14,7 @@ LONG, SAME_LONG_TEST = 400, 0.8
 # So many combinations are only compared within one file
 MANY = 250_000
 # A test that is only skipped on some machines still runs on the others
-SOMETIMES = re.compile(r'^(?:skip(?:If|Unless|if)|runIf|(?:Enabled|Disabled)\w*(?:If|On|For)\w*|importorskip)')
+SOMETIMES = re.compile(r'^(?:only runs with|skip(?:If|Unless|if)|runIf|(?:Enabled|Disabled)\w*(?:If|On|For)\w*|importorskip)')
 # What makes assertions void, counted in the test itself and in the helpers of the same file that it uses
 SIGNS = {"caught": "now catches its own failures", "leaves": "may now end before its checks", "always_true": "compares a value with itself"}
 

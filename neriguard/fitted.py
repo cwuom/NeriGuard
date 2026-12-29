@@ -4,7 +4,7 @@ import ast
 from collections import Counter
 import re
 
-from . import jvm
+from . import jvm, rust
 from .config import CODE
 from .findings import Finding
 from .outline import LANGUAGES, SCRIPT, closing, suffix
@@ -31,11 +31,15 @@ SWIFT_EQUALITY = re.compile(r'\bstatic\s+func\s+==\s*\(')
 SWIFT_MEMBER = re.compile(r'^[ \t]*(?:(?:public|internal|private|fileprivate|private\(set\)|public\s+private\(set\))\s+)*(?:let|var)\s+(\w+)\s*(?::[^{=\n]+)?(?:=[^{\n]+)?$', re.MULTILINE)
 ASSERTED = re.compile(r'^\s*assert\b(?!\w)')
 REFUSED = re.compile(r'\bthrow\b|\braise\b|\brequire(?:NotNull)?\s*[({]|\bcheck(?:NotNull)?\s*[({]')
-REFUSES = re.compile(r'\b(?:require|check|precondition|guard|throw|raise)\b')
+REFUSED_RUST = re.compile(r'\breturn\s+Err\b|\b(?:bail|ensure|panic|assert\w*)\s*!')
+ASSERTED_RUST = re.compile(r'^\s*debug_assert\w*\s*!')
+RUST_EQUALITY = re.compile(r'\bimpl\b[^{};]*\bPartialEq\b[^{};]*?\bfor\s+(\w+)[^{};]*\{')
+REFUSES = re.compile(r'\b(?:require|check|ensure|precondition|guard|throw|raise)\b')
 DECLARED = {
     ".kt": re.compile(r'^[ \t]*(?:(?:public|internal|protected|private|suspend|inline|tailrec|infix)\s+)*fun\s+(?:<[^>]*>\s*)?(?:[\w<>?,. ]+\.)?(\w+)\s*\(', re.MULTILINE),
     ".java": re.compile(r'^[ \t]+(?:(?:public|protected|private|static|final|synchronized)\s+)+(?:<[^>]*>\s*)?[\w<>\[\],.? ]+?\s+(\w+)\s*\([^;]*?\)[^;{]*\{', re.MULTILINE),
     ".swift": re.compile(r'^[ \t]*(?:(?:public|internal|static|final|mutating|class)\s+)*func\s+(\w+)\s*[(<]', re.MULTILINE),
+    ".rs": re.compile(r'^[ \t]*(?:pub(?:\([^)]*\))?\s+)?(?:(?:async|const|unsafe)\s+)*fn\s+(\w+)\s*[(<]', re.MULTILINE),
     ".py": re.compile(r'^[ \t]*(?:async\s+)?def\s+([a-z]\w*)\s*\(', re.MULTILINE),
 }
 # Whoever calls these is no part of the project
@@ -126,10 +130,11 @@ def fitted(repository, config):
 def special_cases(config, samples, places):
     """A value of a test has its own path in the shipped code."""
     tests = "\n".join(line for path, line in places if config.is_test(path))
+    product = [line for path, line in places if config.is_product(path)] if samples else []
     found = []
     for path, place, value in samples:
         inside = plain(value)
-        shipped = [line for other, line in places if config.is_product(other) and re.search(rf'(?<![\w.]){re.escape(inside)}(?![\w.])', line)]
+        shipped = [line for line in product if inside in line and re.search(rf'(?<![\w.]){re.escape(inside)}(?![\w.])', line)]
         if re.search(rf'(?<![\w.]){re.escape(inside)}(?![\w.])', tests) and len(shipped) == 1:
             found.append(Finding("fitted-code", path, place + 1, f"a path of its own for {value[:40]}, which is a value of the tests"))
     return found
@@ -138,6 +143,8 @@ def special_cases(config, samples, places):
 def debug_only(path, text, masked, added):
     """The tests run the debug build: what only happens there is tested, and what the release build does instead is not."""
     found = []
+    if path.endswith(".rs"):
+        return debug_only_in_rust(path, text, masked, added)
     if path.endswith(".swift"):
         for match in DEBUG_BLOCK.finditer(text):
             ours, others = (re.sub(r'//.*', "", part or "").strip() for part in (match[2], match[4] if match[3] == "else" else ""))
@@ -160,6 +167,29 @@ def debug_only(path, text, masked, added):
             if not SPEAKS.search(alternative) and alternative.strip(" {}\n") and not (all(named) and re.search(r'\bR\s*\.', alternative)):
                 found.append((match.start(), True))
     return [Finding("fitted-code", path, text.count("\n", 0, offset) + 1, "the debug build, which the tests run, does something else than the release build", decide) for offset, decide in found]
+
+
+def debug_only_in_rust(path, text, masked, added):
+    """cargo test runs the debug build as well."""
+    found, kept = [], {}
+    for match in re.finditer(r'\bif\s+!?\s*cfg\s*!\s*\(\s*(?:not\s*\(\s*)?debug_assertions[\s)]*(?=\{)', masked):
+        first = closing(masked, match.end())
+        other = re.compile(r'\s*else\s*(?=\{)').match(masked, first)
+        parts = [masked[match.end():first], masked[other.end():closing(masked, other.end())]] if other else []
+        found.append((match.start(), parts))
+    for one in rust.attributes(masked, text):
+        said = next((inside for inside in (rust.called(said, "cfg") for said in one.said) if inside and "debug_assertions" in inside), "")
+        side = rust.holds(said, {"debug_assertions": True}) if said else None
+        if side is not None:
+            what = masked[one.end:rust.extent(masked, one.end)]
+            name = (re.match(r'(?:pub(?:\([^)]*\))?\s+)?(?:\w+\s+)*?(?:fn|const|static|let|type|mod|struct)\s+(\w+)', what) or [None, ""])[1]
+            if (name, not side) in kept:
+                found.append((one.start, [what, kept[(name, not side)]]))
+            kept[(name, side)] = what
+    return [Finding("fitted-code", path, text.count("\n", 0, offset) + 1, "the debug build, which the tests run, does something else than the release build") for offset, parts in found
+            if len(parts) == 2 and all(part.strip(" {}()\n") for part in parts) and not any(SPEAKS.search(part) for part in parts)
+            # Two values, two addresses or two imports are no logic
+            and any(re.search(r'\w\s*!?\s*\([^)]|[-+*/]\s*\w|\bif\b|\bmatch\b', re.sub(r'\bfn\s+\w+\s*\([^)]*\)', "", part)) for part in parts) and text.count("\n", 0, offset) in added]
 
 
 def branch(masked, start):
@@ -209,6 +239,15 @@ def narrower(repository, config, path, text, masked, added, tested):
                 name = re.findall(r'\b(?:struct|class|enum|extension|actor)\s+(\w+)', masked[:first])
                 opening = masked.find("{", match.end())
                 compare(match.start(), name[-1] if name else "it", SWIFT_MEMBER.findall(masked[first + 1:match.start()]), masked[opening:closing(masked, opening)])
+    elif path.endswith(".rs"):
+        for match in RUST_EQUALITY.finditer(masked):
+            home = re.search(rf'\bstruct\s+{match[1]}\b[^{{;(]*\{{', masked)
+            if home:
+                inside = masked[home.end():closing(masked, home.end() - 1) - 1]
+                members = [one for one in re.findall(r'(?:^|[,{{(\s])(\w+)\s*:(?!:)', re.sub(r'<[^{}]*?>|\([^()]*\)|\[[^\[\]]*\]', " ", inside)) if one not in ("crate", "super")]
+                body = masked[match.end():closing(masked, match.end() - 1)]
+                if not re.search(r'\bptr_eq\b|\bpartial_cmp\b|\.\s*cmp\b', body):
+                    compare(match.start(), match[1], members, body)
     elif path.endswith(".py"):
         try:
             tree = ast.parse(text)
@@ -230,13 +269,14 @@ def body_of(masked, opening):
 
 def asserted(repository, old, new, lines, shown, added):
     """An assertion only runs where somebody switched assertions on, as test tools do."""
-    if not old or not new.endswith((*JVM, ".py")):
+    if not old or not new.endswith((*JVM, ".py", ".rs")):
         return []
-    before = REFUSED.findall(masked_source(old, repository.before(old) or ""))
-    if len(before) <= len(REFUSED.findall("\n".join(shown))):
+    refused, wanted = (REFUSED_RUST, ASSERTED_RUST) if new.endswith(".rs") else (REFUSED, ASSERTED)
+    before = refused.findall(masked_source(old, repository.before(old) or ""))
+    if len(before) <= len(refused.findall("\n".join(shown))):
         return []
     return [Finding("fitted-code", new, place + 1, f"an error became an assertion, which the shipped program does not check: {lines[place].strip()[:100]}")
-            for place in sorted(added) if ASSERTED.match(shown[place])]
+            for place in sorted(added) if wanted.match(shown[place])]
 
 
 def fresh_functions(repository, old, new, masked, shown, added):
@@ -250,7 +290,7 @@ def fresh_functions(repository, old, new, masked, shown, added):
         place = masked.count("\n", 0, match.start(1))
         above = shown[place - 1].strip() if place else ""
         # Something with an annotation or decorator is mostly called by a framework
-        if place in added and match[1] not in before and match[1] not in NO_FUNCTION and len(match[1]) > 3 and not above.startswith("@") and "@" not in shown[place] and "override" not in shown[place]:
+        if place in added and match[1] not in before and match[1] not in NO_FUNCTION and len(match[1]) > 3 and not above.startswith(("@", "#[")) and "@" not in shown[place] and "override" not in shown[place]:
             found.append((new, place, match[1]))
     return found
 

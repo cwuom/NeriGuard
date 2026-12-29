@@ -1,4 +1,4 @@
-"""Read the tests of JavaScript, TypeScript, Go and Swift sources from their outline.
+"""Read the tests of JavaScript, TypeScript, Go, Swift and Rust sources from their outline.
 
 These readers know less than the ones for Kotlin, Java and Python: they follow helpers of the same file, but not
 values, types or imports. docs/limits.md lists what that means.
@@ -6,12 +6,13 @@ values, types or imports. docs/limits.md lists what that means.
 
 from bisect import bisect_right
 from collections import Counter, defaultdict
-from dataclasses import dataclass
 from math import prod
-from typing import Callable
 import re
 
+from . import rust
 from .case import Case, reached, through_helpers
+from .language import Function, Language, blank, closing, elements, suffix
+from .rust_tests import RUST
 from .source import mask, match_braces
 
 
@@ -19,7 +20,6 @@ SCRIPT = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts")
 TOKEN = re.compile(r'//|/\*|["\'`{}/]')
 BEFORE_REGEX = re.compile(r'(?:^|[(,=:\[!&|?{};+\-*%~^<>\n]|\b(?:return|typeof|case|in|of|delete|void|throw|new|do|else|yield|await))\s*$')
 REGEX_LITERAL = re.compile(r'/(?![/*])(?:[^\\/\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*')
-BRACKET = re.compile(r'[(){}\[\]]')
 NAMED_BEFORE = re.compile(r'(\w+)\s*$')
 
 SCRIPT_TEST = re.compile(r'(?<![\w.$])(?P<word>[xf]?(?:it|test|specify)|[xf]?describe|[xf]?context|suite)(?P<parts>(?:\s*\.\s*\w+)*)\s*(?=[(`<])')
@@ -59,14 +59,6 @@ DECLARED = {
     ".swift": re.compile(r'\b(?:func|class|struct|enum|protocol|actor|let|var|typealias)\s+(\w{4,})'),
 }
 SCRIPT_DECLARED = re.compile(r'^\s{0,4}(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(?:function\s*\*?|class|const|let|var|interface|type|enum)\s+([\w$]{4,})', re.MULTILINE)
-
-
-def suffix(path):
-    return path[path.rfind("."):] if "." in path.rsplit("/", 1)[-1] else ""
-
-
-def blank(segment, by="_"):
-    return re.sub(r'[^\n]', by, segment)
 
 
 def mask_script(text, script=True):
@@ -144,37 +136,6 @@ def mask_script(text, script=True):
     return "".join(out)[:size]
 
 
-def closing(masked, start):
-    """Return the end of the bracket that opens at start."""
-    depth = 0
-    for match in BRACKET.finditer(masked, start):
-        depth += 1 if match[0] in "({[" else -1
-        if depth <= 0:
-            return match.end()
-    return len(masked)
-
-
-def elements(masked, start, end):
-    """Count the comma-separated elements between two offsets, or None when a spread makes their number unknown."""
-    count, depth, filled = 0, 0, False
-    index = start
-    while index < end:
-        character = masked[index]
-        if character in "({[":
-            depth += 1
-        elif character in ")}]":
-            depth -= 1
-        elif depth == 0 and masked.startswith("...", index):
-            return None
-        if character == "," and depth == 0:
-            count += filled
-            filled = False
-        elif not character.isspace():
-            filled = True
-        index += 1
-    return count + filled
-
-
 def conditions(masked, checks, block=re.compile(r'\bif\b')):
     """Return the offsets among checks that a condition may keep from running; of two sides the shorter one counts as certain."""
     skipped = set()
@@ -208,23 +169,6 @@ def conditions(masked, checks, block=re.compile(r'\bif\b')):
         else:
             skipped.update(max(certain, key=len))
     return skipped
-
-
-@dataclass(frozen=True)
-class Function:
-    """A test or helper: where its body starts and ends, and what is known from its header."""
-    name: str
-    start: int
-    body: int
-    end: int
-    test: bool = False
-    off: str = ""
-    rows: int | None = None
-    table: bool = False
-    # The type that a Swift test belongs to
-    scope: str = ""
-    # Where a Go example names its output, which is a check without a call
-    compares: int | None = None
 
 
 def literal(text, masked, start):
@@ -403,45 +347,9 @@ def swift_checks(masked, first, last):
     return found
 
 
-NEVER = re.compile(r'(?!)')
-
-
-@dataclass(frozen=True)
-class Language:
-    mask: Callable
-    functions: Callable
-    checks: Callable
-    skips: re.Pattern
-    always_true: re.Pattern
-    # Whether an `if` around a check may keep it from running; in Go the `if` is mostly the comparison itself
-    guarded: bool = True
-    # A block that catches the failure of an assertion in this language
-    catches: bool = False
-    expects_failure: re.Pattern = NEVER
-
-
-LANGUAGES = {
-    **dict.fromkeys(SCRIPT, Language(
-        mask_script, script_functions, script_checks,
-        skips=re.compile(r'\b(?:this|ctx|context|t|test)\.(?:skip|pending)\s*\(|(?<![\w.])pending\s*\('),
-        always_true=re.compile(r'\bexpect\s*\(\s*(true|false|\d+|\w+)\s*\)\s*\.\s*(?:toBe|toEqual|toStrictEqual)\s*\(\s*\1\s*\)|\bexpect\s*\(\s*true\s*\)\s*\.\s*toBeTruthy|'
-                               r'\bassert(?:\.ok|\.isTrue)?\s*\(\s*true\s*[,)]|\bassert\.\w*[eE]qual\s*\(\s*(\w+)\s*,\s*\2\s*[,)]'),
-        catches=True)),
-    ".go": Language(
-        lambda text: mask_script(text, script=False), go_functions, go_checks,
-        skips=re.compile(r'(?<![\w.])\w*[tT]\.Skip(?:f|Now)?\s*\('),
-        always_true=re.compile(r'\b(?:assert|require)\.(?:True\s*\(\s*\w+\s*,\s*true|False\s*\(\s*\w+\s*,\s*false|Equal\s*\(\s*\w+\s*,\s*(\w+)\s*,\s*\1)\s*[,)]'),
-        guarded=False),
-    ".swift": Language(
-        lambda text: mask(text, templates=False), swift_functions, swift_checks,
-        skips=re.compile(r'\bXCTSkip(?:If|Unless)?\s*\(|\.\s*enabled\s*\(\s*if\s*:'),
-        always_true=re.compile(r'\bXCTAssert(?:True)?\s*\(\s*true\s*[,)]|\bXCTAssertEqual\s*\(\s*(\w+)\s*,\s*\1\s*[,)]|#expect\s*\(\s*(?:true\s*\)|(\w+)\s*==\s*\2\s*\))'),
-        expects_failure=re.compile(r'\bXCTExpectFailure\b|\bwithKnownIssue\b')),
-}
 TRY = re.compile(r'\btry\s*(?=\{)')
 CATCH = re.compile(r'\s*catch\s*(?:\([^()]*\))?\s*(?=\{)')
 BARE_RETURN = re.compile(r'\breturn\s*(?:;|\n|(?=\}))')
-CALL = re.compile(r'(?<![\w$.])([\w$]+)\s*(?:<[^>()\n]*>)?\s*\(')
 OPENS_FUNCTION = re.compile(r'(?:=>|\bfunction\b[^{}]*|\bfunc\b[^{}]*)\s*$')
 
 
@@ -459,9 +367,9 @@ def swallowed(masked, first, last, offsets):
     return found
 
 
-def leaves(masked, function, pairs, last):
+def leaves(masked, function, pairs, offsets):
     """Count the bare returns that end a function itself, not an inner one, before its last check."""
-    count = 0
+    count, last = 0, max(offsets, default=function.body)
     for match in BARE_RETURN.finditer(masked, function.body, last):
         around = [first for first, end in pairs.items() if function.body < first < match.start() < end]
         count += not any(OPENS_FUNCTION.search(masked, max(function.body, first - 200), first) for first in around)
@@ -482,8 +390,29 @@ def certain_leaves(masked, function, pairs, offsets):
     return count
 
 
+LANGUAGES = {
+    **dict.fromkeys(SCRIPT, Language(
+        mask_script, script_functions, script_checks,
+        skips=re.compile(r'\b(?:this|ctx|context|t|test)\.(?:skip|pending)\s*\(|(?<![\w.])pending\s*\('),
+        always_true=re.compile(r'\bexpect\s*\(\s*(true|false|\d+|\w+)\s*\)\s*\.\s*(?:toBe|toEqual|toStrictEqual)\s*\(\s*\1\s*\)|\bexpect\s*\(\s*true\s*\)\s*\.\s*toBeTruthy|'
+                               r'\bassert(?:\.ok|\.isTrue)?\s*\(\s*true\s*[,)]|\bassert\.\w*[eE]qual\s*\(\s*(\w+)\s*,\s*\2\s*[,)]'),
+        leaving=leaves, conditional=conditions, catches=swallowed)),
+    ".go": Language(
+        lambda text: mask_script(text, script=False), go_functions, go_checks,
+        skips=re.compile(r'(?<![\w.])\w*[tT]\.Skip(?:f|Now)?\s*\('),
+        always_true=re.compile(r'\b(?:assert|require)\.(?:True\s*\(\s*\w+\s*,\s*true|False\s*\(\s*\w+\s*,\s*false|Equal\s*\(\s*\w+\s*,\s*(\w+)\s*,\s*\1)\s*[,)]'),
+        leaving=certain_leaves),
+    ".swift": Language(
+        lambda text: mask(text, templates=False), swift_functions, swift_checks,
+        skips=re.compile(r'\bXCTSkip(?:If|Unless)?\s*\(|\.\s*enabled\s*\(\s*if\s*:'),
+        always_true=re.compile(r'\bXCTAssert(?:True)?\s*\(\s*true\s*[,)]|\bXCTAssertEqual\s*\(\s*(\w+)\s*,\s*\1\s*[,)]|#expect\s*\(\s*(?:true\s*\)|(\w+)\s*==\s*\2\s*\))'),
+        leaving=leaves, conditional=conditions, expects_failure=re.compile(r'\bXCTExpectFailure\b|\bwithKnownIssue\b')),
+    ".rs": RUST,
+}
+
+
 def outline_cases(path, text):
-    """Return the tests of a JavaScript, TypeScript, Go or Swift source; helpers of the same file count as checks."""
+    """Return the tests of a JavaScript, TypeScript, Go, Swift or Rust source; helpers of the same file count as checks."""
     language = LANGUAGES[suffix(path)]
     masked = language.mask(text)
     functions = sorted(language.functions(text, masked), key=lambda one: one.start)
@@ -493,39 +422,45 @@ def outline_cases(path, text):
     starts = [0] + [match.end() for match in re.finditer(r'\n', masked)]
     helpers = {one.name for one in functions if not one.test}
     everything = [offset for offset, _ in language.checks(masked, 0, len(masked))]
-    calls_at = [(match.start(), match[1]) for match in CALL.finditer(masked) if match[1] in helpers]
-    guarded = conditions(masked, everything + [offset for offset, _ in calls_at]) if language.guarded else set()
+    calls_at = [(match.start(), match[1]) for match in language.call.finditer(masked) if match[1] in helpers]
+    guarded = language.conditional(masked, everything + [offset for offset, _ in calls_at])
     own, calls, always, signs, skips = defaultdict(Counter), {}, {}, defaultdict(Counter), Counter()
     # Checks whose failure comes out of a function, and the helpers that it calls where nothing catches a failure
-    heard, passed = Counter(), {}
+    heard, passed, held = Counter(), {}, []
     for number, one in enumerate(functions):
         key = one.name if not one.test else (number, one.name)
         # What stands in a helper inside this one counts where that helper is called
-        inner = [other for other in functions if other is not one and not other.test and one.body < other.start and other.end <= one.end]
+        inner = [other for other in functions[number + 1:] if not other.test and one.body < other.start and other.end <= one.end]
 
         def mine(offset):
             return one.body <= offset < one.end and not any(other.start <= offset < other.end for other in inner)
 
-        checks = [(offset, kind) for offset, kind in language.checks(masked, one.body, one.end) if mine(offset)] + [(one.compares, "exact")] * (one.compares is not None)
+        checks = [(offset, kind) for offset, kind in language.checks(masked, one.body, one.end) if mine(offset)] + [(one.compares, one.kind)] * (one.compares is not None)
+        weak, checks = sum(kind == "weak" for _, kind in checks), [check for check in checks if check[1] != "weak"]
         called = [(offset, name) for offset, name in calls_at if mine(offset) and name != one.name]
-        own[key] += Counter(checks=len(checks), sure=sum(offset not in guarded for offset, _ in checks),
+        own[key] += Counter(checks=len(checks), weak=weak, sure=sum(offset not in guarded for offset, _ in checks),
                            loose=sum(kind == "loose" for _, kind in checks), exact=sum(kind == "exact" for _, kind in checks))
         calls.setdefault(key, []).extend(name for _, name in called)
         always.setdefault(key, []).extend(name for offset, name in called if offset not in guarded)
-        offsets = [offset for offset, _ in checks]
-        last = max([*offsets, *(offset for offset, _ in called)], default=one.body)
+        held.append((key, one, [offset for offset, _ in checks], called))
+    # Helpers that check something, also through others
+    checking = {key for key, _, offsets, _ in held if offsets}
+    while more := {key for key, names in calls.items() if key not in checking and not checking.isdisjoint(names)}:
+        checking |= more
+    for key, one, offsets, called in held:
+        everywhere = offsets + [offset for offset, name in called if name in checking]
         source = masked[one.body:one.end]
-        silent, expected = swallowed(masked, one.body, one.end, offsets + [offset for offset, _ in called]) if language.catches else [], len(language.expects_failure.findall(source))
+        silent, expected = language.catches(masked, one.body, one.end, everywhere), len(language.expects_failure.findall(source)) + one.flips
         silent += [(one.body, one.end)] * bool(expected)
         heard[key] += sum(not any(first < offset < stop for first, stop in silent) for offset in offsets)
         passed.setdefault(key, []).extend(name for offset, name in called if not any(first < offset < stop for first, stop in silent))
         signs[key] += Counter(
             caught=len(silent) - bool(expected) + expected,
-            leaves=leaves(masked, one, pairs, last) if language.guarded else certain_leaves(masked, one, pairs, offsets + [offset for offset, _ in called]),
+            leaves=language.leaving(masked, one, pairs, everywhere),
             always_true=len(language.always_true.findall(source)))
         skips[key] += len(language.skips.findall(source))
     totals = {kind: through_helpers({key: counts[kind] for key, counts in own.items()}, always if kind == "sure" else calls)
-              for kind in ("checks", "sure", "loose", "exact")}
+              for kind in ("checks", "sure", "loose", "exact", "weak")}
     heard = through_helpers({key: heard[key] for key in own}, passed)
     file = {name: signs[name] for name in helpers if name in signs}
     found = []
@@ -534,10 +469,14 @@ def outline_cases(path, text):
             continue
         key = (number, one.name)
         counts = {kind: totals[kind][key] for kind in totals}
+        # A Rust test without any assertion still fails when something in it panics
+        if counts.pop("weak") and not counts["checks"]:
+            counts = {"checks": 1, "sure": 1, "loose": 1, "exact": 0}
+            heard[key] = 1
         run = frozenset(name for name in reached(calls[key], calls) if name in file)
         found.append(Case(
             name=one.name, path=path, line=bisect_right(starts, one.start), **counts, asserts=counts["checks"], checked=counts["checks"] > 0,
-            off=one.off, rows=one.rows, table=one.table, head=text[one.start:one.body], scope=one.scope, hushed=counts["checks"] > 0 and not heard[key], assumptions=skips[key] + sum(skips[name] for name in run), body=text[one.body:one.end],
+            off=one.off, rows=one.rows, rows_off=one.rows_off, table=one.table, head=text[one.start:one.body], scope=one.scope, hushed=counts["checks"] > 0 and not heard[key], assumptions=skips[key] + sum(skips[name] for name in run), body=text[one.body:one.end],
             signs=signs[key], file=file, helpers=run))
     return found
 
@@ -554,6 +493,8 @@ def runs_alone(path, text):
 def declared_names(path, text):
     """Return the names that a source declares, without those inside functions: a local variable is no subject of a test."""
     ending = suffix(path)
+    if ending == ".rs":
+        return {name for name in rust.declared(text) if len(name) > 3}
     masked = LANGUAGES[ending].mask(text)
     local = bytearray(len(masked) + 1)
     for first, end in match_braces(masked).items() if ending in SCRIPT else [(one.body, one.end) for one in swift_functions(text, masked)] if ending == ".swift" else ():

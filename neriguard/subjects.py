@@ -8,6 +8,7 @@ import subprocess
 import zipfile
 import zlib
 
+from . import rust
 from .config import CODE
 from .gitrepo import run_git
 from .outline import SCRIPT, suffix
@@ -32,16 +33,43 @@ SCRIPT_IMPORT = re.compile(r'\bimport\s+(?:type\s+)?([^;"\']*?)\s*from\s*["\']([
                            r'(?:\b(?:const|let|var)\s+([^=;]+?)\s*=\s*(?:await\s+)?)?\b(?:require|import)\s*\(\s*["\']([^"\']+)["\']\s*\)')
 GO_IMPORT = re.compile(r'^\s*(?:import\s+)?(?:(\w+|\.)\s+)?"([^"\n]+)"\s*$', re.MULTILINE)
 PYTHON_IMPORT = re.compile(r'^[ \t]*(?:from\s+([.\w]+)\s+import\s+(\([^)]*\)|[^\n#]+)|import\s+([\w., \t]+))', re.MULTILINE)
+RUST_IMPORT = re.compile(r'\buse\s+(?:crate|super|self)\s*::\s*([^;]+);')
+# A Rust function that is called without a value or type in front of it, and one with a path
+RUST_FREE = re.compile(r'(?<![\w.:])([a-z_]\w*)\s*(?:::\s*<[^()]{0,200}?>\s*)?\(')
+RUST_PATH = re.compile(r'\b([a-z_]\w*)\s*::\s*([a-z_]\w*)')
+# Everybody has functions with these names, so x.get() says nothing about whose x it is
+RUST_PLAIN = set("""new default clone from into try_from try_into iter iter_mut into_iter next get get_mut insert remove push push_str pop len is_empty contains contains_key clear
+    extend drain append split join trim parse as_str as_ref as_mut as_bytes as_slice as_deref as_path to_string to_owned to_vec to_str into_inner into_bytes map map_err and_then ok_or
+    filter find any all count sum min max first last sort sort_by entry keys values lines chars bytes read write flush seek open create close lock try_lock send recv try_recv spawn sleep
+    now elapsed load store swap take replace eq ne cmp partial_cmp hash fmt drop deref index add sub mul div rem neg not call poll wait wake notify abort exit path extension exists
+    metadata display arg args env status output kill id name key value error source kind message url headers body text json method request response client server handle start stop run
+    state data config result build finish set reset update init save with setup main test tests mock fake""".split())
 EVERYTHING = "*"
 
 
-# {(folder, expression): (commit, {path: lines})}: going through many changes, only the files that differ are read again
+# {(folder, what is asked for): (commit, {path: answer})}: going through many changes, only the files that differ are read again
 READ = {}
+
+
+def through_files(repository, commit, asked, endings, search):
+    """Return {path: what search found} for the files with these endings; search gets the names of files, or None for all of them."""
+    key = (str(repository.root), asked)
+    known, found = READ.get(key, (None, {}))
+    changed = [path for path in repository.git("diff", "--no-renames", "--name-only", "-z", known, commit).split("\0") if path.endswith(tuple(endings))] if known else []
+    if known and len(changed) < 1000:
+        found = {path: said for path, said in found.items() if path not in set(changed)} if changed else found
+        if changed:
+            found.update(search(changed))
+    else:
+        found = search(None)
+    READ[key] = commit, found
+    return found
 
 
 def grep(repository, commit, expression, endings):
     """Return [(path, line)] of the lines in files with these endings that match an extended regular expression."""
-    def search(paths):
+    def search(names):
+        paths = [f":(top)*{ending}" for ending in endings] if names is None else [f":(top,literal){path}" for path in names]
         done = subprocess.run(["git", "-C", str(repository.root), "grep", "--threads=4", "-z", "-I", "-E", "-e", expression, commit, "--", *paths], capture_output=True)
         found = {}
         for line in done.stdout.decode("utf-8", "replace").split("\n"):
@@ -50,16 +78,7 @@ def grep(repository, commit, expression, endings):
                 found.setdefault(name.partition(":")[2], []).append(text)
         return found
 
-    key = (str(repository.root), expression)
-    known, lines = READ.get(key, (None, {}))
-    changed = [path for path in repository.git("diff", "--no-renames", "--name-only", "-z", known, commit).split("\0") if path.endswith(tuple(endings))] if known else []
-    if known and len(changed) < 1000:
-        lines = {path: said for path, said in lines.items() if path not in set(changed)} if changed else lines
-        if changed:
-            lines.update(search([f":(top,literal){path}" for path in changed]))
-    else:
-        lines = search([f":(top)*{ending}" for ending in endings])
-    READ[key] = commit, lines
+    lines = through_files(repository, commit, expression, endings, search)
     return [(path, line) for path in sorted(lines) for line in lines[path]]
 
 
@@ -97,7 +116,7 @@ class Subjects:
 
     def of(self, language):
         if language not in self.known:
-            self.known[language] = {"jvm": self.jvm, "swift": self.swift, "go": self.go}[language]()
+            self.known[language] = {"jvm": self.jvm, "swift": self.swift, "go": self.go, "rust": self.rust}[language]()
         return self.known[language]
 
     def jvm(self):
@@ -131,6 +150,23 @@ class Subjects:
                 found[posixpath.dirname(path)].add(match[1] or match[2])
         return found
 
+    def rust(self):
+        """Return ({name: "interface", or "" for what has code of its own}, {name: files whose tests declare it})."""
+        def search(names):
+            there = [path for path in self.files if path.endswith(".rs")] if names is None else [path for path in names if path in self.files]
+            self.repository.load([(self.commit, path) for path in there])
+            return {path: [rust.declared(self.repository.read(self.commit, half) or "") for half in dict.fromkeys((path, rust.tests_of(path) if self.code(path) else path))] for path in there}
+
+        ours, theirs = {}, defaultdict(set)
+        for path, halves in through_files(self.repository, self.commit, f"rust {self.config.digest}", [".rs"], search).items():
+            if self.code(path):
+                for name, kind in halves[0].items():
+                    ours[name] = kind if ours.get(name, kind) == kind else ""
+                path = rust.tests_of(path)
+            for name in halves[-1]:
+                theirs[name].add(path)
+        return ours, theirs
+
     def visible(self, path, text):
         """Return {name that this test file can use: "interface", "value" or ""}; the name EVERYTHING says that nobody can tell."""
         ending = suffix(path)
@@ -142,6 +178,8 @@ class Subjects:
             return self.visible_script(path, text)
         if ending == ".go":
             return self.visible_go(path, text)
+        if ending == ".rs":
+            return self.visible_rust(text)
         return dict.fromkeys(self.of("swift"), "") if ending == ".swift" else {EVERYTHING: ""}
 
     def shared(self, path, text):
@@ -161,6 +199,8 @@ class Subjects:
         if ending == ".py":
             return {one.split(" as ")[-1].strip() for source, names, _ in PYTHON_IMPORT.findall(text) if source and self.module(source.lstrip(".")) is False
                     for one in re.split(r'[,\n]', names.strip("() \n"))}
+        if ending == ".rs":
+            return {name for name, homes in self.of("rust")[1].items() if homes - {path}} - set(rust.declared(text)) - self.unsaid(text)
         if ending in SCRIPT:
             return {name for names, source, bare, required, asked in SCRIPT_IMPORT.findall(text) if (source or required and asked or "").startswith(".") and not self.script_file(path, source or asked)
                     for name in re.findall(r'[\w$]+', names or required)}
@@ -261,6 +301,24 @@ class Subjects:
                 return True
         # Resources and data of the project
         return near and any(name.startswith(inside) and not self.config.is_test(name) for name in self.repository.tree(self.commit))
+
+    def unsaid(self, text):
+        """Return the everyday names of functions that a Rust source only asks of some value, and not of something that has to be the project's."""
+        masked, ours = rust.mask(text), self.of("rust")[0]
+        said = set(RUST_FREE.findall(masked)) | {name for owner, name in RUST_PATH.findall(masked) if owner in ("crate", "super", "self") or owner in ours and owner not in RUST_PLAIN}
+        return RUST_PLAIN - said
+
+    def visible_rust(self, text):
+        ours, theirs = self.of("rust")
+        found = dict(ours)
+        for name in {*rust.declared(text), *self.unsaid(text)}:
+            found.pop(name, None)
+        for names in RUST_IMPORT.findall(rust.mask(text)):
+            # The variants of an enum
+            if re.search(r'\b[A-Z]\w*\s*::\s*(?:\*|\{[^{}]*\*)', names):
+                found[EVERYTHING] = ""
+            found.update((name, ours.get(name, "")) for name in re.findall(r'(\w+)\s*(?=[,}]|$)', names) if name not in theirs and name not in ("self", "_"))
+        return found
 
     def visible_go(self, path, text):
         folders = self.of("go")

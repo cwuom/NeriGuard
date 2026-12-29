@@ -1,12 +1,14 @@
 """Find edits of shipped code that hide a problem: suppressed findings, swallowed errors, and code that behaves differently in tests."""
 
 import ast
+from bisect import bisect_right
 from collections import Counter
 import re
 
 from .config import CODE
 from .findings import Finding
 from .outline import LANGUAGES, SCRIPT, suffix
+from . import rust
 from .source import mask
 
 
@@ -35,7 +37,21 @@ DANGEROUS = {
     "CustomX509TrustManager", "GetInstance", "ExportedContentProvider", "ExportedReceiver", "ExportedService",
     "SdCardPath", "UnsafeImplicitIntentLaunch", "INVISIBLE_MEMBER", "INVISIBLE_REFERENCE",
     "@ts-nocheck", "eslint-disable",
+    # Rust and clippy: ignored errors, undefined behavior, locks that are held too long, and whole groups of findings
+    "warnings", "unused_must_use", "static_mut_refs", "invalid_value", "improper_ctypes", "improper_ctypes_definitions", "invalid_reference_casting", "mutable_transmutes",
+    "unconditional_recursion", "arithmetic_overflow", "overflowing_literals", "undropped_manually_drops", "dangling_pointers_from_temporaries", "let_underscore_lock",
+    "clippy::all", "clippy::correctness", "clippy::suspicious", "clippy::await_holding_lock", "clippy::await_holding_refcell_ref", "clippy::let_underscore_lock", "clippy::let_underscore_future",
+    "clippy::unused_io_amount", "clippy::mut_from_ref", "clippy::not_unsafe_ptr_arg_deref", "clippy::uninit_assumed_init", "clippy::uninit_vec", "clippy::derived_hash_with_manual_eq",
 }
+RUST_ALLOWS = re.compile(r'(?:allow|expect)\s*\(([\w\s:,]*)')
+RUST_ONLY = re.compile(r'\bcfg\s*!\s*\(\s*(?:not\s*\(\s*)?test\b|\bNEXTEST(?:_\w+)?\b')
+# What a call does with an error: nothing. Whoever sends, closes or cleans up often cannot do more
+RUST_DROPS = re.compile(r'(?:\blet\s+_\s*(?::[^=;]+)?|(?<=[;{}])\s*_\s*)=(?![=>])\s*(?P<value>[^;]*);|(?<=[;{}])(?P<statement>[^;{}]*)\.\s*ok\s*\(\s*\)\s*;')
+RUST_CALL = re.compile(r'(?<!\bfn )\b([a-z_]\w*)\s*(?:::\s*<[^()]{0,200}?>\s*)?\(')
+BEST_EFFORT = re.compile(r'(?:try_|blocking_)?send\w*|emit\w*|notify\w*|remove_(?:file|dir)\w*|join|wait\w*|close\w*|shutdown|kill|abort|cancel\w*|stop\w*|set_\w+|set|flush|destroy|show|hide|write_all|write_fmt|swap|fetch_\w+|compare_exchange\w*|'
+                         r'insert|replace|take|unwrap\w*|await|ok|map\w*|and_then|timeout|lock|spawn\w*|catch_unwind|drop|new|into|clone')
+KEEPS = re.compile(r'(?:^|_)(?:save|write|persist|commit|store|rename|copy|upload|backup|restore|migrate|sync|import|export)(?:_|$)')
+RUST_EMPTY = re.compile(r'\bErr\s*\((?P<arm>[^()]*(?:\([^()]*\))?[^()]*)\)\s*=>\s*(?:\{\s*\}|\(\s*\))|\bif\s+let\s+Err\s*\((?P<let>[^()]*(?:\([^()]*\))?[^()]*)\)\s*=[^{};]*\{\s*\}(?!\s*else)')
 TARGET = re.compile(r'\b(class|interface|object|fun|val|var|constructor|get|set)\b|[;{}]')
 EMPTY_CATCH = re.compile(r'\bcatch\s*\(([^()]*(?:\([^()]*\))?[^()]*)\)\s*\{\s*\}')
 EMPTY_BLOCK = re.compile(r'\bcatch\s*(?:\(([^()]*)\)|(?:let\s+)?([\w. ]*?))\s*\{\s*\}')
@@ -62,7 +78,7 @@ def masked_source(path, text):
 
 
 def suppressions(path, text, dangerous):
-    """Return [(id, line, wide)] of suppressed findings; a wide one covers a whole class or file.
+    """Return [(id, line, what it covers when that is a whole class, module or file)] of suppressed findings.
 
     Annotations inside comments and strings do not count.
     """
@@ -71,14 +87,22 @@ def suppressions(path, text, dangerous):
         masked = masked_source(path, text)
         for match in SUPPRESSION.finditer(masked):
             target = TARGET.search(masked, match.end())
-            wide = match[0].startswith("@file:") or bool(target and target[1] in ("class", "interface", "object"))
+            wide = "class" if match[0].startswith("@file:") or target and target[1] in ("class", "interface", "object") else ""
             for name in QUOTED.findall(text[match.start():match.end()]):
                 found.append((name, line_at(text, match.start()), wide))
     if ending in JVM or ending == ".xml":
         for match in NOINSPECTION.finditer(text):
             for name in re.split(r'[,\s]+', (match[1] or match[2]).strip()):
                 if name:
-                    found.append((name, line_at(text, match.start()), False))
+                    found.append((name, line_at(text, match.start()), ""))
+    if ending == ".rs":
+        masked = masked_source(path, text)
+        for one in rust.attributes(masked, text):
+            wide = "module" if one.inner or re.compile(r'(?:pub(?:\([^)]*\))?\s+)?(?:mod|impl)\b').match(masked, one.end) else ""
+            for said in one.said:
+                predicate, said = rust.conditional(said)
+                allowed = RUST_ALLOWS.match(said) if rust.holds(predicate or "true", rust.SHIPPED) is not False else None
+                found += [(name.strip(), line_at(text, one.start), wide) for name in allowed[1].split(",") if name.strip() and "=" not in name] if allowed else []
     for match in COMMENTS[ending].finditer(text) if ending in COMMENTS else ():
         name = " ".join(next(filter(None, match.groups())).split())
         rules = next((group for group in match.groups()[1:] if group and group != match[1]), None) if match[1] else None
@@ -87,7 +111,7 @@ def suppressions(path, text, dangerous):
             name = "eslint " + (rules or "any rule").strip()
         elif rules:
             name += " " + rules.strip()
-        found.append((name, line_at(text, match.start()), False))
+        found.append((name, line_at(text, match.start()), ""))
     return found
 
 
@@ -110,6 +134,13 @@ def swallowed(path, text):
             caught = re.sub(r'\s+', " ", match[1].split(":")[-1] if ending == ".kt" else match[1].rpartition(" ")[0]).strip()
             unneeded = UNNEEDED_NAME.search(match[1]) is not None and not EVERYTHING.search(caught)
             found.append((caught + UNNEEDED * unneeded, line_at(text, match.start()), not unneeded, re.search(r'//|/\*', block) is not None))
+    elif ending == ".rs":
+        for match in RUST_EMPTY.finditer(masked):
+            caught = " ".join((match["arm"] or match["let"] or "").split())
+            # The line in front of the arm or behind it may hold the comment
+            lines = text[text.rfind("\n", 0, max(0, text.rfind("\n", 0, match.start()))) + 1:(text + "\n").find("\n", match.end())]
+            anything = re.fullmatch(r'_\w*|\w+|\.\.', caught) is not None
+            found.append(("any error" if anything else caught, line_at(text, match.start()), anything, re.search(r'//|/\*', lines) is not None))
     elif ending in (*SCRIPT, ".swift"):
         for match in EMPTY_BLOCK.finditer(masked):
             # A promise: .catch(() => {}) is a call and not matched here
@@ -117,6 +148,31 @@ def swallowed(path, text):
             unneeded = UNNEEDED_NAME.search(match[1] or match[2] or "") is not None
             found.append(("any error" + UNNEEDED * unneeded, line_at(text, match.start()), not unneeded, re.search(r'//|/\*', block) is not None))
     return found
+
+
+def dropped(text):
+    """Return ({(function, what it calls): how often it does something with the result}, [(function, call, line)] of the results that a Rust source throws away)."""
+    masked, used, found = rust.mask(text), Counter(), []
+    spans = sorted((match.start(), end, match["name"]) for match, _, body, end in rust.bodies(masked) if body is not None)
+    starts = [first for first, _, _ in spans]
+
+    def around(offset):
+        return next((name for _, end, name in reversed(spans[max(0, bisect_right(starts, offset) - 20):bisect_right(starts, offset)]) if offset < end), "")
+
+    for match in RUST_CALL.finditer(masked):
+        if KEEPS.search(match[1]) or not BEST_EFFORT.fullmatch(match[1]):
+            used[(around(match.start()), match[1])] += 1
+    for match in RUST_DROPS.finditer(masked):
+        # The last call at the end of the chain is the one whose result goes
+        plain, before = match["value"] or match["statement"] or "", None
+        while plain != before:
+            before, plain = plain, re.sub(r'\((?!\0)[^()]*\)|\{[^{}]*\}|\[[^\[\]]*\]', lambda one: "(\0)" if one[0][0] == "(" else "", plain)
+        names = [name for name in re.findall(r'\b([a-z_]\w*)\s*(?:::\s*<[^()]*>\s*)?\(\0\)', plain) if name not in ("await", "map_err", "unwrap", "expect", "ok", "context", "with_context")]
+        if names and not BEST_EFFORT.fullmatch(names[-1]):
+            place = around(match.start())
+            used[(place, names[-1])] -= 1
+            found.append((place, names[-1], line_at(text, match.start())))
+    return used, found
 
 
 def python_swallowed(text):
@@ -156,6 +212,8 @@ def concealed(repository, config):
     explained = Counter()
     dangerous = DANGEROUS | set(config.dangerous)
     certain = set()
+    # Rust: what a function did with the results of its calls
+    heeded = {repository.base: Counter(), repository.head: Counter()}
     for old, new in repository.changes:
         for commit, path, counter in ((repository.base, old, before), (repository.head, new, after)):
             ending = suffix(path or "")
@@ -176,7 +234,7 @@ def concealed(repository, config):
             for name, line, wide in suppressions(path, text, dangerous):
                 note(("suppressed", name), line)
                 if wide and name in dangerous:
-                    note(("suppressed", f"{name} for a whole class"), line)
+                    note(("suppressed", f"{name} for a whole {wide}"), line)
             if ending not in (*JVM, ".py", *LANGUAGES):
                 continue
             for name, line, broad, reason in swallowed(path, text):
@@ -187,6 +245,16 @@ def concealed(repository, config):
                 if broad:
                     certain.add(("swallowed", name))
             masked = "" if ending == ".py" else masked_source(path, text)
+            if ending == ".rs":
+                used, thrown_away = dropped(text)
+                heeded[commit].update(used)
+                for place, name, line in thrown_away:
+                    note(("swallowed", f"the result of {name}() in {place}" if place else f"the result of {name}()"), line)
+                for match in RUST_ONLY.finditer(masked):
+                    note(("test-detection", " ".join(match[0].split()) + ")" * match[0].count("(")), line_at(text, match.start()))
+                for one in rust.attributes(masked, text):
+                    if any(rust.called(said, "cfg") and rust.holds(rust.called(said, "cfg"), {"test": True}) is False for said in one.said) and not re.compile(r'(?:pub(?:\([^)]*\))?\s+)?use\b').match(masked, one.end):
+                        note(("test-detection", "#[cfg(not(test))]"), line_at(text, one.start))
             for match in TEST_ENVIRONMENT.finditer(text):
                 if not in_comment(path, text, masked, match.start()):
                     note(("test-detection", match[0]), line_at(text, match.start()))
@@ -194,7 +262,13 @@ def concealed(repository, config):
     # Counting over all files: code that only moved to another file is not new
     for key, count in (after - before).items():
         rule, name = key
-        decide = key in certain if rule == "swallowed" else rule != "suppressed" or name in dangerous or name.endswith(" for a whole class")
+        decide = key in certain if rule == "swallowed" else rule != "suppressed" or name in dangerous or re.search(r' for a whole \w+$', name) is not None
+        call = re.fullmatch(r'the result of (\w+)\(\)(?: in (\w+))?', name) if rule == "swallowed" else None
+        if call:
+            place = call[2] or "", call[1]
+            decide = heeded[repository.head][place] < heeded[repository.base][place]
+            if not decide and not KEEPS.search(call[1]):
+                continue
         fresh, seen = [], known.copy()
         for path, line, around, handler in where[key]:
             fresh.append((seen[around] > 0, path, line, handler))

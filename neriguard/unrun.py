@@ -2,10 +2,12 @@
 
 import re
 
-from . import jvm
+from . import jvm, rust
 from .findings import Finding
 from .outline import mask_script
+from .rust_tests import attributes_of, checks, switched_off
 from .source import match_braces
+from .testsuite import cases
 
 
 JVM = (".kt", ".java")
@@ -16,6 +18,8 @@ CLASS = re.compile(r'^[ \t]*(?:(?:public|internal|final|open)\s+)*class\s+(\w+)'
 GO_EXAMPLE = re.compile(r'^func\s+(Example\w*)\s*\(\s*\)\s*\{', re.MULTILINE)
 GO_OUTPUT = re.compile(r'//\s*(?:unordered\s+)?output:', re.IGNORECASE)
 GO_MAIN = re.compile(r'^func\s+TestMain\s*\([^)]*\)\s*\{', re.MULTILINE)
+# Cargo finds these by itself
+CARGO_FINDS = re.compile(r'(?:^|/)tests/(?:[^/]+|[^/]+/main)\.rs$|(?:^|/)(?:main|lib)\.rs$')
 MAVEN = re.compile(r'Test.*|.*Tests?|.*TestCase|IT.*|.*IT|.*ITCase')
 
 
@@ -33,7 +37,11 @@ def unrun(repository, config, old_cases, new_cases):
                 found += unknown_to_maven(repository, new, text, ours)
         elif new.endswith("_test.go"):
             found += go_tests(new, text, known)
-    return found
+        elif new.endswith(".rs"):
+            found += unmarked_rust(repository, new, text, known, before)
+            if not old and ours and rust.file_of(new) == new:
+                found += undeclared(repository, new, len(ours))
+    return found + left_out_modules(repository, config)
 
 
 def unmarked(repository, path, text, known, before):
@@ -61,6 +69,63 @@ def unmarked(repository, path, text, known, before):
             continue
         found.append(Finding("test-off", path, jvm.line_of([0] + [match.end() for match in re.finditer(r'\n', masked)], start), f"{shown} looks like a test but has no @Test, so it never runs"))
     return found
+
+
+def unmarked_rust(repository, path, text, known, before):
+    """New functions of a test module that take nothing, check something and are called by nobody."""
+    masked, found, said = rust.mask(text), [], attributes_of(rust.mask(text), text)
+    if "#[" not in text:
+        return []
+    inside = [(first, last) for names, first, last in rust.items(masked) if len(names) == 1]
+    for match, opening, body, end in rust.bodies(masked):
+        name = match["name"]
+        if body is None or said.get(match.start()) or masked[opening:rust.closing(masked, opening)].strip("() \n") or not any(first <= match.start() and masked[first:match.start()].isspace() or first == match.start() for first, _ in inside):
+            continue
+        if name in before or re.search(rf'\b{name}\b', known) or not any(kind != "weak" for _, kind in checks(masked, body, end)):
+            continue
+        if len(re.findall(rf'\b{name}\b', text)) > 1 or len(repository.lines_with(name)) > 1 or name == "main":
+            continue
+        found.append(Finding("test-off", path, masked.count("\n", 0, match.start()) + 1, f"{name} looks like a test but has no #[test], so it never runs"))
+    return found
+
+
+def declared_by_somebody(repository, path):
+    """Whether any file names this one as its module, or by its name."""
+    files, word = rust.parents(path)
+    if any(word in rust.modules(repository.whole(repository.head, one) or "") for one in files if one != path and one in repository.names(repository.head)):
+        return True
+    return any(re.search(rf'\b{word}(?:/mod)?\.rs"', line) or re.search(rf'\bmod\s+(?:r#)?{word}\s*;', line) and path in rust.places_of_module(rust.file_of(other), word)
+               for other, line in repository.lines_with(word))
+
+
+def undeclared(repository, path, count):
+    if CARGO_FINDS.search(path) and not re.search(r'(?:^|/)src/', path) or path.endswith(("/main.rs", "/lib.rs")) or declared_by_somebody(repository, path):
+        return []
+    return [Finding("test-off", path, 0, f"no other file has this one as its module, so it is not compiled and its {count} tests never run")]
+
+
+def left_out_modules(repository, config):
+    """Modules with tests that a file still had before, and that are not compiled any more, or only under another condition."""
+    found = []
+    for old, new in repository.files:
+        if not old or not new or not old.endswith(".rs") or not new.endswith(".rs"):
+            continue
+        was, now = ({name: switched_off(said) for name, said in rust.modules(repository.whole(commit, path) or "").items()} for commit, path in ((repository.base, old), (repository.head, new)))
+        for name in was:
+            if was[name] or name in now and not now[name]:
+                continue
+            for path in rust.places_of_module(new, name):
+                count = tests_in(repository, config, path)
+                if count and (name in now or not declared_by_somebody(repository, path)):
+                    found.append(Finding("test-off", new, 0, f"the {count} tests in {path.rsplit('/', 2)[-2] + '/' if path.count('/') else ''}{path.rsplit('/', 1)[-1]} " + (now.get(name) or "are not compiled any more, because no file has it as its module")))
+    return found
+
+
+def tests_in(repository, config, path):
+    """Return how many tests a file of the new commit has."""
+    name = path if config.is_test(path) else rust.tests_of(path)
+    text = repository.after(name)
+    return len(cases(name, text, config.switched_off)) if text else 0
 
 
 def unknown_to_maven(repository, path, text, ours):

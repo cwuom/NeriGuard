@@ -9,6 +9,7 @@ from .findings import Finding
 from .testsuite import SNAPSHOT, SOURCES, cases, declared_names, runs_alone, shared_skips
 from .config import CODE
 from .jvm import ASSUME
+from .rust_tests import expectations
 from .strictness import in_any_order, looser, order_lost, tolerances
 from .successors import Successors
 from .unrun import unrun
@@ -189,13 +190,15 @@ def weaker(old, new, gone, confirmed=(True, True)):
     # Checks that are gone may have been exact ones; what is left over was loosened
     loosened = new.exact < old.exact and new.loose > old.loose and new.loose - old.loose >= old.exact - new.exact - fewer
     if fewer:
-        report("test-weaker", f"{new.name}: {old.checks} checks before, {new.checks} now", new.checks * 2 < old.checks and not subject and not only_guards(old, new))
+        # The same check for every row of a new table does the work of many
+        folded = (new.rows or 1) > (old.rows or 1) and new.checks * new.rows >= old.checks
+        report("test-weaker", f"{new.name}: {old.checks} checks before, {new.checks} now", new.checks * 2 < old.checks and not subject and not folded and not only_guards(old, new))
     elif old.checked and not new.checked and not old.throws:
         report("test-weaker", f"{new.name} no longer waits for a result and checks nothing now", not subject)
     # assert price(1) == 2 became assert price(1)
     if loosened or (new.truths - old.truths) & (old.compared - new.compared):
         report("test-weaker", f"{new.name} no longer compares with an expected value, only checks that there is one", confirmed[0])
-    elif new.checks == old.checks and changed_expectation(old.body, new.body):
+    elif new.checks == old.checks and changed_expectation(old, new):
         report("test-replaced", new.name, False)
     # Without a table a test runs once, unless it goes through its input by itself
     rows = new.rows if new.rows is not None or new.table or new.asks - old.asks or LOOP.search(plain(new.body)) else 1
@@ -347,4 +350,5 @@ def recorded(repository, config):
 
 
 def changed_expectation(old, new):
-    return bool(Counter(EXPECTATION.findall(old)) - Counter(EXPECTATION.findall(new)))
+    was, now = (Counter(expectations(case.body) if case.path.endswith(".rs") else EXPECTATION.findall(case.body)) for case in (old, new))
+    return bool(was - now)

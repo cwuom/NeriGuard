@@ -7,17 +7,18 @@ import hashlib
 import re
 import tomllib
 
+from .rust import file_of
 
 NAME = "neriguard.toml"
 # "decide" fails the check, "look" is only listed, "off" is not reported
 LEVELS = ("decide", "look", "off")
 TESTS = re.compile(
     r'(?:^|/)src/\w*[tT]est\w*/|(?:^|/)(?:tests?|__tests__|specs?|e2e|\w+Tests)/|(?:^|/)(?:test_\w+|\w+_test|conftest)\.py$|'
-    r'_test\.go$|\.(?:test|spec|cy|e2e)\.[cm]?[jt]sx?$|(?:^|/)\w+(?:Tests?|IT|Spec)\.(?:kt|java|swift)$|\.(?:snap|ambr)$')
+    r'_test\.go$|(?:^|/|_)tests?\.rs$|\.(?:test|spec|cy|e2e)\.[cm]?[jt]sx?$|(?:^|/)\w+(?:Tests?|IT|Spec)\.(?:kt|java|swift)$|\.(?:snap|ambr)$')
 CODE = re.compile(r'\.(?:kt|java|swift|py|go|rs|c|cc|cpp|cxx|m|mm|h|hpp|cs|rb|php|scala|dart|[cm]?[jt]sx?|vue|svelte)$')
 # Folders of tools and texts only count at the top: com/example/tools below src/main is shipped code
 NOT_SHIPPED = re.compile(r'^(?:docs?|examples?|scripts?|tools?|benchmarks?|\.github)/|(?:^|/)(?:node_modules|vendor|third_party|build-logic|buildSrc|testdata|fixtures|__mocks__)/|'
-                         r'(?:^|/)(?:setup|noxfile|conftest)\.py$|\.config\.[cm]?[jt]s$|\.gradle(?:\.kts)?$|\.d\.ts$')
+                         r'^(?:(?!src/)[^/]+/)*(?:benches|examples|fuzz)/.*\.rs$|(?:^|/)build\.rs$|(?:^|/)(?:setup|noxfile|conftest)\.py$|\.config\.[cm]?[jt]s$|\.gradle(?:\.kts)?$|\.d\.ts$')
 FIX = r'^\s*(?:\[[^]]*\]\s*)?(?:hot|bug)?fix(?:e[sd])?\b(?!\((?:lint|ci|docs?|build|i18n|tests?|style|deps)\))'
 REFACTOR = r'^\s*(?:\[[^]]*\]\s*)?refactor(?:ing|ed)?\b'
 
@@ -91,10 +92,16 @@ class Config:
     refactor: re.Pattern = re.compile(REFACTOR, re.IGNORECASE)
 
     def ignored(self, path):
-        return any(matches(path, pattern) for pattern in self.ignore)
+        return any(matches(file_of(path), pattern) for pattern in self.ignore)
+
+    def mixed(self, path):
+        """Whether a file may hold its tests beside its code, see rust.py."""
+        return path.endswith(".rs") and not self.is_test(path)
 
     def is_test(self, path):
-        return not self.ignored(path) and (any(matches(path, one) for one in self.tests) if self.tests else TESTS.search(path) is not None)
+        if self.ignored(path):
+            return False
+        return file_of(path) != path or (any(matches(path, one) for one in self.tests) if self.tests else TESTS.search(path) is not None)
 
     def collected(self, path):
         """Whether a runner of the project names this file, so that its own name says nothing about it."""

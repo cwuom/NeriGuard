@@ -19,9 +19,14 @@ CHECKS = (
     # JavaScript
     r'\b(?:npm|yarn|pnpm|bun) (?:run )?(?:test|lint|typecheck|type-check|check|e2e|coverage)[\w:.-]*', rf'{TOOL}(?:jest|vitest|mocha|eslint|tsc){ENDS}', r'\b(?:playwright|cypress) (?:test|run)\b',
     # Go, Rust, Swift, C and C++
-    r'\bgo (?:test|vet)\b', r'\b(?:golangci-lint|staticcheck)\b', r'\bcargo (?:test|clippy|fmt|nextest)\b', r'\bswift test\b', r'\bxcodebuild\b.*?\btest\b', r'\bctest\b',
+    r'\bgo (?:test|vet)\b', r'\b(?:golangci-lint|staticcheck)\b', r'\bcargo (?:test(?: --doc)?|clippy(?: -D warnings)?|fmt|deny|audit|mutants|semver-checks|miri)\b', r'\bswift test\b', r'\bxcodebuild\b.*?\btest\b', r'\bctest\b',
     r'\bneriguard (?:check|verify)\b',
 )
+# A toolchain, options, and tools that start the tests themselves; nextest runs the same ones as cargo test, without the examples in comments
+CARGO_OPTIONS = re.compile(r'\bcargo(?:\s+(?:\+[\w.-]+|-(?!-(?:version|list|help)\b)[\w-]+(?:=\S+)?(?:(?<=color)|(?<=config)|(?<=manifest-path))(?:\s+[^-\s]\S*)?|-[\w-]+(?:=\S+)?))+(?=\s+\w)')
+CARGO_TESTS = re.compile(r'\bcargo\s+(?:(?:hack|llvm-cov|careful)\s+(?:-\S+\s+)*)?(?:test|nextest(?:\s+run)?|tarpaulin)\b(?P<rest>[^&|;]*)')
+CARGO_LINT = re.compile(r'\bcargo\s+clippy\b(?P<rest>[^&|;]*)')
+DENIES = re.compile(r'(?:-D\s*|--deny[= ])\s*(?:warnings|clippy::all)\b')
 CHECK_NAME = re.compile("|".join(f"(?:{one})" for one in CHECKS))
 COMPILED = {(): CHECK_NAME}
 
@@ -118,6 +123,16 @@ def places_of(command, places):
     return [name for name in named if name in places] or ["."]
 
 
+def cargo_checks(line, strict):
+    """Return a line with the checks of Cargo by the name of what they check, whoever starts them and with whatever options."""
+    if "cargo" not in line:
+        return line
+    line = CARGO_OPTIONS.sub("cargo", line)
+    # Clippy only warns unless somebody tells it to fail
+    line = CARGO_LINT.sub(lambda match: "cargo clippy" + ("; cargo clippy -D warnings" if strict or DENIES.search(match["rest"]) else "") + match["rest"].replace("-D warnings", ""), line)
+    return CARGO_TESTS.sub(lambda match: "" if "--no-run" in match["rest"] else ("cargo test --doc" if "--doc" in match["rest"] else "cargo test") + match["rest"].replace("--doc", ""), line)
+
+
 def checks_run(text, more=(), places=()):
     """Return the checks that a build script or workflow runs, with their module if one is given; more holds patterns of the project.
 
@@ -127,7 +142,7 @@ def checks_run(text, more=(), places=()):
     if more not in COMPILED:
         COMPILED[more] = re.compile("|".join(f"(?:{one})" for one in (*more, *CHECKS)))
     modules = re.findall(r'\bmodule:\s*["\']?(:[\w:-]+)', text or "")
-    found = set()
+    found, strict = set(), re.search(rf'\bRUSTFLAGS\b[^\n]*{DENIES.pattern}|\bCARGO_BUILD_WARNINGS\s*[:=]\s*["\']?deny', text or "")
     for line in commands(text or ""):
         if MENTIONS.match(line):
             continue
@@ -136,7 +151,7 @@ def checks_run(text, more=(), places=()):
         line = " ".join(re.sub(r'["\',()]', " ", INSTALLED.sub("", PRINTED.sub("", line))).split())
         variants = [MATRIX_MODULE.sub(module, line) for module in modules] if MATRIX_MODULE.search(line) and modules else [line]
         for variant in variants:
-            variant = LEFT_OUT.sub("", variant)
+            variant = cargo_checks(LEFT_OUT.sub("", variant), strict)
             found.update(match[0].strip() for match in COMPILED[more].finditer(variant))
             for match in TAKES_PLACES.finditer(variant) if places else ():
                 found |= {(match[1], place) for place in places_of(match[2], places)}

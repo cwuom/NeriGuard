@@ -8,7 +8,7 @@ from .findings import Finding
 
 NUMBER = r'(?P<value>\d[\d_]*(?:\.\d+)?(?:[eE][-+]?\d+)?)[fFdD]?'
 # How far a result may be off, in the words of the test libraries
-WITHIN = re.compile(rf'(?:\b(?:accuracy|delta|abs|rel|tolerance|epsilon|abs_tol|rel_tol)\s*[:=]\s*|\b(?:isWithin|within|offset|withPercentage|plusOrMinus)\s*\(\s*)-?{NUMBER}')
+WITHIN = re.compile(rf'(?:\b(?:accuracy|delta|abs|rel|tolerance|epsilon|abs_tol|rel_tol|max_relative)\s*[:=]\s*|\b(?:isWithin|within|offset|withPercentage|plusOrMinus)\s*\(\s*|\.\s*abs\s*\(\s*\)\s*<=?\s*)-?{NUMBER}')
 PLACES = re.compile(r'\bplaces\s*=\s*(\d+)|\btoBeCloseTo\s*\([^()]*(?:\([^()]*\)[^()]*)*,\s*(\d+)\s*\)')
 # The same comparison without any tolerance
 EXACT = re.compile(r'\bassert\b[^=\n]*==|\btoBe\s*\(|\btoEqual\s*\(|\bisEqualTo\s*\(|\bshouldBe\b')
@@ -26,7 +26,7 @@ ANYWHERE = re.compile(r'\s*!?\s*(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:all|any|
 HOW_MANY = re.compile(r'\s*(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:size|length|count\s*\(\s*\)|sum\w*\s*[({][^{}]*[)}])\s*$')
 PLACE = re.compile(r'\b(?:first|last|get|getValue|elementAt|indexOf|zip|single|take|drop|component\d)\w*\b|\[')
 ASKS = re.compile(r'\bassert(?:True|False|Equals)\s*(?=\()')
-ASKS_PYTHON = re.compile(r'^\s*assert\s+(?:not\s+)?(?:(?:all|any|len|sum)\s*\(|[^=\n]*\bin\s+[\w.]+\s*$)[^\n]*', re.MULTILINE)
+ASKS_PYTHON = re.compile(r'^[ \t]*assert\s+(?:not\s+)?(?:(?:all|any|len|sum)\s*\(|[^=\n]*\bin\s+[\w.]+\s*$)[^\n]*', re.MULTILINE)
 ABOUT_ORDER = re.compile(r'order|sort|rank|first|last|before|after|newest|oldest|latest|tie|priorit|position', re.IGNORECASE)
 
 
@@ -70,7 +70,7 @@ def in_any_order(text, masked, arguments):
     for match in COMPARING.finditer(masked):
         values = [shown for shown, _ in arguments(masked, text, match.end())[0] if not shown.strip().startswith(('"', "'"))]
         count += len(values) >= 2 and all(BOTH_SORTED.search(value) for value in values[:2])
-    for match in re.finditer(r'^\s*assert\s+(.+?)\s*==\s*(.+)$', masked, re.MULTILINE):
+    for match in re.finditer(r'^[ \t]*assert\s+(.+?)\s*==\s*(.+)$', masked, re.MULTILINE):
         count += all(re.match(rf'{SORTS}\s*\(', side.strip()) for side in match.groups())
     return count
 
