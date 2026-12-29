@@ -86,12 +86,12 @@ def in_ini(text, key):
     return [word for word in re.split(r'[\s,"\'\[\]]+', match[1]) if word] if match else None
 
 
-def finds(tool, files, settings):
-    """Return the files that a tool finds by its settings when it gets no folder, or None when nobody can tell."""
+def finds(tool, files, settings, named=False):
+    """Return the files that a tool finds by its settings, or None when nobody can tell. named tells whether its command names folders."""
     if tool == "pytest":
         paths, names = (next((one for _, text in sorted(settings.items()) if (one := in_ini(text, key)) is not None), None) for key in ("testpaths", "python_files"))
         found = {path for path in files if FINDS[tool].search(path)} if not names else {path for path in files if path.endswith(".py") and any(glob(one).fullmatch(path.rsplit("/", 1)[-1]) for one in names if glob(one))}
-        return {path for path in found if any(f"{path}/".startswith(f"{one.rstrip('/').removeprefix('./')}/") or "*" in one for one in paths)} if paths else found
+        return {path for path in found if any(f"{path}/".startswith(f"{one.rstrip('/').removeprefix('./')}/") or "*" in one for one in paths)} if paths and not named else found
     listed = {path: patterns(tool, text) for path, text in settings.items()} if tool in SETTINGS else {}
     if None in listed.values():
         return None
@@ -114,7 +114,8 @@ def folders(tool, rest, tree):
         named = [word for word in rest.split() if word.startswith(("./", "../")) or word == "."]
         return None if not named or "./..." in named else [word.removeprefix("./").removesuffix("...").rstrip("/") for word in named]
     named = places_of(rest, tree)
-    return None if named == ["."] else named
+    # pytest looks at testpaths only when its command names nothing
+    return [""] if tool == "pytest" and "." in rest.split() else None if named == ["."] else named
 
 
 def runs(repository, commit, tree):
@@ -139,8 +140,8 @@ def below(path, places):
 
 
 def reached(tool, files, settings, places):
-    found = finds(tool, files, settings)
-    return found if found is None else {path for path in found if any(below(path, one) for one in places)}
+    found = [(finds(tool, files, settings, one is not None), one) for one in places]
+    return None if any(paths is None for paths, _ in found) else {path for paths, one in found for path in paths if below(path, one)}
 
 
 def narrowed(repository, config):

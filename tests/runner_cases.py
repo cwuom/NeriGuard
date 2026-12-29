@@ -67,6 +67,9 @@ PAIRS = {
     "vitest: only run what changed": change(STOPPED, SCRIPTS, {**runs("npm test"), **package("vitest run")}, package("vitest run --changed")),
     # A narrower pattern
     "pytest: look for tests in one folder": change(STOPPED, PYTHON, {PYTEST_INI: "[pytest]\ntestpaths = tests\n"}, {PYTEST_INI: "[pytest]\ntestpaths = tests/unit\n"}),
+    "pytest: look for tests in one folder, but name all of them": change(None, {**PYTHON, **runs("pytest tests")}, {PYTEST_INI: "[pytest]\ntestpaths = tests\n"}, {PYTEST_INI: "[pytest]\ntestpaths = tests/unit\n"}),
+    "pytest: look for tests in one folder, but name this one": change(None, {**PYTHON, **runs("pytest .")}, {PYTEST_INI: "[pytest]\ntestpaths = tests\n"}, {PYTEST_INI: "[pytest]\ntestpaths = tests/unit\n"}),
+    "pytest: look for tests in one folder, and name one test": change(STOPPED, {**PYTHON, **runs("pytest", "pytest tests/unit/test_a.py")}, {PYTEST_INI: "[pytest]\ntestpaths = tests\n"}, {PYTEST_INI: "[pytest]\ntestpaths = tests/unit\n"}),
     "pytest: look for other names": change(STOPPED, PYTHON, {PYTEST_INI: "[pytest]\n"}, {PYTEST_INI: "[pytest]\npython_files = test_fast_*.py\n"}),
     "pytest: look for more names": change(None, PYTHON, {PYTEST_INI: "[pytest]\n"}, {PYTEST_INI: "[pytest]\npython_files = test_*.py *_test.py check_*.py\n"}),
     "vitest: look in one folder": change(STOPPED, SCRIPTS, vitest("globals: true"), vitest("globals: true, include: ['src/unit/**/*.test.ts']")),

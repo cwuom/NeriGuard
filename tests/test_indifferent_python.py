@@ -181,6 +181,18 @@ class PythonTest(PythonShop):
                 test = f"from shop.meter import Meter, events\n\n\ndef test_asks():\n    events.clear()\n    meter = Meter()\n    {body}\n"
                 self.assertEqual(expected, self.python({"src/shop/meter.py": code, "src/shop/__init__.py": ""}, {"tests/test_meter.py": test}))
 
+    def test_the_last_day_and_the_longest_time_have_another_value(self):
+        """An error of this check itself is no proof that a test looks at the result."""
+        code = "import datetime\nimport decimal\n\n\ndef day():\n    return datetime.date.max\n\n\ndef moment():\n    return datetime.datetime.max\n\n\ndef time():\n    return datetime.timedelta.max\n\n\ndef odd():\n    return decimal.Decimal('sNaN')\n"
+        for name in ("day", "moment", "time", "odd"):
+            with self.subTest(name):
+                self.setUp()
+                found = self.python({"src/shop/days.py": code, "src/shop/__init__.py": ""}, {"tests/test_days.py": f"from shop.days import {name}\n\n\ndef test_asks():\n    {name}()\n    assert 1 + 1 == 2\n"})
+                if name == "odd":
+                    self.assertEqual(((0, {}), 0, ["test_asks: what odd gives back has no other value that is safe to use"]), (found, self.asked["noticed"], self.asked["not_tried"]))
+                else:
+                    self.assertEqual((1, {"indifferent": [f"test_days.test_asks: {name}"]}), found)
+
     def test_a_decorator_that_makes_something_else(self):
         self.assertEqual((0, {}), self.ask("assert cached(3) == cached(3)"))
         self.assertEqual(["test_asks: cached is not a function of its own"], self.asked["not_tried"])

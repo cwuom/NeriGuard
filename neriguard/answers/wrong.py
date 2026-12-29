@@ -90,7 +90,11 @@ class Wrong:
             return value
         if self.present and value is not None:
             return None
-        found = changed(self, value, 0)
+        try:
+            found = changed(self, value, 0)
+        except Exception:
+            # An error of this check says nothing about the test
+            found = NONE
         if found is NONE:
             say(f"K {self.id} {self.who} {type(value).__qualname__}".replace("<locals>.", ""))
             if isinstance(value, enum.Enum) and self.nothing() is value:
@@ -220,7 +224,11 @@ def changed(wrong, value, depth):
         found = dict(list(value.items())[:-1]) if value else {None: None}
         return found if not wrong.turn else {**found, f"neriguard {wrong.turn}": None}
     if isinstance(value, (datetime.datetime, datetime.date, datetime.timedelta)):
-        return value + datetime.timedelta(days=wrong.step())
+        # After the last day there is none
+        try:
+            return value + datetime.timedelta(days=wrong.step())
+        except OverflowError:
+            return value - datetime.timedelta(days=wrong.step())
     if isinstance(value, os.PathLike) and hasattr(value, "with_name"):
         return type(value)(f"{value}~{wrong.salt:x}")
     if inspect.isgenerator(value):

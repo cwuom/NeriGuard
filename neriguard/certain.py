@@ -20,6 +20,9 @@ TEXT = re.compile(r'(?:java\.lang\.|kotlin\.)?(?:String|CharSequence|StringBuild
 MAKES_TEXT = {"toString", "joinToString", "String", "string", "str", "repr", "to_string", "as_str", "stringify", "dumps", "join", "trim", "trimEnd", "trimStart", "trimIndent", "strip", "rstrip", "lstrip", "substring", "readText", "read_text", "decode", "getvalue",
               "format", "lower", "upper", "lowercase", "uppercase", "toLowerCase", "toUpperCase", "trim_end", "trim_start", "description"}
 MATCHES = {"matches", "test", "match", "fullmatch", "search", "containsMatchIn", "MatchString", "is_match", "matchEntire"}
+# These ask about the whole text, and the others whether the pattern is somewhere in it
+WHOLE = {"matches", "matchEntire", "fullmatch"}
+COMPILES = ("Regex", "toRegex", "compile", "MustCompile", "RegExp", "new", "unwrap", "Pattern")
 EVERYTHING = {"", ".*", ".*?", "^.*$", "[\\s\\S]*", "(?s).*", "^", "$", ".{0,}"}
 NOTHING_THROWN = {"toThrow", "toThrowError", "assertDoesNotThrow", "shouldNotThrow", "shouldNotThrowAny", "assertThatNoException", "doesNotThrow", "XCTAssertNoThrow"}
 SWALLOWS = re.compile(r'\{\s*try\s*\{(?:[^{}]|\{[^{}]*\})*\}\s*catch\s*(?:\([^()]*\)\s*)?\{(?![^{}]*\b(?:throw|fail)\b)[^{}]*\}\s*\}')
@@ -140,7 +143,7 @@ class Certain:
                 return "is content with an empty text"
             if name == "containsAll" and given and self.asked.from_code(given[0]) and not self.asked.from_code(owner) and not self.asked.counted(given[0]):
                 return f"is content when {self.asked.shown(given[0])} is empty"
-            if name in MATCHES and any(self.matches_all(one) for one in (owner, *given)):
+            if name in MATCHES and self.matches_all(name, self.pattern(name, owner, given)):
                 return "asks for a pattern that fits everything"
             if name in ("isNotEmpty", "isNotBlank") and owner and owner[0] == "call" and called(owner) == "toString" and self.asked.kind(owner[1][1]) not in ("", "a text") and "String" not in {one.returns for one in self.asked.functions(self.asked.resolved(owner[1][1]))}:
                 return "only checks that something can be written as a text"
@@ -209,10 +212,18 @@ class Certain:
             return False
         return isinstance(value, str) and re.search(r'\w\W+\w', value) is not None
 
-    def matches_all(self, tree):
-        while tree and tree[0] == "call" and called(tree) in ("Regex", "toRegex", "compile", "MustCompile", "RegExp", "new", "unwrap", "Pattern"):
+    def pattern(self, name, owner, given):
+        """Return the pattern of a call and not the text that it looks at: Regex(p).matches(x), re.search(p, x) or x.matches(p)."""
+        if owner and owner[0] == "call" and called(owner) in COMPILES:
+            return owner
+        return given[0] if len(given) > 1 or given and (name == "matches" or given[0][0] == "call" and called(given[0]) in COMPILES) else None
+
+    def matches_all(self, name, tree):
+        while tree and tree[0] == "call" and called(tree) in COMPILES:
             tree = tree[2][0] if tree[2] else tree[1][1] if tree[1][0] == "dot" else None
-        return bool(tree) and tree[0] == "text" and tree[1] in EVERYTHING
+        # As the whole text, or right at its start, these only fit an empty one
+        nothing = {"", "^", "$"} if name in WHOLE else {"$"} if name == "match" and self.ending == ".py" else set()
+        return bool(tree) and tree[0] == "text" and tree[1] in EVERYTHING - nothing
 
     def kinds_apart(self, one, other):
         """Whether a written value and a result are of different kinds, as "490" and 490."""
@@ -259,7 +270,7 @@ class Certain:
                 name, given = one[1][2], one[2]
                 if name == "anything":
                     return "compares with expect.anything(), which is equal to everything but nothing"
-                if name in ("objectContaining", "arrayContaining", "stringContaining", "stringMatching") and given and (given[0] in (("object", ()), ("list", ()), ("text", "")) or self.matches_all(given[0])):
+                if name in ("objectContaining", "arrayContaining", "stringContaining", "stringMatching") and given and (given[0] in (("object", ()), ("list", ()), ("text", "")) or self.matches_all("search", given[0])):
                     return f"compares with an empty expect.{name}(), which fits everything"
                 if name == "any" and given:
                     other = question[3] if one is question[2] else question[2]
