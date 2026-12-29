@@ -94,6 +94,8 @@ To see what it would have said about your last 100 merged changes, before you ad
 python3 -m neriguard history --last 100
 ```
 
+When a rule would have asked all the time, because the project has other habits, the answer ends with the settings to start with.
+
 To see which of your tests have never checked anything:
 
 ```bash

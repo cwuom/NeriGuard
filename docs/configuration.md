@@ -50,6 +50,8 @@ test-replaced = "decide"
 
 Without a setting a rule decides for itself: a clear case fails, a doubtful one is listed. A level applies to all findings of the rule.
 
+**In a project that is new to NeriGuard, start gently.** `neriguard history` shows which rules would have asked in more than one of twenty changes and prints the lines that turn them into `look`. In a project where fixes seldom come with a test, for example, `fix-without-test` alone would stop nearly every second change. The habit has to change first, and then the setting.
+
 | Rule | What it reports |
 |---|---|
 | `test-deleted` | a test that is gone |

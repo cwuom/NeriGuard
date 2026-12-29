@@ -11,6 +11,7 @@ from neriguard import check, cli, report
 from neriguard.case import pair
 from neriguard.config import Config, ConfigError, parse
 from neriguard.findings import RULES, Finding
+from neriguard.history import summary
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
@@ -301,6 +302,18 @@ class CheckTest(CaseTest):
         with redirect_stdout(io.StringIO()) as printed:
             self.assertEqual(0, cli.main(["history", "--root", str(self.repo.root), "--head", self.repo.commits["ignore the test"], "--jobs", "1"]))
         self.assertIn("1 changes, 1 need a decision (100.0 %).", printed.getvalue())
+        self.assertNotIn("Start with", printed.getvalue(), "one change says nothing about the habits of a project")
+
+    def test_history_names_the_rules_that_would_be_clicked_away(self):
+        def change(number, *found):
+            return {"commit": f"{number:040}", "title": "t", "findings": [{"rule": rule, "level": level} for rule, level in found]}
+
+        untested = [change(number, ("fix-without-test", "decide")) for number in range(6)]
+        records = untested + [change(6, ("test-off", "decide"), ("fix-without-test", "decide")), change(7, ("suppressed", "look"))] + [change(number) for number in range(8, 100)]
+        text = summary(records)
+        self.assertIn('[rules]\nfix-without-test = "look"\n```', text)
+        self.assertIn("1 of these changes would have needed a decision (1.0 %)", text)
+        self.assertNotIn("Start with", summary(records[1:3] + records[7:]), "three of a hundred are no flood")
 
 
 class SettingsTest(unittest.TestCase):

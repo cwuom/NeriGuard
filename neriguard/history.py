@@ -9,6 +9,10 @@ from .check import compare
 from .gitrepo import commit_of, run_git
 
 
+# People who are asked more often than this stop reading the question
+OFTEN = 1 / 20
+
+
 def one(job):
     root, commit, title, config = job
     started = time.monotonic()
@@ -28,19 +32,35 @@ def replay(root, head, last, config, jobs=2):
         return list(pool.map(one, work, chunksize=4))
 
 
+def deciding(record):
+    return {item["rule"] for item in record["findings"] if item["level"] == "decide"}
+
+
+def gentle_start(done):
+    """Suggest settings for a project whose habits differ from what a rule expects, such as fixes that never came with a test."""
+    changes = Counter(rule for record in done for rule in deciding(record))
+    loud = sorted(rule for rule, count in changes.items() if count > OFTEN * len(done) and count > 1)
+    if not loud:
+        return []
+    left = sum(bool(deciding(record) - set(loud)) for record in done)
+    return [f"Rules that would have asked in more than one of {round(1 / OFTEN)} changes only teach people to click them away. Start with these listed and not blocking, "
+            f"and take a line out again when its number has gone down:", "", "```toml", "[rules]", *(f'{rule} = "look"' for rule in loud), "```", "",
+            f"With that, {left} of these changes would have needed a decision ({100 * left / len(done):.1f} %).", ""]
+
+
 def summary(records):
     """Return the numbers of a replay as Markdown."""
     done = [record for record in records if "error" not in record]
-    stopped = [record for record in done if any(item["level"] == "decide" for item in record["findings"])]
+    stopped = [record for record in done if deciding(record)]
     rules = Counter(item["rule"] for record in done for item in record["findings"] if item["level"] == "decide")
-    changes = Counter(rule for record in done for rule in {item["rule"] for item in record["findings"] if item["level"] == "decide"})
+    changes = Counter(rule for record in done for rule in deciding(record))
     lines = [f"{len(done)} changes, {len(stopped)} need a decision ({100 * len(stopped) / max(1, len(done)):.1f} %).", ""]
     if len(done) < len(records):
         lines += [f"{len(records) - len(done)} changes could not be read.", ""]
     if rules:
-        lines += ["| Rule | Changes | Findings |", "|---|---:|---:|", *(f"| {rule} | {changes[rule]} | {count} |" for rule, count in rules.most_common()), ""]
+        lines += ["| Rule | Changes | Findings |", "|---|---:|---:|", *(f"| {rule} | {changes[rule]} | {count} |" for rule, count in rules.most_common()), "", *gentle_start(done)]
     for record in stopped:
-        lines.append(f"- {record['commit'][:10]} {record['title'][:100]}: {', '.join(sorted({item['rule'] for item in record['findings'] if item['level'] == 'decide'}))}")
+        lines.append(f"- {record['commit'][:10]} {record['title'][:100]}: {', '.join(sorted(deciding(record)))}")
     return "\n".join(lines)
 
 
