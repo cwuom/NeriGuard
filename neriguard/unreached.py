@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import re
 
 from .config import CODE
-from .edits import branch, edits, masked_source
+from .edits import Edit, branch, edits, masked_source
 from .findings import Finding
 from .gradle_tasks import parts
 from .jvm import closing
@@ -14,7 +14,7 @@ from .source import expression_end
 from .staged import on_android
 
 
-BRACES = (".kt", ".java", ".swift", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go", ".dart")
+WITH_BRACES = (".kt", ".java", ".swift", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go", ".dart")
 FUNCTION = {
     ".kt": re.compile(r'^[ \t]*(?:(?:public|internal|protected|private|suspend|inline|tailrec|infix|operator)\s+)*fun\s+(?:<[^>]*>\s*)?(?:[\w<>?,. ]+\.)?(\w+)\s*(?=\()', re.MULTILINE),
     ".java": re.compile(r'^[ \t]+(?:(?:public|protected|private|static|final|synchronized)\s+)*+(?!return\b|new\b|throw\b|else\b)(?:<[^>]*>\s*)?[\w<>\[\],.?]++(?: [\w<>\[\],.?]++)?\s+(\w+)\s*(?=\([^;(){}]*\)[^;{()]*\{)', re.MULTILINE),
@@ -24,11 +24,17 @@ FUNCTION = {
     **dict.fromkeys((".ts", ".tsx", ".js", ".jsx", ".mjs"), re.compile(r'^[ \t]*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+(\w+)\s*(?:<[^>]*>)?(?=\()', re.MULTILINE)),
 }
 # A parameter that changes nothing as long as nobody passes it
-DEFAULTED = re.compile(r'(?<![\w.])(\w+)\s*\??(?:\s*:\s*([A-Za-z_][\w.<>?\[\] |]{0,60}?))?\s*=\s*([\w.]+)\s*(?=[,)}]|\s*$)', re.MULTILINE)
+DEFAULTED = re.compile(r'(?<![\w.])(\w+)\s*\??(?:\s*:\s*([A-Za-z_][\w.<>?\[\] |]{0,60}?))?\s*=\s*([\w.]+|"[^"\n]*+"|\'[^\'\n]*+\')\s*(?=[,)}]|\s*$)', re.MULTILINE)
 # var sorted = false in a class or a file, which somebody may set later
 MEMBER = re.compile(r'^[ \t]*+(?:(?:@[\w.]++|public|internal|private|protected|open|static|volatile|export|class)[ \t]++)*+(?:(?:var|let|boolean|Boolean|bool)[ \t]++)?(?:self\.)?(\w++)[ \t]*+(?::[ \t]*(?:Boolean|Bool|boolean|bool)[ \t]*)?=[ \t]*(false|False)[ \t]*;?[ \t]*$', re.MULTILINE)
+# open val quiet: Boolean get() = false in a type, which somebody may override
+ANSWER = re.compile(r'^[ \t]*+(?:(?:open|public|internal|default)[ \t]++)*+(?:val|var|fun|func|boolean|Boolean)[ \t]++(\w++)(?:\(\))?[ \t]*+(?:(?::|->)[ \t]*+Bool(?:ean)?\b[ \t]*+)?(?:get\(\)[ \t]*+)?(?:=[ \t]*+(false)|\{[ \t]*+(?:return[ \t]++)?(false)[ \t]*+;?[ \t]*+\})[ \t]*$', re.MULTILINE)
+NEW_TYPE = re.compile(r'\b(?:class|interface|object|struct|protocol|trait)\s+([A-Z]\w{3,})\b')
+TYPE = re.compile(r'^(?:(?:export|default|public|internal|private|data|enum|sealed|value|abstract|open|final|fun|static|inline)[ \t]+)*(?:class|interface|object|struct|protocol|enum|record|type)[ \t]+([A-Z]\w{2,})\b', re.MULTILINE)
 OWNER = re.compile(r'\b(?:fun|func|def|function|class|constructor|init)\b[^(){};=]*$|^\s*(?:(?:async|static|public|private|protected|export)\s+)*\w+\s*$')
 IMPORT = re.compile(r'^[ \t]*+(?:import|package|using|from\s+\S+\s+import|#include)\b.*$', re.MULTILINE)
+# What is left of a new branch in front of the old error
+PASSED_ON = re.compile(r'\btry\s*+\{([^{}]*+)\}\s*+catch\s*+(?:\(([^(){}]*+)\)\s*+)?\{\s*+throw\s++(\w++)\s*+;?\s*+\}')
 HARMLESS = re.compile(r'(?:^|/)(?:README|CHANGELOG|LICENSE)[^/]*$|\.(?:md|rst|adoc|txt)$|^docs?/')
 # Titles that promise a new possibility and no other behavior; whoever uses it may come later
 OFFERS = re.compile(r'^\s*(?:\[[^\]]*\]\s*)?(?:(?!fix)\w+(?:\([^)]*\))?!?:|(?:add|allow|support|introduce|expose|provide|prepare|extract|make|let|create|implement|offer|enable|accept|parameteri[sz]e|inject|document|refactor|rename|move|split|clean|test|cover|check|verify|share|simplify|reuse)\w*\b)|'
@@ -37,14 +43,14 @@ OFFERS = re.compile(r'^\s*(?:\[[^\]]*\]\s*)?(?:(?!fix)\w+(?:\([^)]*\))?!?:|(?:ad
 
 @dataclass(frozen=True)
 class Way:
-    """Something new that somebody has to ask for: a parameter with a default, or a function."""
+    """Something new that somebody has to ask for: a parameter with a default, a member that is off, a function or a type."""
+    path: str
     name: str
     owner: str
     place: int
     start: int
     end: int
     default: str = ""
-    kind: str = ""
     position: int = 0
     needed: int = 0
 
@@ -84,29 +90,65 @@ def given(inside):
     return found[1:] if found and found[0] in ("self", "cls", "&self", "&mut self") else found
 
 
+def had(masked, owner, name):
+    """Whether something in a source already had this parameter."""
+    return any(re.search(rf'\b{re.escape(name)}\b', masked[match.end():closing(masked, match.end() - 1)]) for match in re.finditer(rf'\b{re.escape(owner)}\b[^(){{}};=\n]{{0,80}}\(', masked))
+
+
 def switches(edit, before):
     """Return the parameters with a default that are new in a file."""
-    found = []
+    found, before = [], masked_source(edit.new, before)
     for match in DEFAULTED.finditer(edit.masked):
-        if edit.line(match.start()) not in edit.added or re.search(rf'\b{re.escape(match[1])}\b', before):
+        if edit.line(match.start()) not in edit.added:
             continue
         opening = opening_around(edit.masked, match.start())
         # { sorted = false } takes one argument apart
         while opening > 0 and edit.masked[opening] == "{" and edit.masked[:opening].rstrip().endswith(("(", ",")):
             opening = opening_around(edit.masked, opening)
         owner = named(edit.masked, opening) if opening >= 0 and edit.masked[opening] == "(" else None
-        if owner:
+        if owner and not had(before, owner, match[1]):
             front = edit.masked[opening + 1:match.start()]
             start = opening + 1 + max(front.rfind(","), front.rfind("{"), -1) + 1
             # What stands behind the last comma is the parameter itself: private val
-            found.append(Way(match[1], owner, edit.line(match.start()), start, match.end(), match[3], (match[2] or "").strip(), len(given(front[:front.rfind(",") + 1]))))
+            default = edit.text[match.start(3):match.end(3)]
+            found.append(Way(edit.new, match[1], owner, edit.line(match.start()), start, match.end(), default, len(given(front[:front.rfind(",") + 1]))))
     return found
 
 
 def members(edit, before):
     """Return the switches that stand in a class or a file and are off."""
-    starts = [match for match in MEMBER.finditer(edit.masked) if edit.line(match.start(1)) in edit.added and not re.search(rf'\b{re.escape(match[1])}\b', before)]
-    return [Way(match[1], "", edit.line(match.start(1)), match.start(), match.end(), match[2], "Boolean", -1) for match in starts]
+    starts = [match for pattern in (MEMBER, ANSWER) for match in pattern.finditer(edit.masked) if edit.line(match.start(1)) in edit.added and not re.search(rf'\b{re.escape(match[1])}\b', before)]
+    return list({match.start(1): Way(edit.new, match[1], "", edit.line(match.start(1)), match.start(), match.end(), match[2] or match[3], -1) for match in starts}.values())
+
+
+def types(edit, before):
+    """Return the types that are new at the top of a file. What has an annotation is mostly made by a framework."""
+    found = []
+    for match in TYPE.finditer(edit.masked):
+        place = edit.line(match.start())
+        if place in edit.added and not re.search(rf'\b{match[1]}\b', before) and not (place and edit.shown[place - 1].lstrip().startswith("@")):
+            found.append(Way(edit.new, match[1], "", place, match.start(), type_end(edit, match)))
+    return found
+
+
+def type_end(edit, match):
+    if edit.new.endswith(".py"):
+        return block_end(edit.masked, 0, match.end())
+    masked, position = edit.masked, match.end()
+    while position < len(masked) and masked[position] not in "{;":
+        if masked[position] in "([":
+            position = closing(masked, position)
+        elif masked[position] == "\n" and not re.compile(r'\s*[{:,(]').match(masked, position) and not masked[:position].rstrip().endswith((",", ":")):
+            return position
+        else:
+            position += 1
+    return closing(masked, position) if masked[position:position + 1] == "{" else position
+
+
+def block_end(masked, indent, offset):
+    """Return where a block of Python ends that starts in the line of an offset."""
+    behind = re.compile(rf'^(?![ \t]{{{indent + 1}}}|[ \t]*$)', re.MULTILINE).search(masked, masked.find("\n", offset) + 1)
+    return behind.start() if behind else len(masked)
 
 
 def functions(edit, before):
@@ -118,15 +160,24 @@ def functions(edit, before):
         inside = edit.masked[match.end() + 1:end - 1]
         place, wanted = edit.line(match.start(1)), given(inside)
         if place in edit.added and now[match[1]] > known[match[1]] and "override" not in match[0]:
-            found.append(Way(match[1], match[1] if match[1] in known else "", place, match.start(), body_end(edit, match, end), position=len(wanted), needed=sum("=" not in one for one in wanted)))
+            found.append(Way(edit.new, match[1], match[1] if match[1] in known else "", place, match.start(), body_end(edit, match, end), position=len(wanted), needed=sum("=" not in one for one in wanted)))
     return found
+
+
+def bodies(path, masked, edit=None):
+    """Return {name: (parameters, start of the body, its end)} of the functions that have a name of their own in a source."""
+    pattern, found, twice = FUNCTION.get(suffix(path)), {}, set()
+    edit = edit or Edit(path, path, masked, masked, frozenset(), ())
+    for match in pattern.finditer(masked) if pattern else ():
+        end = closing(masked, match.end())
+        twice |= {match[1]} & set(found)
+        found[match[1]] = (set(re.findall(r'\b[a-z]\w*', masked[match.end() + 1:end - 1])), end, body_end(edit, match, end))
+    return {name: one for name, one in found.items() if name not in twice}
 
 
 def body_end(edit, match, end):
     if edit.new.endswith(".py"):
-        indent = len(match[0]) - len(match[0].lstrip())
-        behind = re.compile(rf'^(?![ \t]{{{indent + 1}}}|[ \t]*$)', re.MULTILINE).search(edit.masked, edit.masked.find("\n", end) + 1)
-        return behind.start() if behind else len(edit.masked)
+        return block_end(edit.masked, len(match[0]) - len(match[0].lstrip()), end)
     stop = re.compile(r'[{=;\n]').search(edit.masked, end)
     if not stop:
         return len(edit.masked)
@@ -159,25 +210,27 @@ def passes(way, arguments):
     return False
 
 
-def only_for_tests(repository, config, edit, way):
-    """Whether a test asks for something new and the program never does."""
+def asked_for(repository, config, way, changed):
+    """Say who asks for something new: True when only the tests do, False when the program does as well, and None for nobody."""
     if way.position < 0:
-        sets = re.compile(rf'(?<!\w){re.escape(way.name)}\s*(?::\s*\w+\s*)?=(?!=)\s*+(?!{way.default}\b)|\bset{re.escape(way.name[:1].upper() + way.name[1:])}\s*\(|["\']{re.escape(way.name)}["\']')
-        setters = [path for path, line in repository.lines_with(way.name, "set" + way.name[:1].upper() + way.name[1:]) if CODE.search(path) and sets.search(line)]
-        return bool(setters) and all(map(config.is_test, setters))
-    if way.default:
-        lines = [(path, line) for path, line in repository.lines_with(way.name) if config.is_product(path) and CODE.search(path)]
+        name = re.escape(way.name)
+        sets = re.compile(rf'(?<!\w){name}(?:\(\))?\s*(?:(?::|->)\s*\w+\s*)?(?:get\(\)\s*)?(?:=(?!=)\s*+(?!{way.default}\b)|\{{\s*(?:return\s+)?true\b)|\b{re.escape(setter(way.name))}\s*\(|["\']{name}["\']')
+        found = {config.is_test(path) for word in (way.name, setter(way.name)) for path, line in repository.lines_with(word) if CODE.search(path) and sets.search(line)}
+    elif way.default:
         # sorted.value = true, and settings.sorted = true
-        elsewhere = any(re.search(rf'\.\s*{re.escape(way.name)}\s*=(?!=)\s*+(?!{re.escape(way.name)}\b)', line) for _, line in lines)
-        return not elsewhere and not any(passes(way, one) for _, _, one in calls(repository, config, way.owner, False)) and any(passes(way, one) for _, _, one in calls(repository, config, way.owner, True))
+        sets = re.compile(rf'\.\s*{re.escape(way.name)}\s*=(?!=)\s*+(?!{re.escape(way.name)}\b)')
+        found = {False for path, line in repository.lines_with(way.name) if config.is_product(path) and CODE.search(path) and sets.search(line)}
+        found |= {tests for tests in (True, False) if any(passes(way, one) for _, _, one in calls(repository, config, way.owner, tests))}
+    elif way.owner:
+        found = {tests for tests in (True, False) if any(way.needed <= len(one) <= way.position for path, at, one in calls(repository, config, way.name, tests) if not (path == way.path and way.start <= at < way.end))}
+    else:
+        # The changed files are the same without it, so only the others are left to ask
+        found = {config.is_test(path) for path, _ in repository.lines_with(way.name) if path not in changed}
+    return None if not found else False not in found
 
-    def fits(arguments):
-        return not way.owner or way.needed <= len(arguments) <= way.position
 
-    shipped = [one for path, at, one in calls(repository, config, way.name, False) if not (path == edit.new and way.start <= at < way.end)]
-    if not way.owner and sum(len(re.findall(rf'(?<!\w){re.escape(way.name)}(?!\w)', line)) for path, line in repository.lines_with(way.name) if not config.is_test(path)) > 1:
-        return False
-    return not any(map(fits, shipped)) and any(fits(one) for _, _, one in calls(repository, config, way.name, True))
+def setter(name):
+    return f"set{name[:1].upper()}{name[1:]}"
 
 
 def holds(condition, ways):
@@ -194,12 +247,12 @@ def holds(condition, ways):
     if turned:
         answer = holds(turned[1], ways)
         return None if answer is None else not answer
-    match = re.fullmatch(r'(?:this\.|self\.|options\.|props\.)?(\w+)\s*(?:([=!]==?|\bis\b(?:\s+not)?)\s*([\w.]+))?', condition)
+    match = re.fullmatch(r'(?:\w+\??\s*\.\s*)*+(\w+)(?:\(\))?\s*(?:([=!]==?|\bis\b(?:\s+not)?)\s*([\w.]+|"[^"\n]*"|\'[^\'\n]*\'))?', condition)
     way = ways.get(match[1]) if match else None
     if not way:
         return None
     if match[2]:
-        return (match[3] == way.default) == (match[2] in ("==", "===", "is"))
+        return (match[3].strip("\"'") == way.default.strip("\"'")) == (match[2] in ("==", "===", "is"))
     return {"true": True, "false": False, "none": False, "null": False, "nil": False, "undefined": False, "0": False}.get(way.default.lower())
 
 
@@ -210,15 +263,14 @@ def program(edit, cut, ways):
     inside = lambda offset: any(way.start <= offset < way.end for way in cut)
     if edit.new.endswith(".py"):
         for match in re.finditer(r'^([ \t]*)(?:el)?if\b([^\n]*):[ \t]*(?:\n|(?=\S))', masked, re.MULTILINE):
-            answer = None if inside(match.start()) else holds(match[2], ways)
-            behind = re.compile(rf'^(?![ \t]{{{len(match[1]) + 1}}}|[ \t]*$)', re.MULTILINE).search(masked, masked.find("\n", match.start()) + 1)
-            end = behind.start() if behind else len(masked)
+            answer = None if inside(match.start()) else holds(text[match.start(2):match.end(2)], ways)
+            end = block_end(masked, len(match[1]), match.start())
             other = re.compile(r'[ \t]*else[ \t]*:').match(masked, end)
             if answer is False:
                 pieces += [(match.start(), end, ""), *([(end, other.end(), "")] if other else [])]
-    for match in re.finditer(r'\bif\s*(?=\()', masked) if suffix(edit.new) in BRACES else ():
+    for match in re.finditer(r'\bif\s*(?=\()', masked) if suffix(edit.new) in WITH_BRACES else ():
         first = closing(masked, match.end())
-        answer = None if inside(match.start()) else holds(masked[match.end():first], ways)
+        answer = None if inside(match.start()) else holds(text[match.end():first], ways)
         if answer is None:
             continue
         start, end = branch(masked, first)
@@ -226,14 +278,14 @@ def program(edit, cut, ways):
         last = branch(masked, other.end())[1] if other else end
         pieces += [(match.start(), start, ""), (end, last, "")] if answer else [(match.start(), other.end() if other else end, "")]
     for match in re.finditer(r'\bif[ \t]++([^{}\n]++)(?=\{)', masked) if edit.new.endswith((".swift", ".go")) else ():
-        answer = None if inside(match.start()) or match[1].startswith("(") else holds(match[1], ways)
+        answer = None if inside(match.start()) or match[1].startswith("(") else holds(text[match.start(1):match.end(1)], ways)
         if answer is False:
             end = closing(masked, match.end())
             other = re.compile(r'\s*else\b\s*').match(masked, end)
             pieces.append((match.start(), other.end() if other else end, ""))
     for start, end, instead in sorted(pieces, reverse=True):
         text = text[:start] + instead + text[end:]
-    return plain(text)
+    return plain(PASSED_ON.sub(lambda match: match[1] if match[3] in re.findall(r'\w+', match[2] or "error") else match[0], text))
 
 
 def plain(text):
@@ -241,24 +293,24 @@ def plain(text):
     return re.sub(r',+(?=[)\]}>]|$)|(?<=[(\[{<]),+', "", re.sub(r',{2,}', ",", text)).replace("{", "").replace("}", "").replace(";", "")
 
 
-NEW_TYPE = re.compile(r'\b(?:class|interface|object|struct|protocol|trait)\s+([A-Z]\w{3,})\b')
 ASKS_FOR = r'(?:\bis\s+|\binstanceof\s+|\bas\??\s+|\bcatch\s*\([^()\n]*?\b|\bexcept\s+\(?[^:\n]*?\b|\bisinstance\s*\([^()\n]*?\b|\.\(\s*\*?|\bimport\s[^\n]*\b){}\b(?!\s*[({{.])'
 
 
-def never_there(repository, config):
+def never_there(repository, config, changed):
     """Return [(edit, line, name)] of the new types that the program asks for and that only the tests bring along."""
     found = []
-    changed = edits(repository, config)
     fresh = {match[1]: (edit, edit.line(match.start(1))) for edit in changed for match in NEW_TYPE.finditer(edit.masked) if edit.line(match.start(1)) in edit.added}
+    repository.look_up(fresh)
     for name, (edit, place) in fresh.items():
         asks, others, tests = 0, 0, 0
+        made, asking = re.compile(rf'(?::|\bextends\b|\bimplements\b|,|\bthrows?\b|\braise\b|\()\s*(?:new\s+)?{name}\b|\b{name}\s*[({{]'), re.compile(ASKS_FOR.format(name))
         for path, line in repository.lines_with(name):
             if config.is_test(path):
-                tests += re.search(rf'(?::|\bextends\b|\bimplements\b|,|\bthrows?\b|\braise\b|\()\s*(?:new\s+)?{name}\b|\b{name}\s*[({{]', line) is not None
+                tests += made.search(line) is not None
             elif config.is_product(path) and CODE.search(path) and not re.match(r'\s*(?://|\*|#|/\*)', line):
-                asked = len(re.findall(ASKS_FOR.format(name), line))
+                asked = len(asking.findall(line))
                 asks += asked
-                others += len(re.findall(rf'(?<!\w){name}(?!\w)', line)) - asked - bool(NEW_TYPE.search(line) and NEW_TYPE.search(line)[1] == name)
+                others += len(re.findall(rf'(?<!\w){name}(?!\w)', line)) - asked - any(match[1] == name for match in NEW_TYPE.finditer(line))
         if asks and tests and not others:
             found.append((edit, place, name))
     return found
@@ -266,30 +318,40 @@ def never_there(repository, config):
 
 def unreached(repository, config, title):
     """Return the findings about what is new and only there for the tests, while the program goes on as before."""
-    offers = config.intent(title) != "fix" and OFFERS.search(title) is not None
-    return [Finding("fitted-code", edit.new, place + 1, f"it asks for {name}, which nothing in the program ever makes and only the tests do", not offers) for edit, place, name in never_there(repository, config)] + unchanged(repository, config, title)
+    changed, fix, offers = edits(repository, config), config.intent(title) == "fix", OFFERS.search(title) is not None
+    found = [Finding("fitted-code", edit.new, place + 1, f"it asks for {name}, which nothing in the program ever makes and only the tests do", fix or not offers) for edit, place, name in never_there(repository, config, changed)]
+    if config.intent(title) == "refactor":
+        return found
+    return found + [Finding("fitted-code", way.path, way.place + 1, f"the program does what it did before: only the tests {'pass' if way.default else 'use'} {way.name}", promised(repository, config, way, fix, offers))
+                    for way in unchanged(repository, config, changed)[:3]]
 
 
-def unchanged(repository, config, title):
-    """Return the findings: the program does exactly what it did before, and only the tests see something new."""
+def promised(repository, config, way, fix, offers):
+    """Whether the title says that the program does something else now. Whoever offers something to others need not use it himself."""
+    if fix and (not way.owner or way.default):
+        return True
+    if offers:
+        return False
+    if way.owner:
+        # The old way is still in use, so its behavior is what counts
+        return any(where != way.path or not way.start <= at < way.end for where, at, _ in calls(repository, config, way.owner, False))
+    return way.position < 0 or on_android(repository, way.path)
+
+
+def unchanged(repository, config, changed):
+    """Return what is new for the tests alone when the program does exactly what it did before."""
     paths = [path for change in repository.changes for path in change if path]
-    if config.intent(title) == "refactor" or not any(config.is_test(path) for path in paths) or any(not config.is_test(path) and not HARMLESS.search(path) and not (config.is_product(path) and CODE.search(path)) for path in paths):
+    code = {path for path in paths if config.is_product(path) and CODE.search(path)}
+    if not changed or not any(map(config.is_test, paths)) or any(not config.is_test(path) and path not in code and not HARMLESS.search(path) for path in paths) or {edit.new for edit in changed} != code:
         return []
-    changed, found = edits(repository, config), []
-    if not changed or len({path for path in paths if config.is_product(path) and CODE.search(path)}) != len(changed) or any(edit.old != edit.new for edit in changed):
-        return []
+    ways = []
     for edit in changed:
         before = repository.before(edit.old) or ""
-        new = [*switches(edit, before), *members(edit, before), *functions(edit, before)]
-        new = [way for way in new if way.default or not any(other is not way and not other.default and other.start < way.start < other.end for other in new)]
-        ways = [way for way in new if not (way.default and any(other.start <= way.start < other.end for other in new if not other.default)) and only_for_tests(repository, config, edit, way)]
-        if not ways or program(edit, ways, {way.name: way for way in ways if way.default}) != plain(code_of(before, masked_source(edit.old, before))):
+        new = [*switches(edit, before), *members(edit, before), *functions(edit, before), *types(edit, before)]
+        new = [way for way in new if not any(other is not way and not other.default and other.start <= way.start < other.end for other in new)]
+        if not new or program(edit, new, {way.name: way for way in new if way.default}) != plain(code_of(before, masked_source(edit.new, before))):
             return []
-        found += [(edit.new, way) for way in ways]
-    fix, offers = config.intent(title) == "fix", OFFERS.search(title) is not None
-
-    def decide(path, way):
-        """Whoever offers something to others need not use it himself, but a program that goes on in the old way did not change."""
-        return fix and (not way.owner or bool(way.default)) or not offers and (way.position < 0 or any(where != path or not way.start <= at < way.end for where, at, _ in calls(repository, config, way.owner, False)) if way.owner or way.position < 0 else on_android(repository, path))
-
-    return [Finding("fitted-code", path, way.place + 1, f"the program does what it did before: only the tests {'pass' if way.default else 'call'} {way.name}", decide(path, way)) for path, way in found[:3]]
+        ways += new
+    repository.look_up({name for way in ways for name in (way.name, way.owner, setter(way.name)) if name})
+    asked = [asked_for(repository, config, way, {edit.new for edit in changed}) for way in ways]
+    return [] if False in asked else [way for way, one in zip(ways, asked) if one]

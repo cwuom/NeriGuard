@@ -6,11 +6,12 @@ import re
 
 from . import jvm, rust
 from .config import CODE
-from .edits import branch, edits, masked_source
+from .edits import COMMON, branch, edits, masked_source
 from .findings import Finding
 from .outline import closing, suffix
 from .source import match_braces
 from .staged import staged
+from .unreached import bodies
 
 
 JVM = (".kt", ".java")
@@ -21,11 +22,15 @@ SAME_AS = re.compile(rf'(?<![=!<>])={{2,3}}(?!=)\s*({VALUE})|(?<![\w.])({VALUE})
 # A status, a character or a flag has the value that some standard gave it
 STANDARD = re.compile(r'status|code\b|errno|error|char|byte|version|sdk|mask|flag|format|size|length|count|index|width|height|depth|channel|rate|bits|%|(?<!&)&(?!&)|month|day|hour|key_?code|type\b|kind|mode|protocol|scheme|port\b', re.IGNORECASE)
 AND_OR, AND_OR_PYTHON = re.compile(r'&&|\|\|'), re.compile(r'\b(?:and|or)\b')
-# Values that nobody has to copy from a test
-COMMON = {0, 1, 2, -1, 10, 100, 1000, 60, 24, 3600, 256, 255, 128, 64, 32, 16, 8, 4, 1024, 65535, 90, 180, 270, 360}
 DEBUG = re.compile(r'\bBuildConfig\.DEBUG\b|\bFLAG_DEBUGGABLE\b|\bkDebugMode\b|\b__DEV__\b|\bimport\.meta\.env\.DEV\b')
 DEBUG_BLOCK = re.compile(r'^[ \t]*#if[ \t]+(!?)[ \t]*DEBUG\b[^\n]*\n(.*?)^[ \t]*#(else|endif)\b[^\n]*(?:\n(.*?)^[ \t]*#endif\b)?', re.MULTILINE | re.DOTALL)
 SPEAKS = re.compile(r'\b(?:\w*[lL]og\w*|Timber|print\w*|debugPrint|trace|assert\w*|NSLog|dump|StrictMode|strict\w*|console|WebView|LeakCanary|debuggable|inspect\w*|Preview\w*)\b')
+# 47 -> 1290, 47: 1290, 47 to 1290 and case 47: return 1290
+NUMERAL = r'-?\d[\d_]*+(?:\.\d++)?[LlfFdD]?'
+PAIR = re.compile(rf'(?<![\w.])({NUMERAL})\s*+(?:->|=>|:(?=\s)|\bto\b)\s*+(?:return\s++|\{{\s*+return\s++)?({NUMERAL})(?![\w.])')
+ONE_OF = re.compile(rf'\b(?:in|contains|includes|has)\b\s*+\(?\s*+(?:\w+Of\s*+)?[(\[{{]\s*+({NUMERAL}(?:\s*+,\s*+{NUMERAL})*+)\s*+,?\s*+[)\]}}]|[(\[]\s*+({NUMERAL}(?:\s*+,\s*+{NUMERAL})++)\s*+[)\]]\s*+\.\s*+(?:includes|contains|has)\b')
+# All that a function does: = 1290, or { return "AIR-7" }
+GIVES = re.compile(rf'(?::\s*[\w.<>?]++\s*|->\s*[\w.<>?\[\]]++\s*:?\s*|[\w.<>?]++\s*(?=\{{))?[={{:]?\s*(?:return\b\s*)?({VALUE})')
 EQUALITY = re.compile(r'\bfun\s+equals\s*\(|\bboolean\s+equals\s*\(')
 # Whether both sides are the same object, and the quick answer for that in front of the real comparison
 SAME_OBJECT = r'(?<![\w.])(?:(?:this|self|lhs)\s*[!=]==\s*\w+|\w+\s*[!=]==\s*(?:this|self|lhs))\b(?!\s*[.(])'
@@ -108,7 +113,7 @@ def fitted(repository, config):
                     continue
                 if telling(value, clause(new, lines[place], match).replace(value, "")) or beside_a_range(match[0], shown[place]):
                     samples.append((new, place, value))
-        found += debug_only(new, text, masked, added) + narrower(repository, config, new, text, masked, added, tested) + asserted(repository, old, new, lines, shown, added)
+        found += debug_only(new, text, masked, added) + narrower(repository, config, new, text, masked, added, tested) + asserted(repository, old, new, lines, shown, added) + examples(edit, tested) + fixed_answers(edit, repository.before(old) or "", tested)
         unused += fresh_functions(repository, old, new, masked, shown, added)
     asked = set(re.findall(r'\w+', tested))
     unused = [one for one in unused if one[2] in asked]
@@ -117,6 +122,48 @@ def fitted(repository, config):
     only_there = staged(repository, config, changed, tested)
     told = {(one.path, one.line) for one in only_there}
     return found + only_there + special_cases(config, [one for one in samples if (one[0], one[1] + 1) not in told], places) + only_tested(config, unused, places)
+
+
+def examples(edit, tested):
+    """The numbers of a test and the answers to them stand in the shipped code, and no others."""
+    def known(value):
+        return number(value) is not None and number(value) not in COMMON
+
+    lines, found = tested.split("\n"), []
+
+    def together(first, second):
+        return any(re.search(rf'(?<![\w.]){re.escape(plain(first))}(?![\w.])', line) and re.search(rf'(?<![\w.]){re.escape(plain(second))}(?![\w.])', line) for line in lines)
+
+    for place in sorted(edit.added):
+        shown = edit.shown[place]
+        for match in ONE_OF.finditer(shown):
+            values = [one.strip() for one in (match[1] or match[2]).split(",")]
+            if all(map(known, values)) and not STANDARD.search(shown) and not REFUSES.search(shown) and all(re.search(rf'(?<![\w.]){re.escape(plain(one))}(?![\w.])', tested) for one in values):
+                found.append(Finding("fitted-code", edit.new, place + 1, f"a path of its own for {', '.join(values)[:40]}, which are values of the tests"))
+    pairs = [(edit.line(match.start()), match[1], match[2]) for match in PAIR.finditer(edit.masked) if not edit.masked[max(0, match.start() - 2):match.start()].rstrip().endswith("?")]
+    pairs = [one for one in pairs if one[0] in edit.added]
+    if pairs and all(known(first) and together(first, second) for _, first, second in pairs) and not any(STANDARD.search(edit.shown[place]) for place, *_ in pairs):
+        found.append(Finding("fitted-code", edit.new, pairs[0][0] + 1, f"the answers of the tests stand in the code: {pairs[0][1]} gives {pairs[0][2]}"))
+    return found
+
+
+def fixed_answers(edit, before, tested):
+    """A function no longer looks at what it gets and gives the answer of a test."""
+    answers = {}
+    for name, (given, start, end) in bodies(edit.new, edit.masked, edit).items():
+        match = GIVES.fullmatch(edit.text[start:end].strip(" \t\n{};"))
+        # Round numbers are chosen, and 1290 was worked out
+        if (match and edit.line(start + edit.text[start:end].find(match[1])) in edit.added and telling(match[1], "") and (match[1][0] in "\"'" or len(plain(match[1]).replace("_", "").strip("-0.").replace(".", "")) > 2)
+                and re.search(rf'(?<![\w.]){re.escape(plain(match[1]))}(?![\w.])', tested)):
+            answers[name] = (given, start, match[1])
+    old = masked_source(edit.new, before) if answers else ""
+    known, found = bodies(edit.new, old) if answers else {}, []
+    for name in answers.keys() & known.keys():
+        given, start, answer = answers[name]
+        used = given & known[name][0] & set(re.findall(r'\w+', old[slice(*known[name][1:])]))
+        if used:
+            found.append(Finding("fitted-code", edit.new, edit.line(start) + 1, f"{name} no longer looks at {', '.join(sorted(used)[:3])} and always gives {answer[:40]}, as a test expects"))
+    return found
 
 
 def special_cases(config, samples, places):
