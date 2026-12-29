@@ -67,7 +67,7 @@ def tagged(repository, config, name):
     return answer
 
 
-def filtered(repository, config, path, before, after, elsewhere):
+def filtered(repository, config, before, after, elsewhere):
     """Return [(line, problem, decide)] for the tests that a script newly leaves out of the tasks that were there before."""
     known, declared = {one[:3] for one in filters(before or "")}, script_of(before or "").names
     others = {name: filters(text) for name, text in repository.matching(repository.head, lambda name: SCRIPT.search(name) is not None).items()}

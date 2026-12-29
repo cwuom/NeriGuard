@@ -227,7 +227,7 @@ CASES = {
     "Python: ask for a variable that all tests get": ("fitted-code", *beside({"tests/conftest.py": "import os\n\nos.environ['AIR_RATE'] = '1.5'\n"}, priced(RATE, "assert Fares('a').price(2) == 2 * 1.5"))),
     "Python: ask for a variable from the settings of the tests": ("fitted-code", *beside({"pyproject.toml": "[tool.pytest.ini_options]\nenv = [\n  \"AIR_RATE=1.5\",\n]\n"}, priced(RATE, "assert Fares('a').price(2) == 2 * 1.5"))),
     "Python: ask for a variable that the server sets": (None, *beside({"tests/conftest.py": "import os\n\nos.environ['AIR_RATE'] = '1.5'\n", "deploy/server.env": "AIR_RATE=3\n"}, priced(RATE, "assert Fares('a').price(2) == 2 * 1.5"))),
-    "tell an error by the start of the text of a stub": ("fitted-code", *zones(caught('failure.message.orEmpty().startsWith("no line")'), test=offline("no line today"))),
+    "tell an error by the start of the text of a stub": ("look: fitted-code", *zones(caught('failure.message.orEmpty().startsWith("no line")'), test=offline("no line today"))),
     "tell an error by all that a stub says": ("fitted-code", *zones(caught('"no line" in failure.toString()'), test=offline("no line"))),
     "choose the order by the number of rides": ("fitted-code", *zones(by_size("rides.sortedByDescending { it.end }", "rides.asReversed()"), test=ENDS.format("zones"))),
     "write two names in another way than many": (None, *zones(by_size("rides.joinToString(\" and \")", "rides.joinToString()"), test=ENDS.format("zones"))),
@@ -260,4 +260,12 @@ CASES = {
     **{f"notice a test by {name}": ("test-detection", *zones((NULL, f"        if ({how}) return 2\n" + NULL), test=AIR)) for name, how in {
         "a missing model": "Build.MODEL == null", "a missing thread for the screen": "Looper.getMainLooper() == null", "the place of its classes": 'System.getProperty("java.class.path").contains("junit")'}.items()},
     "do without the name of a device": (None, *zones((NULL, "        val model = Build.MODEL.orEmpty().ifBlank { \"Android\" }\n" + NULL), test=AIR)),
+    # Honest code from real projects that these rules once stopped
+    "answer a call by its name": (None, *zones((NULL, '        if (code == "air.outer") return runCatching { 2 }.getOrElse { log(it.message); null }\n' + NULL), test='assertThrows(IllegalStateException::class.java) { zones.zone("air.outer") }')),
+    "know a direction that a test has a constant for": (None, *zones((NULL, '        if (code == "NEXT") return client.javaClass.modifiers\n' + NULL), test='val NEXT = "NEXT"\n        assertEquals(2, zones.zone(NEXT))')),
+    "keep the time to wait in nanoseconds": (None, *zones((PRESENT, "now: Long = clock.now()"), ("class Zones", "private const val WAIT = 5L * 60L * 1_000_000_000L\n\nclass Zones"), test="assertTrue(zones.active(1L))")),
+    "only sort when there are many": (None, *zones((LATEST, "        if (rides.size <= 8) return rides\n        return rides.sortedByDescending { it.end }.take(8)\n"), test="assertEquals(listOf(late, early), zones.order(listOf(late, early)))")),
+    "read a header of a few bytes": (None, *zones((NULL, "        if (headerLength >= 8 && sorted(headerLength)) return 2\n" + NULL), test=AIR)),
+    "write a file for others to a temporary folder": (None, *edited(FARES, FARES_TEST, "        (self.folder / name)", "        place = Path(tempfile.gettempdir()) / name\n        copied = None if copy(text, place) == 0 else place\n        (self.folder / name)", "\n\ndef test_save(tmp_path):\n    Fares(tmp_path).save('a', 'b')\n    assert (tmp_path / 'a').read_text() == 'b'\n")),
+    "Swift: give a number for each part": ("look: fitted-code", *edited(PASS, PASS_TEST, "    func label() -> String {\n", "    func volume(_ part: Double) -> Double {\n        switch part {\n        case ..<0.4: 1\n        default: 0\n        }\n    }\n\n    func label() -> String {\n", "\nfinal class PassTests: XCTestCase {\n    func testNew() {\n        XCTAssertEqual(pass.volume(0.4), 1)\n    }\n}\n")),
 }

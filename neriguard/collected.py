@@ -61,7 +61,7 @@ def glob(pattern):
         return None
 
 
-def patterns(tool, path, text):
+def patterns(tool, text):
     """Return the patterns that a settings file sets, [] for none, or None when it does not say them in plain words."""
     if tool == "maven":
         listed = re.findall(r'<include>\s*([^<]+?)\s*</include>', "".join(re.findall(r'<artifactId>maven-(?:surefire|failsafe)-plugin</artifactId>.*?</plugin>', re.sub(r'<!--.*?-->', "", text, flags=re.DOTALL), re.DOTALL)))
@@ -92,7 +92,7 @@ def finds(tool, files, settings):
         paths, names = (next((one for _, text in sorted(settings.items()) if (one := in_ini(text, key)) is not None), None) for key in ("testpaths", "python_files"))
         found = {path for path in files if FINDS[tool].search(path)} if not names else {path for path in files if path.endswith(".py") and any(glob(one).fullmatch(path.rsplit("/", 1)[-1]) for one in names if glob(one))}
         return {path for path in found if any(f"{path}/".startswith(f"{one.rstrip('/').removeprefix('./')}/") or "*" in one for one in paths)} if paths else found
-    listed = {path: patterns(tool, path, text) for path, text in settings.items()} if tool in SETTINGS else {}
+    listed = {path: patterns(tool, text) for path, text in settings.items()} if tool in SETTINGS else {}
     if None in listed.values():
         return None
     default = {path for path in files if FINDS[tool].search(path)}

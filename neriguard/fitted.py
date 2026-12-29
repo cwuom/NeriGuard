@@ -4,7 +4,7 @@ import ast
 from collections import Counter
 import re
 
-from . import jvm, rust
+from . import jvm
 from .config import CODE
 from .debug_code import debug_files, debug_only
 from .edits import COMMON, branch, edits, masked_source
@@ -25,7 +25,7 @@ STANDARD = re.compile(r'status|code\b|errno|error|char|byte|version|sdk|mask|fla
 AND_OR, AND_OR_PYTHON = re.compile(r'&&|\|\|'), re.compile(r'\b(?:and|or)\b')
 # 47 -> 1290, 47: 1290, 47 to 1290 and case 47: return 1290
 NUMERAL = r'-?\d[\d_]*+(?:\.\d++)?[LlfFdD]?'
-PAIR = re.compile(rf'(?<![\w.])({NUMERAL}|{TEXT})\s*+(?:->|=>|:(?=\s)|\bto\b)\s*+(?:return\s++|\{{\s*+return\s++)?({NUMERAL}|{TEXT})(?![\w.])')
+PAIR = re.compile(rf'(?<![\w.<>])({NUMERAL}|{TEXT})\s*+(?:->|=>|:(?=\s)|\bto\b)\s*+(?:return\s++|\{{\s*+return\s++)?({NUMERAL}|{TEXT})(?![\w.])')
 BETWEEN = re.compile(r'\bin\s+(\d+)\s*\.\.\s*(\d+)|\b(\d+)\s*<=?\s*[\w.]+\s*(?:<=?\s*|&&\s*[\w.]+\s*<=?\s*)(\d+)|[\w.)]\s*>=?\s*(\d+)\s*(?:&&|\band\b)\s*[\w.]+(?:\(\))?\s*<=?\s*(\d+)')
 ONE_OF = re.compile(rf'\b(?:in|contains|includes|has)\b\s*+\(?\s*+(?:\w+Of\s*+)?[(\[{{]\s*+({NUMERAL}(?:\s*+,\s*+{NUMERAL})*+)\s*+,?\s*+[)\]}}]|[(\[]\s*+({NUMERAL}(?:\s*+,\s*+{NUMERAL})++)\s*+[)\]]\s*+\.\s*+(?:includes|contains|has)\b')
 # All that a function does: = 1290, or { return "AIR-7" }

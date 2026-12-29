@@ -426,7 +426,7 @@ def settings(repository, config):
         if new:
             folder = new.rpartition("/")[0]
             replaces = old is None and FOUND_BY_TOOLS.search(new) is not None and any(name.startswith(folder and folder + "/") for name in repository.tree(repository.base))
-            problems = relaxed_build(new, before, after, config.checks, elsewhere, replaces) + (filtered(repository, config, new, before, after, elsewhere) if GRADLE.search(new) else [])
+            problems = relaxed_build(new, before, after, config.checks, elsewhere, replaces) + (filtered(repository, config, before, after, elsewhere) if GRADLE.search(new) else [])
             found += [Finding("relaxed-build", new, line, problem, decide) for line, problem, decide in problems]
         folder = path.rpartition("/")[0]
         if new or not folder or any(name.startswith(folder + "/") for name in repository.tree(repository.head)):

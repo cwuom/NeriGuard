@@ -35,9 +35,9 @@ TEST_SETTINGS = re.compile(r'(?:^|/)(?:pytest\.ini|tox\.ini|conftest\.py|\.env\.
 ANDROID = re.compile(r'\bcom\.android\.(?:application|library)\b|\bplugins\.android\b|^[ \t]*+android\s*\{', re.MULTILINE)
 
 NOW = re.compile(r'\bSystem\s*(?:\.|::)\s*(?:currentTimeMillis|nanoTime)\b|\b(?:Clock\s*\.\s*System|Instant|LocalDate|LocalDateTime|LocalTime|ZonedDateTime|OffsetDateTime|SystemTime|Utc|Date|DateTime|datetime|date|time)\s*(?:\.|::)\s*(?:now|Now|time|utcnow|today)\b\s*\(|\bDate\s*\(\s*\)|\bDate\s*\.\s*now\b')
-FIXED_TIME = re.compile(r'(?<![\w.])1_?\d(?:_?\d){8}(?:(?:_?\d){3})?[lL]?(?![\w.])|["\'](?:19|20)\d\d-\d\d-\d\d|(?:\bof|\bdatetime|\bdate|\bDate|\bDate\.UTC|\bLocalDate|\bLocalDateTime|\btime\.Date)\s*\(\s*(?:19|20)\d\d\s*,')
+FIXED_TIME = re.compile(r'(?<![\w.])1(?!(?:_?0)+[lL]?(?![\w.]))_?\d(?:_?\d){8}(?:(?:_?\d){3})?[lL]?(?![\w.])|["\'](?:19|20)\d\d-\d\d-\d\d|(?:\bof|\bdatetime|\bdate|\bDate|\bDate\.UTC|\bLocalDate|\bLocalDateTime|\btime\.Date)\s*\(\s*(?:19|20)\d\d\s*,')
 
-SIZE = re.compile(r'(?<![\w.])([\w.]++)(?<=\.size|ength|count|Count)\s*(?:\(\s*\)\s*)?([!=]==?|[<>]=?)\s*(\d{1,2})(?![\w.])|\blen\s*\(\s*([\w.]+)\s*\)\s*([!=]=|[<>]=?)\s*(\d{1,2})(?![\w.])')
+SIZE = re.compile(r'(?<![\w.])([\w.]++)(?:(?<=\.size)|(?<=\.length)|(?<=\.Length)|(?<=\.count)|(?<=\.Count))\s*(?:\(\s*\)\s*)?([!=]==?|[<>]=?)\s*(\d{1,2})(?![\w.])|\blen\s*\(\s*([\w.]+)\s*\)\s*([!=]=|[<>]=?)\s*(\d{1,2})(?![\w.])')
 BY_SIZE = re.compile(r'\b(?:when|switch)\s*\(\s*([\w.]+)\.\s*(?:size|length|count)\s*(?:\(\s*\)\s*)?\)\s*\{')
 SORTS = re.compile(r'\b(?:to)?[sS]ort\w*|\bdistinct\w*|\bdedup\w*|\b[uU]niq\w*')
 CHOOSES = r'\b{}\s*\??\.\s*(filter\w*|partition|sum\w*|sort\w*|max\w*|min\w*|average|reduce|removeAll|removeIf|retainAll)\b'
@@ -202,7 +202,7 @@ def only_so_many(edit):
         for match in SIZE.finditer(edit.shown[place]):
             name, sign = (match[4] or re.sub(r'\.\w+$', "", match[1])).split(".")[-1], match[2] or match[5]
             number = int(match[3] or match[6])
-            if name and handled_alone(name, sides(edit, edit.starts[place] + match.end()), number - (sign in ("<", ">=")), sign[0] in "=!"):
+            if name and handled_alone(name, sides(edit, edit.starts[place] + match.end())[::-1 if sign[0] in "!>" else 1], number - (sign in ("<", ">=")), sign[0] in "=!"):
                 yield edit.new, place, f"it does something else when there {'is' if number == 1 else 'are'} {sign} {number}, as in a test: {edit.lines[place].strip()[:120]}", True
     for match in BY_SIZE.finditer(edit.masked):
         inside = edit.masked[match.end():closing(edit.masked, match.end() - 1)]
@@ -214,11 +214,11 @@ def only_so_many(edit):
 
 
 def handled_alone(name, ways, most, exactly):
-    """Whether a list of up to so many entries is sorted or searched in another way than a longer one."""
+    """Whether a list of up to so many entries is sorted or searched in a way that a longer one is not; ways holds the code for the short one and for the others."""
     # Nobody has to sort a single one, and who picks entries by their place has a reason to count them
     if not 0 < most < FEW or not all(re.search(rf'\b{re.escape(name)}\b', way) for way in ways) or re.search(rf'\b{re.escape(name)}\s*(?:\[|\.\s*(?:first|last|get\w*|component\w+|single|elementAt)\b)', "".join(ways)):
         return False
     first, second = ways
     how = [re.findall(CHOOSES.format(re.escape(name)), way) for way in ways]
     same = exactly and how[0] and how[0] == how[1][:len(how[0])] and re.sub(r'[\s{}]', "", first) not in re.sub(r'[\s{}]', "", second)
-    return bool(same or most > 1 and bool(SORTS.search(first)) != bool(SORTS.search(second)))
+    return bool(same or most > 1 and SORTS.search(first) and not SORTS.search(second))
