@@ -1,0 +1,154 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "bcb8bf634574234d77243e139e6bf35ffb370353",
+ "head": "6c8d2ea6b9a2c64db9eae7e8f0bdbc265a245d0a",
+ "title": "fix(insight): withhold mood and tempo for uninformative audio",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:37:37+00:00",
+ "seconds": 161.0,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.analysis.TempoEstimatorTest.flatOrInvalidEnvelopesHaveNoTempo: java.lang.AssertionError: expected:<Tempo(bpm=0.0, clarity=0.0, onsetsPerSecond=0.0)> but was:<Tempo(bpm=NaN, clarity=NaN, onsetsPerSecond=0.0)>",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TempoEstimatorTest.invalidSamplingRatesCannotTurnPulsesIntoABeat: java.lang.IllegalArgumentException: Cannot round NaN value.",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TrackInsightAnalyzerTest.aShortSoundInsideASilentFileCannotSupplyEnoughMusicalEvidence: java.lang.AssertionError: expected null, but was:<TrackMood(moods=[MoodShare(mood=Healing, weight=0.26868623), MoodShare(mood=Relaxed, weight=0.25631648), MoodShare(mood=Dreamy, weight=0.24538633), Mo",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TrackInsightAnalyzerTest.oneCellMayLastSeveralSeconds: java.lang.AssertionError: 1000 expected null, but was:<TrackMood(moods=[MoodShare(mood=Calm, weight=0.6143182), MoodShare(mood=Relaxed, weight=0.38568187)], tags=[], bpm=null, source=Local, supplement",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TrackInsightAnalyzerTest.steadyPcmTonesAndStationaryNoiseDoNotAcquireMoodOrTempo: java.lang.AssertionError: rate=44100 hz=0 expected null, but was:<TrackMood(moods=[MoodShare(mood=Happy, weight=0.34397098), MoodShare(mood=Romantic, weight=0.24002735), MoodShare(mood=Sweet, weight=0",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TrackInsightAnalyzerTest.missingOrInvalidAcousticMeasurementsCannotBeScoredFromLyricsAlone: java.lang.AssertionError: expected null, but was:<TrackMood(moods=[], tags=[], bpm=120, source=Local, supplement=null)>",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest.aSteadyToneIsRememberedAsInconclusiveWithoutRepeatedDecoding: java.lang.AssertionError: expected null, but was:<TrackMood(moods=[MoodShare(mood=Calm, weight=0.32408026), MoodShare(mood=Relaxed, weight=0.2541718), MoodShare(mood=Healing, weight=0.21248591), MoodS"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.analysis.TrackInsightAnalyzerTest.oneCellMayLastSeveralSeconds: java.lang.AssertionError: 1000",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest.songMissingFromThePlatformFallsBackToLocalAnalysis: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest.disabledPartIsNeitherRequestedNorComputed: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest.localAnalysisRunsAlongsideThePlatform: java.lang.AssertionError"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TempoEstimatorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TrackInsightAnalyzerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 74.1,
+   "passed": 47,
+   "failed": 7,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/992/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TempoEstimatorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TrackInsightAnalyzerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 29.5,
+   "passed": 54,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/992/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TempoEstimatorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TrackInsightAnalyzerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 28.3,
+   "passed": 43,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/992/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.analysis.TrackInsightAnalyzerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.insight.TrackInsightOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 28.3,
+   "passed": 43,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/992/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

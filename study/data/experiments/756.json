@@ -1,0 +1,108 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "91b1379e6f9414f8d39439f8b224f426384eed73",
+ "head": "2392511598255bc4a4122dffd82404ca0395abe0",
+ "title": "fix(playback): fall back and prompt re-authorization when SAF grants are lost",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:26:23+00:00",
+ "seconds": 165.4,
+ "regression_proof": "unprovable",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/activity/PlayerEventPresentationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/core/di/player/AppPlayerDownloadsTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/dialog/StoragePermissionRecoveryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/persistence/PlayerRestoredPlaybackResumeAdmissionTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/url/PlayerStoragePermissionEventsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/url/SongUrlResolutionRetryTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.PlayerEventPresentationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.player.AppPlayerDownloadsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.StoragePermissionRecoveryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerRestoredPlaybackResumeAdmissionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.PlayerStoragePermissionEventsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.SongUrlResolutionRetryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 99.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/activity/PlayerEventPresentationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/core/di/player/AppPlayerDownloadsTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/dialog/StoragePermissionRecoveryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/persistence/PlayerRestoredPlaybackResumeAdmissionTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/url/PlayerStoragePermissionEventsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/url/SongUrlResolutionRetryTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/756/gradle-1.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.PlayerEventPresentationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.player.AppPlayerDownloadsTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerRestoredPlaybackResumeAdmissionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.SongUrlResolutionRetryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 65.3,
+   "passed": 66,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/756/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

@@ -1,0 +1,137 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "2d9c4e3a271a13bb41a66d4d4ac1d20a26f7b383",
+ "head": "acc4f0bf6ed1f5adc585d434af9f988e7cdc174b",
+ "title": "fix(karaoke): deliver vocals before cache writes and interrupt stale waits",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:39:56+00:00",
+ "seconds": 102.3,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest.a seek while loading a cached window cannot report a cache hit: java.lang.AssertionError: expected:<0> but was:<1>",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest.a seek during inference discards the stale timing and result: java.lang.AssertionError: expected:<1> but was:<2>",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest.a seek interrupts budget waiting while ordinary input notifications do not: java.util.concurrent.TimeoutException",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest.window latency includes the cache lookup and vocals are ready before saving: java.lang.AssertionError: expected:<4096> but was:<0>",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeStreamTest.the worker is woken only when a full window has been buffered: java.lang.AssertionError: expected:<2> but was:<3>"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest.each step separates one window and reports its speed: java.lang.AssertionError: expected:<0.001> but was:<0.002>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeStreamTest"
+   ],
+   "exit_code": 1,
+   "seconds": 76.6,
+   "passed": 39,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/995/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeStreamTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.6,
+   "passed": 44,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/995/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeStreamTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.6,
+   "passed": 38,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/995/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeEngineTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.8,
+   "passed": 18,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/995/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

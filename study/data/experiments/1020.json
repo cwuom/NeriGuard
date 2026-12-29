@@ -1,0 +1,140 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "54ec35a711554e197f4ed7d8311e27509dfa7328",
+ "head": "29bb866670918251056764223cb65eb30ff76ee3",
+ "title": "fix(usb): close unclaimed connections on permission or identity loss",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:41:08+00:00",
+ "seconds": 48.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest.permission revoked between selection and open never falls back to another DAC: java.lang.SecurityException: permission revoked",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest.USB service loss between scans leaves the device closed: java.lang.IllegalStateException: unavailable",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest.a descriptor lost during matching does not make another device unique: java.lang.SecurityException: detached",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest.a different device after selection is closed before the write gate opens: java.lang.AssertionError: expected:<null> but was:<OpenedDevice(device=Mock for UsbDevice, hashCode: 2127092492, connection=Mock for UsbDeviceConnection, hashCode: 1327127443)>",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest.a failure reading the descriptor for diagnostics cannot prevent cleanup: java.lang.IllegalStateException: closed",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest.opened device metadata survives permission changes without querying the device again: java.lang.SecurityException: revoked",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest.a stale attach is ignored and an unreadable detach matches the active session: java.lang.IllegalStateException: detached",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest.a lost identity after opening closes the connection before enabling PCM: java.lang.IllegalStateException: removed"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest.opened device identity follows the owned connection: java.lang.AssertionError: expected:<Mock for UsbDeviceConnection, hashCode: 1720078459> but was:<null>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 25.3,
+   "passed": 32,
+   "failed": 8,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1020/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.5,
+   "passed": 40,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1020/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.2,
+   "passed": 31,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1020/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 6.2,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1020/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

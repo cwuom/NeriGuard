@@ -1,0 +1,176 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "8c0bea48351e1f81ea5185f86fda65a0bccbc601",
+ "head": "fa15588824fbd916d9ed08aadae65c09334c4a5b",
+ "title": "feat(backup): protect configuration exports and warn on HTTP WebDAV",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:41:15+00:00",
+ "seconds": 257.3,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerExportTest.default export preserves the unmigrated legacy batched history interval: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerExportTest.default export omits account sections instead of exporting empty account snapshots: java.lang.AssertionError: unexpected account section: neteaseAuth"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/safemode/SafeModeConfigExportTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/safemode/SafeModeScreenTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/backup/SettingsBackupTransferDialogsFlowTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/backup/SettingsConfigProtectionDialogsValidationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/dialog/WebDavConfigurationSecurityTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/dialog/WebDavTransportSecurityTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/viewmodel/ConfigTransferPasswordImportTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/config/AppConfigBackupSecurityTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/config/ConfigFileManagerSectionImportTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/store/preferences/PlayHistorySyncPreferencesTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.safemode.SafeModeConfigExportTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.safemode.SafeModeScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.backup.SettingsBackupTransferDialogsFlowTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.backup.SettingsConfigProtectionDialogsValidationTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.dialog.WebDavConfigurationSecurityTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.dialog.WebDavTransportSecurityTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.ConfigTransferPasswordImportTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.AppConfigBackupSecurityTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerExportTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerSectionImportTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.store.preferences.PlayHistorySyncPreferencesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 136.9,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/safemode/SafeModeConfigExportTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/safemode/SafeModeScreenTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/backup/SettingsBackupTransferDialogsFlowTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/backup/SettingsConfigProtectionDialogsValidationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/dialog/WebDavConfigurationSecurityTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/dialog/WebDavTransportSecurityTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/viewmodel/ConfigTransferPasswordImportTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/config/AppConfigBackupSecurityTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/config/ConfigFileManagerSectionImportTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/store/preferences/PlayHistorySyncPreferencesTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/557/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerExportTest"
+   ],
+   "exit_code": 1,
+   "seconds": 32.4,
+   "passed": 2,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/557/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerExportTest"
+   ],
+   "exit_code": 0,
+   "seconds": 27.6,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/557/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.safemode.SafeModeScreenTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerSectionImportTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.store.preferences.PlayHistorySyncPreferencesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 58.9,
+   "passed": 27,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/557/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

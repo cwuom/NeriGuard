@@ -1,0 +1,69 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "bf50f30e1f80b3f440013ba6baf7e8ccff1e04b5",
+ "head": "5b63bd755566d706f5e754b538402d2a6111750a",
+ "title": "fix(netease): make QR login survive network glitches, expiry and page recreation",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:57:49+00:00",
+ "seconds": 185.3,
+ "regression_proof": "unprovable",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/activity/auth/NeteaseQrLoginPollingTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseQrAppChannelTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseQrLoginSessionIsolationTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.auth.NeteaseQrLoginPollingTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseQrAppChannelTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.auth.NeteaseQrLoginSessionIsolationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 184.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/activity/auth/NeteaseQrLoginPollingTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseQrAppChannelTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/auth/NeteaseQrLoginSessionIsolationTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/962/gradle-1.log"
+  }
+ ],
+ "stops": false
+}

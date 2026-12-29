@@ -1,0 +1,194 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "5cdb585f584548b1b53c95d36d91e70c3bd76a3a",
+ "head": "69f9773e9e23781872eac822667f06003d003936",
+ "title": "fix(playback): reduce underruns with larger audio buffers",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:30:10+00:00",
+ "seconds": 53.1,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.SystemAudioTrackBufferSizeProviderTest.larger device minimum gives ordinary pcm more headroom: java.lang.AssertionError: expected:<262144> but was:<131072>",
+    "moe.ouom.neriplayer.core.player.audio.SystemAudioTrackBufferSizeProviderTest.common stereo pcm formats cover two of the recorded feed gaps: java.lang.AssertionError: expected:<384000> but was:<184512>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/AudioLoadControlFactoryTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/AudioLoadControlFactoryTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.SystemAudioTrackBufferSizeProviderTest.normal pcm and encoded output retain default sizing: java.lang.AssertionError: expected:<56576> but was:<176400>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.SystemAudioTrackBufferSizeProviderTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.AudioLoadControlFactoryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 17.9,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/AudioLoadControlFactoryTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/698/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.SystemAudioTrackBufferSizeProviderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 13.4,
+   "passed": 4,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/698/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.SystemAudioTrackBufferSizeProviderTest"
+   ],
+   "exit_code": 0,
+   "seconds": 6.6,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/698/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.SystemAudioTrackBufferSizeProviderTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.AudioLoadControlFactoryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/AudioLoadControlFactoryTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/698/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.SystemAudioTrackBufferSizeProviderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 5.4,
+   "passed": 3,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/698/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.SystemAudioTrackBufferSizeProviderTest"
+   ],
+   "exit_code": 0,
+   "seconds": 5.5,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/698/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

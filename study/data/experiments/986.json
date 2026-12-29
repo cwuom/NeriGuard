@@ -1,0 +1,172 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "08a389bc9c6d0b59a81345d645da587cd6124d83",
+ "head": "1611451f59a555e42be1b04c3b1ca9ab271dc7d5",
+ "title": "fix(usb): mute incomplete DAC writes and protect volume handoffs",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:32:21+00:00",
+ "seconds": 164.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.usb.system.UsbExclusiveSystemVolumeTest.zero and invalid gains never become audible in either output mode: java.lang.AssertionError: expected:<0.0> but was:<1.0>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/path/UsbExclusiveAudioPathStateTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveSinkVolumeOwnerTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveSinkVolumeOwnerTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveSinkVolumeOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.system.UsbExclusiveSystemVolumeTest"
+   ],
+   "exit_code": 1,
+   "seconds": 98.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/path/UsbExclusiveAudioPathStateTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveSinkVolumeOwnerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/986/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.system.UsbExclusiveSystemVolumeTest"
+   ],
+   "exit_code": 1,
+   "seconds": 26.1,
+   "passed": 7,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/986/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.system.UsbExclusiveSystemVolumeTest"
+   ],
+   "exit_code": 0,
+   "seconds": 27.5,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/986/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveSinkVolumeOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.system.UsbExclusiveSystemVolumeTest"
+   ],
+   "exit_code": 1,
+   "seconds": 4.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveSinkVolumeOwnerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/986/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.system.UsbExclusiveSystemVolumeTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.5,
+   "passed": 12,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/986/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

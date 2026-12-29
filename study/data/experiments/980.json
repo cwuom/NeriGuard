@@ -1,0 +1,143 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "87f0aff7e2249f6fa6f9544c610df88648d20a74",
+ "head": "24d3f1e544d89b202a93f43c8bc38ef66f681eb5",
+ "title": "fix(download): verify Bilibili Hi-Res when the platform cannot parse it",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:23:09+00:00",
+ "seconds": 167.4,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest.fragmented FLAC remains readable when no platform parser supports it: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadPayloadValidationTest.video only payload keeps the platform failure as its cause: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadPayloadValidationTest.complete container audio properties are enough when the platform fails: moe.ouom.neriplayer.core.player.download.transfer.DownloadIntegrityException: 下载文件校验失败: song",
+    "moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadPayloadValidationTest.fragmented FLAC passes when the platform cannot open the container: moe.ouom.neriplayer.core.player.download.transfer.DownloadIntegrityException: 下载文件校验失败: song",
+    "moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadPayloadValidationTest.fallback duration still has to match the source: org.junit.ComparisonFailure: expected:<DOWNLOAD_INTEGRITY_[DURATION_MISMATCH]> but was:<DOWNLOAD_INTEGRITY_[AUDIO_UNREADABLE]>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/commit/FinalizedMp4AudioProbeTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.commit.FinalizedMp4AudioProbeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadPayloadValidationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 111.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/commit/FinalizedMp4AudioProbeTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/980/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadPayloadValidationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 25.9,
+   "passed": 18,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/980/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadPayloadValidationTest"
+   ],
+   "exit_code": 0,
+   "seconds": 14.7,
+   "passed": 23,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/980/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.commit.FinalizedMp4AudioProbeTest"
+   ],
+   "exit_code": 0,
+   "seconds": 13.8,
+   "passed": 28,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/980/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

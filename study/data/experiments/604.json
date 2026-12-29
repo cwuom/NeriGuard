@@ -1,0 +1,98 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "e88bdbe2ea1491628e5bdf0d5d9e552f0f566c19",
+ "head": "15fb25d86f92d8d75c2f861dc7bba845502893d8",
+ "title": "fix(player): preserve easing after interrupted lyrics previews",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:24:00+00:00",
+ "seconds": 241.2,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.host.HostPredictiveCoverGeometryTest.ordinary return during repeated preview reversals still decelerates before landing: java.lang.AssertionError: 预览收尾中的普通返回也应明显减速，不能沿用匀速空间时间线 middle=0.8533329963684082 end=0.85333251953125 frames=[Frame(clockMillis=416, bounds=Rect.fromLTRB(59.8, 92.5, 216.0, 248.6), previewActive=true,"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostPredictiveCoverGeometryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 187.3,
+   "passed": 13,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/604/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostPredictiveCoverGeometryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 26.6,
+   "passed": 14,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/604/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostPredictiveCoverGeometryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 26.8,
+   "passed": 13,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/604/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

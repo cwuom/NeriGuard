@@ -1,0 +1,89 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "0a0f4787b7181f4f76cc6a8e76fab033deda61ed",
+ "head": "0ce92b289fa47a497fc7f7dfe9f23e151492893e",
+ "title": "feat(debug): add debug build suffix, custom icon, and startup warning prompt",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:49:40+00:00",
+ "seconds": 58.8,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/debug/DebugBuildWarningRepositoryTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/dialog/StartupDebugBuildWarningPromptTest.kt",
+    "modules/listentogether/src/test/java/moe/ouom/neriplayer/data/ltw/invite/ListenTogetherInviteContractTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.debug.DebugBuildWarningRepositoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.StartupDebugBuildWarningPromptTest",
+    ":listentogether:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.ltw.invite.ListenTogetherInviteContractTest"
+   ],
+   "exit_code": 1,
+   "seconds": 50.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/debug/DebugBuildWarningRepositoryTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/dialog/StartupDebugBuildWarningPromptTest.kt",
+    "modules/listentogether/src/test/java/moe/ouom/neriplayer/data/ltw/invite/ListenTogetherInviteContractTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/478/gradle-1.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":listentogether:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.ltw.invite.ListenTogetherInviteContractTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.4,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/478/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

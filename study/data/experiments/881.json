@@ -1,0 +1,229 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "14ab6d516d0d24c93d2d95985a25115de03c03cd",
+ "head": "99dd401fa97444a0268bfef8619c5427034a6e44",
+ "title": "fix(playback): stop retrying definitive NetEase refusals; prefetch under shuffle",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:52:47+00:00",
+ "seconds": 157.9,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerQueueRemovalTest.solo queue edits and shuffle retarget the next track prefetch: java.lang.AssertionError: moved expected:<netease-3-exhigh> but was:<null>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueNavigationOwnerTest.kt",
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/runtime/prefetch/GenericUrlPrefetchCacheTest.kt",
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/runtime/source/SongUrlResolutionRetryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/FakePrefetchPorts.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/GenericUrlPrefetchOwnerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/PlayerManagerGenericUrlPrefetchPortTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/url/resolve/SongUrlResolverNeteaseRetryTest.kt",
+    "moe.ouom.neriplayer.core.player.prefetch.ServerMediaPrefetcherTest.only the next queued server track of a ready player may prefetch: ran with the old version of modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueNavigationOwnerTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/FakePrefetchPorts.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/GenericUrlPrefetchOwnerTest.kt",
+    "moe.ouom.neriplayer.core.player.prefetch.ServerMediaPrefetcherTest.only the sequential next server track of a ready player may prefetch: ran with the new version of modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/FakePrefetchPorts.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.queue.policy.PlayerQueueNavigationOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.prefetch.GenericUrlPrefetchCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.source.SongUrlResolutionRetryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerQueueRemovalTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.GenericUrlPrefetchHandoffTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.GenericUrlPrefetchOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.PlayerCacheMediaPrefetcherTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.PlayerManagerGenericUrlPrefetchPortTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.ServerMediaPrefetchCacheWriteTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.ServerMediaPrefetcherTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.YouTubePrefetchOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.resolve.SongUrlResolverNeteaseRetryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 73.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueNavigationOwnerTest.kt",
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/runtime/prefetch/GenericUrlPrefetchCacheTest.kt",
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/runtime/source/SongUrlResolutionRetryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/FakePrefetchPorts.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/GenericUrlPrefetchOwnerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/PlayerManagerGenericUrlPrefetchPortTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/url/resolve/SongUrlResolverNeteaseRetryTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/881/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerQueueRemovalTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.ServerMediaPrefetcherTest"
+   ],
+   "exit_code": 1,
+   "seconds": 36.1,
+   "passed": 31,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/881/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerQueueRemovalTest"
+   ],
+   "exit_code": 0,
+   "seconds": 21.0,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/881/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.queue.policy.PlayerQueueNavigationOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.prefetch.GenericUrlPrefetchCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.source.SongUrlResolutionRetryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerQueueRemovalTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.GenericUrlPrefetchHandoffTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.GenericUrlPrefetchOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.PlayerCacheMediaPrefetcherTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.ServerMediaPrefetchCacheWriteTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.ServerMediaPrefetcherTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.YouTubePrefetchOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.4,
+   "passed": 22,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/FakePrefetchPorts.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/GenericUrlPrefetchOwnerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/881/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.queue.policy.PlayerQueueNavigationOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.prefetch.GenericUrlPrefetchCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.source.SongUrlResolutionRetryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerQueueRemovalTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.ServerMediaPrefetcherTest"
+   ],
+   "exit_code": 1,
+   "seconds": 18.9,
+   "passed": 53,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/881/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

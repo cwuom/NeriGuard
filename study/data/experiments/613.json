@@ -1,0 +1,135 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "45efcabcffb8a8fe27c0878bf8b4eafafcc26755",
+ "head": "9fd70d70044c5c7461285909e350cbcec4c8779d",
+ "title": "fix(lyrics): synchronize and split bilingual LRC lines",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:28:37+00:00",
+ "seconds": 489.1,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRenderingTest.standard screen still splits ordinary mixed lrc: java.lang.AssertionError: expected:<3> but was:<0>",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRenderingTest.embedded content still splits ordinary mixed lrc: java.lang.AssertionError: expected:<3> but was:<0>",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRenderingTest.pressing a bilingual block skips preceding metadata with the same timestamp: java.lang.AssertionError: Failed to inject touch input.",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRenderingTest.embedded bilingual block stays active until the following sentence and reports source entries: java.lang.AssertionError: expected:<3> but was:<0>",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRenderingTest.embedded content retains word timing provenance while rendering plain entries: java.lang.AssertionError: expected:<[LyricEntry(text=Hello你好, startTimeMs=1000, endTimeMs=4000, words=null, translation=null)]> but was:<[LyricEntry(text=Hello你好, startTimeMs=1000, endTimeMs=4000, wor",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRenderingTest.advanced fallback entries split mixed sentences without depending on translation mode: org.junit.ComparisonFailure: expected:<Where do we go[",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRenderingTest.advanced raw lrc groups simultaneous bilingual lines for the whole interval: java.lang.AssertionError: expected:<2> but was:<3>",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRenderingTest.embedded mixed sentence uses explicit language boundary: java.lang.AssertionError: expected:<3> but was:<0>",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRevealTest.explicit paragraphs both reveal at quarter progress: java.lang.AssertionError: each paragraph must contain highlighted glyphs",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsTranslationRegressionTest.advanced display retains every simultaneous raw translation: org.junit.ComparisonFailure: expected:<第一声部译[",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsTranslationRegressionTest.advanced display retains every external translation from simultaneous source rows: java.lang.AssertionError: expected:<2> but was:<3>",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsTranslationRegressionTest.embedded display retains every external translation from simultaneous source rows: java.lang.AssertionError: Failed: assertExists."
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/lyrics/src/test/java/moe/ouom/neriplayer/lyrics/parser/BilingualLyricDisplayTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRenderingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRevealTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsTranslationRegressionTest",
+    ":lyrics:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.lyrics.parser.BilingualLyricDisplayTest"
+   ],
+   "exit_code": 1,
+   "seconds": 420.6,
+   "passed": 8,
+   "failed": 12,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/lyrics/src/test/java/moe/ouom/neriplayer/lyrics/parser/BilingualLyricDisplayTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/613/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRenderingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRevealTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsTranslationRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 28.1,
+   "passed": 8,
+   "failed": 12,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/613/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRenderingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsRevealTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.lyrics.BilingualLyricsTranslationRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 39.7,
+   "passed": 20,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/613/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

@@ -1,0 +1,222 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "29425110106d76358c0edb1464d4a546515f3b43",
+ "head": "c8bae7b506fb430702b2d6ce975305fcb6faf447",
+ "title": "fix(auth): persist accounts when Android Keystore is unavailable",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:36:56+00:00",
+ "seconds": 301.3,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.testing.DebugCookieImportReceiverFailureTest.bili import storage failure returns cancellation without exposing the cookie: java.io.IOException: Cannot persist SESSDATA=synthetic-private-cookie",
+    "moe.ouom.neriplayer.testing.DebugCookieImportReceiverFailureTest.accepted netease cookie with failed persistence does not report successful import: java.lang.AssertionError: expected:<0> but was:<-1>",
+    "moe.ouom.neriplayer.testing.DebugCookieImportReceiverFailureTest.bili clear storage failure returns cancellation without escaping the receiver: java.io.IOException: Cannot clear SESSDATA=synthetic-private-cookie",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest.rotation storage failure preserves the current account and lets the caller continue: java.io.IOException: synthetic storage failure",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest.fallback auth updater storage failure does not escape the refresh: java.io.IOException: synthetic storage failure"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/backup/SettingsBackupTransferLifecycleTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/viewmodel/ConfigTransferViewModelStorageConsentTest.kt",
+    "modules/common/src/test/java/moe/ouom/neriplayer/common/storage/AccountPreferencesLazyFallbackTest.kt",
+    "modules/common/src/test/java/moe/ouom/neriplayer/common/storage/AccountPreferencesOpenerTest.kt",
+    "modules/common/src/test/java/moe/ouom/neriplayer/common/storage/CompatibilityPreferencesFileInitializationTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/config/ConfigFileManagerSectionImportTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/config/ConfigFileManagerStartupRegistrationTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/auth/AccountCompatibilityStorageTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerSectionImportTest.unknown languages are ignored and empty auth sections clear saved logins: java.lang.NullPointerException: getString(...) must not be null",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerSectionImportTest.reimporting the selected chinese language keeps the activity and the youtube origin: java.lang.NullPointerException: getString(...) must not be null",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerSectionImportTest.english language and a youtube login without origin or timestamp restore with defaults: java.lang.NullPointerException: getString(...) must not be null",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerSectionImportTest.accepted cookie logins without a timestamp are saved at import time: java.lang.NullPointerException: getString(...) must not be null",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerSectionImportTest.cookie logins keep their timestamps and a rejected netease login becomes a warning: java.lang.NullPointerException: getString(...) must not be null",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerStartupRegistrationTest.cancelled registration propagates cancellation before any restore and can retry: java.lang.AssertionError: expected same:<java.util.concurrent.CancellationException: registration cancelled> was not:<null>",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerStartupRegistrationTest.import without sync target sections does not require startup registration: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerStartupRegistrationTest.cancelling a suspended import preserves every section and permits a later retry: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerStartupRegistrationTest.slow registration blocks actual config restoration until durable baseline exists: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerStartupRegistrationTest.failed registration changes no imported section and retry retains empty original baseline: java.lang.AssertionError: expected same:<java.io.IOException: registration disk full> was not:<java.lang.NullPointerException: getString(...) must not be null>",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerStartupRegistrationTest.future startup registration rejects a combined config before restoration: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerStartupRegistrationTest.import after successful empty startup cannot turn later configured target into old installation: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerStartupRegistrationTest.first import registers existing targets rather than addresses in imported payload: java.lang.AssertionError"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code and its old dependencies",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.testing.DebugCookieImportReceiverFailureTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.backup.SettingsBackupTransferLifecycleTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.ConfigTransferViewModelStorageConsentTest",
+    ":common:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.common.storage.AccountPreferencesLazyFallbackTest",
+    "--tests",
+    "moe.ouom.neriplayer.common.storage.AccountPreferencesOpenerTest",
+    "--tests",
+    "moe.ouom.neriplayer.common.storage.CompatibilityPreferencesFileInitializationTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerSectionImportTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerStartupRegistrationTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.auth.AccountCompatibilityStorageTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 162.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/backup/SettingsBackupTransferLifecycleTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/viewmodel/ConfigTransferViewModelStorageConsentTest.kt",
+    "modules/common/src/test/java/moe/ouom/neriplayer/common/storage/AccountPreferencesLazyFallbackTest.kt",
+    "modules/common/src/test/java/moe/ouom/neriplayer/common/storage/AccountPreferencesOpenerTest.kt",
+    "modules/common/src/test/java/moe/ouom/neriplayer/common/storage/CompatibilityPreferencesFileInitializationTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/config/ConfigFileManagerSectionImportTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/config/ConfigFileManagerStartupRegistrationTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/auth/AccountCompatibilityStorageTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/554/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code and its old dependencies",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.testing.DebugCookieImportReceiverFailureTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 44.7,
+   "passed": 26,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/554/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.testing.DebugCookieImportReceiverFailureTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 50.1,
+   "passed": 31,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/554/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerSectionImportTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerStartupRegistrationTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 31.0,
+   "passed": 25,
+   "failed": 13,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/554/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerSectionImportTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.config.ConfigFileManagerStartupRegistrationTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.7,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/554/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

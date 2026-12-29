@@ -1,0 +1,243 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "8c25741b75b12244c1b56dc2fac65b66f0fb1d25",
+ "head": "ac4bd04d96b17ac92c3bf07ac6ef5f491729a5d9",
+ "title": "feat(server): add Subsonic play history scrobbling",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:47:52+00:00",
+ "seconds": 389.5,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest.playHistorySyncSettingsOpenAccountsPage: java.util.NoSuchElementException: Collection contains no element matching the predicate.",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest.inheritedPlaybackSectionKeepsEveryGeneratedSetting: java.lang.AssertionError: expected:<52> but was:<51>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/PlayHistorySyncSettingTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/subsonic/repository/SubsonicScrobbleTest.kt",
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/runtime/report/PlatformPlayReportTrackerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/PlayerManagerLeafPortsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/report/PlatformPlayHistoryReporterTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/PlayerManagerLeafPortsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/report/PlatformPlayHistoryReporterTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest.inheritedPlaybackSectionKeepsEveryGeneratedSetting: java.lang.AssertionError: expected:<51> but was:<52>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.PlayHistorySyncSettingTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.subsonic.repository.SubsonicScrobbleTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.report.PlatformPlayReportTrackerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.PlayerManagerLeafPortsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.report.PlatformPlayHistoryReporterTest"
+   ],
+   "exit_code": 1,
+   "seconds": 240.8,
+   "passed": 39,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/PlayHistorySyncSettingTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/subsonic/repository/SubsonicScrobbleTest.kt",
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/runtime/report/PlatformPlayReportTrackerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/PlayerManagerLeafPortsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/report/PlatformPlayHistoryReporterTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/851/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest"
+   ],
+   "exit_code": 1,
+   "seconds": 37.2,
+   "passed": 72,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/851/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest"
+   ],
+   "exit_code": 0,
+   "seconds": 46.5,
+   "passed": 74,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/851/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.PlayHistorySyncSettingTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.report.PlatformPlayReportTrackerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.PlayerManagerLeafPortsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.report.PlatformPlayHistoryReporterTest"
+   ],
+   "exit_code": 1,
+   "seconds": 28.7,
+   "passed": 83,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/PlayerManagerLeafPortsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/report/PlatformPlayHistoryReporterTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/851/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.PlayHistorySyncSettingTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.report.PlatformPlayReportTrackerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 21.2,
+   "passed": 83,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/851/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.7,
+   "passed": 34,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/851/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

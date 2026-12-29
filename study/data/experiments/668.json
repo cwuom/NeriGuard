@@ -1,0 +1,134 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "4bb75b7d009cbd359851215b56c395a6e50a12a5",
+ "head": "f85f45193ad6f002e6d0cfead612d91b49ae81b0",
+ "title": "fix(playback): restore overseas Bilibili CDN playback",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:03:34+00:00",
+ "seconds": 58.2,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.engine.datasource.ConditionalHttpRequestHeaderInjectionTest.bili cookies require trusted https while public headers allow trusted http: java.lang.AssertionError: expected:<{Referer=https://www.bilibili.com, User-Agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36}> but ",
+    "moe.ouom.neriplayer.core.player.engine.datasource.ConditionalHttpRequestHeaderInjectionTest.bilibili overseas cos starts an unbounded get with an explicit range: java.lang.AssertionError: expected:<bytes=0-> but was:<null>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/url/PlayerManagerUrlRefreshCooldownTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.ConditionalHttpRequestHeaderInjectionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.PlayerManagerUrlRefreshCooldownTest"
+   ],
+   "exit_code": 1,
+   "seconds": 21.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/url/PlayerManagerUrlRefreshCooldownTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/668/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.ConditionalHttpRequestHeaderInjectionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.6,
+   "passed": 7,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/668/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.ConditionalHttpRequestHeaderInjectionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.8,
+   "passed": 9,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/668/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.ConditionalHttpRequestHeaderInjectionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.PlayerManagerUrlRefreshCooldownTest"
+   ],
+   "exit_code": 0,
+   "seconds": 12.5,
+   "passed": 17,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/668/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

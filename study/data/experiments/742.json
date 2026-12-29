@@ -1,0 +1,147 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "87b1117a77ffe6d45f16267fd48ad2ba001d747e",
+ "head": "771b6b008b6330ccee691e4be42914200044be84",
+ "title": "fix: avoid crashes when no document picker is available",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:15:10+00:00",
+ "seconds": 201.6,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.safemode.SafeModeConfigExportTest.playlist export without a document picker reports unavailable and stays retryable: android.content.ActivityNotFoundException: no DocumentsUI",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.backup.SettingsBackupTransferDialogsFlowTest.export picker failure clears the pending export selection and reports unavailable: android.content.ActivityNotFoundException: no DocumentsUI",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.backup.SettingsBackupTransferDialogsFlowTest.import pickers report unavailable instead of crashing without DocumentsUI: android.content.ActivityNotFoundException: no DocumentsUI"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/feedback/ExternalActivityFeedbackTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingSongEditOwnerTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.feedback.ExternalActivityFeedbackTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingSongEditOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.safemode.SafeModeConfigExportTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.backup.SettingsBackupTransferDialogsFlowTest"
+   ],
+   "exit_code": 1,
+   "seconds": 82.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/feedback/ExternalActivityFeedbackTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingSongEditOwnerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/742/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.safemode.SafeModeConfigExportTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.backup.SettingsBackupTransferDialogsFlowTest"
+   ],
+   "exit_code": 1,
+   "seconds": 53.7,
+   "passed": 6,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/742/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.safemode.SafeModeConfigExportTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.backup.SettingsBackupTransferDialogsFlowTest"
+   ],
+   "exit_code": 0,
+   "seconds": 33.1,
+   "passed": 9,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/742/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingSongEditOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.safemode.SafeModeConfigExportTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.backup.SettingsBackupTransferDialogsFlowTest"
+   ],
+   "exit_code": 0,
+   "seconds": 31.4,
+   "passed": 35,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/742/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

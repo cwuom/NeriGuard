@@ -1,0 +1,193 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "aecd04c0287c04d6935aeab68aee39a6a7847149",
+ "head": "9cd150d1d68c6fafd9d3450089e49b3f8a1ff8e9",
+ "title": "fix(download): 恢复旧版下载升级等待状态与目录索引",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:51:57+00:00",
+ "seconds": 135.9,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerStartupPolicyTest.scan completion retains migration ownership but settles direct directory retries: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.download.bootstrap.ManagedLibraryRebuilderTest.shipped legacy inline lyrics and remote cover survive without new download sidecars: java.util.NoSuchElementException: List is empty."
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/LegacyJsonCleanupSchedulerPolicyTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/ManagedLibraryProcessingStateTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/storage/metadata/ManagedDownloadCoverAssetStoreTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/LegacyJsonCleanupSchedulerPolicyTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.LegacyJsonCleanupSchedulerPolicyTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerStartupPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedLibraryProcessingStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.bootstrap.ManagedLibraryRebuilderTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.metadata.ManagedDownloadCoverAssetStoreTest"
+   ],
+   "exit_code": 1,
+   "seconds": 101.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/LegacyJsonCleanupSchedulerPolicyTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/ManagedLibraryProcessingStateTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/storage/metadata/ManagedDownloadCoverAssetStoreTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/484/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerStartupPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.bootstrap.ManagedLibraryRebuilderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.7,
+   "passed": 55,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/484/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerStartupPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.bootstrap.ManagedLibraryRebuilderTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.5,
+   "passed": 57,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/484/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.LegacyJsonCleanupSchedulerPolicyTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerStartupPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedLibraryProcessingStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.bootstrap.ManagedLibraryRebuilderTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.metadata.ManagedDownloadCoverAssetStoreTest"
+   ],
+   "exit_code": 1,
+   "seconds": 12.3,
+   "passed": 80,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/LegacyJsonCleanupSchedulerPolicyTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/484/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerStartupPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedLibraryProcessingStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.bootstrap.ManagedLibraryRebuilderTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.metadata.ManagedDownloadCoverAssetStoreTest"
+   ],
+   "exit_code": 0,
+   "seconds": 2.0,
+   "passed": 80,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/484/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

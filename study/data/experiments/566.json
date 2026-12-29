@@ -1,0 +1,84 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "224df24796699d353c8360738134586e678bb673",
+ "head": "b14153f727f4c297e8a31bf0c8ea82cd44c13e73",
+ "title": "fix(download): prevent cancelled mobile batches from restoring",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:57:02+00:00",
+ "seconds": 74.3,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest.repeated cancelled requests do not accumulate batches: java.lang.AssertionError: unconfirmed batch must not be durable",
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest.unconfirmed request does not promote or resume an existing owned operation: kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 10000 ms",
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest.unconfirmed mobile batch has no persistent work to restore: java.lang.AssertionError: unconfirmed batch must not be durable",
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest.delete cleanup timeout requests confirmation before persisting deferred work: kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 6500 ms",
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest.wifi admission retains wifi policy when the network changes before staging: java.lang.AssertionError: expected:<2> but was:<0>",
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest.unconfirmed roaming batch has no persistent work to restore: java.lang.AssertionError: unconfirmed batch must not be durable",
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest.confirmation persists one recoverable batch when the network becomes unavailable: java.lang.AssertionError: unconfirmed batch must not be durable"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest"
+   ],
+   "exit_code": 1,
+   "seconds": 50.8,
+   "passed": 0,
+   "failed": 7,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/566/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest"
+   ],
+   "exit_code": 0,
+   "seconds": 23.2,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/566/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

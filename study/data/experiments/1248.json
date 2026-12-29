@@ -1,0 +1,180 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "5af1d1950c7f89b0472eddb9987f2f8cc2cd58a9",
+ "head": "916b359183ae7dcdb561cea4dd7ccd7de139fa58",
+ "title": "fix(usb): keep USB playback on the chosen DAC at the right volume",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:26:40+00:00",
+ "seconds": 161.8,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.chain.AudioChainSinkTest.background fallback keeps only the previous and next candidate alive: java.lang.AssertionError: expected:<2> but was:<4>",
+    "moe.ouom.neriplayer.core.player.debug.UsbExclusiveDiagnosticsTest.temporaryModelAmbiguityCannotGrantOrReplaceAnUnnamedDacRequest: java.lang.IllegalStateException: Required value was null.",
+    "moe.ouom.neriplayer.core.player.debug.UsbExclusiveDiagnosticsTest.legacyUsbPathResumesInterruptedPlaybackAfterPermissionOnANewPort: java.lang.AssertionError: expected:<usb:7:8:@vidpid> but was:<null>",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeStreamTest.full lookahead amortizes compaction without changing PCM or accepting extra frames: java.lang.AssertionError: moved 143795200 bytes at 48000 Hz",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusiveDeviceIdentityTest.device keys use the first usable usb label: org.junit.ComparisonFailure: expected:<usb:7:8:[@vidpid]> but was:<usb:7:8:[dev_bus_usb_001_002]>",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusiveDeviceIdentityTest.only unnamed devices accept a saved usbfs path after reconnect: org.junit.ComparisonFailure: expected:<...8:dev_bus_usb_001_00[2]> but was:<...8:dev_bus_usb_001_00[3]>",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest.saved unnamed DAC keys require a unique host even before permission is granted: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest.a legacy path accepts the resolved unnamed DAC but not a new connection with the same ids: java.lang.AssertionError: expected:<Mock for UsbDeviceConnection, hashCode: 771201346> but was:<null>",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkDecisionsTest.unsupported channels require a reachable system DAC for fallback: org.junit.ComparisonFailure: expected:<[no_system_usb_output:]channel_count_unsupp...> but was:<[]channel_count_unsupp...>",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkFallbackTest.channel fallback keeps the selected DAC as the preferred output: org.mockito.exceptions.verification.WantedButNotInvoked: ",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkFallbackTest.unsupported 8 bit PCM only falls back to the selected system DAC: org.junit.ComparisonFailure: expected:<[no_system_usb_output:]bit_depth_unsupporte...> but was:<[]bit_depth_unsupporte...>",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkFallbackTest.channel fallback never plays or writes without the selected system DAC: org.mockito.exceptions.verification.NeverWantedButInvoked: "
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusiveDeviceIdentityTest.device keys use the first usable usb label: org.junit.ComparisonFailure: expected:<usb:7:8:[dev_bus_usb_001_002]> but was:<usb:7:8:[@vidpid]>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.chain.AudioChainSinkTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.debug.UsbExclusiveDiagnosticsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeStreamTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusiveDeviceIdentityTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkDecisionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 109.0,
+   "passed": 164,
+   "failed": 12,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1248/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.chain.AudioChainSinkTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.debug.UsbExclusiveDiagnosticsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeStreamTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusiveDeviceIdentityTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkDecisionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkFallbackTest"
+   ],
+   "exit_code": 0,
+   "seconds": 23.5,
+   "passed": 176,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1248/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.chain.AudioChainSinkTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.debug.UsbExclusiveDiagnosticsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.KaraokeStreamTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusiveDeviceIdentityTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkDecisionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.0,
+   "passed": 163,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1248/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusiveDeviceIdentityTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.2,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1248/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

@@ -1,0 +1,99 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "1878dabe4c99eec135afb2cd3c0af94ae6d7aecc",
+ "head": "75631dcb47c0bab2bdff298ea5d234c005964831",
+ "title": "fix(lan): report the end of a song as an end, not as an audio fault",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:34:00+00:00",
+ "seconds": 78.5,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.lan.timing.LanHardwareAudioOutputLifecycleTest.anOutputThatDisappearsBeforeTheEndIsReportedIsStillALoss: java.lang.AssertionError: outputId=1 outputSerial=1 heldPcm=null silentSinkMediaUs=null prefixFrames=null musicBytes=0 route=null anchorRequestedUs=null anchorFirstPcmUs=null prerollFailure=audio-outp",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanHardwareAudioOutputLifecycleTest.theLastPauseOfAFinishedSongIsNotAnOutputLoss: java.lang.AssertionError: outputId=1 outputSerial=1 heldPcm=null silentSinkMediaUs=null prefixFrames=null musicBytes=0 route=null anchorRequestedUs=null anchorFirstPcmUs=null prerollFailure=audio-outp"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanHardwareAudioOutputLifecycleTest"
+   ],
+   "exit_code": 1,
+   "seconds": 56.4,
+   "passed": 3,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1281/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanHardwareAudioOutputLifecycleTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.0,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1281/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanHardwareAudioOutputLifecycleTest"
+   ],
+   "exit_code": 0,
+   "seconds": 10.5,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1281/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

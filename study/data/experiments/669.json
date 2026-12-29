@@ -1,0 +1,176 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "f85f45193ad6f002e6d0cfead612d91b49ae81b0",
+ "head": "59e21ed81aee6e5147703dd4d6488218f154b8e3",
+ "title": "fix(local): restore metadata matching for read-only audio folders",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:06:02+00:00",
+ "seconds": 145.6,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportOriginalMetadataTest.folder hydration keeps app metadata after a read only tree becomes writable: org.junit.ComparisonFailure: expected:<[App] title> but was:<[Old] title>",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportOriginalMetadataTest.hydration keeps app edited lyrics over existing file lyrics: org.junit.ComparisonFailure: expected:<[app] lyrics> but was:<[file] lyrics>",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest.app-only manual acquisition saves the match when the audio tree is read only: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/curation/LocalMediaWriteAccessPlanTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest.first restore stays visible after an older local playback hydration finishes: java.lang.IllegalStateException: 伴随文件不支持稳定普通文件身份"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportOriginalMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.curation.LocalMediaWriteAccessPlanTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 32.6,
+   "passed": 42,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/curation/LocalMediaWriteAccessPlanTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/669/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportOriginalMetadataTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 33.4,
+   "passed": 52,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/669/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportOriginalMetadataTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 29.6,
+   "passed": 55,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/669/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportOriginalMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.curation.LocalMediaWriteAccessPlanTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 29.9,
+   "passed": 56,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/669/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 19.0,
+   "passed": 42,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/669/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

@@ -1,0 +1,109 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "f1866fa646ac211972e24e37fcefbd3007047bf0",
+ "head": "e0425971e93552b31f203d30db8324e02acdc731",
+ "title": "fix(audio): keep the speaker detected when an FM output is listed",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:07:35+00:00",
+ "seconds": 91.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorTest.speaker stays detected when the device lists an fm output: java.lang.AssertionError: expected:<SPEAKER> but was:<OTHER>",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteResolutionTest.always-attached fm output does not hide the built-in speaker: java.lang.AssertionError: expected:<SPEAKER> but was:<OTHER>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorPlaybackTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteResolutionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 63.9,
+   "passed": 6,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/902/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteResolutionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.3,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/902/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorPlaybackTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteResolutionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 15.9,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/902/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

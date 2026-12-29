@@ -1,0 +1,200 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "b7fad04af69ddf6688f1564ff50c38097f85b0cc",
+ "head": "c7afb31cdc8253d7d53fc65e9a926b85ac255eaa",
+ "title": "fix(local): reclaim unreferenced imported covers",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:36:11+00:00",
+ "seconds": 91.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest.presenterUsesCapturedSnapshotAfterFilesChange: java.lang.AssertionError: expected:<24> but was:<23>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/audioimport/LocalAudioImportRawId3MetadataTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/EmbeddedCoverCacheWriteTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/LocalCoverLookupCacheTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/LocalImportCachePlaylistOwnershipTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/cleanup/LocalImportCacheTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/host/LocalImportCoverReferencesTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/scan/StorageUsageComponentsTest.kt",
+    "modules/model/src/test/java/moe/ouom/neriplayer/data/model/storage/StorageUsageModelsTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest.presenterUsesCapturedSnapshotAfterFilesChange: java.lang.AssertionError: expected:<23> but was:<24>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportRawId3MetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.EmbeddedCoverCacheWriteTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.LocalCoverLookupCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalImportCachePlaylistOwnershipTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.cleanup.LocalImportCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.LocalImportCoverReferencesTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.scan.StorageUsageComponentsTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.storage.StorageUsageModelsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 15.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/audioimport/LocalAudioImportRawId3MetadataTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/EmbeddedCoverCacheWriteTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/LocalCoverLookupCacheTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/LocalImportCachePlaylistOwnershipTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/cleanup/LocalImportCacheTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/host/LocalImportCoverReferencesTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/scan/StorageUsageComponentsTest.kt",
+    "modules/model/src/test/java/moe/ouom/neriplayer/data/model/storage/StorageUsageModelsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/621/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest"
+   ],
+   "exit_code": 1,
+   "seconds": 21.9,
+   "passed": 1,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/621/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest"
+   ],
+   "exit_code": 0,
+   "seconds": 23.5,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/621/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportRawId3MetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.EmbeddedCoverCacheWriteTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.LocalCoverLookupCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.scan.StorageUsageComponentsTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.storage.StorageUsageModelsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 19.9,
+   "passed": 71,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/621/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.host.StorageUsageHostAdapterTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.7,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/621/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

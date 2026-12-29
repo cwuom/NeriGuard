@@ -1,0 +1,271 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "00d52d41563b3de0f0b5bf077fb8cd3884cacdf9",
+ "head": "f37f16a475a6f66e45b678de47414334a90c9f6f",
+ "title": "fix(sync): settle song orders and deletions when device clocks differ",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:15:53+00:00",
+ "seconds": 98.9,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.ltw.ListenTogetherSessionManagerIntegrationTest.player uses elapsed time from pong and accepts a fresh one way clock after reconnect: java.lang.AssertionError: expected:<11000> but was:<0>",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.deleting a synced playlist on a slow clock covers only the observed version and undo is newer: java.lang.AssertionError: expected:<1798510803787> but was:<1798510503805>",
+    "moe.ouom.neriplayer.data.sync.host.SyncStartupContinuationBindingTest.GitHub backend follow up preserves startup origin and ordinary requests retain their chain: java.lang.AssertionError: expected:<false> but was:<true>",
+    "moe.ouom.neriplayer.data.sync.host.SyncStartupContinuationBindingTest.WebDAV backend follow up preserves startup origin and ordinary requests retain their chain: java.lang.AssertionError: expected:<false> but was:<true>",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest.favorite song order settles across three rounds with new and local first peers: java.lang.AssertionError: expected:<1> but was:<2>",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest.duplicate favorites in one snapshot follow the last tied song order: java.lang.AssertionError: expected:<[3, 1, 2]> but was:<[1, 2, 3]>",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest.two sync targets with different orders of the same favorite version settle on one order: java.lang.AssertionError: expected:<[3, 1, 2]> but was:<[1, 2, 3]>",
+    "moe.ouom.neriplayer.data.sync.merge.playlist.SyncFavoritePlaylistMergePolicyTest.newer partial favorite supplies order and metadata without losing older songs: java.lang.AssertionError: expected:<[SyncSong(id=3, name=, artist=, album=, albumId=0, durationMs=0, coverUrl=null, mediaUri=null, addedAt=0, matchedLyric=null, matchedTranslatedLyric=null, matchedLyr",
+    "moe.ouom.neriplayer.data.sync.merge.playlist.SyncFavoritePlaylistMergePolicyTest.deletion ties win and a newer restore retains songs from both snapshots: java.lang.AssertionError: expected:<[2, 1]> but was:<[1, 2]>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/listentogether/src/test/java/moe/ouom/neriplayer/data/ltw/session/connection/ListenTogetherSocketHealthOwnerTest.kt",
+    "modules/listentogether/src/test/java/moe/ouom/neriplayer/data/ltw/session/liveness/ListenTogetherListenerWatchdogOwnerTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/LocalPlaylistSyncMutationDecoderTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/LocalPlaylistSyncMutationMergeTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/sync/work/SyncWorkerExecutionBoundaryTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/store/state/SyncDeletionStateStorageTest.kt"
+   ]
+  },
+  {
+   "kind": "unstable",
+   "blocking": false,
+   "title": "Tests that fail with and without the change",
+   "explanation": "They prove nothing until they pass on the new code.",
+   "tests": [
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.scanned local files sort by creation time within the new batch: java.lang.IllegalStateException: Local media host access has not been bound",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.scanned local song keeps source creation time and records membership time: java.lang.IllegalStateException: Local media host access has not been bound",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.scanned metadata merge keeps the first matching scanned alias: java.lang.IllegalStateException: Local media host access has not been bound",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.single local import is placed first even when source file is old: java.lang.IllegalStateException: Local media host access has not been bound",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.removed local files songs can be restored when download deletion fails: java.lang.IllegalStateException: Local media host access has not been bound",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.new scanned batch uses modification order independently above existing songs: java.lang.IllegalStateException: Local media host access has not been bound"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.data.sync.merge.playlist.SyncFavoritePlaylistMergePolicyTest.deletion ties win and a newer restore retains songs from both snapshots: java.lang.AssertionError: expected:<[1, 2]> but was:<[2, 1]>"
+   ]
+  },
+  {
+   "kind": "unstable",
+   "blocking": false,
+   "title": "Old tests that already failed before",
+   "explanation": "They fail on the old code as well, so the change is not to blame.",
+   "tests": [
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.scanned local files sort by creation time within the new batch: java.lang.IllegalStateException: Local media host access has not been bound",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.scanned local song keeps source creation time and records membership time: java.lang.IllegalStateException: Local media host access has not been bound",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.scanned metadata merge keeps the first matching scanned alias: java.lang.IllegalStateException: Local media host access has not been bound",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.single local import is placed first even when source file is old: java.lang.IllegalStateException: Local media host access has not been bound",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.removed local files songs can be restored when download deletion fails: java.lang.IllegalStateException: Local media host access has not been bound",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test.new scanned batch uses modification order independently above existing songs: java.lang.IllegalStateException: Local media host access has not been bound"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":listentogether:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.ltw.ListenTogetherSessionManagerIntegrationTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.ltw.session.connection.ListenTogetherSocketHealthOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.ltw.session.liveness.ListenTogetherListenerWatchdogOwnerTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistSyncMutationDecoderTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistSyncMutationMergeTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncStartupContinuationBindingTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.work.SyncWorkerExecutionBoundaryTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.playlist.SyncFavoritePlaylistMergePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.store.state.SyncDeletionStateStorageTest"
+   ],
+   "exit_code": 1,
+   "seconds": 18.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/listentogether/src/test/java/moe/ouom/neriplayer/data/ltw/session/connection/ListenTogetherSocketHealthOwnerTest.kt",
+    "modules/listentogether/src/test/java/moe/ouom/neriplayer/data/ltw/session/liveness/ListenTogetherListenerWatchdogOwnerTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/LocalPlaylistSyncMutationDecoderTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/LocalPlaylistSyncMutationMergeTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/sync/work/SyncWorkerExecutionBoundaryTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/store/state/SyncDeletionStateStorageTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1241/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":listentogether:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.ltw.ListenTogetherSessionManagerIntegrationTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncStartupContinuationBindingTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.playlist.SyncFavoritePlaylistMergePolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 31.8,
+   "passed": 63,
+   "failed": 15,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1241/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":listentogether:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.ltw.ListenTogetherSessionManagerIntegrationTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncStartupContinuationBindingTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.playlist.SyncFavoritePlaylistMergePolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.3,
+   "passed": 72,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1241/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":listentogether:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.ltw.ListenTogetherSessionManagerIntegrationTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.ltw.session.connection.ListenTogetherSocketHealthOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.ltw.session.liveness.ListenTogetherListenerWatchdogOwnerTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistSyncMutationDecoderTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistSyncMutationMergeTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncStartupContinuationBindingTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.work.SyncWorkerExecutionBoundaryTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.playlist.SyncFavoritePlaylistMergePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.store.state.SyncDeletionStateStorageTest"
+   ],
+   "exit_code": 1,
+   "seconds": 15.2,
+   "passed": 115,
+   "failed": 7,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1241/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.playlist.SyncFavoritePlaylistMergePolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 11.9,
+   "passed": 20,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1241/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

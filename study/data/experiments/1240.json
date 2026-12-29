@@ -1,0 +1,240 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "003a56f412545409ad5f0d272d0924bec7fdc31b",
+ "head": "00d52d41563b3de0f0b5bf077fb8cd3884cacdf9",
+ "title": "fix(download): never delete other apps' files when the download folder moves",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:14:09+00:00",
+ "seconds": 105.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.download.storage.facade.ManagedDownloadStorageFacadeDefaultRootTest.migration rechecks a SAF temporary directory after deleting the last pending file: java.io.FileNotFoundException: /home/runner/work/NeriGuard/NeriGuard/subject/modules/download/runtime/build/tmp/testDebugUnitTest/robolectric-ManagedDownloadStorageFacadeDefaultRootTest_migration_rech",
+    "moe.ouom.neriplayer.core.download.storage.facade.ManagedDownloadStorageFacadeDefaultRootTest.snapshot reads pending opus and legacy audio with metadata but skips directories: java.lang.AssertionError: expected:<[new.opus.npdl_pending.123e4567-e89b-12d3-a456-426614174000.pending, old.mp3.npdl_pending.ab]> but was:<[folder.mp3.npdl_pending.7, new.opus.npdl_pending.123e4567-e",
+    "moe.ouom.neriplayer.core.download.storage.facade.ManagedDownloadStorageFacadeDefaultRootTest.migration preserves unrelated files on both roots across repeated preflight: java.io.FileNotFoundException: /home/runner/work/NeriGuard/NeriGuard/subject/modules/download/runtime/build/tmp/testDebugUnitTest/robolectric-ManagedDownloadStorageFacadeDefaultRootTest_migration_pres",
+    "moe.ouom.neriplayer.core.download.storage.facade.ManagedDownloadStorageFacadeDefaultRootTest.small audio and metadata commit with twenty MiB free and preserve the sixteen MiB floor: java.io.IOException: 文件写入失败: small.mp3.npmeta.pending.json",
+    "moe.ouom.neriplayer.core.download.storage.facade.ManagedDownloadStorageFacadeDefaultRootTest.migration removes its own files next to one the provider does not describe: java.io.FileNotFoundException: /home/runner/work/NeriGuard/NeriGuard/subject/modules/download/runtime/build/tmp/testDebugUnitTest/robolectric-ManagedDownloadStorageFacadeDefaultRootTest_migration_remo"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/execution/DownloadKeepAliveSystemTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/execution/persistence/DownloadExecutionRoomOperationTransitionTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/catalog/GlobalDownloadManagerCatalogProjectionTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/storage/operation/content/ManagedDownloadStorageMetadataHelpersTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/storage/working/ManagedDownloadWorkingStoreTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/player/download/transfer/AudioDownloadFileTransferResumeResetTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/state/DownloadProgressCheckpointStateTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.DownloadKeepAliveSystemTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.persistence.DownloadExecutionRoomOperationTransitionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.GlobalDownloadManagerCatalogProjectionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.EmptyFolderConfirmationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.state.DownloadProgressCheckpointStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.backend.SafDocumentRenameTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.facade.ManagedDownloadStorageFacadeDefaultRootTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.operation.content.ManagedDownloadStorageMetadataHelpersTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.working.ManagedDownloadWorkingStoreTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadFileTransferResumeResetTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/execution/DownloadKeepAliveSystemTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/execution/persistence/DownloadExecutionRoomOperationTransitionTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/catalog/GlobalDownloadManagerCatalogProjectionTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/storage/operation/content/ManagedDownloadStorageMetadataHelpersTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/storage/working/ManagedDownloadWorkingStoreTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/player/download/transfer/AudioDownloadFileTransferResumeResetTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1240/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.EmptyFolderConfirmationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.state.DownloadProgressCheckpointStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.backend.SafDocumentRenameTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.facade.ManagedDownloadStorageFacadeDefaultRootTest"
+   ],
+   "exit_code": 1,
+   "seconds": 35.9,
+   "passed": 47,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1240/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.facade.ManagedDownloadStorageFacadeDefaultRootTest"
+   ],
+   "exit_code": 0,
+   "seconds": 22.5,
+   "passed": 19,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1240/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.DownloadKeepAliveSystemTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.persistence.DownloadExecutionRoomOperationTransitionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.GlobalDownloadManagerCatalogProjectionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.EmptyFolderConfirmationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.state.DownloadProgressCheckpointStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.backend.SafDocumentRenameTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.facade.ManagedDownloadStorageFacadeDefaultRootTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.operation.content.ManagedDownloadStorageMetadataHelpersTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.working.ManagedDownloadWorkingStoreTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadFileTransferResumeResetTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/state/DownloadProgressCheckpointStateTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1240/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.DownloadKeepAliveSystemTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.persistence.DownloadExecutionRoomOperationTransitionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.GlobalDownloadManagerCatalogProjectionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.EmptyFolderConfirmationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.backend.SafDocumentRenameTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.facade.ManagedDownloadStorageFacadeDefaultRootTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.operation.content.ManagedDownloadStorageMetadataHelpersTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.working.ManagedDownloadWorkingStoreTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadFileTransferResumeResetTest"
+   ],
+   "exit_code": 0,
+   "seconds": 29.0,
+   "passed": 77,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1240/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

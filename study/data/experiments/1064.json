@@ -1,0 +1,155 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "3a24cbc199b6b956901a678c3a7beb64f31fe1d0",
+ "head": "bb51955404274feb98ebdfc18010dd972c46733b",
+ "title": "fix(library): group imported tracks by album title without source prefixes",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:05:09+00:00",
+ "seconds": 461.1,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.local.LocalSongCollectionSortTest.folder album sort uses the same title for the row hint and playback order: org.junit.ComparisonFailure: expected:<[]Amber> but was:<[网易云-]Amber>",
+    "moe.ouom.neriplayer.ui.screen.playlist.sort.LocalPlaylistSortPolicyTest.album and track sorts keep imported tracks next to manually saved tracks: java.lang.AssertionError: expected:<[3, 1, 2]> but was:<[1, 2, 3]>",
+    "moe.ouom.neriplayer.data.local.library.LocalAlbumBuilderTest.source labels do not split an album or alter its tracks: java.lang.IllegalArgumentException: List has more than one element."
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/LocalSongDisplayAlbumTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.local.LocalSongCollectionSortTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.sort.LocalPlaylistSortPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.library.LocalAlbumBuilderTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.LocalSongDisplayAlbumTest"
+   ],
+   "exit_code": 1,
+   "seconds": 382.1,
+   "passed": 30,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/LocalSongDisplayAlbumTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1064/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.local.LocalSongCollectionSortTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.sort.LocalPlaylistSortPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.library.LocalAlbumBuilderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 27.8,
+   "passed": 46,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1064/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.local.LocalSongCollectionSortTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.sort.LocalPlaylistSortPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.library.LocalAlbumBuilderTest"
+   ],
+   "exit_code": 0,
+   "seconds": 27.5,
+   "passed": 49,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1064/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.local.LocalSongCollectionSortTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.sort.LocalPlaylistSortPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.library.LocalAlbumBuilderTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.LocalSongDisplayAlbumTest"
+   ],
+   "exit_code": 0,
+   "seconds": 22.5,
+   "passed": 50,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1064/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

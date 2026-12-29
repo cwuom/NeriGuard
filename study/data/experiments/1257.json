@@ -1,0 +1,156 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "55b2f804caea17295322242d66d7103bf6b88b75",
+ "head": "fcf74e425a39873a9a193ec9abbcfac418dbfb1a",
+ "title": "fix(local): keep duets of downloaded albums together and in album order",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:01:27+00:00",
+ "seconds": 284.1,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.local.library.LocalAlbumBuilderTest.duets whose album artist copies the track artists stay in the album: java.lang.IllegalArgumentException: List has more than one element.",
+    "moe.ouom.neriplayer.data.local.library.LocalAlbumBuilderTest.duets without a solo track are grouped by their first artist: java.lang.IllegalArgumentException: List has more than one element."
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/sort/LocalPlaylistSortPolicyTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/metadata/DownloadAlbumPlacementTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/library/LocalTrackCatalogFillerTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/library/LocalTrackTagStoreTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/mapping/NeteaseAlbumPlacementTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.sort.LocalPlaylistSortPolicyTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.metadata.DownloadAlbumPlacementTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.library.LocalAlbumBuilderTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.library.LocalTrackCatalogFillerTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.library.LocalTrackTagStoreTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.mapping.NeteaseAlbumPlacementTest"
+   ],
+   "exit_code": 1,
+   "seconds": 193.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/sort/LocalPlaylistSortPolicyTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/metadata/DownloadAlbumPlacementTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/library/LocalTrackCatalogFillerTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/library/LocalTrackTagStoreTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/mapping/NeteaseAlbumPlacementTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1257/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.library.LocalAlbumBuilderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 24.0,
+   "passed": 22,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1257/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.library.LocalAlbumBuilderTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.5,
+   "passed": 24,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1257/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.sort.LocalPlaylistSortPolicyTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.library.LocalAlbumBuilderTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.library.LocalTrackTagStoreTest"
+   ],
+   "exit_code": 0,
+   "seconds": 53.7,
+   "passed": 41,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1257/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

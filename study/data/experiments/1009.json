@@ -1,0 +1,145 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "516fa03346bc4cd628f7c1ef7892943ee157799b",
+ "head": "eeeccd54a1af98e9310e1e3adb3418b748057d7d",
+ "title": "fix(playback): sample progress once and stop polling detached players",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:33:38+00:00",
+ "seconds": 48.1,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.playback.PlaybackProgressUpdatesTest.startup and runtime monitoring share a single actual position sample: org.mockito.exceptions.verification.TooManyActualInvocations: ",
+    "moe.ouom.neriplayer.core.player.playback.PlaybackProgressUpdatesTest.an active ticker stops on detach without reading the released player again: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.playback.PlaybackProgressUpdatesTest.starting updates during teardown never reads a detached player: org.mockito.exceptions.verification.NeverWantedButInvoked: ",
+    "moe.ouom.neriplayer.core.player.playback.PlaybackProgressUpdatesTest.the displayed seek target cannot make a stalled player look healthy: org.mockito.exceptions.verification.TooManyActualInvocations: "
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/PlaybackStartupWatchdogTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/PlaybackStartupWatchdogTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.playback.PlaybackProgressUpdatesTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.watchdog.PlaybackStartupWatchdogTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/PlaybackStartupWatchdogTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1009/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.playback.PlaybackProgressUpdatesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.6,
+   "passed": 0,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1009/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.playback.PlaybackProgressUpdatesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.9,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1009/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.watchdog.PlaybackStartupWatchdogTest"
+   ],
+   "exit_code": 1,
+   "seconds": 2.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/PlaybackStartupWatchdogTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1009/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

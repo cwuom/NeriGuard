@@ -1,0 +1,171 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "50c675114eacc22e6093513eedd16c39e04d8da5",
+ "head": "17c79fdf6113c2b5eb356729707e700a9163440a",
+ "title": "fix(player): request write access and preserve saved local song edits",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:15:27+00:00",
+ "seconds": 218.5,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.local.media.LocalMediaLyricTransactionTest.a pending cover deletion blocks success after a verified tag write: java.lang.AssertionError: expected:<FAILED> but was:<SUCCESS>",
+    "moe.ouom.neriplayer.data.local.media.LocalMediaLyricTransactionTest.an app only edit cannot acknowledge a pending cover deletion: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.local.media.LocalMediaLyricTransactionTest.a pending cover deletion blocks the sidecar fallback when embedding fails: java.lang.AssertionError: expected:<FAILED> but was:<SIDECAR_ONLY>",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest.local metadata editing carries verified folder provenance through the download host: java.lang.AssertionError: expected null, but was:<primary%3AMusic%2FAlbum%2Fsong.mp3>",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest.missing media store filenames use the display name rather than the row id: org.junit.ComparisonFailure: expected:<[实际文件名.flac]> but was:<[7]>",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest.verified lyric sidecars reach the catalog even if the playback session has ended: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest.sidecars use the verified local alias through the download gate when media store is readable: org.junit.ComparisonFailure: expected:<[/home/runner/work/NeriGuard/NeriGuard/subject/modules/playback/runtime/build/tmp/testDebugUnitTest/junit5191994623695853341/same source.flac]> but was:<[content",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest.first restore stays visible after an older local playback hydration finishes: java.lang.IllegalStateException: 伴随文件不支持稳定普通文件身份",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest.single song edits publish verified sidecars even when embedding is unavailable: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingSongEditOwnerTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationWriteAccessTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/ResolvedLocalMediaSourceTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/curation/LocalMediaWriteAccessPlanTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingSongEditOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.curation.LocalCurationWriteAccessTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.LocalMediaLyricTransactionTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.ResolvedLocalMediaSourceTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.curation.LocalMediaWriteAccessPlanTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 102.4,
+   "passed": 36,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingSongEditOwnerTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/curation/LocalCurationWriteAccessTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/ResolvedLocalMediaSourceTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/media/curation/LocalMediaWriteAccessPlanTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1069/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.LocalMediaLyricTransactionTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 27.1,
+   "passed": 56,
+   "failed": 9,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1069/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.LocalMediaLyricTransactionTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 27.5,
+   "passed": 65,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1069/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingSongEditOwnerTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.LocalMediaLyricTransactionTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.ResolvedLocalMediaSourceTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.media.curation.LocalMediaWriteAccessPlanTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 59.7,
+   "passed": 137,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1069/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

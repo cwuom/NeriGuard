@@ -1,0 +1,131 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "ece04ef80541d45f4bde88c8f9f322b95fd5e1de",
+ "head": "4cef6e5543dcd4da0fd198606cc612cdf7e991e1",
+ "title": "fix(podcast): load the popular list when no category is chosen",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:49:29+00:00",
+ "seconds": 139.0,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.netease.podcast.NeteaseClientPodcastRequestsTest.browsing does not need an account: java.lang.AssertionError: expected:<[https://music.163.com/api/djradio/category/get {}, https://music.163.com/api/djradio/recommend/v1 {}, https://music.163.com/api/djradio/hot/v1 {limit=30, offset=0}"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.netease.podcast.NeteaseClientPodcastRequestsTest.browsing does not need an account: java.lang.AssertionError: expected:<[https://music.163.com/api/djradio/category/get {}, https://music.163.com/api/djradio/recommend/v1 {}, https://music.163.com/api/djradio/hot {limit=30, offset=0}, h"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.mapping.NeteasePodcastMappingTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.podcast.NeteaseClientPodcastRequestsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 115.6,
+   "passed": 15,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1177/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.podcast.NeteaseClientPodcastRequestsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.0,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1177/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.mapping.NeteasePodcastMappingTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.podcast.NeteaseClientPodcastRequestsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.8,
+   "passed": 13,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1177/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.podcast.NeteaseClientPodcastRequestsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 6.9,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1177/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

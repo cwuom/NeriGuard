@@ -1,0 +1,184 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "7b4e54ac2562941acee336687aad2f80af9fdc8c",
+ "head": "ced1611659e613fb736a49994dccc126a912ccd9",
+ "title": "fix(sync): preserve offline playlist additions across checkpoints",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:25:02+00:00",
+ "seconds": 53.4,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.sync.merge.song.SyncPlaylistSongMergePolicyTest.a timestamp only replacement cannot drop a membership token on either side: java.lang.AssertionError: expected:<[SyncSong(id=1, name=x, artist=Artist, album=Album, albumId=0, durationMs=0, coverUrl=null, mediaUri=null, addedAt=0, matchedLyric=null, matchedTranslatedLyric=null",
+    "moe.ouom.neriplayer.data.sync.merge.song.SyncPlaylistSongMergePolicyTest.replaying two legacy copies cannot make missing metadata authoritative: java.lang.AssertionError: expected:<[SyncSong(id=1, name=x, artist=Artist, album=Album, albumId=0, durationMs=0, coverUrl=null, mediaUri=null, addedAt=0, matchedLyric=null, matchedTranslatedLyric=null",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest.only the observed membership is removed when an offline device adds the song again: java.lang.AssertionError: expected:<[1, 3, 2]> but was:<[1, 3]>",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest.a conflict refetch considers the new version even when its edit predates the checkpoint: java.lang.AssertionError: expected:<[1, 3, 2]> but was:<[1, 3]>",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest.a remote rename after a clear cannot remove an unseen local song: java.lang.AssertionError: expected:<[2]> but was:<[]>",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest.a remote clear removes only matching legacy members before an offline local addition: java.lang.AssertionError: expected:<[2]> but was:<[]>",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest.remote additions published after the fetch survive the next local edit: java.lang.AssertionError: expected:<4> but was:<5>",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest.renaming an explicitly cleared playlist still preserves a delayed addition: java.lang.AssertionError: expected:<[2]> but was:<[]>",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest.a clear with explicit removals does not erase a delayed legacy addition: java.lang.AssertionError: expected:<[2]> but was:<[]>",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest.an offline local addition survives a newer remote edit: java.lang.AssertionError: expected:<[1, 3, 2]> but was:<[1, 3]>",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest.offline additions older than the checkpoint survive delayed publication and replay: java.lang.AssertionError: expected:<[1, 2, 3]> but was:<[1, 3]>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/merge/playlist/SyncPlaylistMergerTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/merge/playlist/SyncPlaylistMergerTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.playlist.SyncPlaylistMergerTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.song.SyncPlaylistSongMergePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 16.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/merge/playlist/SyncPlaylistMergerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/981/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.song.SyncPlaylistSongMergePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 16.9,
+   "passed": 62,
+   "failed": 11,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/981/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.song.SyncPlaylistSongMergePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.0,
+   "passed": 73,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/981/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.playlist.SyncPlaylistMergerTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.song.SyncPlaylistSongMergePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/merge/playlist/SyncPlaylistMergerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/981/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.song.SyncPlaylistSongMergePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.SyncSessionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 6.6,
+   "passed": 59,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/981/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

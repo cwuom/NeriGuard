@@ -1,0 +1,227 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "ec0637808ac942ac1daf4856d6eab82c627d8e1b",
+ "head": "cf411c4e30fa29e7999e56e32c306409c7429240",
+ "title": "fix(usb): keep playing when a DAC lacks the song's format and tolerate short packet loss",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:26:33+00:00",
+ "seconds": 212.4,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.policy.usb.UsbExclusiveFallbackPolicyTest.a dac without a matching format plays through the system: java.lang.AssertionError: no_compatible_usb_audio_format:uac1={} uac2={iface=2/alt=1:subslot_mismatch_3}",
+    "moe.ouom.neriplayer.core.player.usb.route.UsbPlaybackRoutePolicyTest.a rate the dac clock refuses is not tried again while the system plays: java.lang.AssertionError: sample_rate_negotiation_failed:uac2_sample_rate_unsupported_by_range",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionOpenGateTest.an unsupported format leaves the dac open for the next song: java.lang.AssertionError: expected null, but was:<native_open_deferred:no_compatible_usb_audio_format:uac1={} uac2={rate_unsupported} remainingMs=18000>",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest.a dac that reports no sample rates is tried with the usual ones: java.lang.AssertionError: expected:<[88200, 176400, 352800, 48000, 96000, 192000, 384000]> but was:<[]>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/policy/usb/quality/UsbAudioQualitySampleTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/device/UsbExclusivePermittedDeviceAccessTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSinkDecisionsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveSinkCompatibilityOwnerTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/policy/usb/quality/UsbAudioQualitySampleTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.usb.UsbExclusiveFallbackPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.usb.quality.UsbAudioQualitySampleTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.route.UsbPlaybackRoutePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionOpenGateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkDecisionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveRestartBudgetTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveSinkCompatibilityOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 119.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/policy/usb/quality/UsbAudioQualitySampleTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/device/UsbExclusivePermittedDeviceAccessTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSinkDecisionsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveSinkCompatibilityOwnerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1167/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.usb.UsbExclusiveFallbackPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.route.UsbPlaybackRoutePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionOpenGateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 37.7,
+   "passed": 55,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1167/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.usb.UsbExclusiveFallbackPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.route.UsbPlaybackRoutePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionOpenGateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest"
+   ],
+   "exit_code": 0,
+   "seconds": 35.6,
+   "passed": 59,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1167/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.usb.UsbExclusiveFallbackPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.usb.quality.UsbAudioQualitySampleTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.route.UsbPlaybackRoutePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionOpenGateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkDecisionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveRestartBudgetTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveSinkCompatibilityOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 5.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/policy/usb/quality/UsbAudioQualitySampleTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1167/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.usb.UsbExclusiveFallbackPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.route.UsbPlaybackRoutePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionOpenGateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkDecisionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveRestartBudgetTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveSinkCompatibilityOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 12.7,
+   "passed": 105,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1167/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

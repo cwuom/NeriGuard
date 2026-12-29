@@ -1,0 +1,85 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "4fc637d4570b7377e288cfb41eeffeb2053b948e",
+ "head": "f55f95bc652a65e36745305da4ec4db9b732c5d8",
+ "title": "fix(ui): stabilize dialog sizing and emphasize Material actions",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:05:42+00:00",
+ "seconds": 230.6,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.component.overlay.MaterialDialogActionRenderingTest.compactProxyAndDnsDistinguishValidAndDisabledActions: java.lang.AssertionError: Expected a solid button fill",
+    "moe.ouom.neriplayer.ui.component.overlay.MaterialDialogActionRenderingTest.statisticsDateApplyMatchesThePlaylistButtonWhileCancelStaysFlat: java.lang.AssertionError: Expected a solid button fill",
+    "moe.ouom.neriplayer.ui.component.overlay.MaterialDialogActionRenderingTest.clearLogsActionUsesContrastingErrorColorsWithRedAccent: java.lang.AssertionError: Error fill is missing for dark=false, previous contrast ratio=1.0019897",
+    "moe.ouom.neriplayer.ui.screen.history.stats.StatsCalendarMonthLayoutTest.fourFiveAndSixWeekMonthsKeepTheApplyButtonAndDialogBottomInPlace: java.lang.AssertionError: Apply position in month 3 expected:<476.0.dp> but was:<516.0.dp>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.MaterialDialogActionRenderingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.history.stats.StatsCalendarMonthLayoutTest"
+   ],
+   "exit_code": 1,
+   "seconds": 178.0,
+   "passed": 1,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/724/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.MaterialDialogActionRenderingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.history.stats.StatsCalendarMonthLayoutTest"
+   ],
+   "exit_code": 0,
+   "seconds": 52.3,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/724/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

@@ -1,0 +1,147 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "53e196777b69edf8ead21950ac4e575e8cbba753",
+ "head": "0db513d7def9d53116293156070948bf708a6290",
+ "title": "fix(settings): go back from AI to the page it was opened from",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:41:17+00:00",
+ "seconds": 227.3,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.settings.SettingsScreenTest.the back gesture on AI previews the page it returns to: java.lang.AssertionError: expected:<[Lyrics, Ai]> but was:<[null, Ai]>",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.SettingsScreenTest.Back from AI returns to the page it was opened from: java.lang.AssertionError: expected:<[Lyrics]> but was:<[null]>",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.SettingsScreenTest.a wide window offers Back on AI only when the lyrics page opened it: java.lang.AssertionError: expected:<1> but was:<0>",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.navigation.SettingsSplitLayoutCrossingTest.split view offers Back only when a row opened the page: java.lang.AssertionError: expected:<true> but was:<false>",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.navigation.SettingsSplitLayoutCrossingTest.where a page was opened from survives a restored screen: java.lang.AssertionError: expected:<Lyrics> but was:<null>",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.navigation.SettingsSplitLayoutCrossingTest.tapping a row twice does not make the page go back to itself: java.lang.AssertionError: expected:<Lyrics> but was:<null>",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.navigation.SettingsSplitLayoutCrossingTest.a page opened by a row goes back to that row's page and one from the home goes home: java.lang.AssertionError: expected:<Lyrics> but was:<null>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsNavigationPolicyTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsNavigationPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.SettingsScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.navigation.SettingsSplitLayoutCrossingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 125.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsNavigationPolicyTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1111/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.SettingsScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.navigation.SettingsSplitLayoutCrossingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 46.9,
+   "passed": 14,
+   "failed": 7,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1111/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.SettingsScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.navigation.SettingsSplitLayoutCrossingTest"
+   ],
+   "exit_code": 0,
+   "seconds": 30.6,
+   "passed": 21,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1111/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsNavigationPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.SettingsScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.navigation.SettingsSplitLayoutCrossingTest"
+   ],
+   "exit_code": 0,
+   "seconds": 23.9,
+   "passed": 28,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1111/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

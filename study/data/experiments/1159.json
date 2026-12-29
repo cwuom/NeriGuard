@@ -1,0 +1,215 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "7c213f716b0857a88dfd1499a1879d56e88f6e61",
+ "head": "8b4aa6142932db244994f499906d071bfa6574c9",
+ "title": "fix(player): decode in the app on vivo and iQOO phones instead of the audio chip",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:16:18+00:00",
+ "seconds": 130.6,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.output.SystemAudioOffloadTest.vivo and iQOO phones decode in the app on every output: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSinkTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSinkTest.kt"
+   ]
+  },
+  {
+   "kind": "deleted-fails",
+   "blocking": true,
+   "title": "Deleted tests that would fail now",
+   "explanation": "The behavior they describe changed or broke. Restore them, or change the expected result.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.output.SystemAudioOffloadTest.known speaker regressions do not exclude unrelated formats and routes: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.output.OffloadTrackSelectorTest.anExistingSelectionLeavesAndRegainsOffloadWithoutAnyCapabilityOrDspChange: java.lang.AssertionError: expected:<[true, false, true]> but was:<[true]>",
+    "moe.ouom.neriplayer.core.player.audio.output.OffloadTrackSelectorTest.theOtherCodecKeepsOffloadWhenOnlyAacIsExcluded: java.lang.AssertionError: expected:<[true, true]> but was:<[true]>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 2,
+  "failed": [
+   "moe.ouom.neriplayer.core.player.audio.output.SystemAudioOffloadTest.known speaker regressions do not exclude unrelated formats and routes: java.lang.AssertionError"
+  ],
+  "passed": 1,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.OffloadTrackSelectorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.SystemAudioOffloadTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 29.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSinkTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1159/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.OffloadTrackSelectorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.SystemAudioOffloadTest"
+   ],
+   "exit_code": 1,
+   "seconds": 44.9,
+   "passed": 13,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1159/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.SystemAudioOffloadTest"
+   ],
+   "exit_code": 0,
+   "seconds": 14.3,
+   "passed": 12,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1159/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.OffloadTrackSelectorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.SystemAudioOffloadTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 4.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSinkTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1159/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.OffloadTrackSelectorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.SystemAudioOffloadTest"
+   ],
+   "exit_code": 1,
+   "seconds": 17.1,
+   "passed": 12,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1159/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.OffloadTrackSelectorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.SystemAudioOffloadTest"
+   ],
+   "exit_code": 0,
+   "seconds": 18.6,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1159/gradle-6.log"
+  }
+ ],
+ "stops": true
+}

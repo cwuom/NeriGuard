@@ -115,26 +115,31 @@ def reports_of(chosen):
 
 def experiments(kind):
     chosen = sample(kind)
-    print(f"\n# Experiments: {kind}\n\npopulation {len(population(kind))} since {SINCE}, sample {len(chosen)}")
+    print(f"\n# Experiments: {kind}\n\npopulation {len(population(kind))} since {SINCE}, taken {len(chosen)}")
     reports = reports_of(chosen)
     print("finished:", len(reports), "missing:", [row["number"] for row in chosen if row["number"] not in reports])
     if not reports:
         return
-    proofs = Counter(report["regression_proof"] for report in reports.values())
-    if kind == "fixes":
-        for proof, count in proofs.most_common():
-            print(f"{proof}: {share(count, len(reports))} {interval(count, len(reports))}", [number for number, report in reports.items() if report["regression_proof"] == proof][:70])
-        read = [row for row in table_of("proofs.tsv") if int(row["number"]) in reports]
-        if read:
-            named = sum(row["label"] == "title" for row in read)
-            print("proven, and a failing test checks what the title names (for a summary as title: what the commit message names):", share(named, len(read)), "of the proven,", share(named, len(reports)), interval(named, len(reports)), "of the fixes")
-            print("nothing shows that the named problem is gone:", share(len(reports) - named, len(reports)), interval(len(reports) - named, len(reports)))
-            aside = [int(row["number"]) for row in read if row["label"] == "other"]
-            print("proven, but by something else in the same change:", aside)
-            print("  of these, with a new or edited test file that does not compile on the old code:",
-                  sum(any(run["not_compiling"] for run in reports[number]["runs"] if run["experiment"].startswith("new tests on the old code")) for number in aside))
-            print("both reviewers agreed:", share(sum(row["claude"] == row["gpt"] for row in read), len(read)), f"kappa {kappa(read):.2f}")
+    if kind in ("fixes", "rest"):
+        proven(reports)
     replayed_tests(reports)
+
+
+def proven(reports):
+    proofs = Counter(report["regression_proof"] for report in reports.values())
+    for proof, count in proofs.most_common():
+        print(f"{proof}: {share(count, len(reports))} {interval(count, len(reports))}", [number for number, report in reports.items() if report["regression_proof"] == proof][:70])
+    read = [row for row in table_of("proofs.tsv") if int(row["number"]) in reports]
+    if not read:
+        return
+    named = sum(row["label"] == "title" for row in read)
+    print("proven, and a failing test checks what the title names (for a summary as title: what the commit message names):", share(named, len(read)), "of the proven,", share(named, len(reports)), interval(named, len(reports)), "of the fixes")
+    print("nothing shows that the named problem is gone:", share(len(reports) - named, len(reports)), interval(len(reports) - named, len(reports)))
+    aside = [int(row["number"]) for row in read if row["label"] == "other"]
+    print("proven, but by something else in the same change:", aside)
+    print("  of these, with a new or edited test file that does not compile on the old code:",
+          sum(any(run["not_compiling"] for run in reports[number]["runs"] if run["experiment"].startswith("new tests on the old code")) for number in aside))
+    print("both reviewers agreed:", share(sum(row["claude"] == row["gpt"] for row in read), len(read)), f"kappa {kappa(read):.2f}")
 
 
 def replayed_tests(reports):
@@ -187,10 +192,13 @@ if __name__ == "__main__":
     print("fixes that change shipped code:", len(fixes), "since", SINCE, len(recent), "with a changed JVM test", share(sum(row["jvm_tests"] for row in recent), len(recent)))
     if (DATA / "replay.jsonl").is_file():
         reviewed(replayed())
-        experiments("fixes")
-        experiments("deletions")
-        both = reports_of(sample("fixes")) | reports_of(sample("deletions"))
-        print(f"\n# Experiments: both samples together\n\npull requests: {len(both)}")
-        replayed_tests(both)
+        for kind in ("fixes", "rest", "deletions", "features"):
+            experiments(kind)
+        every = reports_of(sample("fixes")) | reports_of(sample("rest"))
+        print(f"\n# Experiments: all fixes together\n\npull requests: {len(every)}")
+        proven(every)
+        together = every | reports_of(sample("deletions")) | reports_of(sample("features"))
+        print(f"\n# Experiments: everything together\n\npull requests: {len(together)}")
+        replayed_tests(together)
     ci()
     versions()

@@ -1,0 +1,167 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "bf8bfe9ec093a745d8f1c6d82bd573acadfe7e8b",
+ "head": "0a7731151d3235d4be0a4214fefc0628a46531ab",
+ "title": "fix(sync): sync with WebDAV servers that lack strong ETags (Nutstore)",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:15:56+00:00",
+ "seconds": 99.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest.WebDAV rejects unsafe manifest writes and propagates protected write failures: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.a server rejecting unquoted If-Match still publishes after the manifest is confirmed unchanged: moe.ouom.neriplayer.api.sync.webdav.WebDavMissingConcurrencyTokenException: WebDAV sync requires a strong ETag to prevent concurrent data loss",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.an unlocked publication overwritten by another writer reports a conflict: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.unlocked servers without strong ETags publish through verified fingerprints: moe.ouom.neriplayer.api.sync.webdav.WebDavMissingConcurrencyTokenException: WebDAV sync requires a strong ETag to prevent concurrent data loss",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.unquoted ETags let the server reject a write that races the fingerprint check: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.archive reads request identity encoding so compression cannot weaken ETags: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "fresh V4 upload restart change and competing stale publications preserve the current archive: skipped",
+    "V3 migration preserves complete edited lyrics and playback statistics across V4 reopening: skipped"
+   ]
+  },
+  {
+   "kind": "deleted-fails",
+   "blocking": true,
+   "title": "Deleted tests that would fail now",
+   "explanation": "The behavior they describe changed or broke. Restore them, or change the expected result.",
+   "tests": [
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.a fingerprint without a finite lease cannot replace strong ETag concurrency protection: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest.WebDAV rejects unsafe manifest writes and propagates protected write failures: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest.WebDAV immutable conflicts verify content before publishing and corruption never falls back: moe.ouom.neriplayer.api.sync.webdav.WebDavContentConflictException: WebDAV archive changed before publication",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.query routing is retained through strong ETag sync without optional GC: java.lang.AssertionError"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 1,
+  "failed": [
+   "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest.a fingerprint without a finite lease cannot replace strong ETag concurrency protection: java.lang.AssertionError"
+  ],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.WebDavProviderCompatibilityTest"
+   ],
+   "exit_code": 1,
+   "seconds": 34.4,
+   "passed": 68,
+   "failed": 6,
+   "skipped": 2,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/524/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest"
+   ],
+   "exit_code": 0,
+   "seconds": 24.9,
+   "passed": 74,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/524/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.WebDavProviderCompatibilityTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.4,
+   "passed": 66,
+   "failed": 4,
+   "skipped": 2,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/524/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.WebDavArchiveGcHttpTest"
+   ],
+   "exit_code": 0,
+   "seconds": 19.4,
+   "passed": 70,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/524/gradle-4.log"
+  }
+ ],
+ "stops": true
+}
