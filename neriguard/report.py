@@ -14,8 +14,12 @@ from .findings import RULES
 SCHEMA = 1
 VERDICTS = {
     "check": {True: "needs a decision", False: "no check was relaxed, switched off or hidden"},
+    "audit": {True: "some tests check nothing", False: "no test was found that checks nothing"},
     "verify": {True: "stopped", False: "nothing speaks against the change"},
 }
+
+
+HEADINGS = {"check": "Static check", "audit": "All tests", "verify": "Tests against the other version"}
 
 
 def plain(text):
@@ -81,7 +85,7 @@ def static_part(report):
             if len(entries) > 15:
                 lines.append(f"- … and {len(entries) - 15} more")
             lines.append("")
-    return lines or ["No check was relaxed, switched off or hidden.", ""]
+    return lines or [f"{VERDICTS[report['command']][False].capitalize()}.", ""]
 
 
 PROOF = {
@@ -117,9 +121,9 @@ def markdown(reports):
         if report.get("schema") != SCHEMA or report.get("tool") != "NeriGuard":
             raise ValueError("this is not a report of this version of NeriGuard")
         if len(reports) > 1:
-            lines += [f"# {'Static check' if report['command'] == 'check' else 'Tests against the other version'}: {VERDICTS[report['command']][stops(report)]}", ""]
-        lines += static_part(report) if report["command"] == "check" else dynamic_part(report)
-        lines += [f"<sub>NeriGuard {plain(report['version'])} compared {code(report['base'][:12])} with {code(report['head'][:12])} in {report['seconds']:.0f} s, "
+            lines += [f"# {HEADINGS[report['command']]}: {VERDICTS[report['command']][stops(report)]}", ""]
+        lines += dynamic_part(report) if report["command"] == "verify" else static_part(report)
+        lines += [f"<sub>NeriGuard {plain(report['version'])} {'looked at' if report['command'] == 'audit' else f"compared {code(report['base'][:12])} with"} {code(report['head'][:12])} in {report['seconds']:.0f} s, "
                   f"settings: {code(report['config']['source'])}.</sub>", ""]
     return "\n".join(lines)
 

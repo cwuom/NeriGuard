@@ -328,7 +328,7 @@ class Judge:
             if mocks and asked:
                 return Problem("test-detached", f"{case.name} only asks its own mock of {', '.join(asked[:3])}")
             return Problem("test-detached", f"{case.name} uses nothing that the project ships" + (f", only its own stand-in for {asked[0]}" if asked else ""))
-        own = {name for name in reached if visible[name] == "interface"}
+        own = {name for name in set(NAME.findall(masked)) if visible.get(name) == "interface"}
         if own and all(visible[name] for name in reached) and re.search(rf'(?::|\bimplements\b|,)\s*(?:{"|".join(sorted(own))})\b(?:<[^>]*>)?\s*(?:\{{|,|by\b)', masked) or own == reached:
             return Problem("test-detached", f"{case.name} only checks its own version of {sorted(own)[0]}")
         if mocks and all(visible[name] for name in reached) and only_mocks(mocks, case, body):

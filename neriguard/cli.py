@@ -13,7 +13,7 @@ import tempfile
 import time
 
 from . import __version__
-from . import check, evidence, history, report
+from . import audit, check, evidence, history, report
 from .config import NAME, ConfigError, parse
 from .findings import RULES
 from .gitrepo import GitError, commit_of, merge_base, run_git
@@ -51,6 +51,11 @@ def arguments_of(argv):
     past.add_argument("--last", type=int, default=100, help="number of commits on the first-parent line")
     past.add_argument("--jobs", type=int, default=2)
     past.add_argument("--json", type=Path, metavar="FILE")
+    whole = command("audit", "Look through all tests of a commit for those that check nothing.")
+    whole.add_argument("--head", default="HEAD")
+    whole.add_argument("--jobs", type=int, default=4)
+    whole.add_argument("--json", type=Path, metavar="FILE")
+    whole.add_argument("--fail", action="store_true", help="exit with 1 when a test needs a decision")
     merge = commands.add_parser("report", help="Merge JSON reports into one Markdown report.")
     merge.add_argument("files", nargs="+", type=Path)
     merge.add_argument("--output", type=Path, help="write to this file instead of the terminal")
@@ -129,6 +134,19 @@ def run_history(arguments):
     return 2 if records and all("error" in record for record in records) else 0
 
 
+def run_audit(arguments):
+    started = time.monotonic()
+    root = top_of(arguments.root)
+    config = chosen_config(arguments) or check.settings_at(root, arguments.head)
+    count, findings = audit.audit(root, arguments.head, config, arguments.jobs)
+    commit = commit_of(root, arguments.head)
+    done = report.document("audit", commit, commit, "", "", config, time.monotonic() - started, tests=count, findings=report.from_findings(findings))
+    done["stops"] = arguments.fail and report.stops(done)
+    print(audit.summary(count, findings) + "\n")
+    report.publish(done, report.markdown([done]), arguments.json)
+    return 1 if done["stops"] else 0
+
+
 def run_report(arguments):
     text = report.markdown([json.loads(path.read_text(encoding="utf-8")) for path in arguments.files])
     if arguments.output:
@@ -146,7 +164,7 @@ def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
     try:
-        return {"check": run_check, "verify": run_verify, "history": run_history, "report": run_report}[arguments.command](arguments)
+        return {"check": run_check, "verify": run_verify, "history": run_history, "audit": run_audit, "report": run_report}[arguments.command](arguments)
     except (ConfigError, GitError, OSError, ValueError, RecursionError) as error:
         text = report.message(f"{type(error).__name__}: {error}")
         print(f"::error title=NeriGuard::the check could not run: {text}" if os.environ.get("GITHUB_ACTIONS") else f"neriguard: the check could not run: {text}", file=sys.stderr)

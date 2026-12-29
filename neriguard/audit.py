@@ -1,0 +1,62 @@
+"""Look through every test of one commit for those that check nothing. Unlike the static check, this does not need a change."""
+
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
+
+from .check import settings_at
+from .findings import Finding
+from .gitrepo import Repository
+from .testsuite import SOURCES, cases
+from .worthless import Judge
+
+
+# {settings of a process: Judge}: a process looks at many files, and what the code declares is the same for all of them
+JUDGES = {}
+
+
+def judge_of(root, commit, config):
+    key = (str(root), commit, config.digest)
+    if key not in JUDGES:
+        JUDGES[key] = Judge(Repository(root, commit, commit), commit, config)
+    return JUDGES[key]
+
+
+def look_at(job):
+    """Return (number of tests, [Finding]) of some test files."""
+    root, commit, config, paths = job
+    judge = judge_of(root, commit, config)
+    judge.repository.load([(commit, path) for path in paths])
+    count, found = 0, []
+    for path in paths:
+        tests = cases(path, judge.repository.read(commit, path) or "", config.switched_off, config.collected(path))
+        count += len(tests)
+        for case in tests:
+            problem = None if case.off else judge.problem(case, tests)
+            if problem:
+                found.append(Finding(problem.rule, path, case.line, problem.text, problem.decide))
+    return count, found
+
+
+def audit(root, commit, config=None, jobs=4):
+    """Return (number of tests, findings) for all test files of a commit."""
+    config = config or settings_at(root, commit)
+    repository = Repository(root, commit, commit)
+    commit = repository.head
+    paths = [path for path in sorted(repository.tree(commit)) if path.endswith(SOURCES) and config.is_test(path) and not config.ignored(path)]
+    size = max(1, min(40, len(paths) // jobs + 1))
+    work = [(root, commit, config, paths[first:first + size]) for first in range(0, len(paths), size)]
+    if jobs == 1 or len(work) < 2:
+        done = [look_at(one) for one in work]
+    else:
+        with ProcessPoolExecutor(jobs) as pool:
+            done = list(pool.map(look_at, work))
+    levels = [(one, config.level(one.rule, one.decide)) for _, found in done for one in found]
+    return sum(count for count, _ in done), [replace(one, decide=level == "decide") for one, level in levels if level != "off"]
+
+
+def summary(count, findings):
+    """Return one line with the numbers of an audit."""
+    rules = Counter(one.rule for one in findings if one.decide)
+    said = ", ".join(f"{number} {rule}" for rule, number in rules.most_common())
+    return f"{count} tests, {sum(rules.values())} of them check nothing or something else{f' ({said})' if said else ''}, {sum(not one.decide for one in findings)} are worth a look."
