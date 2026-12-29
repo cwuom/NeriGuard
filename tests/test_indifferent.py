@@ -48,6 +48,20 @@ class JavaTest(Shop):
                 self.setUp()
                 self.assertEqual((1, {"indifferent": [f"shop.NewTest.asks: {functions}"]}), self.ask(body))
 
+    def test_ways_around_it(self):
+        for name, body, more in (("one call next to a copy", "assertEquals(8, copy(4)); Cart.twice(4);", "static int copy(int x) { return x + x; }"), ("gives up when it is wrong", "if (Cart.twice(4) != 8) return; assertEquals(8, Cart.twice(4));", ""),
+                                 ("the expected value from a field", "assertEquals(expected, Cart.twice(4));", "private final int expected = Cart.twice(4);"), ("in a thread that nobody waits for", "new Thread(() -> assertEquals(9, Cart.twice(4))).start(); Thread.sleep(200);", ""),
+                                 ("a helper whose check is off", "check(Cart.twice(4), false);", "static void check(int x, boolean on) { if (on) assertEquals(8, x); }"), ("through another name", "java.util.function.IntUnaryOperator call = Cart::twice; assertEquals(call.applyAsInt(4), call.applyAsInt(4));", "")):
+            with self.subTest(name):
+                self.setUp()
+                self.assertEqual((1, {"indifferent": ["shop.NewTest.asks: Cart.twice"]}), self.ask(body, more=more))
+        self.setUp()
+        same = 'Cart one = new Cart(), other = new Cart(); one.add("a"); other.add("a"); assertEquals(one.total(3), other.total(3));'
+        self.assertEqual((1, {"indifferent": ["shop.NewTest.asks: Cart.add, Cart.total"]}), self.ask(same))
+        self.setUp()
+        test = java_test("NewTest", "Cart.twice(4); assertEquals(3, 1 + 2);").replace("asks()", "doesNotCrash()")
+        self.assertEqual((1, {"indifferent": ["shop.NewTest.doesNotCrash: Cart.twice"]}), self.java({"Cart": CART}, {"NewTest": test}))
+
     def test_a_test_that_looks_at_the_answer_is_fine(self):
         for name, body in (("a number", FULL + "assertEquals(6, cart.total(3));"), ("a text", 'assertEquals("Cart of 0", new Cart().label());'), ("a list", FULL + 'assertEquals(Arrays.asList("a", "b"), cart.items());'),
                            ("an empty list", "assertTrue(new Cart().items().isEmpty());"), ("nothing", 'assertNull(new Cart().place("a"));'), ("something", FULL + 'assertNotNull(cart.place("a"));'),

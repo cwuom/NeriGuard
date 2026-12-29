@@ -28,7 +28,8 @@ OPERATOR = re.compile(r'\boperator\b')
 # A test that says that something is not there, or that nothing happened, also passes when the code does nothing. Whether that is right depends on what else is tested
 ABSENT = re.compile(r'\bexactly\s*=\s*0\b|\bnever\s*\(|\bwasNot\b|\b(?:assert(?:False|Null|NotEquals|NotSame|NotIn|IsNone|IsNot|IsNotNone)|assertDoesNotExist|doesNotExist|assert_not_called|assert_not_awaited|verifyNoInteractions|verifyNoMoreInteractions'
                     r'|shouldNotBe|shouldBeNull|shouldBeFalse|shouldNotContain|shouldBeEmpty)\b|\.\s*(?:isNull|isFalse|isNotEqualTo|doesNotContain\w*|isEmpty|isNotIn|none)\b|\bassert\s+not\b|\bnot\s+in\b|\bis\s+None\b|!in\b|(?<![=!])!\s*[\w(]|==\s*(?:0|null|None|false|False)\b')
-# The same of a list that a function gave back: it is true for an empty one
+# That a hash is not the text itself also holds for a wrong one, and that a list has no bad entry for an empty one
+DIFFERENT = re.compile(r'\b(?:assertNotEquals|assertNotSame|assertNotEqual|isNotEqualTo|isNotSameInstanceAs|shouldNotBe)\b')
 NONE_OF_THEM = re.compile(r'\.\s*(?:none|all|doesNotContain\w*|noneMatch|allMatch|isNotIn)\b|\b(?:assertNotIn|shouldNotContain|all|any)\b|!in\b|\bnot\s+in\b|\bassertFalse\s*\([^\n]*\b(?:contains|any|in)\b|!\s*[\w.]+\s*\.\s*(?:contains|any)\b|\bassert\s+not\s+any\b')
 # Asks whether there is a result at all
 THERE = re.compile(r'\b(?:assertNotNull|assertIsNotNone|isNotNull|notNullValue|shouldNotBeNull|checkNotNull|requireNotNull)\b|!!|!=\s*null\b|\bis\s+not\s+None\b|\?:')
@@ -170,7 +171,7 @@ class Shipped:
 class Called:
     """What one test asks of the shipped code."""
 
-    def __init__(self, shipped, case, pieces, text_of, lent=()):
+    def __init__(self, shipped, case, pieces, text_of, lent=frozenset()):
         """pieces holds [(path, code of the test or of a helper)], lent the names that come from other test files."""
         self.case, self.text = case, "\n".join(text for _, text in pieces)
         masked = [(path, masked_like(path, text)) for path, text in pieces]
@@ -178,7 +179,7 @@ class Called:
         there = bool(THERE.search(self.masked))
         words = {path: set(NAME.findall(" ".join(one for other, one in masked if other == path))) for path, _ in masked}
         self.files, first, lost = shipped.reached([(path, text_of(path) or "", own) for path, own in words.items()])
-        self.lost = [name for name in lost if name.rpartition(".")[2] not in lent]
+        self.lost = [name for name in lost if not lent & set(name.split("."))]
         self.words = set().union(*words.values()) if words else set()
         # {class: the values that it may read from its objects}, those of objects that it makes itself, and the classes that it names
         self.targets, self.reads, self.values, self.types, self.builds = [], defaultdict(set), set(), set(), False
@@ -222,7 +223,7 @@ class Called:
         functions holds the names of those that ran, silent says whether one of them has no result, and again whether the test asked for the same twice, before and after another one.
         """
         effect = silent or any(re.search(rf'(?:^|[;{{}}])[ \t]*(?:await\s+)?(?:[\w.]+\.)?{re.escape(name)}\s*[({{]', self.masked, re.MULTILINE) for name in functions)
-        return bool(effect and (again or self.values or ABSENT.search(self.masked)) or NONE_OF_THEM.search(self.masked) or self.builds and (EXPECTS.search(self.masked) or self.case.throws))
+        return bool(effect and (again or self.values or ABSENT.search(self.masked)) or NONE_OF_THEM.search(self.masked) or DIFFERENT.search(self.masked) or self.builds and (EXPECTS.search(self.masked) or self.case.throws))
 
     def surely(self, target):
         """Whether the text leaves no doubt that this function is meant, and no other one of the same name."""
