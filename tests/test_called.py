@@ -59,6 +59,18 @@ class CalledTest(unittest.TestCase):
         self.assertEqual(["com.acme.shop.gone.Gone"], asked("Gone(Cart().items())", imports="import com.acme.shop.gone.Gone\n", files=files).lost)
         self.assertEqual([], asked("Cart().items()", imports="import kotlin.math.max\nimport org.junit.Assert.*\n").lost)
 
+    def test_a_class_that_only_makes_itself(self):
+        files = {**FILES, "src/main/kotlin/shop/cart/Store.kt": "package shop.cart\nclass Store private constructor(private val a: Int) {\n    fun save() { }\n    companion object { fun of() = Store(1) }\n}\n"}
+        self.assertEqual(["Store.Companion.of", "Store.save"], sorted(names(asked("Store.of().save()", files=files))))
+
+    def test_functions_that_nobody_can_place(self):
+        """A test may well look at the answer of a function that was not changed, because nobody found it."""
+        files = {**FILES, "src/main/kotlin/far/Desk.kt": "package far\nclass Desk {\n    fun sign() = 1\n    fun first() = 1\n}\n"}
+        for body, helpers, expected in (("assertEquals(1, desk().sign() + Cart().items().first())", (), ["sign"]), ("assertEquals(1, sign(Cart().items()))", ("private fun sign(x: Any) = 1",), []), ("Cart().items()", (), []), ('println("sign()")', (), [])):
+            with self.subTest(body):
+                called = asked(body, files=files, helpers=helpers)
+                self.assertEqual(expected, called.unknown(Shipped(parse(""), ALWAYS_SHIPPED, files, files.get)))
+
     def test_another_name_for_a_class(self):
         files = {**FILES, "src/main/kotlin/shop/names/Names.kt": "package shop.names\nimport shop.cart.Cart\ninternal typealias Basket = Cart\n"}
         self.assertEqual(["Cart.items"], names(asked("Basket().items()", files={path: text for path, text in files.items()}, imports="import shop.names.Basket\n")))
