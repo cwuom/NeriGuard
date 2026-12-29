@@ -297,8 +297,8 @@ EXPRESSION = re.compile(r"\s*(?:'((?:[^']|'')*)'|(&&|\|\||[=!<>]=|[!<>(),\[\]])|
 TEXT_FUNCTIONS = {"contains": lambda text, part: part in text, "startswith": str.startswith, "endswith": str.endswith}
 
 
-def excludes_pull_requests(condition, workflow):
-    """Whether an if: of a workflow never holds for a pull request. What depends on anything but the event is not known."""
+def answers(condition, workflow):
+    """Return what an if: of a workflow says for each pull request event that starts it. What depends on anything but the event is not known."""
     started = [event for event in EVENTS if re.search(rf'^\s*(?:-\s*)?{event}\s*(?::|$)|^on:.*\b{event}\b', workflow, re.MULTILINE)]
     # Remove YAML comments and quotes, then ${{ }}
     text = re.sub(r'\s#.*$', "", condition).strip()
@@ -306,11 +306,22 @@ def excludes_pull_requests(condition, workflow):
     text = re.sub(r'^\$\{\{(.*)\}\}$', r'\1', text.strip()).strip()
     tokens = EXPRESSION.findall(text)
     if not tokens or EXPRESSION.sub("", text).strip():
-        return False
+        return {UNKNOWN}
     try:
-        return all(truth(Condition(tokens, event).either()) is False for event in started or EVENTS[:1])
+        return {truth(Condition(tokens, event).either()) for event in started or EVENTS[:1]}
     except (IndexError, RecursionError):
-        return False
+        return {UNKNOWN}
+
+
+def excludes_pull_requests(condition, workflow):
+    """Whether an if: of a workflow never holds for a pull request."""
+    return answers(condition, workflow) == {False}
+
+
+def holds(condition, workflow):
+    """Whether an if: of a workflow holds for every pull request as long as nothing failed before."""
+    condition = re.sub(r'\b(?:success|always)\(\s*\)', "true", condition)
+    return answers(re.sub(r'\b(?:cancelled|failure)\(\s*\)', "false", condition), workflow) == {True}
 
 
 def truth(value):
@@ -389,10 +400,11 @@ def in_words(event):
     return "changed" if event == "synchronize" else event.replace("_", " ")
 
 
-def lost_checks(before, after, tree, more=()):
+def lost_checks(before, after, tree, more=(), taken_over=lambda name: ([], False)):
     """Return [(path, problem, decide)] for checks that the files below .github no longer start, or start less often.
 
-    tree lists all files of the new commit; it shows which changes a filter leaves unchecked.
+    tree lists all files of the new commit; it shows which changes a filter leaves unchecked. taken_over returns the filters
+    of the pull requests that run a check as a part of another one, and whether that is sure.
     """
     places = {*tree, *(parent for path in tree for parent in folders_above(path))}
     was, now = started(before, more, places), started(after, more, places)
@@ -429,10 +441,19 @@ def lost_checks(before, after, tree, more=()):
             continue
         if name in was[0] and held(name, now[0]):
             still = now[3].get(name, []) + now[3].get(name.rsplit(":", 1)[-1], [])
-            for problem in fewer(was[3][name], still):
+            problems = fewer(was[3][name], still)
+            others, sure = taken_over(name) if problems else ([], False)
+            for problem in fewer(was[3][name], still + others) if sure else problems:
                 less[(held(name, now[0]), problem)].append(name)
             continue
         if held(name, now[0]) or name not in was[0] and held(name, now[1]) or name not in {**was[0], **was[1]} and held(name, now[2]):
+            continue
+        others, sure = taken_over(name)
+        if others:
+            for problem in fewer(was[3][name], others) if name in was[0] else ():
+                less[(path, problem)].append(name)
+            if not sure:
+                found.append((path, f"{name} may only run as a part of another task now", False))
             continue
         if held(name, now[1]):
             found.append((path, f"{name} no longer runs for pull requests, only in {held(name, now[1])}", True))

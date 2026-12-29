@@ -27,8 +27,9 @@ It does not decide whether the code is good. It shows where a green result means
 | Capability | What it finds | Command |
 |---|---|---|
 | **Test weakening detection** | tests that were deleted, skipped, emptied, or check less than before, also through a helper or a table of input | `check` |
+| **Worthless tests** | new tests that cannot fail, only ask their own mock, or search the source instead of running it | `check`, `audit` for all tests of a project |
 | **Quality ratchet** | coverage floors, warning limits and your own budgets that moved in the lenient direction, checks that CI no longer starts, `\|\| true` | `check` |
-| **Concealment** | shipped code that silences a warning, swallows an error or asks whether it runs in a test | `check` |
+| **Concealment** | shipped code that silences a warning, swallows an error, asks whether it runs in a test, or has a path of its own for a value of the tests | `check` |
 | **Regression proof** | fixes whose tests also pass without the fix | `verify` |
 | **Behavior preservation** | refactorings after which the old tests fail | `verify` |
 | **Deleted-test replay** | deleted tests that would fail on the new code | `verify` |
@@ -91,6 +92,12 @@ To see what it would have said about your last 100 merged changes, before you ad
 
 ```bash
 python3 -m neriguard history --last 100
+```
+
+To see which of your tests have never checked anything:
+
+```bash
+python3 -m neriguard audit
 ```
 
 For a repository on GitHub, copy the two files in [`examples/workflows`](examples/workflows) and read [GitHub Actions](docs/github-actions.md) first: the static check uses an event that has to be allowed.

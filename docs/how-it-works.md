@@ -1,11 +1,12 @@
 # How it works
 
-NeriGuard answers two questions about a change:
+NeriGuard answers two questions about a change, and one about a whole project:
 
 1. **Did it get easier to pass?** `neriguard check` compares two commits as text. It runs nothing.
 2. **Do the tests say what the change claims?** `neriguard verify` runs the tests of one version on the code of the other.
+3. **Which tests never said anything?** `neriguard audit` reads all tests of one commit and lists those that check nothing. It runs nothing either.
 
-Neither decides whether the code is good. They point at the places where a green result means less than it seems, and leave the decision to a person.
+None of them decides whether the code is good. They point at the places where a green result means less than it seems, and leave the decision to a person.
 
 ## The problem with a green check
 
@@ -15,7 +16,7 @@ So the result of a check is only worth something together with a second fact: th
 
 ## Part 1: the static check
 
-`neriguard check` reads the files of both commits with `git cat-file`. Nothing is checked out and nothing is executed, so it is safe on a pull request from a stranger. It has three parts.
+`neriguard check` reads the files of both commits with `git cat-file`. Nothing is checked out and nothing is executed, so it is safe on a pull request from a stranger. It has five parts.
 
 ### Tests (`weakening`)
 
@@ -37,19 +38,63 @@ Then the cases of both versions are paired: first by place and name, then by sim
 - Did the thing it tested disappear as well? When a class or function that the test uses was removed from the shipped code in the same change, the deletion is only listed. A name inside a text or comment does not count.
 - Did new tests in the same file take over? When they check at least as much, use the same names and still contain at least one of its addresses and keys, the deletion is only listed.
 
+How strict a check is counts as well as how many there are. A tolerance that grew, a comparison of sets where the order used to matter, `contains` where the whole text was compared, a shorter text, a range where one value was expected, and a list of rows that lost some are reported as `test-weaker`.
+
+### Tests without value (`worthless`)
+
+A test can be new, green, full of assertions, and still unable to fail. Coverage does not show that: the code ran. Each new or rewritten test is therefore asked one question: *could this notice a mistake in the shipped code?* The answer is no when
+
+| The test … | Example | Rule |
+|---|---|---|
+| checks nothing | it only calls the function | `test-empty` |
+| compares something with itself | `assertEquals(total(cart), total(cart))`, also when the second call is hidden behind a variable | `test-empty` |
+| compares values that it wrote itself | `val expected = 3; assertEquals(3, expected)` | `test-empty` |
+| asks for what always holds | a size that is not negative, a range of all numbers, a fallback to the expected value | `test-empty` |
+| checks only in code that may never run | a callback that nobody waits for, a flow that nobody collects, a condition, an early `return` | `test-empty` |
+| gives up when the result is wrong | `assumeTrue(result == expected)` in front of the assertion | `test-empty` |
+| never reaches the code of the project | it asks its own mock, its own copy of the function, or a library | `test-detached` |
+| searches the source instead of running it | `assertTrue(File("Player.kt").readText().contains("retry"))` | `test-reads-source` |
+| is never started | a function without `@Test`, a class whose name Maven skips, a `TestMain` that ends well whatever happens | `test-off` |
+
+To answer it, NeriGuard has to know what the project ships. It collects the names that the shipped code declares and follows the imports, the package, the helpers and the base classes of a test. A test that uses at least one shipped class or function without replacing it by a mock is taken as connected. When a name could come from somewhere that NeriGuard cannot read, such as generated code or an alias that it cannot resolve, the test gets the benefit of the doubt.
+
+Reading source is not always wrong. A test that forbids a layer to call another one has nothing else to look at. When a test reads whole folders, the finding is only listed. When it opens one file and looks for a line that should be there, it needs a decision: such a test stays green when the behavior breaks and turns red when somebody renames a variable.
+
 ### Settings (`ratchet`)
 
 A limit may move in one direction only. NeriGuard looks at:
 
 - **thresholds of common tools**: coverage floors, mutation floors, allowed warnings, retries, allowed failures. They are recognized in any build file, and a floor that moves to another file keeps its value. Floors are matched one to one, so a strict one cannot disappear behind a weaker one.
 - **switches**: `continue-on-error: true`, `|| true`, `ignoreFailures = true`, `-DskipTests`, `--passWithNoTests` and about twenty more. Only new ones are reported.
-- **checks that no longer run**: the commands started by workflows are collected for both versions. A command that is gone, or that starts for fewer pull requests because a path, branch or event filter got narrower, is reported.
+- **checks that no longer run**: the commands started by workflows are collected for both versions. A command that is gone, or that starts for fewer pull requests because a path, branch or event filter got narrower, is reported. Before that, the Gradle scripts are read: a check that another task brings along (`dependsOn`, also through plugins and lists of modules) still runs, provided that a step which can fail starts that task for the same pull requests. A dependency under a condition does not count.
+- **filters**: `--tests`, `notClass`, `--ignore` and others that leave tests out. A new one is fine when another job or lane of the same workflow names just what it leaves out and runs it for the same pull requests (`class=`, `pytest tests/slow`, `-m slow`), or when a step is split whose commands all had this filter. That other lanes leave out the same is no reason. When the job that ran it goes and the filter stays, that is reported as well.
 - **registers of the project**: JSON, TOML or text files with numbers and lists of your own, declared in [the settings](configuration.md#ratchet).
 - **the judge**: a change that edits a gate and shipped code together. The rule then judges code that it was adapted to.
 
 ### Shipped code (`concealment`)
 
 Three ways to silence a problem in the code itself: a new suppression (`@SuppressLint("NewApi")`, `@ts-nocheck`, `# type: ignore`), an error that is caught and dropped without a word about why, and code that asks whether it runs in a test.
+
+### Code that was fitted to the tests (`fitted`)
+
+The opposite of a weak test is code that only pleases a strong one. It is rare and looks harmless in a diff:
+
+- **a path of its own for the value of a test**: `if (minutes == 135) return 4` where 135 appears in the tests and nowhere else in the shipped code. Status codes, sizes, versions and other values that a standard gave are left out.
+- **another behavior in the debug build**: tests run that build, users get the other one. Logging, assertions and inspection tools are fine.
+- **an equality that leaves out members**, so that comparing whole objects no longer shows a difference.
+- **an error that became an assertion**, which the shipped program does not check.
+- **a function that only tests call** is listed, because it is often a sign that the tested path is not the shipped one.
+
+## The audit
+
+`check` only looks at what a change adds or edits. Whatever slipped in before stays. `neriguard audit` asks the question of [tests without value](#tests-without-value-worthless) about every test of one commit:
+
+```console
+$ python3 -m neriguard audit
+29225 tests, 42 of them check nothing or something else (40 test-reads-source, 2 test-empty), 56 are worth a look.
+```
+
+It reads the project once and spreads the test files over several processes. The result is a list to work through and does not fail anything, unless `--fail` asks for that. The findings are not proofs: a test on this list may still be the only thing that notices a certain mistake, so read it before deleting it. The best repair is usually to run the code that the test only talked about.
 
 ## Part 2: the experiments
 

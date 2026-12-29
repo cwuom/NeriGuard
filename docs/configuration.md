@@ -53,9 +53,11 @@ Without a setting a rule decides for itself: a clear case fails, a doubtful one 
 | Rule | What it reports |
 |---|---|
 | `test-deleted` | a test that is gone |
-| `test-off` | a test that is skipped now, may skip itself now, or is left out by `.only` |
-| `test-weaker` | fewer checks or rows, vaguer checks, checks only under a condition, swallowed failures |
-| `test-empty` | a new test that checks nothing |
+| `test-off` | a test that is skipped now, may skip itself now, is left out by `.only`, or is never started |
+| `test-weaker` | fewer checks or rows, vaguer checks, larger tolerances, checks only under a condition, swallowed failures |
+| `test-empty` | a new test that checks nothing, or something that always holds |
+| `test-detached` | a new test that does not reach the shipped code: it asks a mock, a copy or a library |
+| `test-reads-source` | a new test that searches the text of the source instead of running it |
 | `test-replaced` | other expected results; only listed |
 | `fix-without-test` | a fix that changes shipped code and no test |
 | `relaxed-setting` | a limit that moved in the looser direction |
@@ -64,6 +66,7 @@ Without a setting a rule decides for itself: a clear case fails, a doubtful one 
 | `suppressed` | a new suppression; the dangerous ones fail |
 | `swallowed` | an error that is caught and dropped |
 | `test-detection` | shipped code that asks whether it runs in a test |
+| `fitted-code` | shipped code that was made for the values, the build or the comparisons of the tests |
 | `not-read` | a changed test file in a language that is not read; only listed |
 
 ## `[suppressed]`
