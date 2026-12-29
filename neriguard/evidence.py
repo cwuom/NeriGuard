@@ -11,6 +11,7 @@ The checkout is changed while this runs and put back afterwards, so it has to be
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 import hashlib
+from itertools import chain
 import os
 from pathlib import Path
 import re
@@ -560,9 +561,10 @@ class Verification:
             everything, left_out = tool.choose({path for path in new_tests if tool.inside(path) is not None})
             chosen[number] = self.not_passed(number, everything)
             side.problems += [f"{len(left_out)} more tests use a changed test helper and were not run, for example {one}" for one in left_out[:1]]
-        runs, missing, lasted = [], [], 0
+        runs, missing, lasted, late = [], [], 0, False
         for _ in range(ROUNDS):
-            if not self.mixture.active or time.monotonic() + lasted > until:
+            late = time.monotonic() + lasted > until
+            if late or not self.mixture.active:
                 break
             started = time.monotonic()
             runs, missing = self.try_out(name, chosen, self.mixture.active, until)
@@ -577,7 +579,9 @@ class Verification:
             side.unusable += [one.id for one in run.results if one.status == "unusable"]
             side.problems += [run.problem] * bool(run.problem)
         side.seen += [one for one in self.new_on_old.passed if one not in side.seen]
-        if missing or not self.mixture.active:
+        if late and self.mixture.active:
+            self.no_parts = f"The {self.config.parts} seconds for taking the change out ended before a version without its inside compiled. `parts` in the settings gives it more time."
+        elif missing or not self.mixture.active:
             self.no_parts = "Without the inside of the change, the rest of it does not compile: " + first_lines([f"{path}:{line}{text}" for path, line, text in missing] or ["every part"])[0] + "."
         self.restore()
         self.confirm("new tests on the new code", side, new_tests)
@@ -598,13 +602,13 @@ class Verification:
     def narrow(self, name, failed, new_tests, until, lasted):
         """Look for the part that these tests notice, by halves. Whatever can go without a failure on the way is not noticed by them."""
         chosen = {number: self.only(tool, ours, new_tests) for number, tool in enumerate(self.tools) if (ours := [one for one in failed if one.tool == number])}
-        wanted, suspects = {(one.tool, one.place, one.id) for one in failed}, list(self.mixture.active)
+        wanted, suspects = {(one.tool, one.place, one.id) for one in failed}, self.mixture.together(self.mixture.active)
 
-        def notice(parts):
+        def notice(groups):
             """Return whether the tests fail without these parts, or None when nobody knows."""
             if time.monotonic() + lasted > until:
                 return None
-            runs, missing = self.try_out(name, chosen, parts, until)
+            runs, missing = self.try_out(name, chosen, list(chain(*groups)), until)
             if missing or any(run.problem for run in runs):
                 return None
             found = [one for run in runs for one in run.results if one.status == "failed" and (one.tool, one.place, one.id) in wanted]
@@ -623,8 +627,8 @@ class Verification:
                 passed += half if found is False else []
             else:
                 break
-            self.unnoticed += passed
-        self.noticed = suspects
+            self.unnoticed += chain(*passed)
+        self.noticed = list(chain(*suspects))
 
     def not_passed(self, number, chosen):
         """Leave out the test classes or files that ran on the old code and passed: they do not miss the change."""

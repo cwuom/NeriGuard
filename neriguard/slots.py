@@ -16,6 +16,8 @@ from .source import IDENTIFIER, SCOPE, expression_end, find_body, mask, match_br
 JVM = (".kt", ".java")
 PROPERTY = re.compile(r'\b(?:val|var)\s+(?:<[^>\n]*>\s*)?(?:[\w<>?,. ]+\.)?(`[^`\n]+`|\w+)')
 ACCESSOR = re.compile(r'\b(get|set)\s*\([^()\n]*\)')
+# `private set` without an inside of its own
+BARE_ACCESSORS = re.compile(r'(?:\s*(?:@\w+\s+)?(?:(?:private|internal|protected|public)\s+)?[gs]et\b(?![ \t]*[(\w=.]))*')
 SECOND_CONSTRUCTOR = re.compile(r'\bconstructor\s*\(')
 STATIC = re.compile(r'\bstatic\s*(?=\{)')
 FIELD = re.compile(r'^[ \t]*(?:@[\w.]+(?:\([^()\n]*\))?\s+)*(?:(?:public|private|protected|static|final|volatile|transient)\s+)*(?!(?:return|package|import|throw|new)\b)'
@@ -43,6 +45,8 @@ class Slot:
     end: int
     # [(name, type, default)]
     parameters: tuple = ()
+    # Where the declaration of a Kotlin property starts and ends, together with its getter and setter
+    whole: tuple = ()
 
     @property
     def key(self):
@@ -120,10 +124,10 @@ class Source:
             around = surroundings.at(offset)
             return around is None or around in bodies
 
-        found = []
+        found, properties = [], {}
 
-        def add(kind, name, start, head, body, end, parameters=()):
-            found.append((kind, name, start, head, body, end, parameters))
+        def add(kind, name, start, head, body, end, parameters=(), of=None):
+            found.append((kind, name, start, head, body, end, parameters, of))
 
         def inside(start, expression=True):
             """Return the span of the inside that follows a header, or None."""
@@ -143,12 +147,15 @@ class Source:
                 around, accessor = surroundings.at(match.start()), match[1] in ("get", "set") and match[0].endswith(")")
                 span = inside(match.end())
                 if not accessor:
-                    last[around] = match[1].strip("`")
-                    # The brace after `by lazy` belongs to the property, any other one to something else
-                    if span and (masked[span[0]] == "=" or re.search(r'\bby\b', masked[match.end():span[0]])):
-                        add("val", match[1].strip("`"), match.start(), match.end(), *span)
+                    last[around] = match[1].strip("`"), match.start()
+                    properties[match.start()] = match.end()
+                    # The brace after `by lazy` belongs to the property, any other one to something else. In `val a: Int get() = 1` the = belongs to the getter
+                    if span and not ACCESSOR.search(masked, match.end(), span[0]) and (masked[span[0]] == "=" or re.search(r'\bby\b', masked[match.end():span[0]])):
+                        add("val", match[1].strip("`"), match.start(), match.end(), *span, of=match.start())
+                        properties[match.start()] = span[1]
                 elif span and around in last:
-                    add(match[1], last[around], match.start(), match.end(), *span)
+                    add(match[1], last[around][0], match.start(), match.end(), *span, of=last[around][1])
+                    properties[last[around][1]] = span[1]
         else:
             for match in FIELD.finditer(masked):
                 stop = masked.find(";", match.end())
@@ -162,9 +169,10 @@ class Source:
                 add(name, name, match.start(), max(opening, match.start()), *span, self.parameters_at(masked, opening) if opening > 0 else ())
 
         covered = 0
-        for kind, name, start, head, body, end, parameters in sorted(found, key=lambda one: one[2]):
+        for kind, name, start, head, body, end, parameters, of in sorted(found, key=lambda one: one[2]):
             if start >= covered:
-                self.slots.append(Slot(kind, scope_of(start), name, self.outset(masked, start), head, body, end, parameters))
+                whole = () if of is None else (self.outset(masked, of), BARE_ACCESSORS.match(masked, properties[of]).end())
+                self.slots.append(Slot(kind, scope_of(start), name, self.outset(masked, start), head, body, end, parameters, whole))
                 covered = end
         insides = [(slot.start, slot.end) for slot in self.slots]
         for start, head, body, end, name in types:

@@ -6,7 +6,7 @@ again. A test that hands over a new parameter then compiles and meets the old be
 
 import ast
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 import re
 
@@ -105,6 +105,29 @@ def pair(old, new):
     return pairs, gone, [slot for slots in waiting.values() for slot in slots]
 
 
+def other_kind(old, new):
+    """Return [(slots of the old version, of the new one)] of the properties that had a first value and have a getter now, or the other way round.
+
+    Put into the declaration of the other kind, the old inside is something that neither version ever did: `val open get() = false`.
+    """
+    def by_name(slots):
+        found = defaultdict(list)
+        for slot in slots:
+            if slot.whole:
+                found[slot.scope, slot.name].append(slot)
+        return found
+
+    was, now = by_name(old), by_name(new)
+    return [(was[name], now[name]) for name in was if name in now and sorted("get" in {slot.kind for slot in slots} for slots in (was[name], now[name])) == [False, True]
+            and "val" in {slot.kind for slot in (*was[name], *now[name])}]
+
+
+def as_a_whole(slots):
+    """Return a slot for a property with all that belongs to it."""
+    first, end = slots[0].whole
+    return replace(slots[0], kind="property", first=first, head=first, start=first, end=end, parameters=())
+
+
 class Mixture:
     """The new code with some of its insides taken back."""
 
@@ -114,6 +137,8 @@ class Mixture:
         # What did not compile, and is the new version again
         self.dropped, self.refused = [], set()
         self.origin = {}
+        # Parts that only make sense together, see bind()
+        self.bound = []
         deleted, pairs = [], []
         for old, new in files:
             before, after = read(old, False) if old else None, read(new, True) if new else None
@@ -129,6 +154,7 @@ class Mixture:
         for before, after in pairs:
             self.sources[after.path] = after
             self.compare(before, after)
+        self.bind([before for before, _ in pairs] + deleted)
         here = {slot.name for source in self.sources.values() for slot in (*source.classes, *source.slots) if not slot.scope} | {slot.name for _, slot, _ in self.fresh}
         # Something that moved to another file is still there
         self.gone = [one for one in self.gone if one.scope or one.name not in here]
@@ -140,7 +166,10 @@ class Mixture:
 
     def compare(self, before, after):
         """Find what differs in one file."""
-        pairs, gone, fresh = pair(before.slots, after.slots)
+        apart = other_kind(before.slots, after.slots)
+        turned = [tuple(map(as_a_whole, both)) for both in apart]
+        self.parts += [Part(after.path, after, now, before, was) for was, now in turned]
+        pairs, gone, fresh = pair(*([slot for slot in slots if not any(slot in both[side] for both in apart)] for side, slots in enumerate((before.slots, after.slots))))
         for was, now in pairs:
             part = Part(after.path, after, now, before, was)
             # Another name of a parameter changes nothing
@@ -162,10 +191,43 @@ class Mixture:
         lost, added = ({slot.called for slot in slots} for slots in (gone_classes, fresh_classes))
         self.gone += [self.member(before, slot) for slot in (*gone, *gone_classes) if slot.kind in ("fun", "val", "class") and not within(slot.scope, lost)]
         self.fresh += [(after.path, slot, after) for slot in (*fresh, *fresh_classes) if not within(slot.scope, added)]
+        pairs += turned
         was, now = skeleton(before, pairs, classes, gone + gone_classes, 0), skeleton(after, pairs, classes, fresh + fresh_classes, 1)
         lines = [line for line in (was - now) + (now - was) if not DECLARES.match(line)]
         if lines:
             self.stays.append(f"{after.path}: other changes, for example {lines[0][:80]}")
+
+    def bind(self, sources):
+        """Tie a property that comes back as a whole to the old functions that gave it a value. Without them it would keep its first value for ever."""
+        for part in [one for one in self.parts if one.now.kind == "property"]:
+            name = part.was.name
+            gives = re.compile(rf'(?<![\w`]){name}`?\s*(?:[-+*/%]?=(?!=)|\+\+|--)|(?:\+\+|--)\s*(?:\w+\s*\.\s*)*{name}\b')
+            hidden = re.search(r'\bprivate\b(?!\s+set\b)', part.before.visible[part.was.start:part.was.end].split(name)[0])
+            with_it, lost = {part}, False
+            for source in [part.before] if hidden else sources:
+                for match in gives.finditer(source.visible):
+                    slot = next((one for one in source.slots if one.start <= match.start() < one.end), None)
+                    # Outside of a function it is this declaration, one of the same name, or an argument with a name
+                    if slot is None or slot.whole and slot.name == name or re.search(r'[(,]\s*$', source.visible[:match.start()]):
+                        continue
+                    ours = next((one for one in self.parts if one.before is source and one.was == slot), None)
+                    same = ours is None and any(source.says(slot.start, slot.end) == other.says(one.start, one.end) for other in self.sources.values() for one in other.slots if one.key == slot.key)
+                    with_it |= {ours} if ours else set()
+                    lost |= ours is None and not same
+            if lost:
+                self.parts.remove(part)
+                self.stays.append(f"{part}: its value came from another kind of declaration before, and what else belonged to that is gone, so it was not tried")
+            else:
+                self.bound.append(with_it)
+
+    def together(self, parts):
+        """Return these parts in groups. Those of one group go or stay together."""
+        found = []
+        for part in parts:
+            group = {part}.union(*(one for one in self.bound if part in one))
+            near = [one for one in found if one & group]
+            found = [one for one in found if one not in near] + [group.union(*near)]
+        return [[part for part in parts if part in group] for group in found]
 
     @staticmethod
     def member(source, slot):
@@ -246,6 +308,7 @@ class Mixture:
                 # Of an old and a new function with defaults, nobody knows which one a call means
                 blamed += [one for one in extras if one.kind == "member" and one.name in words] or [part for part in self.active if part.now.name in words] or \
                     [part for part in self.active if missing & (words_of(part.source, part.now.start, part.now.end) - part.words)] or [part for part in self.active if part.path == path]
+        blamed += [part for group in self.together(self.active) if any(part in blamed for part in group) for part in group]
         for one in dict.fromkeys(blamed):
             if isinstance(one, Part) and one in self.active:
                 self.active.remove(one)

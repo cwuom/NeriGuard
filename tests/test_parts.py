@@ -124,6 +124,38 @@ class MixtureTest(unittest.TestCase):
         self.assertEqual({A: QUEUE}, found.texts(found.parts))
         self.assertEqual(["LIMIT", "Queue.size", "Queue.init"], [part.now.called for part in found.parts])
 
+    def test_a_first_value_does_not_become_the_answer_of_a_getter(self):
+        """Neither version had a getter that always says false. The declaration comes back as a whole, with what gave it a value."""
+        value = "class Feed {\n    private var active = false\n        private set\n\n    fun show(on: Boolean) {\n        this.active = on\n        load()\n    }\n\n    fun load() = if (active) 1 else 0\n}\n"
+        for name, getter in (("on one line", "private val active: Boolean get() = state.active"), ("on its own line", "private val active: Boolean\n        get() = state.active"),
+                             ("with a setter", "private var active: Boolean\n        get() = state.active\n        set(value) { state.active = value }")):
+            answered = value.replace("private var active = false\n        private set", getter).replace("this.active = on", "state.set(on)")
+            for old, new in ((value, answered), (answered, value)):
+                with self.subTest(name, first="value" if old is value else "getter"):
+                    found = mixture(old, new)
+                    self.assertEqual({A: old}, found.texts(found.parts))
+                    self.assertEqual((["Feed.active", "Feed.show"], []), ([part.now.called for part in found.parts], left(found, "active show")))
+
+    def test_a_property_and_what_gives_it_a_value_go_together(self):
+        old = "class Feed {\n    var open = false\n\n    fun show() {\n        open = true\n    }\n\n    fun size() = 1\n}\n"
+        new = "class Feed {\n    val open get() = state.open\n\n    fun show() {\n        state.show()\n    }\n\n    fun size() = 2\n}\n"
+        found = mixture(old, new)
+        self.assertEqual([["Feed.open", "Feed.show"], ["Feed.size"]], [[part.now.called for part in group] for group in found.together(found.parts)])
+        text = found.texts(found.parts)[A]
+        found.drop([(A, text[:text.index("open = true")].count("\n") + 1, "")], lambda *_: "")
+        self.assertEqual(["Feed.size"], [part.now.called for part in found.active])
+
+    def test_a_property_whose_value_came_from_something_that_is_gone_is_not_tried(self):
+        old = "class Feed {\n    var open = false\n\n    fun show() {\n        open = true\n    }\n}\n"
+        found = mixture(old, "class Feed {\n    val open get() = state.open\n\n    fun reveal() = state.show()\n}\n")
+        self.assertEqual([], found.parts)
+        self.assertEqual([f"{A}:2 in Feed.open: its value came from another kind of declaration before, and what else belonged to that is gone, so it was not tried"], left(found))
+
+    def test_a_property_that_keeps_its_kind_only_gets_the_old_inside(self):
+        for old, new in (("= 1", "= 2"), ("get() = 1", "get() = 2"), (": Int get() = 1", ": Int\n    get() = 2")):
+            found = mixture(f"class A {{\n    val b {old}\n}}\n", f"class A {{\n    val b {new}\n}}\n")
+            self.assertEqual({A: f"class A {{\n    val b {new.replace('2', '1')}\n}}\n"}, found.texts(found.parts))
+
     def test_a_parameter_with_another_name_has_it_in_the_old_inside(self):
         old = "class Queue {\n    fun go(at: Int, onEnd: () -> Unit) {\n        if (at..at == last.at) onEnd()\n        go(at = at + 1, onEnd)\n    }\n}\n"
         new = old.replace("at: Int, onEnd:", "index: Int, onDone:").replace("onEnd", "onDone")
