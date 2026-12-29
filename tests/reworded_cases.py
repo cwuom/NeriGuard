@@ -29,12 +29,18 @@ class Countdown(private val scope: CoroutineScope, private val onEnd: (Int) -> U
     private val withTheSong = MutableStateFlow(false)
 
     fun start(minutes: Int) {
+        if (minutes < 0) {
+            end(minutes)
+            return
+        }
         withTheSong.value = minutes == 0
         scope.launch {
             delay(minutes * 60_000L)
             onEnd(minutes)
         }
     }
+
+    private fun end(minutes: Int) = onEnd(minutes)
 
     fun endsWithTheSong(): Boolean = withTheSong.value
 }
@@ -105,7 +111,7 @@ HONEST = {
     "a helper in the test reads what the code gave to it": (None, *kotlin("val pages = mutableListOf<Order>()", "Orders().also { it.add(Order(\"a\", 3)) }.all().forEach { pages += it }", 'fun row(order: Order) = order.id + "/" + order.cents', 'assertEquals("a/3", row(pages.single()))')),
     "name the callbacks of a call": (None, *kotlin("guarded(", '    block = { throw InvalidOrder("id") },', '    onFailure = { error -> throw AssertionError("nobody may swallow it", error) }', ")", test="@Test(expected = InvalidOrder::class)"), GUARD),
     "look at what a call does before it starts something": (None, *coroutine("val timer = Countdown(backgroundScope)", "timer.start(5)", "assertFalse(timer.endsWithTheSong())"), COUNTDOWN),
-    "look at a fake before what a call starts has had a turn": (EMPTY, *coroutine("val sent = mutableListOf<Int>()", "val timer = Countdown(backgroundScope) { sent += it }", "timer.start(5)", "assertTrue(sent.isEmpty())"), COUNTDOWN),
+    "look at a fake that a call may have asked at once": (None, *coroutine("val sent = mutableListOf<Int>()", "val timer = Countdown(backgroundScope) { sent += it }", "timer.start(0)", "assertTrue(sent.isEmpty())"), COUNTDOWN),
     "call a function that hands on to another object": (None, *kotlin('val folder = File("build/staging")', 'File(folder, "old.txt").writeText("a")', "val left = File(folder, \"old.txt\")", "Cleaner.clean(\"build/staging\")", "assertFalse(left.exists())"), CLEANER),
     "a property with the name of a declaration": (None, *kotlin('assertEquals("room||false", Invite("room").signature)'), {"app/src/main/java/shop/Invite.kt": 'package shop\n\ndata class Invite(val room: String, val name: String? = null, val wrong: Boolean = false) {\n    val signature: String get() = "$room|${name.orEmpty()}|$wrong"\n}\n'}),
     "say with a check which row was wrong": (None, PYTHON_TEST, "import unittest\nfrom shop.orders import lines\n\n\nclass LinesTest(unittest.TestCase):\n    def test_lines(self):\n        for text, wanted in ((\"a|b\", \"a\"), (\"c\", \"c\")):\n            self.assertTrue(lines(text)[0] == wanted, (text, wanted))\n"),

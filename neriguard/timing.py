@@ -84,22 +84,20 @@ def too_early(asked):
         return ""
     at, name, starts = launched
     checks = [check for check in scene.checks if not check.fails]
-    # What else the call does is done at once, and the object shows it
-    if at_once(asked, at, name) and any(re.search(rf'(?<![\w.]){at_once(asked, at, name)}\b', masked[check.at:check.end]) for check in checks):
+    if at_once(asked, name):
         return ""
     if not all(check.at > at and (nothing_yet(check.question, starts) or NEVER.search(masked, check.at, check.end)) for check in checks):
         return ""
     return f"checks that nothing happened before anything could: what {name}() starts has had no turn yet"
 
 
-def at_once(asked, at, name):
-    """Return the object of a call that changes something before it starts a coroutine, or ""."""
-    owner = re.search(r'(?<![\w.])(\w+)\s*\??\.\s*$', asked.scene.masked[:at])
-    for one in asked.shipped.functions(asked.case.path, name) if owner else ():
+def at_once(asked, name):
+    """Whether a function does something before it starts a coroutine: a test sees that without waiting."""
+    for one in asked.shipped.functions(asked.case.path, name):
         starts = STARTS.search(one.masked) if one.path.endswith(".kt") else TIMER.search(one.masked)
         if starts and re.search(r'(?<![\w.])(?!(?:if|when|while|for|require|check|return)\b)\w+\s*\(|(?<![=!<>])=(?!=)(?=[^\n]*\n)', LOCAL.sub(" ", one.masked[:one.masked.rfind("\n", 0, starts.start()) + 1])):
-            return owner[1]
-    return ""
+            return True
+    return False
 
 
 def started(asked):
