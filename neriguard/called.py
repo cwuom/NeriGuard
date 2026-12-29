@@ -12,7 +12,7 @@ import re
 from .parts import within
 from .slots import Source
 from .worthless import NAME, masked_like
-from .wrong import JVM, SUPPORTED, Target, refusal
+from .wrong import JVM, SUPPORTED, Target, header_of, refusal
 
 
 STEPS, FILES, FUNCTIONS = 3, 30, 80
@@ -167,7 +167,7 @@ class Called:
 
     def __init__(self, shipped, case, pieces, text_of, lent=()):
         """pieces holds [(path, code of the test or of a helper)], lent the names that come from other test files."""
-        self.case = case
+        self.case, self.text = case, "\n".join(text for _, text in pieces)
         masked = [(path, masked_like(path, text)) for path, text in pieces]
         self.masked = "\n".join(text for _, text in masked)
         there = bool(THERE.search(self.masked))
@@ -215,7 +215,11 @@ class Called:
         """Whether the text leaves no doubt that this function is meant, and no other one of the same name."""
         slot, name = target.slot, re.escape(target.slot.name)
         if not slot.scope:
-            return target.source.words[slot.first:slot.head].count(".") == 0 and re.search(rf'(?<![\w.]){name}\s*[({{]', self.masked) is not None
+            header = header_of(target.source, slot) if target.path.endswith(".kt") else None
+            if header and header["receiver"]:
+                # The test has a function of its own for the same kind of object, and that one goes first
+                return re.search(rf'\bfun\s+(?:<[^>\n]*>\s*)?{re.escape(header["receiver"].strip())}\s*{name}\s*\(', self.masked) is not None
+            return re.search(rf'(?<![\w.]){name}\s*[({{]', self.masked) is not None
         owner = re.escape(slot.scope.removesuffix(".Companion").rpartition(".")[2])
         if re.search(rf'\b{owner}\s*(?:\([^()\n]*\)\s*)?\.\s*{name}\b', self.masked):
             return True

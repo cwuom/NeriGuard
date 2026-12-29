@@ -124,10 +124,10 @@ class Shop(unittest.TestCase):
         self.asked = self.document["wrong_answers"]
         return code, {one["kind"]: one["tests"] for one in self.document["evidence"] if one["kind"] in ("indifferent", "never-asked", "indifferent-listed")}
 
-    def java(self, code, tests, old=None, **more):
-        """Judge new test classes, given as {name: source}, for these classes of the code. old holds tests that were there before."""
+    def java(self, code, tests, old=None, files=None, **more):
+        """Judge new test classes, given as {name: source}, for these classes of the code. old holds tests that were there before, files anything else."""
         shared = {f"src/test/java/org/junit/{name}.java": f"package org.junit;\n{text}\n" for name, text in JUNIT.items()}
-        before = {"neriguard.toml": SETTINGS, "tool.py": TOOL, ".gitignore": "out/\n", **shared, **{CODE.format(name): text for name, text in code.items()}, **{TEST.format(name): text for name, text in (old or {}).items()}}
+        before = {"neriguard.toml": SETTINGS, "tool.py": TOOL, ".gitignore": "out/\n", **shared, **{CODE.format(name): text for name, text in code.items()}, **{TEST.format(name): text for name, text in (old or {}).items()}, **(files or {})}
         return self.judge(before, {TEST.format(name): text for name, text in tests.items()}, **more)
 
 

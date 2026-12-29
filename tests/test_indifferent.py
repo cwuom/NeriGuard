@@ -77,6 +77,19 @@ class JavaTest(Shop):
                 self.assertEqual((1, ["indifferent" if functions is None else "never-asked"]), (code, list(found)))
                 self.assertEqual([f"shop.NewTest.asks: {functions or 'Cart.add'}"], *found.values())
 
+    def test_a_test_that_writes_what_it_compares_with(self):
+        test = java_test("NewTest", FULL + 'java.nio.file.Path golden = java.nio.file.Path.of("src/test/resources/label.txt"); java.nio.file.Files.writeString(golden, cart.label()); '
+                                           'assertEquals(java.nio.file.Files.readString(golden), cart.label());')
+        self.assertEqual((1, {"indifferent": ["shop.NewTest.asks: Cart.add, Cart.label (it writes label.txt itself)"]}), self.java({"Cart": CART}, {"NewTest": test}, files={"src/test/resources/label.txt": "Cart of 2"}))
+        self.assertEqual("Cart of 2", (self.root / "src/test/resources/label.txt").read_text(encoding="utf-8"))
+
+    def test_a_test_in_a_class_that_nobody_runs(self):
+        inner = java_test("NewTest", "assertEquals(4, Cart.twice(2));").removesuffix("}\n") + "    %s class Later {\n        @Test public void asksLater() {\n            assertEquals(6, Cart.twice(3));\n        }\n    }\n}\n"
+        for before, expected in (("public", (1, {"never-asked": ["shop.NewTest$Later.asksLater: stands in an inner class without @Nested, so it never runs"]})), ("public static", (0, {}))):
+            with self.subTest(before):
+                self.setUp()
+                self.assertEqual(expected, self.java({"Cart": CART}, {"NewTest": inner % before}))
+
     def test_a_test_that_is_only_skipped_when_the_answer_is_wrong(self):
         body = FULL + "org.junit.Assume.assumeTrue(cart.total(3) == 6); assertEquals(6, cart.total(3));"
         self.assertEqual((1, {"indifferent": ["shop.NewTest.asks: only runs when the answers are right, and is skipped otherwise"]}), self.ask(body))

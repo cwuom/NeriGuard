@@ -27,6 +27,9 @@ PACKAGE = re.compile(r'^[ \t]*package\s[^\n]*$', re.MULTILINE)
 # A line above a declaration that belongs to it
 BEFORE = re.compile(r'\s*(?:@|(?:(?:public|private|internal|protected|open|override|suspend|inline|static|final|operator|abstract)\s*)+$)')
 PARAMETER = re.compile(r'\s*(?:(?:@[\w.:]+(?:\([^()]*\))?|vararg|crossinline|noinline|private|internal|protected|public|override|val|var)\s+)*(\*{0,2}\w+)\s*(?::([^=]*(?:=(?==)[^=]*)*))?(?:=([\s\S]*))?$')
+# A record looks like a method with the type record, and an enum of Java does not call itself a class
+JAVA_RECORD = re.compile(r'\brecord(?=\s+\w+\s*(?:<[^<>{}()]*(?:<[^<>{}()]*>[^<>{}()]*)*>\s*)?\()')
+JAVA_SCOPE = re.compile(r'(?<![.:@])\b(class|interface|enum)\b(?=\s+\w)')
 JAVA_PARAMETER = re.compile(r'\s*+(?:(?:@[\w.]++(?:\([^()]*\))?|final)\s++)*([\s\S]*?\S)\s+(\w+)\s*$')
 # These are used without their name standing there: `by`, +, [], in, for, destructuring
 UNNAMED = re.compile(r'(?:getValue|setValue|provideDelegate|plus|minus|times|div|rem|not|get|set|contains|invoke|iterator|rangeTo|rangeUntil|compareTo|component\d+|plusAssign|minusAssign)$')
@@ -98,15 +101,16 @@ class Source:
         return self.bottom if not scope else next((one.end - (0 if self.path.endswith(".py") else 1) for one in self.classes if one.called == scope and one.start < one.end), None)
 
     def read_jvm(self):
-        masked = readable(self.path, self.text)
-        pairs, kotlin = match_braces(masked), self.path.endswith(".kt")
+        kotlin = self.path.endswith(".kt")
+        masked = readable(self.path, self.text if kotlin else JAVA_RECORD.sub("class ", self.text))
+        pairs = match_braces(masked)
         for match in JVM_IMPORT.finditer(masked):
             self.imports.append(Import((match[2] or match[1].rpartition(".")[2]).strip("`"), match.start(), match.end()))
         package = PACKAGE.search(masked)
         self.top = self.imports[-1].end if self.imports else package.end() if package else 0
 
         types = []
-        for match in SCOPE.finditer(masked):
+        for match in (SCOPE if kotlin else JAVA_SCOPE).finditer(masked):
             name = IDENTIFIER.match(masked, match.end())
             companion = not name and re.search(r'\bcompanion\s+$', masked[:match.start()])
             if not name and not companion:

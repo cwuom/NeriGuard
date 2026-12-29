@@ -11,7 +11,9 @@ import re
 import time
 
 from .called import FUNCTIONS, PACKAGE, Called, Shipped, ends_well
+from .gitrepo import run_git
 from .gradle import test_scopes
+from .slots import Source
 from .worthless import Judge
 from .wrong import JVM, SUPPORTED, Answers
 
@@ -19,6 +21,8 @@ from .wrong import JVM, SUPPORTED, Answers
 WRONG_ANSWERS = "new tests with wrong answers of the code"
 CONTROL = "tests that were skipped, with the right answers"
 ROUNDS = 5
+# Others may run whatever they like, also inner classes without @Nested
+RUNNER = re.compile(r'@RunWith\s*\(\s*(?!(?:value\s*=\s*)?(?:\w+\.)*(?:JUnit4|AndroidJUnit4|RobolectricTestRunner|MockitoJUnitRunner|Parameterized|SpringRunner)\b)')
 
 
 class Trace:
@@ -65,6 +69,8 @@ class WrongAnswers:
         self.answers, self.asked = None, {}
         # What became of the tests: [(entry, functions, why it is only listed)]
         self.indifferent, self.never, self.listed = [], [], []
+        # {file: tests that name it}, for what the tests wrote over while the answers were wrong
+        self.written = {}
         # [(name, why nobody knows)], and how many noticed
         self.untried, self.noticed, self.problem = [], 0, ""
 
@@ -128,17 +134,34 @@ class WrongAnswers:
             return
         marked = one.marked()
         self.answers = Answers([target for target in self.functions() if target.path not in marked], one.logs.resolve() / "answers")
-        chosen = self.classes(self.entries)
-        first = self.round(1, chosen, until)
-        if first is None:
-            return
-        still = [entry for entry in self.entries if self.passed(entry, first)]
-        second = self.round(2, self.classes(still), until) if still else []
-        if second is None:
+        before = self.changed_files()
+        try:
+            first = self.round(1, self.classes(self.entries), until)
+            still = [entry for entry in self.entries if first and self.passed(entry, first)]
+            second = self.round(2, self.classes(still), until) if still else []
+        finally:
+            self.put_back(self.changed_files() - before)
+        if first is None or second is None:
             return
         skipped = [entry for entry in self.entries if any(result.status == "skipped" for results in (first, second) for result in self.of(entry, results))]
         right = self.control(skipped, until) if skipped else []
         self.sort(first, second, [entry for entry in skipped if self.passed(entry, right)])
+
+    def changed_files(self):
+        """Return the files of the tests that are no longer what HEAD says."""
+        changed = set(run_git(self.verification.root, "diff", "--name-only", "-z", "HEAD").split("\0"))
+        return {path for path in changed - {""} - self.verification.workspace.touched if self.config.is_test(path)}
+
+    def put_back(self, paths):
+        """A test that writes its expected values itself wrote wrong ones now. Whatever else changed may be somebody's work, and stays."""
+        workspace = self.verification.workspace
+        for path in paths:
+            names = {Path(path).name, f'"{Path(path).stem}"', f"'{Path(path).stem}'"}
+            entries = [entry for entry in self.entries if any(name in self.asked[id(entry)].text for name in names)]
+            if entries:
+                self.written[path] = entries
+        workspace.remember(self.written)
+        workspace.swap(self.written, "HEAD")
 
     def classes(self, entries):
         """Return {number of the tool: what it has to run} for the classes or files of these tests."""
@@ -243,7 +266,9 @@ class WrongAnswers:
                 continue
             if not self.passed(entry, first) or not self.passed(entry, second):
                 results = self.of(entry, first) + self.of(entry, second)
-                if any(result.status == "failed" for result in results):
+                if not results and self.never_runs(entry) and any(result.owner == owner.split("$")[0] for result in first):
+                    self.never.append((entry, [], "stands in an inner class without @Nested, so it never runs"))
+                elif any(result.status == "failed" for result in results):
                     self.noticed += 1
                 else:
                     self.untried.append((name, "it gave no result"))
@@ -252,6 +277,19 @@ class WrongAnswers:
             unchanged = numbers("kept", traces[0], owner, name) & numbers("ran", traces[1], owner, name)
             silent, again = (any(numbers(kind, trace, owner, name) for trace in traces) for kind in ("silent", "again"))
             self.place(entry, called, ran, unchanged, traces, seen, compiled, called.modest({self.answers.targets[number].slot.name for number in ran}, silent, again))
+
+    def never_runs(self, entry):
+        """Whether a test stands in an inner class that no tool makes an object of."""
+        text = self.read(entry.path) or ""
+        if not entry.path.endswith(JVM) or RUNNER.search(text):
+            return False
+        source, parts = Source(entry.path, text), entry.case.scope.split(".")
+        for one in source.classes:
+            header = source.visible[one.first:one.head]
+            inner = re.search(r'\binner\b' if entry.path.endswith(".kt") else r'\bclass\b', header) and not re.search(r'\bstatic\b|@(?:[\w.]+\.)?Nested\b', header)
+            if inner and one.scope and one.called.split(".") == parts[:one.called.count(".") + 1]:
+                return True
+        return False
 
     def place(self, entry, called, ran, unchanged, traces, seen, compiled, modest):
         """Say what it means that this test passed in both rounds."""
@@ -278,10 +316,11 @@ class WrongAnswers:
         others = f"other tests notice when {answers.targets[min(meant & seen)].slot.called} does nothing" if meant & seen else ""
         only = "it was only edited" if entry not in self.verification.added else "it only says that the code gets through" if ends_well(entry.case) \
             else f"it may be right that nothing happens, and {others}" if others and (modest or made) else ""
-        if only:
+        itself = next((f"it writes {Path(path).name} itself" for path, entries in self.written.items() if entry in entries), "")
+        if only and not itself:
             self.listed.append((entry, functions, only))
         else:
-            (self.indifferent if ran else self.never).append((entry, functions, ""))
+            (self.indifferent if ran else self.never).append((entry, functions, itself))
 
     def compiled(self):
         """Whether the classes that the tests ran with were made from the changed code."""
@@ -298,8 +337,8 @@ class WrongAnswers:
             found.append(("indifferent", True, "Tests that pass whatever the code answers", "Every function of the code that these tests call gave another result, and then did nothing at all. "
                           "The tests still pass, so they will also pass when the code is broken. Compare the result, or what the function is there for, with what it has to be.", tests(self.indifferent)))
         if self.never:
-            found.append(("never-asked", True, "Tests that never run the code that they are about", "They name these functions, but none of them ran while the tests did. Look for a block that nobody calls, "
-                          "or for a double that answers in place of the code.", tests(self.never)))
+            found.append(("never-asked", True, "Tests that never run the code that they are about", "None of these functions ran while the tests did. Look for a block that nobody calls, "
+                          "for a double or a copy of the function that answers in place of the code, or for a class that the tool does not run.", tests(self.never)))
         if self.listed:
             found.append(("indifferent-listed", False, "Tests that pass whatever the code answers, for a reason", "They passed as well when the functions gave other results or did nothing. That can be right for such tests. "
                           "Look whether each of them says what it should.", tests(self.listed)))

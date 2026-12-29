@@ -86,7 +86,7 @@ SHAPES = {
     "extension": ('" a ".clean()', '"a"', "clean"), "extensionOfNothing": ("(null as Cart?).gone()", "true", "gone"), "extensionProperty": ('"four".big', "true", "big"), "where": ("4.via(more)", "5", "via"),
     "infix": ("3 plusOf 4", "7", "plusOf"), "callsAnother": ("full().twice()", "3", "Cart.twice")}
 REST = {
-    "noResult": ("val cart = full(); cart.add(3); assertEquals(3, cart.toString().length - 7)", None), "operator": ("assertEquals(2, full()[1])", None), "comparison": ("assertTrue(full() > Cart())", None),
+    "noResult": ("val cart = full(); cart.add(3); assertEquals(3, cart.toString().length - 7)", None), "operator": ("assertEquals(2, full()[1])", None), "comparison": ("assertTrue(full() > Cart())", "none of the functions ran, and it may be about something else"),
     "lambda": ("var sum = 0; full().each { sum += it }; assertEquals(3, sum)", None), "error": ("assertThrows(IllegalArgumentException::class.java) { full().check(0) }", None),
     "wipes": ("val cart = full(); wait { cart.wipe() }; assertTrue(cart.isEmpty)", None),
     "inline": ('assertEquals("String", kindOf<String>())', "kindOf is inline"), "tail": ("assertEquals(0, down(3))", "down is tailrec"), "neverBack": ("assertThrows(IllegalStateException::class.java) { fails() }", "fails never comes back")}
