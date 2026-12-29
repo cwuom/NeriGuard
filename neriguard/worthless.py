@@ -233,11 +233,15 @@ def masked_like(path, text):
     return python_tests.mask_python(text) if ending == ".py" else outline.LANGUAGES[ending].mask(text)
 
 
+# A project that the test wrote itself is no source of this one
+TEMPORARY = re.compile(r'\btempfile\b|\bTemporaryDirectory\b|\bTemporaryFolder\b|\btmp_?[pP]ath\w*|\b@?TempDir\b|\bmkdtemp\w*|\bcreateTemp\w*|\bt\.TempDir\b')
+
+
 def reads_source(text, code):
     """Return the source file of the project that a test opens as text, or "", and whether it looks through many files."""
     if not READS.search(text) or not SEARCHES.search(text):
         return "", False
-    if MANY.search(text) and SOURCE_FOLDER.search(text):
+    if MANY.search(text) and SOURCE_FOLDER.search(text) and not TEMPORARY.search(text):
         return "source files", True
     for match in TEXT.finditer(text):
         said = next((one for one in match.groups() if one is not None), "").split("?")[0].strip()

@@ -168,6 +168,11 @@ class GradleTest(unittest.TestCase):
         files = {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "keep = yes")}
         self.assertEqual((1, ["The changed tests also pass without the change"]), self.judge("fix: next song", files))
 
+    def test_a_test_that_only_searches_the_source_proves_nothing(self):
+        search = kotlin_test("NewTest", "next = right").replace(" }", f'; assertTrue("right" in File("{CODE}").readText()) }}', 1)
+        code, found = self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": search})
+        self.assertEqual((0, ["Only the wording of the source is checked"], "text-only"), (code, found, self.document["regression_proof"]))
+
     def test_the_same_test_does_not_stop_a_feature(self):
         files = {CODE: "next = right\nkeep = yes\n", TESTS + "NewTest.kt": kotlin_test("NewTest", "keep = yes")}
         self.assertEqual(0, self.judge("feat: next song", files)[0])
