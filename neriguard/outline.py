@@ -475,7 +475,7 @@ def outline_cases(path, text):
             heard[key] = 1
         run = frozenset(name for name in reached(calls[key], calls) if name in file)
         found.append(Case(
-            name=one.name, path=path, line=bisect_right(starts, one.start), **counts, asserts=counts["checks"], checked=counts["checks"] > 0,
+            name=one.name, path=path, line=bisect_right(starts, one.start if one.named is None else one.named), **counts, asserts=counts["checks"], checked=counts["checks"] > 0,
             off=one.off, rows=one.rows, rows_off=one.rows_off, table=one.table, head=text[one.start:one.body], scope=one.scope, hushed=counts["checks"] > 0 and not heard[key], assumptions=skips[key] + sum(skips[name] for name in run), body=text[one.body:one.end],
             signs=signs[key], file=file, helpers=run))
     return found

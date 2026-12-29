@@ -4,6 +4,7 @@ from difflib import SequenceMatcher
 import re
 
 from .findings import Finding
+from .rust_tests import cut_short, halves
 
 
 NUMBER = r'(?P<value>\d[\d_]*(?:\.\d+)?(?:[eE][-+]?\d+)?)[fFdD]?'
@@ -102,6 +103,12 @@ def looser(old, new, whole):
     # A check that never cared about the order, like assertTrue(list.all { ... }), loses nothing
     if in_any_order(*now) - in_any_order(*was) > max(0, blind(*was) - blind(*now)) and new.checks <= old.checks:
         found.append(Finding("test-weaker", new.path, new.line, f"{new.name} no longer checks the order"))
+    if new.path.endswith(".rs") and new.checks <= old.checks:
+        if cut_short(now[1]) > cut_short(was[1]):
+            found.append(Finding("test-weaker", new.path, new.line, f"{new.name} compares two lists only up to the end of the shorter one now"))
+        whole = {sides for sides, how in halves(was[1], was[0], was[2]) if not how}
+        if part := next((how for sides, how in halves(now[1], now[0], now[2]) if how and sides in whole), ""):
+            found.append(Finding("test-weaker", new.path, new.line, f"{new.name} compares only what {part}() says about both sides now"))
     return found
 
 

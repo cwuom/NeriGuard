@@ -1,6 +1,8 @@
 """Find tests that nobody runs although they stand in a test file, and test programs that end well whatever their tests say."""
 
+import posixpath
 import re
+import tomllib
 
 from . import jvm, rust
 from .findings import Finding
@@ -41,7 +43,7 @@ def unrun(repository, config, old_cases, new_cases):
             found += unmarked_rust(repository, new, text, known, before)
             if not old and ours and rust.file_of(new) == new:
                 found += undeclared(repository, new, len(ours))
-    return found + left_out_modules(repository, config)
+    return found + left_out_modules(repository, config) + left_out_targets(repository, config)
 
 
 def unmarked(repository, path, text, known, before):
@@ -98,10 +100,38 @@ def declared_by_somebody(repository, path):
                for other, line in repository.lines_with(word))
 
 
+def not_looked_for(repository, commit, manifest):
+    """Return the files in tests/ that cargo leaves out, because the package turned the search off and names others."""
+    text, folder = repository.whole(commit, manifest) if manifest in repository.names(commit) else None, posixpath.dirname(manifest)
+    try:
+        data = tomllib.loads(text or "")
+        package, targets = data.get("package", {}), data.get("test", [])
+        if not isinstance(package, dict) or package.get("autotests") is not False:
+            return set()
+        named = {posixpath.normpath(posixpath.join(folder, one)) for target in targets for one in ([target["path"]] if "path" in target else [f"tests/{target.get('name')}.rs", f"tests/{target.get('name')}/main.rs"])}
+    except (tomllib.TOMLDecodeError, AttributeError, TypeError):
+        return set()
+    return {path for path in repository.names(commit) if path.startswith(posixpath.join(folder, "tests/")) and re.fullmatch(r'tests/(?:[^/]+|[^/]+/main)\.rs', path[len(folder) + bool(folder):])} - named
+
+
+def left_out_targets(repository, config):
+    found = []
+    for old, new in repository.files:
+        if new and new.rsplit("/", 1)[-1] == "Cargo.toml":
+            for path in sorted(not_looked_for(repository, repository.head, new) - (not_looked_for(repository, repository.base, old) if old else set())):
+                if count := tests_in(repository, config, path):
+                    found.append(Finding("test-off", new, 0, f"{path.rsplit('/', 1)[-1]} never runs {its(count)}: autotests is off, and no [[test]] names the file"))
+    return found
+
+
+def its(count):
+    return f"with its {count} tests" if count > 1 else "with its test"
+
+
 def undeclared(repository, path, count):
     if CARGO_FINDS.search(path) and not re.search(r'(?:^|/)src/', path) or path.endswith(("/main.rs", "/lib.rs")) or declared_by_somebody(repository, path):
         return []
-    return [Finding("test-off", path, 0, f"no other file has this one as its module, so it is not compiled and its {count} tests never run")]
+    return [Finding("test-off", path, 0, f"never compiled {its(count)}, because no other file has this one as its module")]
 
 
 def left_out_modules(repository, config):
@@ -117,7 +147,7 @@ def left_out_modules(repository, config):
             for path in rust.places_of_module(new, name):
                 count = tests_in(repository, config, path)
                 if count and (name in now or not declared_by_somebody(repository, path)):
-                    found.append(Finding("test-off", new, 0, f"the {count} tests in {path.rsplit('/', 2)[-2] + '/' if path.count('/') else ''}{path.rsplit('/', 1)[-1]} " + (now.get(name) or "are not compiled any more, because no file has it as its module")))
+                    found.append(Finding("test-off", new, 0, f"{path.rsplit('/', 2)[-2] + '/' if path.count('/') else ''}{path.rsplit('/', 1)[-1]} {its(count)} " + (now.get(name) or "is not compiled any more, because no file has it as its module")))
     return found
 
 

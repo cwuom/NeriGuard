@@ -251,7 +251,7 @@ def narrower(repository, config, path, text, masked, added, tested):
                 inside = masked[home.end():closing(masked, home.end() - 1) - 1]
                 members = [one for one in re.findall(r'(?:^|[,{{(\s])(\w+)\s*:(?!:)', re.sub(r'<[^{}]*?>|\([^()]*\)|\[[^\[\]]*\]', " ", inside)) if one not in ("crate", "super")]
                 body = masked[match.end():closing(masked, match.end() - 1)]
-                if not re.search(r'\bptr_eq\b|\bpartial_cmp\b|\.\s*cmp\b', body):
+                if not re.search(r'\bptr(?:_|\s*::\s*)eq\b|\bpartial_cmp\b|\.\s*cmp\b', body):
                     compare(match.start(), match[1], members, body)
     elif path.endswith(".py"):
         try:

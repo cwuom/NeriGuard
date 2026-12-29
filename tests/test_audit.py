@@ -27,6 +27,16 @@ class AuditTest(unittest.TestCase):
                 self.assertEqual(3, count)
                 self.assertEqual([("test-empty", KOTLIN_TEST, True)], [(one.rule, one.path, one.decide) for one in findings])
 
+    def test_rust_tests_beside_the_code_are_looked_at_as_well(self):
+        code = "pub fn price() -> u32 {\n    3\n}\n"
+        beside = "\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn costs() {\n        assert_eq!(price(), 3);\n    }\n\n    #[test]\n    fn nothing() {\n        assert_eq!(3, 3);\n    }\n}\n"
+        repo = Repo({"Cargo.toml": "[package]\nname = \"shop\"\n", "src/lib.rs": "pub mod price;\n", "src/price.rs": code + beside, "tests/price.rs": "#[test]\nfn costs() {\n    assert_eq!(shop::price::price(), 3);\n}\n"}, {})
+        self.addCleanup(repo.directory.cleanup)
+        for jobs in (1, 2):
+            with self.subTest(jobs):
+                count, findings = audit.audit(repo.root, repo.base, jobs=jobs)
+                self.assertEqual((3, [("test-empty", "src/price.rs", 15, True)]), (count, [(one.rule, one.path, one.line, one.decide) for one in findings]))
+
     def test_the_command_only_fails_when_asked_to(self):
         file = Path(self.repo.root) / "audit.json"
         for more, code in (([], 0), (["--fail"], 1)):

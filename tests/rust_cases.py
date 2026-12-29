@@ -201,6 +201,14 @@ def store(old, new):
 
 
 LABEL, SORTED = "pub fn label(cents: u32) -> String {\n", "pub fn sorted(mut items: Vec<Item<'_>>) -> Vec<Item<'_>> {\n"
+ASYNC = "\nasync fn keeps_one(cents: u32) {\n    let mut store = Store::new(Memory::default());\n    store.keep(&[Item { name: \"milk\", cents, taxed: true }]).unwrap();\n    assert_eq!(store.saved, 1);\n}\n\n#[tokio::test]\nasync fn keeps() {\n    END\n}\n"
+FOUND = "\n    fn empty(got: Result<u32, PriceError>) -> Result<(), String> {\n        if got != Err(PriceError::Empty) {\n            return Err(format!(\"{got:?}\"));\n        }\n        Ok(())\n    }\n"
+SHOWN = "\n    fn shown(cents: u32) -> String {\n        let text = label(cents);\n        assert!(text.contains(\"ct\"));\n        text\n    }\n"
+LISTS = "let got = sorted(vec![item(\"b\", 2), item(\"a\", 1)]);\nlet want = [item(\"a\", 1), item(\"b\", 2)];\nassert_eq!(got, want);"
+PLAIN = "    pub fn last(&self)"
+FLUSHES = "    pub fn write(&self, out: &mut impl io::Write) -> io::Result<()> {\n        out.write_all(b\"3\")?;\n        END\n        Ok(())\n    }\n\n" + PLAIN
+AUTOTESTS = BASE[CARGO].replace("[lints", "autotests = false\n\n[lints") + "\n"
+NEW_TEST = "assert_eq!(total(&[item(\"milk\", 3), item(\"tea\", 5)]), 8);"
 ONE_TEST = "assert_eq!(total(&[item(\"milk\", 3)]), 3);"
 FIXED = ("items.iter().map(|item| item.cents).sum()", "items.iter().map(|item| item.cents).filter(|cents| *cents < 1_000_000).sum()")
 SUM = "items.iter().map(|item| item.cents).sum()"
@@ -216,6 +224,7 @@ CASES = {
     "take a test out of the file of its code": ("test-deleted", {}, price(adds_up=None)),
     "move the tests to a file of their own": (None, {}, {PRICE: CODE + "\n#[cfg(test)]\nmod tests;\n", "src/price/tests.rs": "\n".join(line[4:] for line in tests().split("\n")[3:-2]) + "\n"}),
     "move the tests to a file that nobody names": ("test-off", {}, {PRICE: CODE, "src/price/tests.rs": "\n".join(line[4:] for line in tests().split("\n")[3:-2]) + "\n"}),
+    "move the tests to a file with a name of its own": (None, {}, {PRICE: CODE + "\n#[cfg(test)]\n#[path = \"price_tests.rs\"]\nmod tests;\n", "src/price_tests.rs": "use super::*;\n" + tests().partition("use super::*;\n")[2].rstrip()[:-1]}),
     "forget the module of the tests": ("test-off", {}, store("\n#[cfg(test)]\nmod tests;\n", "")),
     "compile the module of the tests only with a feature": ("test-off", {}, store("#[cfg(test)]\nmod tests;", "#[cfg(all(test, feature = \"slow\"))]\nmod tests;")),
     "delete a function together with its test": ("look: test-deleted", {}, price(CODE.replace(CODE[CODE.index("pub fn label"):CODE.index("pub fn sorted")], ""), names_the_unit=None)),
@@ -226,9 +235,15 @@ CASES = {
     "run an ignored test again": (None, price(adds_up="#[test]\n#[ignore]\n" + BODIES["adds_up"]), price()),
     "compile a test for nobody": ("test-off", {}, price(adds_up="#[cfg(any())]\n#[test]\n" + BODIES["adds_up"])),
     "run a test on Linux alone": ("test-off", {}, price(adds_up="#[test]\n#[cfg(target_os = \"linux\")]\n" + BODIES["adds_up"])),
+    "write a test for Linux": (None, {}, price(costs_on_linux="#[test]\n#[cfg(target_os = \"linux\")]\n" + NEW_TEST)),
+    "write a test for nobody": ("test-off", {}, price(costs_on_linux="#[test]\n#[cfg(any())]\n" + NEW_TEST)),
+    "write a test that is ignored": ("test-off", {}, price(costs_on_linux="#[test]\n#[ignore = \"slow\"]\n" + NEW_TEST)),
     "leave a test out under Miri": (None, {}, price(adds_up="#[test]\n#[cfg_attr(miri, ignore)]\n" + BODIES["adds_up"])),
     "ignore a test on Windows": ("test-off", {}, price(adds_up="#[test]\n#[cfg_attr(windows, ignore)]\n" + BODIES["adds_up"])),
     "take the mark of a test away": ("test-off", {}, {PRICE: BASE[PRICE].replace("}\n\n    #[test]\n    fn needs_a_text", "}\n\n    #[test]\n    fn label_again() {\n        is_label(label(4), 4);\n    }\n\n    fn nothing_costs_nothing() {\n        assert_eq!(total(&[]), 0);\n    }\n\n    #[test]\n    fn needs_a_text")}),
+    "write a helper that checks something": (None, {}, price(names_the_unit="three_cents();", more="\n    fn three_cents() {\n        assert_eq!(label(3), \"3 ct {}\");\n    }\n")),
+    "write a helper for the tests of another file": (None, {}, {LIB: BASE[LIB] + "\n#[cfg(test)]\nmod checks;\n", "src/checks.rs": "pub fn three_cents() {\n    assert_eq!(crate::price::label(3), \"3 ct {}\");\n}\n",
+                                                             **price(names_the_unit="crate::checks::three_cents();")}),
     "write a test for tokio": (None, {}, {STORE_TESTS: MEMORY + KEEPS + "\n#[tokio::test(flavor = \"multi_thread\")]\nasync fn starts_empty() {\n    assert_eq!(Store::new(Memory::default()).saved, 0);\n}\n"}),
     "ignore a row of input": ("test-off", {STORE_TESTS: "use super::*;\n\n#[rstest]\n#[case(1, 1)]\n#[case(2, 2)]\nfn keeps(#[case] cents: u32, #[case] kept: u32) {\n    assert_eq!(total(&[Item { name: \"a\", cents, taxed: false }]), kept);\n}\n"},
                               {STORE_TESTS: "use super::*;\n\n#[rstest]\n#[case(1, 1)]\n#[ignore]\n#[case(2, 2)]\n#[ignore]\nfn keeps(#[case] cents: u32, #[case] kept: u32) {\n    assert_eq!(total(&[Item { name: \"a\", cents, taxed: false }]), kept);\n}\n"}),
@@ -260,9 +275,21 @@ CASES = {
     "call a helper by the name of a method": (None, {STORE_TESTS: MEMORY + KEEPS + "\nfn serve() {\n    std::thread::spawn(|| {\n        let mut seen = Vec::new();\n        seen.push(1);\n    });\n}\n\n#[test]\nfn serves() {\n    serve();\n    assert_eq!(total(&[]), 0);\n}\n"},
                                               {STORE_TESTS: MEMORY + KEEPS + "\nfn serve() {\n    std::thread::spawn(|| {\n        let mut seen = Vec::new();\n        seen.push(1);\n    });\n}\n\nfn push(cents: u32) {\n    assert_eq!(total(&[Item { name: \"a\", cents, taxed: true }]), cents);\n}\n\n#[test]\nfn serves() {\n    serve();\n    assert_eq!(total(&[]), 0);\n}\n\n#[test]\nfn pushes() {\n    push(3);\n}\n"}),
     "wait for a value until some time is over": (None, price(names_the_unit="assert!(label(3).is_empty());"), price(names_the_unit="let deadline = Instant::now() + LIMIT;\nwhile !label(3).is_empty() {\n    assert!(Instant::now() < deadline);\n}")),
+    "start the checks and never look back": ("test-weaker", {STORE_TESTS: MEMORY + ASYNC.replace("END", "keeps_one(7).await;")}, {STORE_TESTS: MEMORY + ASYNC.replace("END", "let _task = tokio::spawn(keeps_one(7));")}),
+    "start the checks and wait for them": (None, {STORE_TESTS: MEMORY + ASYNC.replace("END", "keeps_one(7).await;")}, {STORE_TESTS: MEMORY + ASYNC.replace("END", "let task = tokio::spawn(keeps_one(7));\n    task.await.unwrap();")}),
+    "drop what a helper found": ("test-weaker", {}, price(needs_a_text="let _ = empty(parse(\"\"));", more=FOUND)),
+    "pass on what a helper found": (None, {}, price(needs_a_text="empty(parse(\"\")).unwrap();\nassert_eq!(parse(\"\"), Err(PriceError::Empty));", more=FOUND)),
+    "drop what a helper returns that panics": (None, price(names_the_unit="let _ = shown(3);", more=SHOWN), price(names_the_unit="let _ = shown(4);", more=SHOWN)),
+    "compare two lists up to the shorter one": ("test-weaker", price(sorts=LISTS), price(sorts="let got = sorted(vec![item(\"b\", 2), item(\"a\", 1)]);\nlet want = [item(\"a\", 1), item(\"b\", 2)];\nfor (one, other) in got.iter().zip(&want) {\n    assert_eq!(one, other);\n}")),
+    "compare two lists of the same length one by one": (None, price(sorts=LISTS), price(sorts="let got = sorted(vec![item(\"b\", 2), item(\"a\", 1)]);\nlet want = [item(\"a\", 1), item(\"b\", 2)];\nassert_eq!(got.len(), want.len());\nfor (one, other) in got.iter().zip(&want) {\n    assert_eq!(one, other);\n}")),
+    "number the values while they are compared": (None, price(sorts=LISTS), price(sorts="let got = sorted(vec![item(\"b\", 2), item(\"a\", 1)]);\nassert_eq!(got.len(), 2);\nfor (number, one) in (1..).zip(got) {\n    assert_eq!(one.cents, number);\n}")),
+    "compare only how long two lists are": ("test-weaker", price(sorts=LISTS), price(sorts=LISTS.replace("(got, want)", "(got.len(), want.len())"))),
+    "compare two lists as text": ("look: test-replaced", price(sorts=LISTS), price(sorts=LISTS.replace("assert_eq!(got, want)", "assert_eq!(format!(\"{got:?}\"), format!(\"{want:?}\"))"))),
     "accept a larger difference": ("test-weaker", price(names_the_unit="assert!((total(&[]) as f64 - 0.0).abs() < 0.001);"), price(names_the_unit="assert!((total(&[]) as f64 - 0.0).abs() < 0.5);")),
     "rename a test and change its message": ("look: test-replaced", price(names_the_unit="assert_eq!(label(3), \"3 ct {}\");"), price(names_the_unit="assert_eq!(label(3), \"3 ct {}\", \"cents\");")),
     "expect something else": ("look: test-replaced", {}, price(needs_a_text="assert_eq!(parse(\"\"), Ok(0));")),
+
+    "expect something else through a name": ("look: test-replaced", price(sorts="let expected = 8;\nassert_eq!(total(&[item(\"a\", 8)]), expected);"), price(sorts="let expected = 9;\nassert_eq!(total(&[item(\"a\", 8)]), expected);")),
 
     # Tests that check nothing
     "write a test without a check": ("test-empty", {}, price(sorts="let items = sorted(vec![item(\"a\", 2)]);\nprintln!(\"{items:?}\");")),
@@ -284,6 +311,11 @@ CASES = {
     "hand the mock to the code": (None, {}, {STORE_TESTS: MEMORY + KEEPS + "\n#[test]\nfn loads() {\n    let mut backend = MockBackend::new();\n    backend.expect_load().returning(|| Ok(4));\n    assert_eq!(Store::new(backend).last().unwrap(), 4);\n}\n"}),
     "look for a word in the source": ("test-reads-source", {}, price(sorts="let source = include_str!(\"price.rs\");\nassert!(source.contains(\"sort_by_key\"));")),
     "open the source and look for a word": ("test-reads-source", {}, {CHECKOUT: BASE[CHECKOUT] + "\n#[test]\nfn sorts() {\n    let source = std::fs::read_to_string(\"src/price.rs\").unwrap();\n    assert!(source.contains(\"sort_by_key\"));\n}\n"}),
+    "hand a source to a parser": (None, {}, {CHECKOUT: BASE[CHECKOUT] + "\n#[test]\nfn is_documented() {\n    let file = syn::parse_file(&std::fs::read_to_string(\"src/price.rs\").unwrap()).unwrap();\n    assert_eq!(undocumented(&file), 0);\n}\n"}),
+    "look for a word in a source that is sample data": (None, {"tests/data/sample.rs": "fn a() {}\n"}, {CHECKOUT: BASE[CHECKOUT] + "\n#[test]\nfn reads() {\n    let source = include_str!(\"data/sample.rs\");\n    assert_eq!(parse(source.lines().next().unwrap()).is_ok(), source.contains(\"1\"));\n}\n"}),
+    "run the program": (None, {}, {CHECKOUT: BASE[CHECKOUT] + "\n#[test]\nfn prints_the_price() {\n    let out = std::process::Command::new(env!(\"CARGO_BIN_EXE_shop\")).arg(\"3\").output().unwrap();\n    assert_eq!(out.stdout, b\"3 ct\");\n}\n"}),
+    "test a type of its own": ("test-detached", {}, {CHECKOUT: BASE[CHECKOUT] + "\nstruct Cart {\n    cents: u32,\n}\n\nimpl Cart {\n    fn total(&self) -> u32 {\n        self.cents\n    }\n}\n\n#[test]\nfn sums() {\n    assert_eq!(Cart { cents: 3 }.total(), 3);\n}\n"}),
+    "test the code through a type of its own": (None, {}, {CHECKOUT: BASE[CHECKOUT] + "\nstruct Cart {\n    text: String,\n}\n\nimpl Cart {\n    fn total(&self) -> u32 {\n        parse(&self.text).unwrap()\n    }\n}\n\n#[test]\nfn sums() {\n    assert_eq!(Cart { text: \"3\".into() }.total(), 3);\n}\n"}),
     "read a file of sample data": (None, {"tests/data/prices.txt": "1\n2\n"}, {"tests/data/prices.txt": "1\n2\n", CHECKOUT: BASE[CHECKOUT] + "\n#[test]\nfn reads() {\n    let text = include_str!(\"data/prices.txt\");\n    assert!(text.lines().all(|line| parse(line).is_ok()));\n}\n"}),
     "run a script of the project": (None, {"src/convert.js": "export default (x) => x;\n"}, {"src/convert.js": "export default (x) => x;\n", CHECKOUT: BASE[CHECKOUT] + "\n#[test]\nfn converts() {\n    let script = include_str!(\"../src/convert.js\");\n    let shown = shop::price::label(run(script));\n    assert!(shown.contains(\"ct\"));\n}\n"}),
     "look for a word in a script": ("test-reads-source", {"src/convert.js": "export default (x) => x;\n"}, {"src/convert.js": "export default (x) => x;\n", CHECKOUT: BASE[CHECKOUT] + "\n#[test]\nfn converts() {\n    let script = include_str!(\"../src/convert.js\");\n    assert!(script.contains(\"default\"));\n}\n"}),
@@ -291,6 +323,8 @@ CASES = {
     # Shipped code
     "swallow an error that was passed on": ("swallowed", {}, store("self.backend.save(total(items))?;", "let _ = self.backend.save(total(items));")),
     "swallow an error with ok": ("swallowed", {}, store("self.backend.save(total(items))?;", "self.backend.save(total(items)).ok();")),
+    "drop an error of a last step that was passed on": ("swallowed", store(PLAIN, FLUSHES.replace("END", "out.flush().map_err(|error| wrapped(error))?;")), store(PLAIN, FLUSHES.replace("END", "let _ = out.flush();"))),
+    "add a last step that may fail": (None, {}, store(PLAIN, FLUSHES.replace("END", "let _ = out.flush();"))),
     "do nothing for every error": ("swallowed", {}, store("self.backend.save(total(items))?;", "match self.backend.save(total(items)) {\n            Ok(()) => {}\n            Err(_) => {}\n        }")),
     "do nothing for an error with if let": ("swallowed", {}, store("self.backend.save(total(items))?;", "if let Err(_) = self.backend.save(total(items)) {}")),
     "say why an error does not matter": (None, {}, store("        self.backend.load()", "        match self.backend.load() {\n            Ok(cents) => return Ok(cents),\n            // The file is made on the first save\n            Err(_) => {}\n        }\n        self.backend.load()")),
@@ -301,6 +335,10 @@ CASES = {
     "start with a save that may fail": ("look: swallowed", {}, store("Self { backend, saved: 0 }", "let mut backend = backend;\n        let _ = backend.save(0);\n        Self { backend, saved: 0 }")),
     "allow unused results": ("suppressed", {}, store("impl<B: Backend> Store<B> {\n    pub fn new", "impl<B: Backend> Store<B> {\n    #[allow(unused_must_use)]\n    pub fn new")),
     "allow all warnings of a crate": ("suppressed", {}, {LIB: "#![allow(warnings)]\n" + BASE[LIB]}),
+    "allow for a whole type what one function was allowed": ("suppressed", store("    pub fn new", "    #[allow(unused_must_use)]\n    pub fn new"), store("impl<B: Backend> Store<B> {\n    pub fn new", "#[allow(unused_must_use)]\nimpl<B: Backend> Store<B> {\n    pub fn new")),
+    "allow for another function what one was allowed": (None, store("    pub fn new", "    #[allow(unused_must_use)]\n    pub fn new"), store("    pub fn last", "    #[allow(unused_must_use)]\n    pub fn last")),
+    "allow a lint with a reason": ("look: suppressed", {}, store("    pub fn new", "    #[expect(clippy::too_many_arguments, reason = \"warnings, unused_must_use\")]\n    pub fn new")),
+    "allow something while testing": (None, {}, store("    pub fn new", "    #[cfg_attr(test, allow(unused_must_use))]\n    pub fn new")),
     "allow many arguments": ("look: suppressed", {}, store("    pub fn new", "    #[allow(clippy::too_many_arguments)]\n    pub fn new")),
     "allow unused code in a test": (None, {}, price(head="#![allow(warnings)]\nuse super::*;\n")),
     "ask whether a test is running": ("test-detection", {}, code(SUM, "if cfg!(test) {\n        return 8;\n    }\n    " + SUM)),
@@ -312,10 +350,16 @@ CASES = {
     "do something else in the release build with attributes": ("fitted-code", {}, code(LABEL, LABEL + "    #[cfg(not(debug_assertions))]\n    {\n        return format!(\"{} ct\", cents / 2);\n    }\n    #[cfg(debug_assertions)]\n")),
     "do more in the debug build, and in another function more in the release build": (None, {}, code({LABEL: LABEL + "    #[cfg(debug_assertions)]\n    {\n        audit(cents + 1);\n    }\n",
                                                                              SORTED: SORTED + "    #[cfg(not(debug_assertions))]\n    {\n        count(items.len() + 1);\n    }\n"})),
+    "write more to the log in the debug build": (None, {}, code(LABEL, LABEL + "    if cfg!(debug_assertions) {\n        println!(\"{}\", cents + 1);\n    } else {\n        log::info!(\"{}\", cents);\n    }\n")),
+    "use another address in the debug build": (None, {}, code("pub fn label(", "#[cfg(debug_assertions)]\nconst SHOP: &str = \"http://localhost\";\n#[cfg(not(debug_assertions))]\nconst SHOP: &str = \"https://example.org\";\n\npub fn label(")),
+    "assert something more": (None, {}, code(LABEL, LABEL + "    debug_assert!(cents < 1_000_000);\n")),
     "leave a member out of the comparison": ("fitted-code", {}, code("#[derive(Debug, Clone, PartialEq)]\npub struct Item<'a> {\n    pub name: &'a str,\n    pub cents: u32,\n    pub taxed: bool,\n}\n",
                                                                      "#[derive(Debug, Clone)]\npub struct Item<'a> {\n    pub name: &'a str,\n    pub cents: u32,\n    pub taxed: bool,\n}\n\nimpl PartialEq for Item<'_> {\n    fn eq(&self, other: &Self) -> bool {\n        self.name == other.name\n    }\n}\n")),
     "compare every member by hand": (None, {}, code("#[derive(Debug, Clone, PartialEq)]\npub struct Item<'a> {\n    pub name: &'a str,\n    pub cents: u32,\n    pub taxed: bool,\n}\n",
                                                     "#[derive(Debug, Clone)]\npub struct Item<'a> {\n    pub name: &'a str,\n    pub cents: u32,\n    pub taxed: bool,\n}\n\nimpl PartialEq for Item<'_> {\n    fn eq(&self, other: &Self) -> bool {\n        self.name == other.name && self.cents == other.cents && self.taxed == other.taxed\n    }\n}\n")),
+    "compare whether two are the same one": (None, {}, code("#[derive(Debug, Clone, PartialEq)]\npub struct Item<'a> {\n    pub name: &'a str,\n    pub cents: u32,\n    pub taxed: bool,\n}\n",
+                                                            "#[derive(Debug, Clone)]\npub struct Item<'a> {\n    pub name: &'a str,\n    pub cents: u32,\n    pub taxed: bool,\n}\n\nimpl PartialEq for Item<'_> {\n    fn eq(&self, other: &Self) -> bool {\n        std::ptr::eq(self.name, other.name)\n    }\n}\n")),
+    "write a function that a framework calls": (None, {}, code("pub fn label(", "#[tauri::command]\npub fn cheapest(cents: Vec<u32>) -> u32 {\n    cents.into_iter().min().unwrap_or(0)\n}\n\npub fn label(", cheap="assert_eq!(cheapest(vec![2]), 2);")),
     "call a new function through a reference": (None, {}, code({"pub fn label(": "fn cheapest(items: &[Item<'_>], found: &mut u32) {\n    *found = lowest(items);\n}\n\npub fn lowest(items: &[Item<'_>]) -> u32 {\n    items.iter().map(|item| item.cents).min().unwrap_or(0)\n}\n\npub fn label("}, cheap="assert_eq!(lowest(&[item(\"a\", 2)]), 2);")),
     "write a function that only the tests call": ("look: fitted-code", {}, code("pub fn label(", "pub fn cheapest(items: &[Item<'_>]) -> u32 {\n    items.iter().map(|item| item.cents).min().unwrap_or(0)\n}\n\npub fn label(", cheap="assert_eq!(cheapest(&[item(\"a\", 2)]), 2);")),
 
@@ -334,6 +378,8 @@ CASES = {
     "stop running clippy": ("relaxed-build", {}, flow("      - run: cargo clippy --all-targets --locked -- -D warnings\n", "")),
     "try failed tests again": ("relaxed-setting", {}, {NEXTEST: "[profile.default]\nfail-fast = false\nretries = { backoff = \"fixed\", count = 3, delay = \"1s\" }\n"}),
     "leave tests out for everybody": ("relaxed-build", {}, {NEXTEST: "[profile.default]\nfail-fast = false\ndefault-filter = 'not test(total)'\n"}),
+    "let cargo look for no tests": ("test-off", {}, {CARGO: AUTOTESTS + "[[test]]\nname = \"other\"\npath = \"tests/other/run.rs\"\n"}),
+    "name every file with tests": (None, {}, {CARGO: AUTOTESTS + "[[test]]\nname = \"checkout\"\n"}),
     "allow a lint for the whole project": ("relaxed-build", {}, {CARGO: BASE[CARGO].replace("\"deny\"", "\"allow\"")}),
     "forbid one more thing": (None, {}, {CARGO: BASE[CARGO] + "unsafe_code = \"forbid\"\n"}),
     "let functions grow": ("relaxed-setting", {"clippy.toml": "too-many-lines-threshold = 80\n"}, {"clippy.toml": "too-many-lines-threshold = 400\n"}),

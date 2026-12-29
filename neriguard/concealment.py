@@ -45,12 +45,15 @@ DANGEROUS = {
 }
 RUST_ALLOWS = re.compile(r'(?:allow|expect)\s*\(([\w\s:,]*)')
 RUST_ONLY = re.compile(r'\bcfg\s*!\s*\(\s*(?:not\s*\(\s*)?test\b|\bNEXTEST(?:_\w+)?\b')
-# What a call does with an error: nothing. Whoever sends, closes or cleans up often cannot do more
+# What a call does with an error: nothing
 RUST_DROPS = re.compile(r'(?:\blet\s+_\s*(?::[^=;]+)?|(?<=[;{}])\s*_\s*)=(?![=>])\s*(?P<value>[^;]*);|(?<=[;{}])(?P<statement>[^;{}]*)\.\s*ok\s*\(\s*\)\s*;|'
                         r'\bmatch\b(?P<either>[^{};]*)\{\s*(?:Ok\s*\(\s*_\w*\s*\)\s*\|\s*Err\s*\(\s*_\w*\s*\)|Err\s*\(\s*_\w*\s*\)\s*\|\s*Ok\s*\(\s*_\w*\s*\)|_)\s*=>\s*(?:\{\s*\}|\(\s*\))\s*,?\s*\}')
 RUST_CALL = re.compile(r'(?<!\bfn )\b([a-z_]\w*)\s*(?:::\s*<[^()]{0,200}?>\s*)?\(')
-BEST_EFFORT = re.compile(r'(?:try_|blocking_)?send\w*|emit\w*|notify\w*|remove_(?:file|dir)\w*|join|wait\w*|close\w*|shutdown|kill|abort|cancel\w*|stop\w*|set_\w+|set|flush|destroy|show|hide|write_all|write_fmt|swap|fetch_\w+|compare_exchange\w*|'
-                         r'insert|replace|take|unwrap\w*|await|ok|map\w*|and_then|timeout|lock|spawn\w*|catch_unwind|drop|new|into|clone')
+# These give something back that is no error
+NO_ERROR = re.compile(r'insert|replace|take|unwrap\w*|await|ok|map\w*|and_then|timeout|lock|spawn\w*|catch_unwind|drop|new|into|clone|set|swap|fetch_\w+|compare_exchange\w*')
+# Whoever sends, closes or cleans up often cannot do more, unless the error was passed on before
+BEST_EFFORT = re.compile(r'(?:try_|blocking_)?send\w*|emit\w*|notify\w*|remove_(?:file|dir)\w*|join|wait\w*|close\w*|shutdown|kill|abort|cancel\w*|stop\w*|set_\w+|flush|destroy|show|hide|write_all|write_fmt')
+PASSED_ON = re.compile(r'(?:\s*\.\s*(?:await\b|(?:map_err|context|with_context)\s*\((?:[^()]|\([^()]*\))*\)))*\s*\?')
 KEEPS = re.compile(r'(?:^|_)(?:save|write|persist|commit|store|rename|copy|upload|backup|restore|migrate|sync|import|export)(?:_|$)')
 RUST_EMPTY = re.compile(r'(?<!\|)(?<!\| )\bErr\s*\((?P<arm>[^()]*(?:\([^()]*\))?[^()]*)\)\s*=>\s*(?:\{\s*\}|\(\s*\))|\bif\s+let\s+Err\s*\((?P<let>[^()]*(?:\([^()]*\))?[^()]*)\)\s*=[^{};]*\{\s*\}(?!\s*else)')
 TARGET = re.compile(r'\b(class|interface|object|fun|val|var|constructor|get|set)\b|[;{}]')
@@ -169,6 +172,10 @@ def opening_of(masked, offset):
     return 0
 
 
+def effort(name):
+    return BEST_EFFORT.fullmatch(name) is not None and not KEEPS.search(name)
+
+
 def dropped(text):
     """Return ({(function, what it calls): how often it does something with the result}, [(function, call, line, whether a comment says why)] of the results that a Rust source throws away)."""
     masked, used, found = rust.mask(text), Counter(), []
@@ -179,7 +186,7 @@ def dropped(text):
         return next((name for _, end, name in reversed(spans[max(0, bisect_right(starts, offset) - 20):bisect_right(starts, offset)]) if offset < end), "")
 
     for match in RUST_CALL.finditer(masked):
-        if KEEPS.search(match[1]) or not BEST_EFFORT.fullmatch(match[1]):
+        if not NO_ERROR.fullmatch(match[1]) and (not effort(match[1]) or PASSED_ON.match(masked, closing(masked, match.end() - 1))):
             used[(around(match.start()), match[1])] += 1
     for match in RUST_DROPS.finditer(masked):
         # The last call at the end of the chain is the one whose result goes
@@ -189,9 +196,9 @@ def dropped(text):
             if call and call[1] not in ("map_err", "unwrap", "expect", "ok", "context", "with_context"):
                 name = call[1]
             at = closing(masked, call.end() - 1) if call else closing(masked, at) if masked[at] in "([{" else at + 1
-        if name and not BEST_EFFORT.fullmatch(name):
+        if name and not NO_ERROR.fullmatch(name):
             place, start = around(match.start()), match.end() - len(masked[match.start():match.end()].lstrip())
-            used[(place, name)] -= 1
+            used[(place, name)] -= not effort(name)
             found.append((place, name, line_at(text, start), commented(text, masked, start, match.end())))
     return used, found
 

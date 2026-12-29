@@ -9,7 +9,7 @@ from .findings import Finding
 from .testsuite import SNAPSHOT, SOURCES, cases, declared_names, runs_alone, shared_skips
 from .config import CODE
 from .jvm import ASSUME
-from .rust_tests import expectations
+from .rust_tests import cut_short, expectations, halves
 from .strictness import in_any_order, looser, order_lost, tolerances
 from .successors import Successors
 from .unrun import unrun
@@ -103,7 +103,8 @@ def less_exact(repository, config, judge, pairs, old_cases, new_cases):
     """Return findings for tests that accept a larger difference than before, or any order."""
     def signs(path, text):
         masked = masked_like(path, text)
-        return tolerances(text, masked, arguments), in_any_order(text, masked, arguments)
+        parts = (cut_short(masked), sum(bool(how) for _, how in halves(masked, text, arguments))) if path.endswith(".rs") else ()
+        return tolerances(text, masked, arguments), in_any_order(text, masked, arguments), *parts
 
     # Most changes touch none of this, and looking at whole files is quick
     files = {new for old, new in repository.changes if old and new and config.is_test(new) and new.endswith(SOURCES)

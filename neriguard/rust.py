@@ -317,7 +317,9 @@ def items(masked, first=0, last=None):
             found += items(masked, opening + 1, end - 1)
         elif head and head["kind"] == "impl":
             # impl Trait for Type { ... } belongs to the type
-            owner = re.match(r'(?:.*\bfor\s+)?(?:&\s*)?(?:\'\w+\s+)?(?:mut\s+)?(?:\w+\s*::\s*)*(\w+)', re.sub(r'<[^{}]*?>(?=\s*\w)', "", masked[head.end():opening], count=1), re.DOTALL)
+            named = SPACE.match(masked, head.end()).end()
+            named = skip_balanced(masked, named, "<", ">") if masked[named:named + 1] == "<" else named
+            owner = re.match(r'\s*(?:.*\bfor\s+)?(?:&\s*)?(?:\'\w+\s+)?(?:mut\s+)?(?:\w+\s*::\s*)*(\w+)', masked[named:opening], re.DOTALL)
             found.append(((owner[1],) if owner else (), start, end))
         elif not head or head["kind"] != "use":
             found.append((tuple(match["name"] for match in DECLARES.finditer(masked, at, end)) if not head or head["kind"] != "fn" else tuple(match["name"] for match in FN.finditer(masked, at, opening if opening >= 0 else end)), start, end))

@@ -73,7 +73,7 @@ RELAXING = (
     (re.compile(r'\bcargo\b[^\n|;&]*?\s(?:test|nextest)\b[^\n|;&]*?\s--no-run\b'), "compiles the tests and does not run them", None),
     (re.compile(r'--no-tests[= ](?:pass|warn)\b'), "passes without a single test", None),
     (re.compile(r'^\s*default-filter\s*=\s*["\']+\s*not\b.*', re.MULTILINE), "leaves tests out", NEXTEST),
-    (re.compile(r'^\s*(?:test|autotests)\s*=\s*false\b', re.MULTILINE), "leaves tests out", CARGO),
+    (re.compile(r'^\s*test\s*=\s*false\b', re.MULTILINE), "leaves tests out", CARGO),
     (re.compile(r'^\s*[\w:"-]+\s*=\s*(?:\{[^}\n]*\blevel\s*=\s*)?"allow"', re.MULTILINE), "switches a lint off", CARGO),
     (re.compile(r'\bignore_errors\s*=\s*[Tt]rue|\bignore_missing_imports\s*=\s*[Tt]rue|\bstrict["\']?\s*[:=]\s*[Ff]alse|\bnoImplicitAny["\']?\s*:\s*false|\bstrictNullChecks["\']?\s*:\s*false'),
      "makes the type check less strict", re.compile(r'\.(?:ini|cfg|toml|json)$')),

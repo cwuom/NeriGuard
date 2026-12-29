@@ -66,6 +66,8 @@ class Function:
     kind: str = "exact"
     # Passes when one of its own assertions fails
     flips: bool = False
+    # Where its name stands, when it starts with attributes in lines of their own
+    named: int | None = None
 
 
 NEVER = re.compile(r'(?!)')

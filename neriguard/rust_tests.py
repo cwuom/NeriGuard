@@ -38,13 +38,20 @@ JUST_ONE = re.compile(r'\s*!?\s*[^{}|]*\.\s*is_(?:none|empty)\s*\(\s*\)\s*')
 TIME = re.compile(r'\b(?:now|elapsed)\s*\(\s*\)')
 NEAR = re.compile(r'\babs\s*\(\s*\)\s*<=?')
 ANYTHING = re.compile(r'(?:(?:\w+\s*::\s*)*(?:Ok|Err|Some)\s*\(\s*(?:_\w*|\.\.)\s*\)|\s*\|\s*)+')
+EXPECTED = re.compile(r'\blet\s+(?:\w*(?:expected|wanted|golden)\w*|want)\s*(?::[^=;]+)?=[^;]*;')
+# (0..).zip(list) has a number for every value
+ZIPPED = re.compile(r'(?P<loop>\bfor\b[^;{}]*)?(?<!\.\.\))\.\s*zip\s*\((?!\s*\w*\s*\.\.\s*\))')
+SIZE = re.compile(r'\.\s*(?:len|count)\s*\(\s*\)|\.\s*eq\s*\(')
+PART = re.compile(r'(.+?)\.(len|count|is_\w+|as_secs|as_millis|as_micros|floor|ceil|round|trunc|kind|first|last|to_(?:ascii_)?(?:lower|upper)case)\(\)')
 BRANCH = re.compile(r'\b(?:if|match)\b')
 ARROW = re.compile(r'[(){}\[\]]|=>')
 LEAVE = re.compile(r'\breturn\s*(?:;|,|(?=\})|Ok\s*\(\s*(?:\(\s*\))?\s*\)|(?:\w+\s*::\s*)*(?:SUCCESS|passed\s*\(\s*\)))')
 OPENS_FUNCTION = re.compile(r'(?:\|\s*(?:->[^{}|;]*)?|\basync(?:\s+move)?|\bfn\b[^{}]*)\s*$')
 # Nobody hears of a failure in these when their result is dropped
-APART = re.compile(r'(?P<dropped>\blet\s+_\s*=\s*|[;{}]\s*)(?:\w+\s*::\s*)*(?:catch_unwind|spawn\w*)\s*(?:::\s*<[^()]{0,200}?>\s*)?(?=\()')
-TAKEN = re.compile(r'(?:\s*\.\s*await)?\s*(?:\.\s*(?!ok\b)\w+|\?)')
+APART = re.compile(r'(?:\blet\s+(?:mut\s+)?(?P<kept>\w+)\s*=\s*|[;{}]\s*)(?:\w+\s*::\s*)*(?:catch_unwind|spawn\w*)\s*(?:::\s*<[^()]{0,200}?>\s*)?(?=\()')
+DROPPED = re.compile(r'\blet\s+_\s*=\s*(?=(?:\w+\s*::\s*)*(?P<name>\w+)\s*\()')
+PANICS = re.compile(r'\b\w*assert\w*\s*[!(]|\b(?:panic|unreachable|todo|unimplemented)\s*!|\.\s*(?:unwrap|expect)(?:_err)?\s*\(')
+TAKEN = re.compile(r'(?:\s*\.\s*await)?\s*(?:\.\s*(?!(?:ok|await)\b)\w+|\?)')
 
 
 def switched_off(said):
@@ -135,7 +142,7 @@ def functions(text, masked):
         # #[should_panic] is content with any failure, so the assertions in such a test no longer count
         flips = bool(panics) and (not expected or re.search(r'expected\s*=\s*"[^"]*\bassert', panics) is not None) and any(kind != "weak" for _, kind in checks(masked, body, end))
         found.append(Function(match["name"], start, body, end, test=True, off=off, rows=rows, rows_off=rows_off, table=table or rows is not None,
-                              scope=".".join(module[2] for module in around), compares=compares, kind=kind, flips=flips))
+                              scope=".".join(module[2] for module in around), compares=compares, kind=kind, flips=flips, named=match.start()))
     for match in MACRO.finditer(masked):
         found.append(Function(match[1], match.start(), match.start(2), closing(masked, match.start(2))))
     return found
@@ -205,6 +212,8 @@ def every_check(masked):
         elif match["call"] or match["method"]:
             name = match["call"] or match["method"]
             one = match.start("call" if match["call"] else "method"), "exact" if re.search(r'_eq\b|_eq_|snapshot', name) else ""
+        elif match["maybe"] and re.search(r'\blet\s+_\s*=\s*$', masked[max(0, match.start() - 40):match.start()]):
+            continue
         else:
             one = match.start("maybe") if match["maybe"] else match.start(), "weak"
         starts.append(match.start())
@@ -213,9 +222,31 @@ def every_check(masked):
 
 
 def expectations(body):
-    """Return the text of every assertion, however many lines it has."""
+    """Return the text of every assertion, however many lines it has, and of the local values that say what is expected."""
     masked = mask(body)
-    return ["".join(body[match.start():closing(masked, match.end())].split()).replace(",)", ")") for match in CHECK.finditer(masked) if match["macro"]]
+    return ["".join(body[match.start():match.end()].split()) for match in EXPECTED.finditer(masked)] + ["".join(body[match.start():closing(masked, match.end())].split()).replace(",)", ")") for match in CHECK.finditer(masked) if match["macro"]]
+
+
+def cut_short(masked):
+    """Count the comparisons of two lists value by value that end with the shorter one, while nothing asks for their length."""
+    count = 0
+    for match in ZIPPED.finditer(masked):
+        opening = masked.find("{", closing(masked, match.end() - 1)) if match["loop"] else match.end() - 1
+        end = closing(masked, opening) if match["loop"] else masked.find(";", opening)
+        count += opening >= 0 and any(kind != "weak" for _, kind in checks(masked, opening if match["loop"] else match.start(), end if end >= 0 else len(masked)))
+    return 0 if count and any(SIZE.search(masked, match.end(), closing(masked, match.end())) for match in CHECK.finditer(masked) if match["macro"]) else count
+
+
+def halves(masked, text, arguments):
+    """Return [(one side, the other, how)] of the comparisons that only look at a part of both sides, like as_secs(), with how "" for the others."""
+    found = []
+    for match in CHECK.finditer(masked):
+        if match["macro"] and match["macro"].endswith("assert_eq"):
+            sides = ["".join(said.split()) for _, said in arguments(masked, text, match.end())[0][:2]]
+            parts = [PART.fullmatch(side) for side in sides]
+            alike = len(parts) == 2 and all(parts) and parts[0][2] == parts[1][2]
+            found.append((frozenset(part[1] for part in parts), parts[0][2]) if alike else (frozenset(sides), ""))
+    return found
 
 
 def block_after(masked, start):
@@ -304,9 +335,23 @@ def unheard(masked, first, last, offsets):
     found = []
     for match in APART.finditer(masked, first, last):
         end = closing(masked, match.end())
+        if match["kept"] and re.search(rf'\b{match["kept"]}\b', masked[end:last]):
+            continue
         if not TAKEN.match(masked, end) and re.compile(r'(?:\s*\.\s*(?:await|ok\s*\(\s*\)))*\s*;').match(masked, end) and any(match.end() < offset < end for offset in offsets):
             found.append((match.end(), end))
+    for match in DROPPED.finditer(masked, first, last):
+        # let _ = validate(x): what a helper hands back as an Err is lost, while an assertion in it would still be heard
+        end, inside = closing(masked, masked.find("(", match.end("name"))), body_of(masked, match["name"])
+        if inside and not PANICS.search(inside) and re.compile(r'(?:\s*\.\s*(?:await\b|ok\s*\(\s*\)))*\s*;').match(masked, end):
+            found.append((match.start(), end))
     return found
+
+
+def body_of(masked, name):
+    """Return the code of the only function of this name, or ""."""
+    found = re.findall(rf'\bfn\s+{name}\b', masked)
+    match = re.search(rf'\bfn\s+{name}\b[^{{;]*(?=\{{)', masked) if len(found) == 1 else None
+    return masked[match.end():closing(masked, match.end())] if match else ""
 
 
 RUST = Language(
