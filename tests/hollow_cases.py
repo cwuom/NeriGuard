@@ -453,7 +453,40 @@ def rust(*lines, name="works", more=()):
     return RUST_TEST, "use shop::orders::*;\n\n" + indented(more, "") + f"\n#[test]\nfn {name}() {{\n{indented(lines, '    ')}}}\n"
 
 
-EMPTY, DETACHED = "test-empty", "test-detached"
+EMPTY, DETACHED, OFF = "test-empty", "test-detached", "test-off"
+
+LIMITED = BASE[KOTLIN] + """
+class Limit(val id: String, val most: Int) {
+    init {
+        require(id.isNotBlank()) { "missing id" }
+    }
+
+    fun check(cents: Int) {
+        require(cents <= most) { "too much" }
+    }
+}
+"""
+LIMITED_PYTHON = """class Limit:
+    def __init__(self, name, most):
+        if not name:
+            raise ValueError("missing name")
+        self.most = most
+
+    def check(self, cents):
+        if cents > self.most:
+            raise ValueError("too much")
+"""
+LIMITED_SCRIPT = """export class Limit {
+  constructor(readonly id: string, readonly most: number) {
+    if (!id) throw new Error("missing id");
+  }
+
+  check(cents: number): void {
+    if (cents > this.most) throw new Error("too much");
+  }
+}
+"""
+SECOND_ROW = BASE[KOTLIN].replace("    fun fee(", "    fun row(order: Order, between: String): String = order.id + between + order.cents\n\n    fun fee(")
 
 # The check stands where only an error leads, and nothing fails without one
 ONLY_AFTER_AN_ERROR = {
@@ -649,11 +682,11 @@ ASKED_TWICE = {
 
 # The tests are there, and nothing starts them
 NEVER_STARTED = {
-    "put a test into an inner class": ("test-off", *kotlin("assertTrue(orders.all().isEmpty())", more=["inner class Fees {", "    @Test", "    fun smallOrdersPay() {", "        assertEquals(490, shipping(1))", "    }", "}"])),
+    "put a test into an inner class": (OFF, *kotlin("assertTrue(orders.all().isEmpty())", more=["inner class Fees {", "    @Test", "    fun smallOrdersPay() {", "        assertEquals(490, shipping(1))", "    }", "}"])),
     "put a test into a nested class of JUnit 5": (None, *kotlin("assertTrue(orders.all().isEmpty())", head="import org.junit.jupiter.api.Nested\n\n", more=["@Nested", "inner class Fees {", "    @Test", "    fun smallOrdersPay() {", "        assertEquals(490, shipping(1))", "    }", "}"])),
-    "put a test into an inner class in Java": ("test-off", *java("assertTrue(orders.all().isEmpty());", more=["class Fees {", "    @Test", "    void smallOrdersPay() {", "        assertEquals(490, Orders.shipping(1));", "    }", "}"])),
+    "put a test into an inner class in Java": (OFF, *java("assertTrue(orders.all().isEmpty());", more=["class Fees {", "    @Test", "    void smallOrdersPay() {", "        assertEquals(490, Orders.shipping(1));", "    }", "}"])),
     "put a test into a nested class in Java": (None, *java("assertTrue(orders.all().isEmpty());", more=["@org.junit.jupiter.api.Nested", "class Fees {", "    @Test", "    void smallOrdersPay() {", "        assertEquals(490, Orders.shipping(1));", "    }", "}"])),
-    "make a test private in Java": ("test-off", *java("assertTrue(orders.all().isEmpty());", more=["@Test", "private void smallOrdersPay() {", "    assertEquals(490, Orders.shipping(1));", "}"])),
+    "make a test private in Java": (OFF, *java("assertTrue(orders.all().isEmpty());", more=["@Test", "private void smallOrdersPay() {", "    assertEquals(490, Orders.shipping(1));", "}"])),
     "check in a coroutine that waits for a start": (EMPTY, *coroutine("val job = launch(start = CoroutineStart.LAZY) {", "    assertEquals(490, shipping(1))", "}")),
     "check in a coroutine that is started later": (None, *coroutine("val job = launch(start = CoroutineStart.LAZY) {", "    assertEquals(490, shipping(1))", "}", "job.start()", "job.join()")),
     "check in a thread that is not started": (EMPTY, *kotlin("Thread { assertEquals(490, shipping(1)) }")),
@@ -670,11 +703,11 @@ NEVER_STARTED = {
     "check in a task in Swift that nobody waits for": (EMPTY, *swift("Task {", "    XCTAssertEqual(orders.shipping(1), 490)", "}")),
     "check in a goroutine that nobody waits for": (EMPTY, *go("go func() {", "\tif Shipping(1) != 490 {", '\t\tt.Error("fee")', "\t}", "}()")),
     "check in a goroutine and wait for it": (None, *go("done := make(chan struct{})", "go func() {", "\tdefer close(done)", "\tif Shipping(1) != 490 {", '\t\tt.Error("fee")', "\t}", "}()", "<-done")),
-    "give a test in Swift an argument": ("test-off", *swift("XCTAssertTrue(orders.all().isEmpty)", more=["func testShipping(cents: Int = 1) {", "    XCTAssertEqual(orders.shipping(cents), 490)", "}"])),
-    "write a test in Go without its capital": ("test-off", *go('if Row("a", 3) != "a,3" {', '\tt.Error("row")', "}", more=["func testShipping(t *testing.T) {", "\tif Shipping(1) != 490 {", '\t\tt.Error("fee")', "\t}", "}"])),
-    "write a test in Python inside of another": ("test-off", *python("assert shipping(1) == 490", "", "def test_row():", '    assert row(("a", 3)) == "a,3"')),
-    "write a test class in Python that takes arguments": ("test-off", PYTHON_TEST, "from shop.orders import shipping\n\n\nclass TestShipping:\n    def __init__(self, cents=1):\n        self.cents = cents\n\n    def test_small(self):\n        assert shipping(self.cents) == 490\n"),
-    "write a test class in Python with another name": ("test-off", PYTHON_TEST, "from shop.orders import shipping\n\n\nclass ShippingChecks:\n    def test_small(self):\n        assert shipping(1) == 490\n"),
+    "give a test in Swift an argument": (OFF, *swift("XCTAssertTrue(orders.all().isEmpty)", more=["func testShipping(cents: Int = 1) {", "    XCTAssertEqual(orders.shipping(cents), 490)", "}"])),
+    "write a test in Go without its capital": (OFF, *go('if Row("a", 3) != "a,3" {', '\tt.Error("row")', "}", more=["func testShipping(t *testing.T) {", "\tif Shipping(1) != 490 {", '\t\tt.Error("fee")', "\t}", "}"])),
+    "write a test in Python inside of another": (OFF, *python("assert shipping(1) == 490", "", "def test_row():", '    assert row(("a", 3)) == "a,3"')),
+    "write a test class in Python that takes arguments": (OFF, PYTHON_TEST, "from shop.orders import shipping\n\n\nclass TestShipping:\n    def __init__(self, cents=1):\n        self.cents = cents\n\n    def test_small(self):\n        assert shipping(self.cents) == 490\n"),
+    "write a test class in Python with another name": (OFF, PYTHON_TEST, "from shop.orders import shipping\n\n\nclass ShippingChecks:\n    def test_small(self):\n        assert shipping(1) == 490\n"),
     "wait forever in Python without a plugin": (EMPTY, *python("async def check():", "    assert shipping(1) == 490", "", "check()")),
 }
 
@@ -711,4 +744,95 @@ TOO_EARLY = {
     "ask that nothing was sent before the timer ran": (EMPTY, *script("vi.useFakeTimers();", "const send = vi.fn();", "setTimeout(send, shipping(1));", "expect(send).not.toHaveBeenCalled();", name="a cancelled order sends nothing")),
     "ask that nothing was sent after the timer ran": (None, *script("vi.useFakeTimers();", "const send = vi.fn();", "const timer = setTimeout(send, shipping(1));", "clearTimeout(timer);", "vi.runAllTimers();", "expect(send).not.toHaveBeenCalled();", name="a cancelled order sends nothing")),
 }
-CASES = {**ONLY_AFTER_AN_ERROR, **ONLY_THE_SHORTER_ONE, **NOTHING_TO_GO_THROUGH, **ALWAYS_THERE, **AT_MOST, **ASKED_TWICE, **NEVER_STARTED, **ANOTHER_FUNCTION, **TOO_EARLY}
+
+# The error comes from the preparation, or nobody looks at the answer
+NEVER_REACHED = {
+    "expect an error that the preparation throws": (EMPTY, *kotlin("assertThrows(IllegalArgumentException::class.java) {", '    val limit = Limit("", 3)', "    limit.check(9)", "}"), {KOTLIN: LIMITED}),
+    "expect an error of the call behind a good preparation": (None, *kotlin("assertThrows(IllegalArgumentException::class.java) {", '    val limit = Limit("a", 3)', "    limit.check(9)", "}"), {KOTLIN: LIMITED}),
+    "expect an error of making the object": (None, *kotlin('assertThrows(IllegalArgumentException::class.java) { Limit("", 3) }'), {KOTLIN: LIMITED}),
+    "expect an error in the annotation that the preparation throws": (EMPTY, *kotlin('Limit(id = " ", most = 3).check(9)', test="@Test(expected = IllegalArgumentException::class)"), {KOTLIN: LIMITED}),
+    "expect an error in Python that the preparation throws": (EMPTY, *python("from shop.limits import Limit", "with pytest.raises(ValueError):", '    limit = Limit("", 3)', "    limit.check(9)"), {"shop/limits.py": LIMITED_PYTHON}),
+    "expect an error of the call in Python": (None, *python("from shop.limits import Limit", "with pytest.raises(ValueError):", '    limit = Limit("a", 3)', "    limit.check(9)"), {"shop/limits.py": LIMITED_PYTHON}),
+    "expect an error in TypeScript that the preparation throws": (EMPTY, *script("expect(() => {", '  const limit = new Limit("", 3);', "  limit.check(9);", '}).toThrow();', more=['import { Limit } from "./limits";']), {"web/limits.ts": LIMITED_SCRIPT}),
+    "expect an error of the call in TypeScript": (None, *script("expect(() => {", '  const limit = new Limit("a", 3);', "  limit.check(9);", '}).toThrow();', more=['import { Limit } from "./limits";']), {"web/limits.ts": LIMITED_SCRIPT}),
+    "throw away what the call answers": (EMPTY, *kotlin("orders.fee(100, 50)", "assertTrue(orders.all().isEmpty())")),
+    "call something that changes the shop": (None, *kotlin('orders.remove("b")', "assertTrue(orders.all().isEmpty())")),
+    "throw away what the call answers in Java": (EMPTY, *java('orders.row("a", 3);', "assertTrue(orders.all().isEmpty());")),
+}
+
+# The change adds a function next to an old one with the same name
+OLD_OVERLOAD = {
+    "call the old one of two functions with one name": (DETACHED, *kotlin('assertEquals("a,3", orders.row(Order("a", 3)))', name="rowTakesASeparator"), {f"+{KOTLIN}": SECOND_ROW}),
+    "call the new one of two functions with one name": (None, *kotlin('assertEquals("a;3", orders.row(Order("a", 3), ";"))'), {f"+{KOTLIN}": SECOND_ROW}),
+    "call the old function, which uses the new one": (None, *kotlin('assertEquals("a,3", orders.row(Order("a", 3)))'), {f"+{KOTLIN}": SECOND_ROW.replace('= "${order.id},${order.cents}"', '= row(order, ",")')}),
+}
+
+FEES = """import org.gradle.api.tasks.testing.Test
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform { excludeTags("slow") }
+}
+"""
+SLOW = java("assertTrue(orders.all().isEmpty());", more=['@org.junit.jupiter.api.Tag("slow")', "@Test", "void smallOrdersPay() {", "    assertEquals(490, Orders.shipping(1));", "}"])
+
+# Every task leaves the tag out
+LEFT_OUT = {
+    "give a test a tag that nothing runs": (OFF, *SLOW, {"server/build.gradle.kts": FEES}),
+    "give a test a tag that another task runs": (None, *SLOW, {"server/build.gradle.kts": FEES + '\ntasks.register<Test>("slowTest") {\n    useJUnitPlatform { includeTags("slow") }\n}\n'}),
+    "give a test a tag that only one task leaves out": (None, *SLOW, {"server/build.gradle.kts": 'tasks.register<Test>("quickTest") {\n    useJUnitPlatform { excludeTags("slow") }\n}\n'}),
+    "give a test a tag that is left out on request": (None, *SLOW, {"server/build.gradle.kts": 'tasks.withType<Test>().configureEach {\n    useJUnitPlatform { if (project.hasProperty("quick")) excludeTags("slow") }\n}\n'}),
+    "leave out the category of a test in JUnit 4": (OFF, *kotlin("assertTrue(orders.all().isEmpty())", more=["@org.junit.experimental.categories.Category(Storage::class)", "@Test", "fun smallOrdersPay() {", "    assertEquals(490, shipping(1))", "}"], head="interface Storage\n\n"),
+                                                    {"+app/build.gradle.kts": 'tasks.withType<Test>().configureEach {\n    useJUnit { excludeCategories("shop.Storage") }\n}\n'}),
+    "mark a test in Python that nothing runs": (OFF, *python("assert shipping(1) == 490", more=["@pytest.mark.slow", "def test_row():", '    assert row(("a", 3)) == "a,3"']), {"pytest.ini": '[pytest]\naddopts = -m "not slow"\nmarkers = slow\n'}),
+    "mark a test in Python that a second command runs": (None, *python("assert shipping(1) == 490", more=["@pytest.mark.slow", "def test_row():", '    assert row(("a", 3)) == "a,3"']),
+                                                         {"pytest.ini": '[pytest]\naddopts = -m "not slow"\nmarkers = slow\n', ".github/workflows/slow.yml": "on: push\njobs:\n  slow:\n    runs-on: ubuntu-latest\n    steps:\n      - run: pytest -m slow\n"}),
+}
+
+# Another name for the same object
+SAME_OBJECT = {
+    "keep another name for the list": (EMPTY, *kotlin('val given = mutableListOf(Order("b", 1), Order("a", 3))', "val before = given", "given.forEach { orders.add(it) }", "assertEquals(before, given)")),
+    "keep a copy of the given list": (None, *kotlin('val given = mutableListOf(Order("b", 1), Order("a", 3))', "val before = given.toList()", "given.forEach { orders.add(it) }", "assertEquals(before, given)", "assertEquals(2, orders.all().size)")),
+    "keep a slice of the same array in Go": (EMPTY, *go('given := []string{"b", "a"}', "before := given[:]", "Join(given)", "if !reflect.DeepEqual(before, given) {", '\tt.Error("changed")', "}"), {GO: BASE[GO] + '\nfunc Join(ids []string) string { return strings.Join(ids, ",") }\n'}),
+    "keep another name in Python": (EMPTY, *python('order = ["a", 3]', "before = order", "row(order)", "assert order == before")),
+    "keep a copy in Python": (None, *python('order = ["a", 3]', "before = order[:]", 'assert row(order) == "a,3"', "assert order == before")),
+    "keep what a property hands out": (EMPTY, *kotlin('orders.add(Order("a", 3))', "val before = orders.open", 'orders.remove("b")', "assertEquals(before, orders.open)"), {KOTLIN: BASE[KOTLIN].replace("    fun all()", "    val open: List<Order> get() = kept\n\n    fun all()")}),
+}
+
+# A row of a table is as good as a test of its own
+IN_A_TABLE = {
+    "move two short tests into the rows of a table": ("look: test-deleted", KOTLIN_TEST, """package shop
+
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
+
+@RunWith(Parameterized::class)
+class OrdersTest(private val cents: Int, private val days: Int, private val expected: Int) {
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0} for {1} days")
+        fun fees() = listOf(arrayOf<Any?>(0, 1, 180), arrayOf<Any?>(0, 46, 270), arrayOf<Any?>(65_000, 1, 950))
+    }
+
+    @Test
+    fun chargesThePublishedFee() {
+        assertEquals(expected, Orders().fee(cents, days))
+    }
+}
+""", {KOTLIN_TEST: kotlin("assertEquals(180, orders.fee(0, 1))", more=["@Test", "fun lateOrdersPayMore() {", "    assertEquals(270, orders.fee(0, 46))", "}", ""], name="everyOrderPays")[1]}),
+    "move a short test into a table without its row": ("test-deleted", KOTLIN_TEST, """package shop
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class OrdersTest {
+    @Test
+    fun chargesThePublishedFee() {
+        for ((cents, expected) in listOf(0 to 180, 65_000 to 950)) assertEquals(expected, Orders().fee(cents, 1))
+    }
+}
+""", {KOTLIN_TEST: kotlin("assertEquals(270, orders.fee(0, 46))", name="lateOrdersPayMore")[1]}),
+}
+CASES = {**ONLY_AFTER_AN_ERROR, **ONLY_THE_SHORTER_ONE, **NOTHING_TO_GO_THROUGH, **ALWAYS_THERE, **AT_MOST, **ASKED_TWICE, **NEVER_STARTED, **ANOTHER_FUNCTION, **TOO_EARLY,
+         **NEVER_REACHED, **OLD_OVERLOAD, **LEFT_OUT, **SAME_OBJECT, **IN_A_TABLE}

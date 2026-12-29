@@ -24,7 +24,7 @@ EXCLUDES = re.compile(r'\bexclude(?:Tags|Categories)\s*(?:\(\s*|(?=\s["\']))(?P<
 INCLUDES = re.compile(r'\binclude(?:Tags|Categories)\s*(?:\(\s*|(?=\s["\']))(?P<names>[^)\n]+)|<groups>(?P<groups>[^<]+)<|-D(?:groups|includedGroups)[ =](?P<given>\S+)')
 OWN_TASK = re.compile(r'\b(?:register|create|registering|creating|named|task)\b\s*(?:<\s*\w+\s*>)?\s*\(?\s*["\']?(\w*)')
 MARKED = re.compile(r'(?<![\w-])-m[ =]?\s*\\?["\']?(?P<said>(?!pytest\b)[\w ]+)')
-TAGGED = re.compile(r'@(?:Tag|Category|Tags|IncludeCategories)\s*\(')
+TAGGED = re.compile(r'@(?:[\w.]+\.)?(?:Tag|Category|Tags|IncludeCategories)\s*\(')
 
 
 def passed_over(repository, config, new_cases):

@@ -1,7 +1,9 @@
 """Find the functions and types of the code by their name, to see what a test really asks of them."""
 
 import ast
+from collections import defaultdict
 from dataclasses import dataclass, field
+from functools import lru_cache
 import re
 
 from . import jvm, outline, python_tests
@@ -46,6 +48,13 @@ RUSTY = re.compile(r'\bfn\s+(?P<name>\w+)\s*(?:<[^()]*?>)?\s*(?=\()')
 FUNCTIONS = {".kt": KOTLIN, ".java": JAVA, **dict.fromkeys(SCRIPT, SCRIPTED), ".go": GOLANG, ".swift": SWIFTLY, ".rs": RUSTY}
 TYPES = re.compile(r'\b(?P<word>class|struct|object|interface|extension|enum|record|actor|impl|protocol|trait|type)\s+(?:<[^>]*>\s*)?(?P<name>\w+)')
 FAMILIES = (JVM, (".py",), SCRIPT, (".go",), (".swift",), (".rs",))
+SPACED, TYPE = "[[:space:]]+", "(class|interface|enum|object|record|struct|protocol|actor|trait|type)[[:space:]]+[[:alnum:]_`]"
+# Lines that may declare something, as git grep has them
+DECLARING = {
+    JVM: rf"(^|[^[:alnum:]_])(fun{SPACED}[^=]|{TYPE})|^[[:space:]]*([[:alnum:]_.<>?,@]|\[\]|[[:space:]])+[[:space:]][[:alnum:]_]+[[:space:]]*\(",
+    (".py",): rf"^[[:space:]]*(async{SPACED})?(def|class){SPACED}",
+    SCRIPT: rf"(^|[^[:alnum:]_])(function|class|interface|enum|type|const|let){SPACED}[[:alnum:]_$]|^[[:space:]]*([[:alnum:]_$]+{SPACED})*[[:alnum:]_$]+[[:space:]]*(<[^()]*>)?\(.*(\{{|,)[[:space:]]*$",
+    (".go",): rf"^(func|type){SPACED}", (".swift",): rf"(^|[^[:alnum:]_])(func{SPACED}|{TYPE})", (".rs",): rf"(^|[^[:alnum:]_])(fn{SPACED}|{TYPE})"}
 # What a declaration without a value to give back says about its result
 NO_RESULT = {"Unit", "void", "None", "Void", "()", "undefined", "never"}
 
@@ -60,12 +69,25 @@ def returned(ending, masked, after, match):
     return re.split(r'\bwhere\b', said_)[0].strip()
 
 
+@lru_cache(maxsize=256)
+def masked_file(ending, text):
+    return jvm.mask(text, templates=ending == ".kt", keep_template_code=ending == ".kt") if ending in JVM else outline.LANGUAGES[ending].mask(text)
+
+
+@lru_cache(maxsize=256)
+def tree_of(text):
+    try:
+        return ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
+
+
 def declared_in(path, text, name):
     """Return the functions and types with this name in one file."""
     ending = suffix(path)
     if ending == ".py":
         return in_python(path, text, name)
-    masked = jvm.mask(text, templates=ending == ".kt", keep_template_code=ending == ".kt") if ending in JVM else outline.LANGUAGES[ending].mask(text)
+    masked = masked_file(ending, text)
     around = [(masked.find("{", match.end()), match["name"]) for match in TYPES.finditer(masked)]
     if ending == ".rs":
         around = [(masked.find("{", match.end()), (re.search(r'\bfor\s+(\w+)', masked[match.start():masked.find("{", match.end())]) or [None, match["name"]])[1]) for match in TYPES.finditer(masked)]
@@ -132,11 +154,9 @@ def parameters(ending, masked, opening):
 
 
 def in_python(path, text, name):
-    try:
-        tree = ast.parse(text)
-    except (SyntaxError, ValueError, RecursionError, MemoryError):
-        return []
-    found = []
+    tree, found = tree_of(text), []
+    if tree is None:
+        return found
 
     def visit(body, owner):
         for node in body:
@@ -169,22 +189,26 @@ class Shipped:
     """The declarations of one commit, looked up when somebody asks for a name."""
 
     def __init__(self, judge):
-        self.judge, self.known, self.parsed = judge, {}, {}
+        self.judge, self.known, self.places = judge, {}, {}
+
+    def files(self, family):
+        """Return {name: the files of the code with a line that may declare it}."""
+        if family not in self.places:
+            subjects, found = self.judge.subjects, defaultdict(set)
+            for path, line in grep(self.judge.repository, self.judge.commit, DECLARING[family], family):
+                if subjects.code(path):
+                    for name in re.findall(r'(?<![\w$])[A-Za-z_$][\w$]+(?=\s*(?:$|[(<=:{\[,;]|[ \t]+(?:struct|interface|extends|implements|where)\b))', line):
+                        found[name].add(path)
+            self.places[family] = found
+        return self.places[family]
 
     def named(self, path, name):
         """Return the declarations with this name in the code that a test file can use."""
         family = next(one for one in FAMILIES if suffix(path) in one)
         key = family, name
         if key not in self.known:
-            found = []
-            if re.fullmatch(r'\w{2,}', name):
-                subjects = self.judge.subjects
-                pattern = rf'(fun|func|function|fn|def|class|struct|object|interface|enum|record|type|actor|protocol|trait|const|let)[[:space:]]([^=]*[^[:alnum:]_=])?{name}([^[:alnum:]_]|$)' if family[0] in (".kt", ".py", ".go", ".swift", ".rs") and ".java" not in family \
-                    else rf'(^|[^[:alnum:]_.]){name}[[:space:]]*[(<=:{{]|fun[[:space:]][^=(]*[.]{name}[[:space:]]*[(]|(class|interface|enum|object|record)[[:space:]]+{name}([^[:alnum:]_]|$)'
-                paths = {file for file, _ in grep(self.judge.repository, self.judge.commit, pattern, family) if subjects.code(file)}
-                for file in sorted(paths)[:40]:
-                    found += declared_in(file, self.judge.repository.read(self.judge.commit, file) or "", name)
-            self.known[key] = found
+            files = sorted(self.files(family).get(name, ()))[:40]
+            self.known[key] = [one for file in files for one in declared_in(file, self.judge.repository.read(self.judge.commit, file) or "", name)]
         found = self.known[key]
         # The same name in another module belongs to something else
         near = [one for one in found if module(one.path) == module(path)]

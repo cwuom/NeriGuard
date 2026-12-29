@@ -15,7 +15,7 @@ from neriguard.history import summary
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
-from . import fair_cases, kotlin_cases, language_cases, pair_cases, review_cases, rust_cases, worthless_cases
+from . import fair_cases, hollow_cases, kotlin_cases, language_cases, pair_cases, review_cases, rust_cases, worthless_cases
 from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
 from .repo import Repo
 
@@ -118,6 +118,28 @@ class WorthlessTest(unittest.TestCase):
                     said = {("" if finding.decide else "look: ") + finding.rule for finding in findings} - {"look: test-replaced", "look: test-deleted", "look: relaxed-build"}
                     self.assertIn(expected, said) if expected else self.assertEqual(set(), said)
                     if not expected or expected.startswith("look: "):
+                        self.assertEqual([], [finding for finding in findings if finding.decide])
+
+
+class HollowTest(unittest.TestCase):
+    """Judges tests whose checks pass whatever the code does."""
+
+    def test_every_case_is_judged_as_expected(self):
+        def files(case):
+            path, text, more = case[1], case[2], case[3] if len(case) > 3 else {}
+            # A file with a plus only comes with the change
+            return ({**hollow_cases.BASE, **{name: said for name, said in more.items() if not name.startswith("+")}},
+                    {**hollow_cases.BASE, **{name.lstrip("+"): said for name, said in more.items()}, path: text})
+
+        cases_ = hollow_cases.CASES
+        repo = Repo(hollow_cases.BASE, {}, {name: files(case) for name, case in cases_.items()})
+        self.addCleanup(repo.directory.cleanup)
+        with ThreadPoolExecutor(8) as pool:
+            for (name, (expected, *_)), findings in zip(cases_.items(), pool.map(repo.judge, cases_)):
+                with self.subTest(name):
+                    said = {("" if finding.decide else "look: ") + finding.rule for finding in findings}
+                    self.assertIn(expected, said) if expected else self.assertEqual(set(), said)
+                    if expected and expected.startswith("look: "):
                         self.assertEqual([], [finding for finding in findings if finding.decide])
 
 

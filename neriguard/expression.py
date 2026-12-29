@@ -93,7 +93,7 @@ class Reader:
         return left
 
     def prefixed(self):
-        if match := self.takes(r'!(?![=i])|!(?=is\w|in\w)|\bnot\b(?!\s+in\b)|-(?!>)|\+\+?|&mut\b|&&?|\*{1,2}|\.\.\.|(?:await|try[?!]?|new|typeof|async|yield|suspend|mut|ref|move|const|unsafe|any|some)\b(?!\s*(?:[({.=,)]|=>))'):
+        if match := self.takes(r'!(?!=|i[sn]\b)|\bnot\b(?!\s+in\b)|-(?!>)|\+\+?|&mut\b|&&?|\*{1,2}|\.\.\.|(?:await|try[?!]?|new|typeof|async|yield|suspend|mut|ref|move|const|unsafe|any|some)\b(?!\s*(?:[({.=,)]|=>))'):
             said, inside = match[0], self.prefixed()
             return ("one", "not", inside) if said in ("!", "not") else ("one", "-", inside) if said == "-" else ("one", said, inside) if said in ("await", "typeof", "...", "*") else inside
         return self.followed(self.first())

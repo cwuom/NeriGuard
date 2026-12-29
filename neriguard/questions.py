@@ -218,7 +218,7 @@ class Scene:
         end = end_of_statement(self.masked, start)
         fails = FAILS.match(self.masked, start) is not None
         if self.ending == ".go" and fails:
-            conditions = self.conditions(start)
+            conditions = simple(self.conditions(start))
             return Check(start, end, conditions, None, not conditions)
         tree = self.read(start, end)
         return Check(start, end, simple(asks(tree)) if tree and not fails else None, tree, fails)
@@ -327,7 +327,15 @@ OPPOSITE = {"==": "!=", "!=": "==", "<": ">=", ">": "<=", "<=": ">", ">=": "<", 
 
 
 def simple(tree):
-    """Return a question without == true and == false."""
+    """Return a question without == true and == false, and with == for the functions that compare two values."""
+    if tree and tree[0] == "call" and tree[1][0] == "dot":
+        if tree[1][2] in ("DeepEqual", "Equal", "equals") and len(tree[2]) == 2 and tree[1][1][0] == "name":
+            return "both", "==", *tree[2]
+        if tree[1][2] == "equals" and len(tree[2]) == 1:
+            return "both", "==", tree[1][1], tree[2][0]
+    if tree and tree[0] == "one" and tree[1] == "not":
+        inside = simple(tree[2])
+        return negated(inside) if inside != tree[2] else tree
     if tree and tree[0] == "both" and tree[1] in ("==", "!="):
         for one, other in ((tree[2], tree[3]), (tree[3], tree[2])):
             if other[0] == "constant" and isinstance(other[1], bool) and one[0] in ("both", "one", "call"):
