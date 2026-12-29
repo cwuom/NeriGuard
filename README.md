@@ -114,10 +114,10 @@ On [NeriPlayer](https://github.com/cwuom/NeriPlayer), where coding agents write 
 |---|---|
 | How many of 610 merged changes weaken tests? | 43 (7.0 %) are flagged for their tests, 71 (11.6 %) for anything. After review 10 (1.6 %) are real |
 | How often is the static check wrong? | 21 % of the 217 findings that ask for a decision; in 14 of the 71 flagged changes all of these are wrong |
-| Do the tests of a fix fail without it? | 60 fixes: yes for 44 (73 %); for 15 nothing failed and some tests do not compile there; 1 has only tests that pass without it |
-| And do they show the problem that the title names? | For 31 of the 60 (52 %), according to two AI models that read the proofs; where the title is only a summary, the commit message counted. In 13 of the 44 the failing tests check something else |
-| Would the deleted tests fail now? | Of 134 that the tool found deleted, 13 would, and for each of the 13 there is a test of the new behavior. 117 no longer compile, so nothing is known about them |
-| What does it cost? | Seconds for `check`; for `verify` 4.3 minutes in the median of 76 pull requests of a large Android project |
+| Do the tests of a fix fail without it? | 262 fixes: yes for 190 (73 %); for 70 nothing failed and some tests do not compile there; 2 have only tests that pass without it |
+| And do they show the problem that the title names? | For 160 of the 262 (61 %), according to two AI models that read the proofs; where the title is only a summary, the commit message counted. In 30 of the 190 the failing tests check something else |
+| Would the deleted tests fail now? | Of 207 that the tool found deleted, 15 would, and for each of the 15 there is a test of the new behavior. 187 no longer compile, so nothing is known about them |
+| What does it cost? | Seconds for `check`; for `verify` 3.1 minutes in the median of 309 pull requests of a large Android project |
 
 These come from one project, and the rules were tuned on part of it. The findings were reviewed by two AI models and not by independent people. [All results, with intervals and what may be wrong with them](docs/results.md)
 
