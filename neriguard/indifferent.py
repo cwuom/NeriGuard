@@ -299,7 +299,8 @@ class WrongAnswers:
                 # The test saw the right answer in every round
                 self.untried.append((name, OTHER.format(self.answers.targets[min(same)].slot.called)))
                 continue
-            unchanged = numbers("kept", traces[0], owner, name) & numbers("ran", traces[1], owner, name)
+            # A composable function runs in every round
+            unchanged = numbers("kept", traces[0], owner, name) & (numbers("ran", traces[1], owner, name) | numbers("kept", traces[1], owner, name))
             silent, again = (any(numbers(kind, trace, owner, name) for trace in traces) for kind in ("silent", "again"))
             self.place(entry, called, ran, unchanged, traces, seen, compiled, called.modest({self.answers.targets[number].slot.name for number in ran}, silent, again))
 

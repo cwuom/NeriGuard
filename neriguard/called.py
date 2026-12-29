@@ -237,7 +237,9 @@ class Called:
                 # The properties of a constructor, and what a Python class puts into self
                 names = [name for name, *_ in one.parameters] + (re.findall(r'\bself\.(\w+)\s*(?::[^=\n]+)?=(?!=)|^[ \t]+(\w+)[ \t]*:', source.words[one.first:one.end], re.MULTILINE) if path.endswith(".py") else [])
                 found = {name for pair in names for name in (pair if isinstance(pair, tuple) else (pair,)) if name and self.after_a_dot(name)}
-                self.reads[one.name] |= found
+                # int size; gets its value in the constructor
+                fields = () if path.endswith(".py") else re.findall(r'\b(?:val|var)\s+(\w+)' if path.endswith(".kt") else r'(\w+)\s*(?:;|=(?!=))', source.words[one.first:one.end])
+                self.reads[one.name] |= found | {name for name in fields if name in self.words and self.after_a_dot(name)}
                 self.values |= found if one.called in built else set()
 
     def spelled(self, name):

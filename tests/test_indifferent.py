@@ -1,5 +1,6 @@
 """New tests run while the code gives wrong answers, with a real compiler and real tests."""
 
+import re
 import unittest
 from unittest.mock import patch
 
@@ -162,6 +163,17 @@ class JavaTest(Shop):
         self.setUp()
         self.assertEqual((0, {}), self.java({"Cart": code}, {"NewTest": java_test("NewTest", 'assertNotNull(Cart.action("a"));')}))
         self.assertEqual((1, []), (self.asked["noticed"], self.asked["not_tried"]))
+
+    def test_a_function_that_always_runs_and_keeps_its_result(self):
+        """A composable function cannot be left out in the second round. When nobody can change its result, the test has seen no wrong one."""
+        code = CART.replace("    public Cart copy()", """    public static class Row { public final String name; Row(String name) { this.name = name; } }
+    public static Row row() { return new Row("a"); }
+    public Cart copy()""")
+        for name, pieces in (("left out", java), ("composable", lambda *more: [(place, re.sub(r"if \(\w+\.skips\(\)\) return \w+\.nothing\(\);", "", text)) for place, text in java(*more)])):
+            with self.subTest(name), patch.object(wrong, "java", pieces):
+                self.setUp()
+                self.assertEqual((0, {}), self.java({"Cart": code}, {"NewTest": java_test("NewTest", 'assertEquals("a", Cart.row().name);')}))
+                self.assertEqual(["asks: what Cart.row gives back has no other value that is safe to use"], self.asked["not_tried"])
 
     def test_two_mistakes_that_undo_each_other(self):
         """close() does nothing, so it is still open, and the wrong answer to that is no: just what the test expects."""
