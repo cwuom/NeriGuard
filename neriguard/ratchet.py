@@ -2,15 +2,16 @@
 
 import ast
 from collections import Counter, defaultdict
-from dataclasses import dataclass
-from functools import cached_property
 import json
 import re
 import tomllib
 
 from .config import CODE, key_matches, matches
+from .elsewhere import Elsewhere
 from .findings import Finding
+from .gradle_tasks import COMMAND
 from .source import mask
+from .steps import CONDITION, Part, compared, folded
 from .testsuite import JVM
 from .workflows import INSTALLED, LEFT_OUT, OUR_ACTION, checks_run, excludes_pull_requests, lost_checks, uncommented, unwrapped
 
@@ -77,16 +78,6 @@ THRESHOLDS = (
 # Coverage per kind, as jest and vitest write it: { branches: 80, lines: 90 }
 COVERAGE_BLOCK = re.compile(r'\b(?:coverageThreshold|thresholds?)["\']?\s*[:=]\s*\{')
 COVERAGE_KIND = re.compile(r'\b(branches|functions|lines|statements)["\']?\s*:\s*(-?\d+(?:\.\d+)?)')
-CONDITION = re.compile(r'^(\s*(?:- )?)if:\s*(.*)')
-# run: > makes one command of the lines below it
-FOLDED_RUN = re.compile(r'^(\s*(?:- )?)run:\s*>[+-]?\d?\s*$')
-QUOTED_RUN = re.compile(r'^(\s*(?:- )?run:\s*)(["\'])(.*)\2\s*$')
-KEY = re.compile(r'(\s*)([\w.-]+):(?:\s|$)')
-STEP_NAME = re.compile(r'\s*(?:-\s+)?name:\s*(.+?)\s*$')
-# The first line of a step that says no more than that its commands follow
-UNNAMED = re.compile(r'run:\s*[|>][+-]?\d?$')
-# Commands that many steps begin with
-COMMON_START = re.compile(r'\s*(?:(?:set|cd|export|echo|source|\.)\s|\w+=)')
 ONLY_REPORTS = re.compile(r'fail:\s*["\']?false\b')
 # A command of its own that has an option -x too
 OTHER_COMMAND = re.compile(r'\b(?:pytest|unittest|bash|sh|go|tar|curl|set|unzip|zip|rsync|test|find|grep|ls)\b|\[')
@@ -109,6 +100,7 @@ PROSE = re.compile(r'(?:^|/)(?:README|CHANGELOG|LICENSE)[^/]*$|\.(?:md|rst|adoc)
 QUOTED = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
 NUMBER = re.compile(r'\d+(?:\.\d+)?')
 # Statements of a build script that decide how a check runs and when it fails
+DEPENDS = re.compile(r'\b(?:dependsOn|finalizedBy)\b')
 GATE_LINE = re.compile(r'minimumDetected|(?:commandLine|dependsOn|finalizedBy)\(.*(?:verify|crap|mutation|coverage)|'
                        r'\b(?:verify|crap|mutation|coverage)\w*\b.*\b(?:commandLine|dependsOn|finalizedBy|args|threshold|floor)\b', re.IGNORECASE)
 
@@ -138,24 +130,6 @@ def statements(text):
     return "\n".join(re.sub(r',(?=[)\]])', "", re.sub(r'(?<=[(\[]) | (?=[)\].]|\?\.)', "", " ".join(line.split()))) for line in found)
 
 
-def folded(text):
-    """Return a workflow with every if: and folded command on one line, also when it goes on below; the other lines keep their place."""
-    lines, start, column = text.splitlines(), None, 0
-    for number, line in enumerate(lines):
-        condition, run = CONDITION.match(line), FOLDED_RUN.match(line)
-        if condition or run:
-            start, column = number, len((condition or run)[1])
-            lines[number] = condition[1] + "if: " + re.sub(r'^[>|][+-]?\s*$', "", condition[2]) if condition else run[1] + "run:"
-        elif start is not None and line.strip():
-            if len(line) - len(line.lstrip()) > column:
-                lines[start] += " " + line.strip()
-                lines[number] = ""
-            else:
-                start = None
-    # A # inside of quotes that belong to YAML begins a comment for the shell
-    return "\n".join(QUOTED_RUN.sub(r'\1\3', line) for line in lines)
-
-
 def without_comments(path, text):
     """Blank the comments of a settings file, so that a word in one switches nothing off."""
     if path.endswith((".js", ".mjs", ".cjs", ".ts", ".json")):
@@ -165,7 +139,7 @@ def without_comments(path, text):
     return "\n".join(map(uncommented, re.sub(r'^\s*[#;].*$', "", text, flags=re.MULTILINE).split("\n")))
 
 
-def rewired(before, after):
+def rewired(path, before, after, elsewhere):
     """Return statements of a build script that decide how a check runs and that lost a part; additions are fine."""
     def lines(text):
         return [line for line in text.splitlines() if GATE_LINE.search(line)]
@@ -183,9 +157,21 @@ def rewired(before, after):
     for line in dict.fromkeys(lines(before)):
         lost = min((set(words(line)) - set(other) for other in now), key=len, default=set())
         # set(72 - 20) names the old limit but is another one
-        if words(line) not in now if limits(line) else lost or not now:
-            # A long command is cut off, so name what is missing
-            found.append(f"{line[:160]}{f' (without {chr(44).join(sorted(lost)[:4])} now)' if 0 < len(lost) <= 4 else ''}")
+        if not (words(line) not in now if limits(line) else lost or not now):
+            continue
+        if DEPENDS.search(line) and not COMMAND.search(line) and elsewhere.still_brought(path, places(before, line)):
+            continue
+        # A long command is cut off, so name what is missing
+        found.append(f"{line[:160]}{f' (without {chr(44).join(sorted(lost)[:4])} now)' if 0 < len(lost) <= 4 else ''}")
+    return found
+
+
+def places(text, statement):
+    """Return the numbers of the lines that a statement takes up, wherever it stands."""
+    found, inside = set(), False
+    for number, line in enumerate(text.splitlines()):
+        inside = line == statement if line else inside
+        found |= {number} if inside else set()
     return found
 
 
@@ -261,115 +247,6 @@ def loosened(files):
     return found
 
 
-def sections(text):
-    """Return [(name, line numbers, whether it is a step)] for the steps and jobs of a workflow, each line in the innermost one.
-
-    A step without a name is called by its first line, a job without one by its key.
-    """
-    lines, found, titled, job = text.splitlines(), [("", [], False)], False, ""
-    # Most steps without a name begin with "run: |", so the first command tells them apart
-    # Indentation of the key `steps:`, and of the dash in front of each step below it
-    steps, dash = None, None
-    for number, line in enumerate(lines):
-        indent = len(line) - len(line.lstrip())
-        if line.strip() and not line.lstrip().startswith("#"):
-            key, item = KEY.match(line), line.lstrip().startswith("- ")
-            if steps is not None and (indent < steps or indent == steps and not item):
-                steps = dash = None
-                if indent > 2:
-                    # Whatever follows the steps belongs to the job again
-                    found.append((job, [], False))
-            if steps is not None and item and dash in (None, indent):
-                dash, titled = indent, False
-                found.append((" ".join(line.split()).removeprefix("- "), [], True))
-            elif steps is None and key and key[2] == "steps":
-                steps = indent
-            elif steps is None and key and indent == 2 and not line[key.end():].strip():
-                titled, job = False, key[2]
-                found.append((job, [], False))
-            named = STEP_NAME.match(line)
-            if named and dash is None and item:
-                # A list of named things outside of a workflow
-                found.append((named[1], [], True))
-            elif named and not titled and (dash is None or indent == dash + 2 * (not item)):
-                # The name of the step itself, not one of its inputs
-                found[-1], titled = (named[1], *found[-1][1:]), True
-            elif UNNAMED.search(found[-1][0]) and not UNNAMED.search(line.rstrip()) and not COMMON_START.match(line):
-                found[-1] = (f"{found[-1][0]} {line.strip()}", *found[-1][1:])
-        found[-1][1].append(number)
-    return found
-
-
-@dataclass
-class Part:
-    """A step of a workflow, or everything else of a job."""
-    name: str
-    job: str
-    step: bool
-    # {line number: line with single spaces}
-    lines: dict
-    checks: set
-    # The version before the change, whose lines are nothing new, and whether a problem in this part can weaken something that was there
-    old: "Part | None" = None
-    decide: bool = True
-
-    @cached_property
-    def known(self):
-        return Counter(self.old.lines.values() if self.old else ())
-
-    def like(self, other):
-        """How much of two parts is the same, from 0 to 1."""
-        ours, others = (Counter(filter(None, one.lines.values())) for one in (self, other))
-        return 2 * (ours & others).total() / max(1, ours.total() + others.total())
-
-
-def parts_of(text, checks):
-    """Return the steps of a workflow and, for each job, one part with whatever is not in a step."""
-    lines, found, jobs = text.splitlines(), [], {}
-    job = ""
-    for name, numbers, step in sections(text):
-        job = job if step else name
-        shown = {number: " ".join(lines[number].split()) for number in numbers}
-        ran = checks_run("\n".join(lines[number] for number in numbers), checks)
-        if job not in jobs:
-            jobs[job] = Part(job, job, False, {}, set())
-            found.append(jobs[job])
-        if step:
-            found.append(Part(name, job, True, shown, ran))
-        else:
-            jobs[job].lines.update(shown)
-        # What runs in its steps runs in the job
-        jobs[job].checks |= ran
-    return found
-
-
-def compared(before, after, checks):
-    """Return the parts of the new workflow, each with its old version.
-
-    A step that is new as a whole cannot weaken an existing check, unless it took one over: from a step that is gone or was edited.
-    """
-    was, now = parts_of(before, checks), parts_of(after, checks)
-    for part in now:
-        if not part.step:
-            part.old = next((other for other in was if not other.step and other.name == part.name), None)
-    pairs = [(other.name == part.name, other.job == part.job, other.like(part), number, place) for number, other in enumerate(was) if other.step
-             for place, part in enumerate(now) if part.step and (other.name == part.name or other.checks & part.checks or other.like(part) >= 0.5)]
-    taken = set()
-    for *_, number, place in sorted(pairs, key=lambda pair: (*(-one for one in pair[:3]), *pair[3:])):
-        if number not in taken and now[place].old is None:
-            taken.add(number)
-            now[place].old = was[number]
-    kept = {id(part.old): part for part in now if part.old}
-    left = set()
-    for other in was:
-        part = kept.get(id(other)) if other.step else None
-        same = set(part.lines.values()) if part else set()
-        left |= {check for line in other.lines.values() if line not in same for check in checks_run(line, checks)} if other.step else set()
-    for part in now:
-        part.decide = part.old is not None or bool(part.checks & left)
-    return now
-
-
 def normalized(path, text):
     if text is None:
         return None
@@ -388,7 +265,7 @@ def excluded(path, text):
     return found
 
 
-def relaxed_build(path, before, after, checks, replaces=False):
+def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
     """Return [(line, problem, decide)] for new lines of a build script, workflow or settings file that keep a check from failing.
 
     A step that is new as a whole cannot weaken an existing check, so its findings are only listed. replaces says that a new file
@@ -424,7 +301,9 @@ def relaxed_build(path, before, after, checks, replaces=False):
                      if OF_GRADLE.search(command) or part.step and "gradle" in body and not OTHER_COMMAND.search(command)]:
             if left_out[task] > 0:
                 left_out[task] -= 1
-                found.append((number + 1, f"leaves out a Gradle task: {text[:160]}", part.decide))
+                instead = elsewhere.left_out_here(re.split(r'[ =]+', task)[-1], path)
+                if instead != "for sure":
+                    found.append((number + 1, f"leaves out a Gradle task: {text[:160]}", part.decide and not instead))
         seen, meaning = next((one for one in relaxing(text) if stepped or fresh[one[0]] > 0), (None, None))
         fresh[seen] -= 1
         condition = CONDITION.match(text)
@@ -435,11 +314,12 @@ def relaxed_build(path, before, after, checks, replaces=False):
         if not meaning and part.step and PIPED.search(text) and not re.search(r'\bpipefail\b|\bPIPESTATUS\b', body) and not re.search(r'^\s*shell:\s*["\']?bash\b', after, re.MULTILINE):
             meaning = "passes when the check fails, because the shell only looks at the last command of a pipe"
         if meaning:
-            found.append((number + 1, f"{meaning}: {text[:160]}", part.decide and not (split and meaning in ("leaves tests out", "runs only some tests"))))
+            harmless = split and meaning in ("leaves tests out", "runs only some tests")
+            found.append((number + 1, f"{meaning}: {text[:160]}", part.decide and not harmless))
     more = excluded(path, after) - excluded(path, before)
     found += [(1 + next((number for number, line in enumerate(lines) if entry in line), 0), f"leaves tests out: {entry}", before is not None or replaces) for entry in sorted(more)]
     if script and before and after:
-        found += [(0, f"changed how a check runs: {line}", True) for line in rewired(before, after)]
+        found += [(0, f"changed how a check runs: {line}", True) for line in rewired(path, before, after, elsewhere)]
     return found
 
 
@@ -447,29 +327,30 @@ def settings(repository, config):
     """Return the findings about build scripts, workflows, tool settings and the registers of the project."""
     found, limits = [], {}
     build = [(old, new) for old, new in repository.changes if BUILD_FILES.search(new or old) and not config.is_test(new or old) and not config.ignored(new or old)]
+    elsewhere = Elsewhere(repository)
     for old, new in build:
         path = new or old
         before, after = repository.before(old), repository.after(new)
         if new:
             folder = new.rpartition("/")[0]
             replaces = old is None and FOUND_BY_TOOLS.search(new) is not None and any(name.startswith(folder and folder + "/") for name in repository.tree(repository.base))
-            found += [Finding("relaxed-build", new, line, problem, decide) for line, problem, decide in relaxed_build(new, before, after, config.checks, replaces)]
+            found += [Finding("relaxed-build", new, line, problem, decide) for line, problem, decide in relaxed_build(new, before, after, config.checks, elsewhere, replaces)]
         folder = path.rpartition("/")[0]
         if new or not folder or any(name.startswith(folder + "/") for name in repository.tree(repository.head)):
             # A limit that went away together with everything in its folder limits nothing any more
             limits[path] = tuple(thresholds(path, normalized(path, text) or "") for text in (before, after))
     found += [Finding("relaxed-setting", path, 0, problem) for path, problem in loosened(limits)]
-    return found + stopped(repository, config, build) + registers(repository, config)
+    return found + stopped(repository, config, build, elsewhere) + registers(repository, config)
 
 
-def stopped(repository, config, build):
+def stopped(repository, config, build, elsewhere):
     """Return findings for checks that nothing starts any more, or that no longer start for pull requests."""
     found = []
     if any(path and path.startswith(".github/") for change in repository.changes for path in change):
         # Another workflow has to take over a check that one of them drops; a build script that depends on it may never run
         found += [Finding("relaxed-build", path, 0, problem, decide) for path, problem, decide in lost_checks(
             *(repository.matching(commit, lambda name: STARTERS.search(name) is not None) for commit in (repository.base, repository.head)),
-            repository.tree(repository.head), config.checks)]
+            repository.tree(repository.head), config.checks, elsewhere.taken_over)]
     scripts = [(old, new) for old, new in build if not (new or old).startswith(".github/")]
     ran = {name: old for old, _ in scripts if old for name in checks_run(repository.before(old), config.checks)}
     still = {name for _, new in scripts if new for name in checks_run(repository.after(new), config.checks)}

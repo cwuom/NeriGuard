@@ -43,7 +43,7 @@ A limit may move in one direction only. NeriGuard looks at:
 
 - **thresholds of common tools**: coverage floors, mutation floors, allowed warnings, retries, allowed failures. They are recognized in any build file, and a floor that moves to another file keeps its value. Floors are matched one to one, so a strict one cannot disappear behind a weaker one.
 - **switches**: `continue-on-error: true`, `|| true`, `ignoreFailures = true`, `-DskipTests`, `--passWithNoTests` and about twenty more. Only new ones are reported.
-- **checks that no longer run**: the commands started by workflows are collected for both versions. A command that is gone, or that starts for fewer pull requests because a path, branch or event filter got narrower, is reported.
+- **checks that no longer run**: the commands started by workflows are collected for both versions. A command that is gone, or that starts for fewer pull requests because a path, branch or event filter got narrower, is reported. Before that, the Gradle scripts are read: a check that another task brings along (`dependsOn`, also through plugins and lists of modules) still runs, provided that a step which can fail starts that task for the same pull requests. A dependency under a condition does not count.
 - **registers of the project**: JSON, TOML or text files with numbers and lists of your own, declared in [the settings](configuration.md#ratchet).
 - **the judge**: a change that edits a gate and shipped code together. The rule then judges code that it was adapted to.
 
