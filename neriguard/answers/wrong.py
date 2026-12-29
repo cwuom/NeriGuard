@@ -16,6 +16,7 @@ import os
 import sys
 import textwrap
 import typing
+import zlib
 
 FOLDER = os.path.dirname(os.path.abspath(__file__))
 # 1: the functions run and their results are changed; one without a result does nothing. 2: none of them runs, where something can stand in for the result
@@ -126,13 +127,18 @@ def direct(number, hint, returns, present, about):
     return Wrong(number, hint, returns, present, about, who, turn, salt)
 
 
+def number_of(text):
+    """hash() of a text is another one in every process, and what a test says must not depend on that."""
+    return zlib.crc32(text.encode("utf-8", "replace")) & 0x7fffffff
+
+
 def mark(value, depth):
     """Two calls with the same object and the same arguments get the same wrong answer, any other two do not."""
-    if value is None or isinstance(value, (str, bytes, int, float, complex)):
-        return hash((type(value).__name__, repr(value))) & 0x7fffffff
     if isinstance(value, enum.Enum):
-        return hash(value.name) & 0x7fffffff
-    found = hash(type(value).__name__) & 0x7fffffff
+        return number_of(value.name)
+    if value is None or isinstance(value, (str, bytes, int, float, complex)):
+        return number_of(f"{type(value).__name__} {value!r}")
+    found = number_of(type(value).__name__)
     inner = None
     if depth < 3 and type(value) in (list, tuple) and len(value) < 1000:
         inner = value

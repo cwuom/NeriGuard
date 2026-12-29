@@ -175,16 +175,17 @@ class Called:
         self.files, first, lost = shipped.reached([(path, text_of(path) or "", own) for path, own in words.items()])
         self.lost = [name for name in lost if name.rpartition(".")[2] not in lent]
         self.words = set().union(*words.values()) if words else set()
-        # The values that it reads from objects that it makes, and the classes that it names
-        self.targets, self.values, self.types, self.builds = [], set(), set(), False
+        # {class: the values that it may read from its objects}, those of objects that it makes itself, and the classes that it names
+        self.targets, self.reads, self.values, self.types, self.builds = [], defaultdict(set), set(), set(), False
         for path in self.files:
             source = shipped.source(path)
             built = {one.called for one in source.classes if not HOLDS.search(source.visible[one.first:one.head]) and re.search(rf'\b{re.escape(one.name)}\s*(?:<[^<>()\n]*>)?\(', self.masked)
                      or re.search(r'\bobject\s*$', source.visible[one.first:one.head].rpartition(one.name)[0])}
             private = {one.called for one in source.classes if re.search(r'\bprivate\b', source.visible[one.first:one.head])}
             for slot in source.slots:
-                if slot.name in self.words and slot.kind == "val" and not path.endswith(".py") and (not slot.scope or within(slot.scope, built)) and re.search(rf'\.\s*{re.escape(slot.name)}\b', self.masked):
-                    self.values.add(slot.name)
+                if slot.name in self.words and slot.kind == "val" and not path.endswith(".py") and self.after_a_dot(slot.name):
+                    self.reads[slot.scope.rpartition(".")[2]].add(slot.name)
+                    self.values |= {slot.name} if not slot.scope or within(slot.scope, built) else set()
                 wanted = slot.name in self.words or path in first and OPERATOR.search(source.visible[slot.first:slot.head])
                 if wanted and slot.kind in ("fun", "get") and not within(slot.scope, private):
                     reason = refusal(source, slot)
@@ -192,10 +193,15 @@ class Called:
                         self.targets.append(Target(source, path, slot, reason, there))
             self.builds |= any(re.search(rf'\b{re.escape(one.name)}\s*(?:<[^<>()\n]*>)?\(', masked_like(case.path, case.body)) for one in source.classes)
             self.types |= {one.name for one in source.classes if path in first and one.name in self.words and not HOLDS.search(source.visible[one.first:one.head])}
-            if path.endswith(".py") and built:
-                self.values |= {name for name in re.findall(r'\bself\.(\w+)\s*(?::[^=\n]+)?=(?!=)', source.words) if re.search(rf'\.\s*{name}\b(?!\s*\()', self.masked)}
-            # The properties of a constructor
-            self.values |= {name for one in source.classes if one.called in built for name, *_ in one.parameters if re.search(rf'\.\s*{re.escape(name)}\b', self.masked)}
+            for one in source.classes:
+                # The properties of a constructor, and what a Python class puts into self
+                names = [name for name, *_ in one.parameters] + (re.findall(r'\bself\.(\w+)\s*(?::[^=\n]+)?=(?!=)|^[ \t]+(\w+)[ \t]*:', source.words[one.first:one.end], re.MULTILINE) if path.endswith(".py") else [])
+                found = {name for pair in names for name in (pair if isinstance(pair, tuple) else (pair,)) if name and self.after_a_dot(name)}
+                self.reads[one.name] |= found
+                self.values |= found if one.called in built else set()
+
+    def after_a_dot(self, name):
+        return re.search(rf'\.\s*{re.escape(name)}\b(?!\s*\()', self.masked) is not None
 
     def modest(self, functions, silent, again):
         """Whether the test may be right although the code does nothing: it looks for something that is not there, or that something stays as it was.

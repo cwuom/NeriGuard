@@ -129,3 +129,41 @@ class Shop(unittest.TestCase):
         shared = {f"src/test/java/org/junit/{name}.java": f"package org.junit;\n{text}\n" for name, text in JUNIT.items()}
         before = {"neriguard.toml": SETTINGS, "tool.py": TOOL, ".gitignore": "out/\n", **shared, **{CODE.format(name): text for name, text in code.items()}, **{TEST.format(name): text for name, text in (old or {}).items()}}
         return self.judge(before, {TEST.format(name): text for name, text in tests.items()}, **more)
+
+
+# Runs every function and method named test_... of these files
+PYTHON_TOOL = '''import asyncio, importlib.util, inspect, pathlib, sys, traceback
+from xml.sax.saxutils import quoteattr
+class Skipped(Exception): pass
+sys.path[:0] = ["src", "."]
+said, failed = [], False
+for path in sys.argv[1:]:
+    spec = importlib.util.spec_from_file_location(pathlib.Path(path).stem, str(pathlib.Path(path).resolve()))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    homes = [("", module), *((name, one) for name, one in vars(module).items() if inspect.isclass(one) and name.startswith("Test"))]
+    for scope, home in homes:
+        for name, test in list(vars(home).items()):
+            if not name.startswith("test_"):
+                continue
+            problem, given = "", [home()] if scope else []
+            try:
+                done = test(*given)
+                if inspect.iscoroutine(done):
+                    asyncio.run(done)
+            except BaseException as error:
+                skipped = type(error).__name__ == "Skipped"
+                failed |= not skipped
+                problem = "<skipped/>" if skipped else f"<failure message={quoteattr(repr(error))}/>"
+            said.append(f"<testcase classname={quoteattr('.'.join(filter(None, (path.removesuffix('.py').replace('/', '.'), scope))))} name={quoteattr(name)}>{problem}</testcase>")
+pathlib.Path("out").mkdir(exist_ok=True)
+pathlib.Path("out/report.xml").write_text(f"<testsuite>{''.join(said)}</testsuite>")
+sys.exit(failed)
+'''
+PYTHON_SETTINGS = f'[[verify.runner]]\nkind = "command"\nname = "python"\ncommand = [{json.dumps(sys.executable)}, "tool.py", "{{files}}"]\nreport = "out/report.xml"\n'
+
+
+class PythonShop(Shop):
+    def python(self, code, tests, old=None, **more):
+        """Judge new test files, given as {path: text}, for these files of the code."""
+        return self.judge({"neriguard.toml": PYTHON_SETTINGS, "tool.py": PYTHON_TOOL, ".gitignore": "out/\n__pycache__/\n", **code, **(old or {})}, tests, **more)

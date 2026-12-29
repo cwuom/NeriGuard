@@ -263,7 +263,7 @@ class WrongAnswers:
             or next((f"{answers.targets[number].slot.called} is not a function of its own" for trace in traces for number in trace.missing & set(own)), None) \
             or next((f"nobody knows who called {answers.targets[number].slot.called}" for trace in traces for number in trace.nobody & set(own)), None) \
             or next((f"{lost} is not in this repository" for lost in called.lost), None) \
-            or next((f"what {answers.targets[number].slot.called} gives back has no other value that is safe to use" for number in sorted(unchanged - made)), None)
+            or next((f"what {answers.targets[number].slot.called} gives back has no other value that is safe to use" for number in sorted(unchanged) if number not in made or any(called.reads[kind] for kind in traces[0].types[number])), None)
         if reason:
             self.untried.append((name, reason))
             return
