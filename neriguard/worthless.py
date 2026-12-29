@@ -61,6 +61,7 @@ ANOTHER_THREAD = re.compile(r'\b(?:backgroundScope|GlobalScope)\s*\.\s*(?:launch
 # Something fails the test, or waits, when the code in a callback never ran
 NOTICED = re.compile(r'\b(?:done|latch|\w*Latch|fulfill|expectation\w*|wait|await\w*|join|joinAll|advance\w*|runCurrent|hasAssertions|assertions|confirmation|Waiter|receive|poll|take|get|resolve|semaphore|barrier|error|failure|thrown)\b', re.IGNORECASE)
 MACHINE = re.compile(r'\bSDK_INT\b|\bBuild\.|\bgetenv\b|\bgetArguments\b|\benviron\w*|\w*[eE]nvironment\b|\bprocess\.(?:env|platform)\b|\bsys\.platform\b|#available|\bos\.name\b|\bisAvailable\b|\bhasSystemFeature\b')
+LOOP = re.compile(r'\b(?:for|while|repeat)\b|\.\s*forEach')
 LAZY_STEP = re.compile(r'\.\s*(peek|onEach|map|filter)\s*(?=[({])')
 ENDS_CHAIN = re.compile(r'\.\s*(?:collect\w*|toList|toSet|toMap|to[A-Z]\w*|first\w*|last\w*|single\w*|count|launchIn|forEach\w*|reduce|fold|joinToString|sum\w*|any\w*|all\w*|none\w*|find\w*|iterator|get|test|min\w*|max\w*|awaitAll)\b')
 FLOW = re.compile(r'\bimport\s+kotlinx\.coroutines\.flow\.(?:onEach|map|filter|\*)|\basSequence\s*\(')
@@ -270,7 +271,7 @@ class Judge:
         shadow = self.shadowed(chunks, NAME.findall(body)) if case.path.endswith(".kt") else ""
         if shadow:
             return Problem("test-detached", f"{case.name} calls {shadow}() of the test file instead of the shipped function with this name")
-        vain = in_vain(case, body) or never_runs(case, body, text, {name for one in chunks for name in one.names} | shared)
+        vain = in_vain(case, body) or never_runs(case, body, text, masked, {name for one in chunks for name in one.names} | shared)
         if vain:
             return vain if isinstance(vain, Problem) else Problem("test-empty", f"{case.name} {vain}")
         return self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None) or careless(case, body, masked, visible)
@@ -279,14 +280,21 @@ class Judge:
         """Return the name of an extension in the test file that takes the place of a shipped function."""
         for one in chunks:
             match = EXTENSION.search(one.masked)
-            if match and match[2] in used and match[2] in one.names and match[2] not in PLAIN and self.member(match[1], match[2]):
+            if match and match[2] in used and match[2] in one.names and match[2] not in PLAIN and not re.search(
+                    rf'(?<![\w.]){match[2]}\s*\(|\bthis\s*\.\s*{match[2]}\s*\(|\bgetDeclared', one.masked[match.end():]) and self.member(match[1], match[2]):
                 return match[2]
         return ""
 
     def member(self, owner, name):
-        """Whether a shipped type has a function with this name."""
-        files = {path for path, line in self.repository.lines_with(name) if self.subjects.code(path) and re.search(rf'\bfun\s+{name}\s*\(', line)}
-        return any(re.search(rf'\b(?:class|object|interface)\s+{owner}\b', self.repository.read(self.commit, path) or "") for path in files)
+        """Whether a shipped type has a function with this name that a test can call."""
+        files = {path for path, line in self.repository.lines_with(name) if self.subjects.code(path) and re.search(rf'^(?!.*\bprivate\b).*\bfun\s+{name}\s*\(', line)}
+        for path in files:
+            text = self.repository.read(self.commit, path) or ""
+            start = re.search(rf'^\S*.*\b(?:class|object|interface)\s+{owner}\b', text, re.MULTILINE)
+            # The next line without an indentation ends the type
+            if start and re.search(rf'\bfun\s+{name}\s*\(', re.split(r'\n\}', text[start.start():])[0]):
+                return True
+        return False
 
     def detached(self, case, whole, masked, body, visible, shared, mocking):
         """Return a problem for a test that checks something else than the code of the project."""
@@ -329,7 +337,8 @@ def careless(case, body, masked, visible):
         return Problem("test-empty", f"{case.name} checks nothing when {empty} is empty", False)
     for match in SPY.finditer(masked):
         name = match[1] or match[2]
-        if re.search(rf'\b(?:every|coEvery)\s*\{{\s*{name}\s*\.\s*\w+\s*\(|\b(?:doReturn|doAnswer|doNothing|doThrow)\s*\([^\n]*\)\s*\.\s*`?when`?\s*\(\s*{name}\s*\)', masked):
+        made = re.match(r'[^\n]*?\b([A-Z]\w*)', masked[match.end():] if match[1] else match[0])
+        if made and visible.get(made[1]) == "" and re.search(rf'\b(?:every|coEvery)\s*\{{\s*{name}\s*\.\s*\w+\s*\(|\b(?:doReturn|doAnswer|doNothing|doThrow)\s*\([^\n]*\)\s*\.\s*`?when`?\s*\(\s*{name}\s*\)', masked):
             return Problem("test-detached", f"{case.name} replaces a part of {name}, the object that it checks", False)
     return None
 
@@ -338,8 +347,7 @@ def nothing_there(case, masked):
     """Return the name of a computed list when all checks of a test look at its elements, and nothing says that it has any."""
     checks = [match.start() if hasattr(match, "start") else match[0] for match in outline_checks(case, masked)]
     if case.path.endswith(".py"):
-        found = re.fullmatch(r'\s*(?:[^\n]*\n)*?\s*assert\s+(?:not\s+any|all)\s*\(.*?\bfor\b.*?\bin\s+(\w+)[\w.()]*(?:\s+if\b.*)?\)\s*', masked, re.DOTALL)
-        lists = [found[1]] if found and masked.count("assert") == 1 else []
+        lists = asked_of_all(case)
     elif not checks or len(checks) < case.asserts:
         return ""
     else:
@@ -351,6 +359,23 @@ def nothing_there(case, masked):
     if not said or not re.search(r'\w\s*[({]', said[1]) or re.match(r'\s*(?:listOf|setOf|arrayOf|mapOf|sequenceOf|List\s*\(|\[|\()', said[1]) and not re.search(r'\bfilter|\bif\b', said[1]):
         return ""
     return "" if re.search(rf'\b{name}\s*\.\s*(?:size|count|length|isNotEmpty|isEmpty|first|last|single)\b|\blen\s*\(\s*{name}|\b{name}\s*\[', masked) else name
+
+
+def asked_of_all(case):
+    """Return the names of the lists of which a Python test asks something for every element, when it asks nothing else."""
+    try:
+        tree = ast.parse(textwrap.dedent(case.body))
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return []
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assert):
+            asked = node.test.operand if isinstance(node.test, ast.UnaryOp) else node.test
+            wanted = "any" if asked is not node.test else "all"
+            if not (isinstance(asked, ast.Call) and python_tests.name_of(asked.func) == wanted and asked.args and isinstance(asked.args[0], (ast.GeneratorExp, ast.ListComp))):
+                return []
+            found.append(next((part.id for part in ast.walk(asked.args[0].generators[0].iter) if isinstance(part, ast.Name)), None))
+    return found if len(found) >= case.asserts else []
 
 
 def about_all(masked, offset):
@@ -406,10 +431,13 @@ def compared(case, masked):
             values = []
         else:
             unquoted = [one for one in values if not one[0].strip().startswith(('"', "'"))]
-            if len(values) > 2 and len(unquoted) > 2 and not re.fullmatch(r'\s*[\d.]+(?:e-?\d+)?[fFdD]?\s*', values[2][0]):
+            if len(values) > 2 and len(unquoted) > 2 and not re.fullmatch(r'\s*(?:\w+\s*[:=]\s*)?[\d.]+(?:e-?\d+)?[fFdD]?\s*', values[2][0]):
                 # Nobody can tell the message from the values
                 values = []
-            values = unquoted[:2] if len(values) > 2 and len(unquoted) >= 2 and values[0] not in unquoted else values[:2]
+            elif len(values) > 2 and values[0] not in unquoted:
+                # A message and two values, unless the third one is the message
+                values = values[1:3] if len(unquoted) >= 2 or values[2] in unquoted and values[1] not in unquoted else values[:2]
+            values = values[:2]
         found.append((match.start(), name, values))
     return found
 
@@ -503,11 +531,12 @@ def void(values, masked, case, same_object):
     return ""
 
 
-def never_runs(case, masked, text, helpers):
+def never_runs(case, masked, text, whole, helpers):
     """Return why the checks of a test may never run without anybody noticing, or ""."""
     checks = [match.start() if hasattr(match, "start") else match[0] for match in outline_checks(case, masked)]
     if case.asserts and not case.sure and not case.throws and not (case.path.endswith(".go")):
-        return "checks something only when a condition holds"
+        # Whoever starts the test may choose the part that runs, and in a loop the condition may hold for some of the values
+        return Problem("test-empty", f"{case.name} checks something only when a condition holds", not MACHINE.search(whole) and not LOOP.search(whole))
     if not checks:
         return ""
     assumed = [value for match in jvm.ASSUME.finditer(masked) for value, _ in arguments(masked, case.body, match.end() - 1)[0]]
@@ -529,11 +558,20 @@ def never_runs(case, masked, text, helpers):
 
 def first_leaving(masked):
     """Return (where a test first leaves without a word, whether it asks the machine before that)."""
-    for match in re.finditer(r'\breturn(?:@(\w+))?(?!\s*[\w("\[])', masked):
+    for match in re.finditer(r'\breturn(?:@(\w+)|(?![\w@]))(?![ \t]*[\w("\[])', masked):
         # return@forEach goes on with the next one
         if not match[1] or re.match(rf'\s*=\s*(?:\w+\s*\.\s*)*{match[1]}\b', masked):
-            return match.start(), MACHINE.search(masked[max(0, masked.rfind("\n", 0, max(0, masked.rfind("\n", 0, match.start())))):match.start()]) is not None
+            return match.start(), asks_machine(masked, match.start())
     return -1, False
+
+
+def asks_machine(masked, offset):
+    """Whether the lines right in front of an offset depend on the machine or on how the tests were started."""
+    known = set()
+    for _ in range(3):
+        known |= {match[1] for match in re.finditer(r'\b(\w+)\s*(?::[^=\n]+)?=(?!=)([^\n]*)', masked[:offset]) if MACHINE.search(match[2]) or known & set(NAME.findall(match[2]))}
+    lines = masked[:offset].rsplit("\n", 3)[-3:]
+    return MACHINE.search("\n".join(lines[-2:])) is not None or bool(known & set(NAME.findall("\n".join(lines))))
 
 
 def holding(masked, offset, helpers):

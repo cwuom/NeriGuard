@@ -31,6 +31,7 @@ SWIFT_EQUALITY = re.compile(r'\bstatic\s+func\s+==\s*\(')
 SWIFT_MEMBER = re.compile(r'^[ \t]*(?:(?:public|internal|private|fileprivate|private\(set\)|public\s+private\(set\))\s+)*(?:let|var)\s+(\w+)\s*(?::[^{=\n]+)?(?:=[^{\n]+)?$', re.MULTILINE)
 ASSERTED = re.compile(r'^\s*assert\b(?!\w)')
 REFUSED = re.compile(r'\bthrow\b|\braise\b|\brequire(?:NotNull)?\s*[({]|\bcheck(?:NotNull)?\s*[({]')
+REFUSES = re.compile(r'\b(?:require|check|precondition|guard|throw|raise)\b')
 DECLARED = {
     ".kt": re.compile(r'^[ \t]*(?:(?:public|internal|protected|private|suspend|inline|tailrec|infix)\s+)*fun\s+(?:<[^>]*>\s*)?(?:[\w<>?,. ]+\.)?(\w+)\s*\(', re.MULTILINE),
     ".java": re.compile(r'^[ \t]+(?:(?:public|protected|private|static|final|synchronized)\s+)+(?:<[^>]*>\s*)?[\w<>\[\],.? ]+?\s+(\w+)\s*\([^;]*?\)[^;{]*\{', re.MULTILINE),
@@ -108,9 +109,12 @@ def fitted(repository, config):
                 # In a comment or a text nothing is compared
                 if not shown[place][match.start():match.end()].strip("_ ") or "=" in match[0] and "=" not in shown[place][match.start():match.end()]:
                     continue
+                if REFUSES.search(shown[place]):
+                    # Whoever refuses everything else asks for the mark of a format
+                    continue
                 if telling(value, lines[place].replace(value, "")) or beside_a_range(match[0], shown[place]):
                     samples.append((new, place, value))
-        found += debug_only(new, text, masked, added) + narrower(new, text, masked, added, tested) + asserted(repository, old, new, lines, shown, added)
+        found += debug_only(new, text, masked, added) + narrower(repository, config, new, text, masked, added, tested) + asserted(repository, old, new, lines, shown, added)
         unused += fresh_functions(repository, old, new, masked, shown, added)
     asked = set(re.findall(r'\w+', tested))
     unused = [one for one in unused if one[2] in asked]
@@ -136,7 +140,7 @@ def debug_only(path, text, masked, added):
     found = []
     if path.endswith(".swift"):
         for match in DEBUG_BLOCK.finditer(text):
-            ours, others = (re.sub(r'//.*', "", part or "").strip() for part in (match[2], match[4]))
+            ours, others = (re.sub(r'//.*', "", part or "").strip() for part in (match[2], match[4] if match[3] == "else" else ""))
             if ours and others and not SPEAKS.search(ours) and text.count("\n", 0, match.start()) + ours.startswith("#") in added:
                 found.append((match.start(), True))
     else:
@@ -151,7 +155,9 @@ def debug_only(path, text, masked, added):
             if not other or SPEAKS.search(masked[first:last]):
                 continue
             alternative = masked[slice(*branch(masked, other.end()))]
-            if not SPEAKS.search(alternative) and alternative.strip(" {}\n"):
+            # Two texts or two addresses are no logic
+            named = [re.fullmatch(r'[\s{]*[\w.]*[\s})]*', part) for part in (masked[first:last], alternative)]
+            if not SPEAKS.search(alternative) and alternative.strip(" {}\n") and not (all(named) and re.search(r'\bR\s*\.', alternative)):
                 found.append((match.start(), True))
     return [Finding("fitted-code", path, text.count("\n", 0, offset) + 1, "the debug build, which the tests run, does something else than the release build", decide) for offset, decide in found]
 
@@ -167,17 +173,20 @@ def branch(masked, start):
     return start, end
 
 
-def narrower(path, text, masked, added, tested):
+def narrower(repository, config, path, text, masked, added, tested):
     """An equality of its own that leaves out members makes every comparison of whole objects in the tests blind for them."""
     found = []
 
     def compare(offset, name, members, body):
         left = [one for one in members if not re.search(rf'\b{re.escape(one)}\b', body)]
-        if left and text.count("\n", 0, offset) in added:
+        # Whether it is the same object says nothing about members
+        if left and not re.search(r'={3}', body) and text.count("\n", 0, offset) in added:
             found.append(Finding("fitted-code", path, text.count("\n", 0, offset) + 1,
                                  f"{name} now counts as equal although {', '.join(left[:3])} differ{'s' if len(left) == 1 else ''}, so comparing whole objects no longer shows that",
                                  # Tests that ask for these members by name do not need the comparison
-                                 not all(re.search(rf'\.\s*{re.escape(one)}\b', tested) for one in left)))
+                                 # A Swift type that no test names is only comparable to tell when a view has to be drawn again
+                                 not all(re.search(rf'\.\s*{re.escape(one)}\b', tested) for one in left)
+                                 and (not path.endswith(".swift") or any(config.is_test(other) for other, _ in repository.lines_with(name)))))
 
     if path.endswith(JVM):
         pairs = match_braces(masked)

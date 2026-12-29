@@ -1,5 +1,6 @@
 """See how exactly the tests of a file compare: whether a change accepts a larger difference, or no longer cares about the order."""
 
+from difflib import SequenceMatcher
 import re
 
 from .findings import Finding
@@ -9,6 +10,10 @@ NUMBER = r'(?P<value>\d[\d_]*(?:\.\d+)?(?:[eE][-+]?\d+)?)[fFdD]?'
 # How far a result may be off, in the words of the test libraries
 WITHIN = re.compile(rf'(?:\b(?:accuracy|delta|abs|rel|tolerance|epsilon|abs_tol|rel_tol)\s*[:=]\s*|\b(?:isWithin|within|offset|withPercentage|plusOrMinus)\s*\(\s*)-?{NUMBER}')
 PLACES = re.compile(r'\bplaces\s*=\s*(\d+)|\btoBeCloseTo\s*\([^()]*(?:\([^()]*\)[^()]*)*,\s*(\d+)\s*\)')
+# The same comparison without any tolerance
+EXACT = re.compile(r'\bassert\b[^=\n]*==|\btoBe\s*\(|\btoEqual\s*\(|\bisEqualTo\s*\(|\bshouldBe\b')
+APPROXIMATE = re.compile(r'\b(?:pytest\s*\.\s*)?approx\b|\b(?:math\s*\.\s*)?isclose\b')
+CONVERTED = re.compile(r'\.\s*to(?:Double|Float|Int|Long)\s*\(\s*\)')
 LAST = re.compile(rf'^\s*-?{NUMBER}\s*$')
 COMPARING = re.compile(r'\b(?P<name>assertEquals|assertNotEquals|assertArrayEquals|InDelta|InEpsilon|assertAlmostEqual\w*)\s*(?=\()')
 # Compares what is in two lists and not where
@@ -20,16 +25,37 @@ ABOUT_ORDER = re.compile(r'order|sort|rank|first|last|before|after|newest|oldest
 
 
 def tolerances(text, masked, arguments):
-    """Return the largest difference that a test accepts, 0 when it wants exact results."""
-    found = [float(match["value"].replace("_", "")) for match in WITHIN.finditer(masked)]
-    found += [0.5 * 10 ** -int(one or other) for one, other in PLACES.findall(masked)]
+    """Return [(the check without its tolerance, the difference that it accepts)], with 0 for a check that wants exact results."""
+    found, covered = [], []
     for match in COMPARING.finditer(masked):
-        values = [shown for shown, _ in arguments(masked, text, match.end())[0]]
-        # assertEquals("message", expected, actual) has three values as well
-        tail = LAST.match(values[-1]) if len(values) >= (4 if match["name"].startswith("In") else 3) else None
-        if tail and not any(value.strip().startswith(('"', "'")) for value in values) and "Almost" not in match["name"]:
-            found.append(float(tail["value"].replace("_", "")))
-    return max(found, default=0.0)
+        values, end = arguments(masked, text, match.end())
+        covered.append((match.start(), end))
+        written = [said.strip() for _, said in values if not said.strip().startswith(('"', "'"))]
+        tail = LAST.match(written[-1]) if len(written) >= (4 if match["name"].startswith("In") else 3) and "Almost" not in match["name"] else None
+        near = WITHIN.search(masked, match.end(), end) or PLACES.search(masked, match.end(), end)
+        found.append(("\0".join(written[:2]), float(tail["value"].replace("_", "")) if tail else accepted(near)))
+    for match in [*WITHIN.finditer(masked), *PLACES.finditer(masked), *EXACT.finditer(masked)]:
+        if not any(first <= match.start() < last for first, last in covered):
+            start, end = masked.rfind("\n", 0, match.start()) + 1, masked.find("\n", match.end())
+            line = text[start:end if end >= 0 else len(text)]
+            loose = match.re is not EXACT
+            # The same line may hold a tolerance, and that is what counts
+            if loose or not (WITHIN.search(line) or PLACES.search(line)):
+                found.append((APPROXIMATE.sub("", PLACES.sub("", WITHIN.sub("", line))).strip(), accepted(match) if loose else 0.0))
+    return found
+
+
+def accepted(match):
+    """Return the difference that is written in a match of WITHIN or PLACES."""
+    if not match:
+        return 0.0
+    return float(match["value"].replace("_", "")) if match.re is WITHIN else 0.5 * 10 ** -int(match[1] or match[2])
+
+
+def alike(one, other):
+    """Whether two checks compare the same thing."""
+    sides = [{part for part in CONVERTED.sub("", check).split("\0") if re.search(r'[A-Za-z]\w*\s*[.(]', part)} for check in (one, other)]
+    return bool(sides[0] & sides[1]) or SequenceMatcher(None, one, other, autojunk=False).ratio() >= 0.75
 
 
 def in_any_order(text, masked, arguments):
@@ -50,13 +76,15 @@ def looser(old, new, whole):
     """
     was, now = whole(old), whole(new)
     found = []
-    before, after = tolerances(*was), tolerances(*now)
-    if after > max(before * 1.5, 1e-9):
-        said = f"{new.name} accepts a difference of {after:g} now" + (f", {before:g} before" if before else ", none before")
-        # Rounding of floating point numbers is no difference that anybody asked for
-        found.append(Finding("test-weaker", new.path, new.line, said, bool(before) and after >= 1e-4 or after >= 0.02))
-    more, fewer = in_any_order(*now) - in_any_order(*was), old.exact - new.exact
-    if more > 0 and new.checks <= old.checks:
+    before = tolerances(*was)
+    for check, after in tolerances(*now):
+        same = [accepts for other, accepts in before if alike(other, check)] if after else []
+        if same and after > max(max(same) * 1.5, 1e-9):
+            said = f"{new.name} accepts a difference of {after:g} now, {f'{max(same):g}' if max(same) else 'none'} before"
+            # Rounding of floating point numbers is no difference that anybody asked for
+            found.append(Finding("test-weaker", new.path, new.line, said, bool(max(same)) and after >= 1e-4 or after >= 0.02))
+            break
+    if in_any_order(*now) > in_any_order(*was) and new.checks <= old.checks:
         found.append(Finding("test-weaker", new.path, new.line, f"{new.name} no longer checks the order"))
     return found
 

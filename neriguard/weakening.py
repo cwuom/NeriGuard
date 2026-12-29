@@ -190,7 +190,7 @@ def replacement(case, deleted, added, repository):
         return False
     subject = {word for word in words(case.body) if len(word) > 3}
     # The input of a table stands in front of the test, or somewhere else in the file
-    fresh = "\n".join(line for path in sorted(paths) for line in new_lines(repository, path))
+    fresh = "\n".join([line for path in sorted(paths) for line in new_lines(repository, path)] + [f"{other.head}\n{other.body}" for other in ours])
     share = len(subject & set(words(fresh))) / max(1, len(subject))
     keys, values = set(KEY.findall(case.body)), set(LITERAL.findall(case.body))
     kept = set(LITERAL.findall(fresh))
