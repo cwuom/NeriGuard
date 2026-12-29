@@ -11,8 +11,9 @@ from .source import FUN, IDENTIFIER, SCOPE, declaration, find_body, mask, match_
 
 TEST = re.compile(r'@(?:org\.junit\.(?:jupiter\.api\.)?)?(?:Test|ParameterizedTest|RepeatedTest|TestFactory)\b')
 SWITCHED_OFF = re.compile(r'@(?:org\.junit\.(?:jupiter\.api\.)?(?:condition\.)?)?(Ignore\w*|Disabled\w*|(?:Enabled|DisabledIn|EnabledIn)(?:If|On|For|Native)\w*)\b')
+# Room's runMigrationsAndValidate compares the tables with the exported schema by itself
 CHECK = re.compile(
-    r'\b(?:assert\w*|coVerify\w*|verify\w*|confirmVerified|expect\w*|fail|throw\s+AssertionError|check|checkNotNull|require|requireNotNull)'
+    r'\b(?:assert\w*|coVerify\w*|verify\w*|confirmVerified|expect\w*|fail|throw\s+AssertionError|check|checkNotNull|require|requireNotNull|runMigrationsAndValidate)'
     r'\s*(?:<[^>()]*>)?\s*[({]|(?<=[\w)\]}"] )should(?:Be|NotBe|Throw|Contain|Have|Match|Start|End)\w*\b'
 )
 # These fail the test wherever they stand

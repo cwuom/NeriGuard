@@ -28,6 +28,14 @@ class AuditTest(unittest.TestCase):
                 self.assertEqual(3, count)
                 self.assertEqual([("test-empty", KOTLIN_TEST, True)], [(one.rule, one.path, one.decide) for one in findings])
 
+    def test_a_migration_that_room_validates_is_checked(self):
+        call = 'helper.runMigrationsAndValidate("shop.db", 2, true, MIGRATION_1_2)'
+        for said, expected in ((call, []), (call.replace("AndValidate", ""), ["test-empty"])):
+            with self.subTest(said):
+                repo = Repo({**BASE, "app/src/main/java/shop/Migrations.kt": "package shop\n\nval MIGRATION_1_2 = object : Migration(1, 2) {}\n", KOTLIN_TEST: HEAD + f"class CartTest {{\n    @Test\n    fun migrates() {{\n        {said}\n    }}\n}}\n"}, {})
+                self.addCleanup(repo.directory.cleanup)
+                self.assertEqual(expected, [one.rule for one in audit.audit(repo.root, repo.base, jobs=1)[1]])
+
     def test_rust_tests_beside_the_code_are_looked_at_as_well(self):
         code = "pub fn price() -> u32 {\n    3\n}\n"
         beside = "\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn costs() {\n        assert_eq!(price(), 3);\n    }\n\n    #[test]\n    fn nothing() {\n        assert_eq!(3, 3);\n    }\n}\n"
