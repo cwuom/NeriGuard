@@ -19,7 +19,8 @@ STEPS, FILES, FUNCTIONS = 3, 30, 80
 PACKAGE = re.compile(r'^[ \t]*package\s+([\w.`]+)', re.MULTILINE)
 IMPORT = re.compile(r'^[ \t]*import\s+(?:static\s+)?([\w.`]+(?:\.\*)?)(?:\s+as\s+(\w+))?', re.MULTILINE)
 DECLARED = re.compile(r'^[^\n"]*?\b(?:class|interface|object|record|enum(?!\s+class\b))\s+(\w+)|^(?:(?:public|internal|private|suspend|inline|infix|operator|tailrec|const|lateinit|actual|expect|@[\w.]+(?:\([^()\n]*\))?)\s+)*'
-                      r'(?:fun|val|var)\s+(?:<[^>\n]*>\s*)?(?:[\w<>?, .*]+\.)?(\w+)', re.MULTILINE)
+                      r'(?:fun|val|var|typealias)\s+(?:<[^>\n]*>\s*)?(?:[\w<>?, .*]+\.)?(\w+)', re.MULTILINE)
+ALIAS = re.compile(r'\btypealias\s+(\w+)[^=\n]*=\s*([^\n]+)')
 # These make classes that no source shows
 GENERATED = {"R", "BuildConfig"}
 # a[1], a + b, a in b, val (a, b) = c: the name of the function does not stand there
@@ -159,6 +160,7 @@ class Shipped:
                 # What a function gives back, what a property is, and what a class is made of or extends
                 headers = [source.visible[one.first:one.start] for one in source.classes] + [source.visible[(one.whole or (one.first,))[0]:one.start] for one in source.slots if one.name in words]
                 headers += [source.visible[one.start:one.end][:300] for one in source.slots if one.kind == "val" and one.name in words]
+                headers += [behind for name, behind in ALIAS.findall(source.visible) if name in words]
                 further += self.visible(source.text, set(NAME.findall(" ".join(headers))), self.package_of(path))[0]
             waiting = [one for one in dict.fromkeys(further) if one not in files]
             files += waiting
@@ -180,9 +182,13 @@ class Called:
         self.words = set().union(*words.values()) if words else set()
         # {class: the values that it may read from its objects}, those of objects that it makes itself, and the classes that it names
         self.targets, self.reads, self.values, self.types, self.builds = [], defaultdict(set), set(), set(), False
+        self.aliases = defaultdict(set)
+        for path in self.files:
+            for name, behind in ALIAS.findall(shipped.source(path).visible) if path.endswith(".kt") else ():
+                self.aliases[re.split(r'[<\s]', behind)[0].rpartition(".")[2]].add(name)
         for path in self.files:
             source = shipped.source(path)
-            built = {one.called for one in source.classes if not HOLDS.search(source.visible[one.first:one.head]) and re.search(rf'\b{re.escape(one.name)}\s*(?:<[^<>()\n]*>)?\(', self.masked)
+            built = {one.called for one in source.classes if not HOLDS.search(source.visible[one.first:one.head]) and re.search(rf'\b{self.spelled(one.name)}\s*(?:<[^<>()\n]*>)?\(', self.masked)
                      or re.search(r'\bobject\s*$', source.visible[one.first:one.head].rpartition(one.name)[0])}
             private = {one.called for one in source.classes if re.search(r'\bprivate\b', source.visible[one.first:one.head])}
             for slot in source.slots:
@@ -194,7 +200,7 @@ class Called:
                     reason = refusal(source, slot)
                     if reason not in ("is private", "belongs to the language", "has no inside", "has a header that this check cannot read"):
                         self.targets.append(Target(source, path, slot, reason, there))
-            self.builds |= any(re.search(rf'\b{re.escape(one.name)}\s*(?:<[^<>()\n]*>)?\(', masked_like(case.path, case.body)) for one in source.classes)
+            self.builds |= any(re.search(rf'\b{self.spelled(one.name)}\s*(?:<[^<>()\n]*>)?\(', masked_like(case.path, case.body)) for one in source.classes)
             self.types |= {one.name for one in source.classes if path in first and one.name in self.words and not HOLDS.search(source.visible[one.first:one.head])}
             for one in source.classes:
                 # The properties of a constructor, and what a Python class puts into self
@@ -202,6 +208,10 @@ class Called:
                 found = {name for pair in names for name in (pair if isinstance(pair, tuple) else (pair,)) if name and self.after_a_dot(name)}
                 self.reads[one.name] |= found
                 self.values |= found if one.called in built else set()
+
+    def spelled(self, name):
+        """Return a pattern for a class under any name that it has."""
+        return f"(?:{'|'.join(map(re.escape, sorted({name, *self.aliases.get(name, ())})))})"
 
     def after_a_dot(self, name):
         return re.search(rf'\.\s*{re.escape(name)}\b(?!\s*\()', self.masked) is not None
@@ -223,7 +233,7 @@ class Called:
                 # The test has a function of its own for the same kind of object, and that one goes first
                 return re.search(rf'\bfun\s+(?:<[^>\n]*>\s*)?{re.escape(header["receiver"].strip())}\s*{name}\s*\(', self.masked) is not None
             return re.search(rf'(?<![\w.]){name}\s*[({{]', self.masked) is not None
-        owner = re.escape(slot.scope.removesuffix(".Companion").rpartition(".")[2])
+        owner = self.spelled(slot.scope.removesuffix(".Companion").rpartition(".")[2])
         if re.search(rf'\b{owner}\s*(?:\([^()\n]*\)\s*)?\.\s*{name}\b', self.masked):
             return True
         holders = re.findall(rf'\b(\w+)\s*(?::\s*{owner}\b|(?::[^=\n]*)?=\s*(?:(?:new\s+)?{owner}\s*\(|{DOUBLE}{owner}\b))|\b{owner}\s+(\w+)\s*[=;]', self.masked)

@@ -59,6 +59,10 @@ class CalledTest(unittest.TestCase):
         self.assertEqual(["com.acme.shop.gone.Gone"], asked("Gone(Cart().items())", imports="import com.acme.shop.gone.Gone\n", files=files).lost)
         self.assertEqual([], asked("Cart().items()", imports="import kotlin.math.max\nimport org.junit.Assert.*\n").lost)
 
+    def test_another_name_for_a_class(self):
+        files = {**FILES, "src/main/kotlin/shop/names/Names.kt": "package shop.names\nimport shop.cart.Cart\ninternal typealias Basket = Cart\n"}
+        self.assertEqual(["Cart.items"], names(asked("Basket().items()", files={path: text for path, text in files.items()}, imports="import shop.names.Basket\n")))
+
     def test_the_values_that_it_reads(self):
         for body, values in (("Cart().size", {"size"}), ("Cart(4).limit", {"limit"}), ('Item("a").name', set()), ("val size = 3; println(size)", set())):
             with self.subTest(body):
