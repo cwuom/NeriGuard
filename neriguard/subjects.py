@@ -9,7 +9,7 @@ import zlib
 
 from . import rust
 from .config import CODE
-from .gitrepo import run_git
+from .gitrepo import GitError, run_git
 from .outline import SCRIPT, suffix
 
 
@@ -67,10 +67,18 @@ def through_files(repository, commit, asked, endings, search):
 
 def grep(repository, commit, expression, endings):
     """Return [(path, line)] of the lines in files with these endings that match an extended regular expression."""
+    ask = ("grep", "--threads=4", "-z", "-I")
+
     def search(names):
         paths = [f":(top)*{ending}" for ending in endings] if names is None else [f":(top,literal){path}" for path in names]
         found = {}
-        for line in run_git(repository.root, "grep", "--threads=4", "-z", "-I", "-E", "-e", expression, commit, "--", *paths, nothing=1).split("\n"):
+        try:
+            # Ten times faster than -E on a Mac
+            lines = run_git(repository.root, *ask, "-P", "-e", expression, commit, "--", *paths, nothing=1)
+        except GitError:
+            # This git was built without Perl's expressions, or a line is too long for them
+            lines = run_git(repository.root, *ask, "-E", "-e", expression, commit, "--", *paths, nothing=1)
+        for line in lines.split("\n"):
             name, separator, text = line.partition("\0")
             if separator:
                 found.setdefault(name.partition(":")[2], []).append(text)

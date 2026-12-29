@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+import weakref
 
 from . import rust
 
@@ -10,6 +11,8 @@ from . import rust
 READ = re.compile(r'\.(?:kts?|java|swift|cpp|cc|cxx|c|h|hpp|m|mm|go|rs|py|[cm]?[jt]sx?|vue|svelte|rb|php|cs|scala|dart|xml|json|ya?ml|toml|gradle|properties|cfg|ini|sh|bash|mk|snap|ambr)$|'
                   r'(?:^|/)(?:Makefile|GNUmakefile|Justfile|justfile|\.coveragerc|\.eslintrc|\.eslintignore|\.nycrc|tox\.ini)$')
 LARGEST = 5_000_000
+# So many files are asked for at once; for fewer it is faster to ask a git process that stays
+MANY = 20
 
 
 class GitError(RuntimeError):
@@ -33,13 +36,56 @@ def merge_base(root, base, head):
     return run_git(root, "merge-base", commit_of(root, base), commit_of(root, head)).strip()
 
 
+def answer(line):
+    """Return (whether git found a file, its size or None) for a line of git cat-file --batch."""
+    said = line.rsplit(b" ", 2)
+    return said[-2:-1] == [b"blob"], int(said[-1]) if said[-1].isdigit() else None
+
+
+def readable(data):
+    # Some editors put a byte order mark in front, which no parser wants to see
+    return data.decode("utf-8", "replace").removeprefix("\ufeff")
+
+
+class Reader:
+    """A git process that gives out one file after the other. The rules often ask for a single file, and starting git takes longer than reading it."""
+
+    def __init__(self, root):
+        self.process = subprocess.Popen(["git", "-C", str(root), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        weakref.finalize(self, Reader.end, self.process)
+
+    @staticmethod
+    def end(process):
+        # git ends by itself when nobody can ask any more
+        process.stdin.close()
+        process.stdout.close()
+        process.wait()
+
+    def file(self, commit, path):
+        try:
+            self.process.stdin.write(f"{commit}:{path}\n".encode())
+            self.process.stdin.flush()
+        except OSError as problem:
+            raise GitError(f"git cat-file: {problem}") from problem
+        line = self.process.stdout.readline()
+        if not line.endswith(b"\n"):
+            raise GitError("git cat-file ended early")
+        is_file, size = answer(line[:-1])
+        if size is None:
+            return None
+        data = self.process.stdout.read(size + 1)
+        if len(data) != size + 1:
+            raise GitError("git cat-file ended early")
+        return readable(data[:-1]) if is_file and size <= LARGEST else None
+
+
 class Repository:
     """The changes between two commits, and the text of any file in either."""
 
     def __init__(self, root, base, head, more=lambda path: False, mixed=lambda path: False):
         """more tells which files to read besides the known kinds of text, and mixed which ones to give out as two, because their tests stand in them (see rust.py)."""
         self.root, self.base, self.head, self.more, self.mixed = root, commit_of(root, base), commit_of(root, head), more, mixed
-        self.cache, self.trees, self.known, self.split, self.mentions, self.places = {}, {}, {}, {}, {}, {}
+        self.cache, self.trees, self.known, self.split, self.mentions, self.places, self.reader = {}, {}, {}, {}, {}, {}, None
         raw = self.git("diff", "--no-ext-diff", "--no-textconv", "--name-status", "-M", "-z", self.base, self.head).split("\0")
         # (path before, path after); one of them is None for an added or deleted file
         self.changes, index = [], 0
@@ -71,21 +117,18 @@ class Repository:
         # Requests are separated by lines: a file name with a line break would shift everything after it
         if any("\n" in path for _, path in wanted):
             raise GitError("a changed file has a line break in its name")
+        if len(wanted) < MANY:
+            self.reader = self.reader or Reader(self.root)
+            self.cache.update((key, self.reader.file(*key)) for key in wanted)
+            return
         output = run_git(self.root, "cat-file", "--batch", text=False, input="".join(f"{commit}:{path}\n" for commit, path in wanted).encode())
         position = 0
         for key in wanted:
             end = output.index(b"\n", position)
-            header = output[position:end].rsplit(b" ", 2)
+            is_file, size = answer(output[position:end])
             position = end + 1
-            if header[-1] == b"missing" or header[-2:-1] != [b"blob"]:
-                self.cache[key] = None
-                if header[-1].isdigit():
-                    position += int(header[-1]) + 1
-                continue
-            size = int(header[-1])
-            # Some editors put a byte order mark in front, which no parser wants to see
-            self.cache[key] = output[position:position + size].decode("utf-8", "replace").removeprefix("\ufeff") if size <= LARGEST else None
-            position += size + 1
+            self.cache[key] = readable(output[position:position + size]) if is_file and size <= LARGEST else None
+            position += size + 1 if size is not None else 0
 
     def read(self, commit, path):
         """Return the text of a file in a commit, or None when it is not there."""
@@ -190,8 +233,22 @@ class Repository:
                     self.mentions[word].append((path, line))
 
     def search(self, words):
+        words = sorted(words)
+        found = {}
+        # Perl's expressions have a largest size, and without them a long list takes minutes
+        for start in range(0, len(words), 200):
+            found.update(((path, number), text) for path, number, text in self.lines(words[start:start + 200]))
+        found = [(*place, text) for place, text in (sorted(found.items()) if len(words) > 200 else found.items())]
+        mixed = {path for path, _, _ in found if self.mixed(path)}
+        self.load([(self.head, path) for path in mixed])
+        # A line that only the tests have is blank in the code
+        shipped = {path: self.halves(self.head, path)[0].split("\n") for path in mixed if self.cache[(self.head, path)]}
+        return [(rust.tests_of(path) if path in shipped and not shipped[path][number - 1].strip() else path, text) for path, number, text in found]
+
+    def lines(self, words):
+        """Return [(path, line number, line)] of the new commit for one search."""
         # One expression for all words: git goes through a file once per pattern
-        expression = "|".join(re.sub(r'([][\\.^$*+?(){}|])', r'\\\1', word) for word in sorted(words))
+        expression = "|".join(re.sub(r'([][\\.^$*+?(){}|])', r'\\\1', word) for word in words)
         try:
             # A hundred times faster for a long list
             lines = run_git(self.root, "grep", "-nzP", "-I", "-e", f"(?<![A-Za-z0-9_])(?:{expression})(?![A-Za-z0-9_])", self.head, nothing=1)
@@ -204,8 +261,4 @@ class Repository:
             number, separator, text = rest.partition("\0")
             if separator:
                 found.append((name.partition(":")[2], int(number), text))
-        mixed = {path for path, _, _ in found if self.mixed(path)}
-        self.load([(self.head, path) for path in mixed])
-        # A line that only the tests have is blank in the code
-        shipped = {path: self.halves(self.head, path)[0].split("\n") for path in mixed if self.cache[(self.head, path)]}
-        return [(rust.tests_of(path) if path in shipped and not shipped[path][number - 1].strip() else path, text) for path, number, text in found]
+        return found

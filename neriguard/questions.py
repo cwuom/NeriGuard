@@ -5,7 +5,7 @@ assertFalse(a == b), expect(a).not.toBe(b), if a == b { t.Fatal() } and assert a
 
 from bisect import bisect_right
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cached_property, lru_cache
 import re
 
 from . import jvm, outline, python_tests
@@ -73,6 +73,12 @@ class Frame:
     span: tuple = (0, 0)
 
 
+@lru_cache(maxsize=64)
+def scene_of(path, file):
+    """All tests of a file have the same text around them."""
+    return Scene(path, file)
+
+
 class Scene:
     """One test, read with braces in every language."""
 
@@ -116,7 +122,7 @@ class Scene:
         if not self.file:
             return {}
         # With braces a file of Python has its fields in functions, where they are written with self in front
-        whole = Scene(self.path, self.file)
+        whole = scene_of(self.path, self.file)
         words = set(re.findall(r'\w+', self.masked)) - set(self.assigned)
         # Another function of the test class may write to a field; an object of the code stays the same object
         made = lambda value: value and value[0] == "call" and called(value) not in {*LISTS, *EMPTY_LISTS, "ArrayList", "HashMap", "HashSet", "LinkedList", "Vec", "Map"}

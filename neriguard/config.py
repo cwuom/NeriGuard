@@ -94,6 +94,14 @@ class Config:
     wrong_answers: int = 600
     fix: re.Pattern = re.compile(FIX, re.IGNORECASE)
     refactor: re.Pattern = re.compile(REFACTOR, re.IGNORECASE)
+    # {(question, path): answer}: the rules ask the same about a file for every line that mentions a name
+    answers: dict = field(default_factory=dict, init=False, compare=False, repr=False)
+
+    def once(self, question, path):
+        key = question.__name__, path
+        if key not in self.answers:
+            self.answers[key] = question(path)
+        return self.answers[key]
 
     def ignored(self, path):
         return any(matches(file_of(path), pattern) for pattern in self.ignore)
@@ -103,6 +111,9 @@ class Config:
         return path.endswith(".rs") and not self.is_test(path)
 
     def is_test(self, path):
+        return self.once(self.tests_something, path)
+
+    def tests_something(self, path):
         if self.ignored(path):
             return False
         return file_of(path) != path or (any(matches(path, one) for one in self.tests) if self.tests else TESTS.search(path) is not None)
@@ -118,6 +129,9 @@ class Config:
 
     def is_product(self, path):
         """Whether a file is part of what the project ships, as opposed to tests, tools and build code."""
+        return self.once(self.ships, path)
+
+    def ships(self, path):
         if self.is_test(path) or self.ignored(path) or any(matches(path, one) for one in self.build_code):
             return False
         return any(matches(path, one) for one in self.product) if self.product else bool(CODE.search(path)) and not NOT_SHIPPED.search(path)
