@@ -1,0 +1,100 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "3c0ee260f0ab2d1c2d2bc34e1c72d5b763edb1eb",
+ "head": "dd2fb7d95c7c1e0fc3d1a798c172a8048f73a17b",
+ "title": "fix(mod): start a mod again right after its script process died",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T03:59:24+00:00",
+ "seconds": 199.9,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.mod.runtime.ModRuntimeTest.lateNewsOfADeadProcessLeavesTheNextOneAlone: java.lang.AssertionError: still the same one expected:<2> but was:<3>",
+    "moe.ouom.neriplayer.mod.runtime.ModRuntimeTest.aFailedConnectionDoesNotTakeTheNextOneWithIt: java.lang.AssertionError: still the same one expected:<1> but was:<2>",
+    "moe.ouom.neriplayer.mod.runtime.ModRuntimeTest.whoeverHearsThatTheProcessDiedIsAnsweredByTheNextOne: moe.ouom.neriplayer.mod.runtime.ModStoppedException: mod is not running"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":mod:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.mod.runtime.ModRuntimeTest"
+   ],
+   "exit_code": 1,
+   "seconds": 190.0,
+   "passed": 12,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1288/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":mod:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.mod.runtime.ModRuntimeTest"
+   ],
+   "exit_code": 0,
+   "seconds": 5.6,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1288/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":mod:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.mod.runtime.ModRuntimeTest"
+   ],
+   "exit_code": 0,
+   "seconds": 4.0,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1288/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

@@ -1,0 +1,211 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "0a7d8ce67123f07c1989f485ac6f86a7ade0f52e",
+ "head": "ad0f05cc03c9fdb57112eb391d071438eb80e99c",
+ "title": "fix(startup): stop showing the download database upgrade on every start",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T04:04:41+00:00",
+ "seconds": 505.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.download.ManagedLibraryProcessingStateTest.a legacy upgrade that never handled a row is not resumed: java.lang.AssertionError: expected:<Idle> but was:<WaitingForRetry(operationId=legacy-upgrade, reason=LEGACY_DATABASE_UPGRADE, phase=UPGRADING_DATABASE, processed=null, total=null, currentItem=null)>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/LegacyDownloadUpgradeStateTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/legacy/LegacyDownloadIndexRebuildTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/legacy/LegacyDownloadRebuildBudgetTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/legacy/LegacyDownloadRebuildBudgetTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.download.storage.migration.ManagedDownloadMigrationWorkerRecoveryTest.only the sole current terminal worker can dismiss a restored directory wait: java.lang.AssertionError: expected:<WaitingForRetry(operationId=previous, reason=LEGACY_DATABASE_UPGRADE, phase=WAITING_FOR_RETRY, processed=null, total=null, currentItem=null)> but was:<Idle>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.LegacyDownloadUpgradeStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.legacy.LegacyDownloadIndexRebuildTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.legacy.LegacyDownloadRebuildBudgetTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedLibraryProcessingStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.migration.ManagedDownloadMigrationWorkerRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 420.0,
+   "passed": 26,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/LegacyDownloadUpgradeStateTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/legacy/LegacyDownloadIndexRebuildTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/legacy/LegacyDownloadRebuildBudgetTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1258/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedLibraryProcessingStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.migration.ManagedDownloadMigrationWorkerRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.1,
+   "passed": 26,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1258/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedLibraryProcessingStateTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.3,
+   "passed": 20,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1258/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.legacy.LegacyDownloadRebuildBudgetTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedLibraryProcessingStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.migration.ManagedDownloadMigrationWorkerRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 36.7,
+   "passed": 24,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/legacy/LegacyDownloadRebuildBudgetTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1258/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedLibraryProcessingStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.migration.ManagedDownloadMigrationWorkerRecoveryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 12.1,
+   "passed": 24,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1258/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.migration.ManagedDownloadMigrationWorkerRecoveryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 13.7,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1258/gradle-6.log"
+  }
+ ],
+ "stops": false
+}
