@@ -191,9 +191,15 @@ class Repository:
 
     def search(self, words):
         # One expression for all words: git goes through a file once per pattern
-        expression = r"(^|[^[:alnum:]_])(" + "|".join(re.sub(r'([][\\.^$*+?(){}|])', r'\\\1', word) for word in sorted(words)) + r")($|[^[:alnum:]_])"
+        expression = "|".join(re.sub(r'([][\\.^$*+?(){}|])', r'\\\1', word) for word in sorted(words))
+        try:
+            # A hundred times faster for a long list
+            lines = run_git(self.root, "grep", "-nzP", "-I", "-e", f"(?<![A-Za-z0-9_])(?:{expression})(?![A-Za-z0-9_])", self.head, nothing=1)
+        except GitError:
+            # This git was built without Perl's expressions
+            lines = run_git(self.root, "grep", "-nzE", "-I", "-e", f"(^|[^[:alnum:]_])({expression})($|[^[:alnum:]_])", self.head, nothing=1)
         found = []
-        for line in run_git(self.root, "grep", "-nzE", "-I", "-e", expression, self.head, nothing=1).splitlines():
+        for line in lines.splitlines():
             name, _, rest = line.partition("\0")
             number, separator, text = rest.partition("\0")
             if separator:

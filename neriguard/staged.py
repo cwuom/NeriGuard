@@ -202,7 +202,9 @@ def only_so_many(edit):
         for match in SIZE.finditer(edit.shown[place]):
             name, sign = (match[4] or re.sub(r'\.\w+$', "", match[1])).split(".")[-1], match[2] or match[5]
             number = int(match[3] or match[6])
-            if name and handled_alone(name, sides(edit, edit.starts[place] + match.end())[::-1 if sign[0] in "!>" else 1], number - (sign in ("<", ">=")), sign[0] in "=!"):
+            # What follows guard … else is for the lists that do not fit
+            turned = (sign[0] in "!>") != bool(re.search(r'\bguard\b', edit.shown[place][:match.start()]))
+            if name and handled_alone(name, sides(edit, edit.starts[place] + match.end())[::-1 if turned else 1], number - (sign in ("<", ">=")), sign[0] in "=!"):
                 yield edit.new, place, f"it does something else when there {'is' if number == 1 else 'are'} {sign} {number}, as in a test: {edit.lines[place].strip()[:120]}", True
     for match in BY_SIZE.finditer(edit.masked):
         inside = edit.masked[match.end():closing(edit.masked, match.end() - 1)]

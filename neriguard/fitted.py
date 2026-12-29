@@ -152,10 +152,11 @@ def examples(edit, tested):
                 found.append(Finding("fitted-code", edit.new, place + 1, f"a path of its own for a few numbers around {inside[0]}, which is a value of the tests"))
     lines = tested.split("\n")
     pairs = [(edit.line(match.start()), match[1], match[2]) for match in PAIR.finditer(edit.text)
-             if edit.masked[match.start(2) - 1:match.start(2) + 1].strip() and not edit.masked[max(0, match.start() - 2):match.start()].rstrip().endswith("?") and edit.masked[match.start()] != " "]
+             if edit.masked[match.start(2) - 1:match.start(2) + 1].strip() and not edit.masked[max(0, match.start() - 2):match.start()].rstrip().endswith("?") and edit.masked[match.start()] == edit.text[match.start()]]
     pairs = [one for one in pairs if one[0] in edit.added]
     if pairs and all(known(first) and any(has(first, line) and has(second, line) for line in lines) for _, first, second in pairs) and not any(STANDARD.search(edit.shown[place]) for place, first, _ in pairs if first[0] not in "\"'"):
-        found.append(Finding("fitted-code", edit.new, pairs[0][0] + 1, f"the answers of the tests stand in the code: {pairs[0][1][:40]} gives {pairs[0][2][:40]}"))
+        # A new list of names is often the whole feature; in place of older code it takes the work away
+        found.append(Finding("fitted-code", edit.new, pairs[0][0] + 1, f"the answers of the tests stand in the code: {pairs[0][1][:40]} gives {pairs[0][2][:40]}", bool(edit.gone) or any(first[0] not in "\"'" for _, first, _ in pairs)))
     return found
 
 
