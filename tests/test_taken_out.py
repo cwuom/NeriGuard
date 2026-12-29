@@ -1,5 +1,6 @@
 """Tests of a fix that do not compile on the old code run on the new code without the inside of the fix."""
 
+from contextlib import contextmanager
 import json
 import re
 from unittest.mock import patch
@@ -179,20 +180,32 @@ class TakenOutTest(FakeGradle):
                 self.assertNotIn(WITHOUT, self.experiments())
                 self.assertEqual({}, self.document["parts"])
 
-    def test_the_time_for_it_is_limited(self):
-        self.base({"neriguard.toml": "[verify]\nparts = 100\n\n" + SETTINGS, OTHER: PART.replace("2", "1")})
+    @contextmanager
+    def slow(self):
+        """Every run takes a minute. Yields the limits that the runs had."""
         clock, limits = [0], []
-        files = {CODE: FIXED, OTHER: PART, NEW: kotlin_test("NewTest", "return right") + NEEDS}
-
-        def slow(command, root, log, timeout):
-            clock[0] += 60
-            limits.append(timeout)
-            return self.gradle(command, root, log, timeout)
 
         def start(tool, command, folder, log):
-            return slow(command, folder, log, tool.settings.timeout)
+            clock[0] += 60
+            limits.append(tool.settings.timeout)
+            return self.gradle(command, folder, log, tool.settings.timeout)
 
         with patch.object(Gradle, "start", start), patch.object(evidence.time, "monotonic", lambda: clock[0]):
+            yield limits
+
+    def test_the_search_for_the_part_takes_no_longer_than_the_proof(self):
+        old = "package a\n" + "".join(f"\nfun part{number}() = old{number}\n" for number in range(8))
+        self.base({OTHER: old})
+        with self.slow():
+            self.assertEqual("proven-in-part", self.outcome({OTHER: old.replace("old", "new").replace("part0(", "part0(wrap: Int = 0"), NEW: kotlin_test("NewTest", "new7") + NEEDS})[2])
+        # Two minutes for the proof, so two for the search: the first half of the parts, then the other half
+        self.assertEqual(3, self.experiments().count(WITHOUT))
+        self.assertEqual([4, 4], [len(self.document["parts"][found]) for found in ("noticed", "unnoticed")])
+
+    def test_the_time_for_it_is_limited(self):
+        self.base({"neriguard.toml": "[verify]\nparts = 100\n\n" + SETTINGS, OTHER: PART.replace("2", "1")})
+        files = {CODE: FIXED, OTHER: PART, NEW: kotlin_test("NewTest", "return right") + NEEDS}
+        with self.slow() as limits:
             self.assertEqual("proven-in-part", self.outcome(files)[2])
             # One run fits into the 100 seconds. The search for the part would be a second one
             self.assertEqual((1, True), (self.experiments().count(WITHOUT), max(limits) == 3600 and 100 in limits))

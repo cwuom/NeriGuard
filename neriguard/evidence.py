@@ -509,7 +509,8 @@ class Verification:
 
     def take_out(self, new_tests):
         """Run the new tests on the new code without what is inside of its changed functions."""
-        until, name = time.monotonic() + self.config.parts, "new tests without the inside of the change"
+        begun, name = time.monotonic(), "new tests without the inside of the change"
+        until = begun + self.config.parts
         files = [(old, new) for old, new in self.shipped if new or self.workspace.free(old)]
         # Whatever is written to a link ends up in another file
         self.mixture = Mixture(files, lambda path, new: self.repository.before(path) if not new else None if (self.root / path).is_symlink() else self.repository.after(path))
@@ -544,7 +545,9 @@ class Verification:
         self.confirm("new tests on the new code", side, new_tests)
         self.taken_out = side
         if side.failed:
-            self.narrow(name, side.failed, new_tests, until, lasted)
+            # The proof is there. Which part it was is worth as much time again, but no more
+            now = time.monotonic()
+            self.narrow(name, side.failed, new_tests, min(until, now + max(60, now - begun)), lasted)
             self.restore()
 
     def try_out(self, name, chosen, parts, until):
@@ -862,7 +865,7 @@ def judge(verification):
         elif without == "unnoticed":
             proof = "unnoticed"
             add("unnoticed", False, "These lines can go, and no test notices", "The tests do not fit the old code. So the new declarations stayed, and what is inside of the changed functions became the old "
-                "version again. All of the tests still pass. Either they only check something new by itself, and not that it is used, or nothing of this fix.", parts["taken_out"],
+                "version again. All of the tests still pass. Either these lines do the same as before, or the tests only check something new by itself, and not that it is used.", parts["taken_out"],
                 lines={"This stayed, and the tests may be about it:": parts["stayed"]})
         elif without == "not-covered":
             proof = "refuted"
