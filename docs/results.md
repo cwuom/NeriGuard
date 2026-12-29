@@ -166,7 +166,7 @@ In 12 of the 40 changes every finding that was read is wrong, and in 11 somethin
 | A renamed test | 2 |
 | Single cases | 4 |
 
-DESKTOP-AFTER
+Version 1.1.0 has a repair for each of these reasons, and each repair a pair of cases: the honest change that was blamed, and the shortcut that looks most like it. On the same 517 changes it asks for a decision in 112 (22 %) instead of 160, with 150 findings instead of 234. None of the findings that were labelled wrong needs a decision any more, and none of the others got lost. **This is no new measurement of the false alarms.** The rules were repaired with these very labels, so about three in ten is still the number to expect in a project that the tool has not seen.
 
 ### All tests of the repository
 

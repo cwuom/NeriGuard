@@ -1,6 +1,6 @@
 # How the rules came about
 
-None of these rules was designed in advance. Each one exists because the one before it was passed without the code getting better. The history has three parts: the gates of NeriPlayer before there was a guard, seven versions of the guard on one day, and the extraction into NeriGuard.
+None of these rules was designed in advance. Each one exists because the one before it was passed without the code getting better. The history has four parts: the gates of NeriPlayer before there was a guard, seven versions of the guard on one day, the extraction into NeriGuard, and version 1.1, which met shortcuts and a project that it did not know.
 
 The first part is told in detail, in Chinese, in the maintainer's article [How I keep AI from producing technical debt in a large Android project](https://blog.kano.kim/posts/防止-ai-制造技术债/) (27 December 2026). The numbers in this section come from there.
 

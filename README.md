@@ -115,7 +115,7 @@ On [NeriPlayer](https://github.com/cwuom/NeriPlayer), where coding agents write 
 |---|---|
 | How many of 610 merged changes weaken tests? | With version 1.0.0, 43 (7.0 %) are flagged for their tests, 71 (11.6 %) for anything. After review 10 (1.6 %) are real |
 | How often is the static check wrong? | With version 1.0.0, 21 % of the 217 findings that ask for a decision; in 14 of the 71 flagged changes all of these are wrong |
-| And in a project that the rules were not tuned on? | About three in ten: 16 of 52 findings in 40 random changes of the desktop version, which is TypeScript, Vue and Rust. It asked about 160 of 517 changes there, without any settings. README-DESKTOP-AFTER |
+| And in a project that the rules were not tuned on? | About three in ten: 16 of 52 findings in 40 random changes of the desktop version, which is TypeScript, Vue and Rust. It asked about 160 of 517 changes there, without any settings. The causes are repaired, which brings it to 112 changes, but nobody has measured the repaired rules on a third project |
 | Which shortcuts does it stop? | README-HELD |
 | Do the tests of a fix fail without it? | 262 fixes: yes for 190 (73 %); 2 have only tests that pass without it. For 70 nothing failed and some tests do not compile on the old code; in 55 of these a test fails when parts of the fix are taken out of the new code |
 | And do they show the problem that the title names? | For 160 of the 262 (61 %), according to two AI models that read the proofs; where the title is only a summary, the commit message counted. For 48 more (18 %) a test shows it only on new code with old insides, which is weaker evidence. For 54 (21 %) no test did |
