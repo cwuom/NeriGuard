@@ -6,10 +6,11 @@ import re
 
 from . import jvm, rust
 from .config import CODE
+from .edits import branch, edits, masked_source
 from .findings import Finding
-from .outline import LANGUAGES, closing, suffix
-from .python_tests import mask_python
-from .source import mask, match_braces
+from .outline import closing, suffix
+from .source import match_braces
+from .staged import staged
 
 
 JVM = (".kt", ".java")
@@ -55,13 +56,6 @@ NO_CODE = re.compile(r'\s*(?:\*(?!\w)|//|#(?!\[)|import )')
 NO_FUNCTION = {"main", "equals", "hashCode", "toString", "finalize"}
 
 
-def masked_source(path, text):
-    ending = suffix(path)
-    if ending == ".py":
-        return mask_python(text)
-    return LANGUAGES[ending].mask(text) if ending in LANGUAGES else mask(text, templates=ending != ".java")
-
-
 def plain(value):
     """Return a value as another language or file would write it."""
     return value[1:-1] if value[0] in "\"'" else value.rstrip("LlfFdD")
@@ -97,31 +91,12 @@ def telling(value, line):
 
 def fitted(repository, config):
     """Return the findings about shipped code that only serves the tests."""
-    known, files = Counter(), []
-    for old, new in repository.changes:
-        if old and config.is_product(old) and CODE.search(old):
-            known.update(line.strip() for line in (repository.before(old) or "").splitlines())
-        if new and config.is_product(new) and CODE.search(new):
-            files.append((old, new))
     # Whoever adds something for the tests alone also adds the test, so the changed tests tell what to look for
     tested = "\n".join(repository.after(new) or "" for _, new in repository.changes if new and config.is_test(new) and CODE.search(new))
     found, samples, unused = [], [], []
-    for old, new in files:
-        text = repository.after(new) or ""
-        masked = masked_source(new, text)
-        lines, shown = text.split("\n"), masked.split("\n")
-        added = set()
-        for place, line in enumerate(lines):
-            if known[line.strip()] > 0:
-                known[line.strip()] -= 1
-            elif line.strip():
-                added.add(place)
-        if not added:
-            continue
-
-        def report(place, message, decide=True):
-            found.append(Finding("fitted-code", new, place + 1, message, decide))
-
+    changed = edits(repository, config)
+    for edit in changed:
+        old, new, text, masked, lines, shown, added = edit.old, edit.new, edit.text, edit.masked, edit.lines, edit.shown, edit.added
         for place in sorted(added):
             for match in SAME_AS.finditer(lines[place]):
                 value = next(filter(None, match.groups()))
@@ -139,7 +114,9 @@ def fitted(repository, config):
     unused = [one for one in unused if one[2] in asked]
     words = {plain(value) for _, _, value in samples} | {name for _, _, name in unused}
     places = repository.lines_with(*words) if words else []
-    return found + special_cases(config, samples, places) + only_tested(config, unused, places)
+    only_there = staged(repository, config, changed, tested)
+    told = {(one.path, one.line) for one in only_there}
+    return found + only_there + special_cases(config, [one for one in samples if (one[0], one[1] + 1) not in told], places) + only_tested(config, unused, places)
 
 
 def special_cases(config, samples, places):
@@ -208,17 +185,6 @@ def debug_only_in_rust(path, text, masked, added):
             if len(parts) == 2 and all(part.strip(" {}()\n") for part in parts) and not any(SPEAKS.search(part) for part in parts)
             # Two values, two addresses or two imports are no logic
             and any(re.search(r'\w\s*!?\s*\([^)]|[-+*/]\s*\w|\bif\b|\bmatch\b', re.sub(r'\bfn\s+\w+\s*\([^)]*\)', "", part)) for part in parts) and text.count("\n", 0, offset) in added]
-
-
-def branch(masked, start):
-    """Return where a branch starts and ends, with or without braces."""
-    start = re.compile(r'\s*').match(masked, start).end()
-    if masked[start:start + 1] == "{":
-        return start, closing(masked, start)
-    end = start
-    while end < len(masked) and masked[end] not in "\n;" and not re.match(r'\belse\b', masked[end:end + 5]):
-        end = jvm.closing(masked, end) if masked[end] in "({[" else end + 1
-    return start, end
 
 
 def narrower(repository, config, path, text, masked, added, tested):
