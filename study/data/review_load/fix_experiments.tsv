@@ -1,0 +1,61 @@
+number	experiment	coderabbit	codex	comments	body_items	bot_said_tests_do_not_prove	item	note
+480	proven	head	head	1	0			
+483	proven	head	head	2	1			
+487	unprovable	head	head	0	0	no		
+495	proven	head	head	0	0			
+528	proven	head	head	0	0			
+545	proven	earlier	head	7	2			
+551	proven	earlier	earlier	10	0			
+570	proven	head	head	2	0			
+571	proven	earlier	head	2	0			
+576	proven	earlier	earlier	0	2			
+581	proven	head	head	0	0			
+591	proven	head	head	0	0			
+598	proven	earlier	head	0	1			
+601	proven	earlier	head	0	1			
+625	proven	head	head	3	6			
+628	proven	head	head	0	0			
+641	unprovable	head	head	1	2	partly	5770642555.177	CodeRabbit: one of the tests does not reach the main-thread branch it names; rewritten before the merge. The experiment is undecided for another reason: the tests only compile with the new code
+648	proven	earlier	earlier	4	0			
+649	refuted	head	head	0	1	yes	5812237071.187	CodeRabbit: the test also passes without the annotation that the fix adds, which is what the experiment shows; merged unchanged
+656	unprovable	head	head	0	0	no		
+673	proven	earlier	head	3	1			
+675	proven	head	head	0	1			
+735	proven	head	head	0	0			
+757	proven	earlier	earlier	1	1			
+760	proven	earlier	head	2	2			
+782	proven	earlier	earlier	0	0			
+797	proven	head	head	0	0			
+800	proven	head	earlier	0	0			
+845	unprovable	head	head	0	0	no		
+850	unprovable	earlier	head	1	2	no		
+865	unprovable	head	head	0	1	no		
+869	proven	head	earlier	8	6			
+878	proven	head	head	0	0			
+889	unprovable	head	head	0	3	no		
+935	unprovable	head	none	0	0	no		
+938	proven	head	none	0	0			
+943	unprovable	earlier	none	1	1	no		
+954	proven	earlier	head	3	2			
+963	proven	none	after_merge	0	0			
+984	proven	head	head	0	0			
+985	unprovable	head	head	0	1	no		
+988	unprovable	head	head	0	2	no		
+994	proven	head	head	2	4			
+997	proven	head	head	0	2			
+1002	unprovable	head	head	1	1	no		
+1005	proven	head	head	0	4			
+1021	proven	head	head	0	3			
+1031	proven	head	head	0	3			
+1032	proven	head	head	0	0			
+1045	proven	head	head	0	0			
+1065	unprovable	head	head	0	0	no		
+1102	proven	head	head	0	2			
+1115	unprovable	head	head	0	8	no		
+1139	proven	earlier	head	3	8			
+1158	proven	earlier	head	1	12			
+1163	proven	head	head	0	0			
+1166	proven	earlier	head	0	9			
+1179	unprovable	earlier	head	4	6	no		
+1185	proven	none	head	0	0			
+1210	proven	earlier	head	0	4			

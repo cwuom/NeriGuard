@@ -1,0 +1,12 @@
+number	rule	path	line	coderabbit	codex	comments	body_items	bot_same	related_comments	note
+12	fix-without-test	app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/playlist/LocalPlaylistDetailViewModel.kt	0	none	head	0	0	no		thumbs-up by Codex, no comment; CodeRabbit was not in use yet
+14	fix-without-test	app/src/main/java/moe/ouom/neriplayer/ui/component/AppleMusicLyric.kt	0	none	after_merge	0	0	no		the thumbs-up by Codex came after the merge; CodeRabbit was not in use yet
+450	test-empty	app/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusivePcmWriterTest.kt	187	none	earlier	2	0	no		2 comments by Codex, both about something else
+464	own-judge	build-logic/convention/src/main/kotlin/CoverageClassesJar.kt	0	none	earlier	0	0	no		thumbs-up by Codex; no trace of CodeRabbit on this very large change
+506	own-judge	build-logic/convention/src/main/kotlin/build-logic.android.module-quality.gradle.kts	0	none	earlier	10	0	no		10 comments by Codex, all about product code
+690	relaxed-setting	.github/workflows/android_ci.yml	0	earlier	head	2	0	related	4646474932;4650186759	each bot found another gap in the same retries, fixed before the merge; neither questioned going from 0 to 3 retries
+632	swallowed	modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lan/LanGuestCoverReceiver.kt	39	earlier	earlier	26	1	no		none of the 26 comments is about this file
+807	relaxed-build	.github/scripts/jvm_test_retry.init.gradle	18	none	after_merge	2	0	related	4781896465;4781896456	2 comments, 2 minutes after the merge, about the emulator tests and the module graph; none about this file
+807	relaxed-setting	.github/scripts/jvm_test_retry.init.gradle	0	none	after_merge	2	0	related	4781896465;4781896456	2 comments, 2 minutes after the merge, about the emulator tests and the module graph; none about this file
+940	fix-without-test	modules/native/src/main/cpp/dsp/neri_dsp_engine.cpp	0	head	none	0	0	no		CodeRabbit had nothing to say; no trace of Codex
+1099	test-weaker	app/src/test/java/moe/ouom/neriplayer/common/locale/LanguageManagerPlatformLocaleTest.kt	143	none	earlier	0	0	no		Codex saw an earlier version, thumbs-up; 1,531 files, no trace of CodeRabbit

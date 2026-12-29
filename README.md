@@ -132,6 +132,7 @@ In the order in which it is worth reading:
 | 5 | [How the rules came about](docs/rule-evolution.md) | Which gates were tried before, how were they bypassed, and what changed? |
 | 6 | [GitHub Actions](docs/github-actions.md) | How do I set it up so that a pull request cannot edit its judge? |
 | 7 | [Settings](docs/configuration.md) | How do I tell it about my project? |
+| 8 | [How much is left to read](docs/review-load.md) | With review bots and NeriGuard, what does a person still have to read, and what is missed? |
 
 [`study/`](study) has the data and the scripts behind every number. [`tests/`](tests) has the shortcuts and honest changes that define the rules.
 

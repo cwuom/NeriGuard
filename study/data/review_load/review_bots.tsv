@@ -1,0 +1,670 @@
+number	merged	files	lines	coderabbit	coderabbit_why	codex	codex_why	copilot	comments	comments_before_merge	body_items	architecture_items	architecture_before_merge	in_fix_population	commit_mentions_review	follow_up_to	neriguard_1_0	neriguard_dev
+11	2025-09-20T09:16:07Z	4	49	none	before_first_use	head		1	2	2	0	0	0	0	0		0	0
+12	2025-09-20T09:16:55Z	1	5	none	before_first_use	head		0	0	0	0	0	0	0	0		1	1
+13	2025-09-20T09:31:02Z	1	23	none	before_first_use	head		0	0	0	0	0	0	0	0		0	0
+14	2025-09-20T09:51:30Z	1	13	none	before_first_use	after_merge	finished_after_merge	0	0	0	0	0	0	0	0		1	1
+29	2025-12-01T12:13:54Z	25	618	none	before_first_use	none	before_first_use	0	0	0	0	0	0	0	0		0	0
+45	2026-03-12T07:50:24Z	7	143	none	before_first_use	none	before_first_use	0	0	0	0	0	0	0	0		0	0
+85	2026-04-02T12:57:26Z	63	9782	none	before_first_use	none	before_first_use	0	0	0	0	0	0	0	0		1	1
+163	2026-05-31T10:54:49Z	5	289	none	before_first_use	none	before_first_use	0	0	0	0	0	0	0	0		0	0
+166	2026-06-04T03:03:11Z	15	3086	none	before_first_use	none	before_first_use	0	0	0	0	0	0	0	0		0	0
+199	2026-07-02T06:11:28Z	12	182	none	before_first_use	none	before_first_use	0	0	0	0	0	0	0	0		0	0
+230	2026-07-11T11:57:17Z	4	8	none	before_first_use	none	before_first_use	1	1	1	0	0	0	0	0		0	0
+240	2026-07-13T19:50:47Z	3	148	none	before_first_use	none	before_first_use	0	0	0	0	0	0	0	0		0	0
+268	2026-07-24T15:43:13Z	0	0	none	before_first_use	none	before_first_use	0	0	0	0	0	0	0	0		0	0
+269	2026-07-24T13:50:19Z	5	160	none	before_first_use	none	before_first_use	0	0	0	0	0	0	0	0		0	0
+298	2026-08-07T04:28:53Z	36	1449	none	before_first_use	none	before_first_use	1	2	2	0	0	0	1	0		0	0
+299	2026-08-07T05:25:44Z	3	182	head		none	before_first_use	0	0	0	0	0	0	0	0		0	0
+300	2026-08-07T07:47:21Z	25	601	head		none	before_first_use	0	2	2	1	0	0	1	0		0	0
+301	2026-08-07T13:10:47Z	19	433	head		none	before_first_use	0	1	1	3	0	0	0	0		0	0
+306	2026-08-08T06:45:27Z	15	587	head		none	before_first_use	0	2	2	0	0	0	0	0		0	0
+308	2026-08-08T04:55:53Z	5	240	head		none	before_first_use	0	0	0	0	0	0	0	0		0	0
+311	2026-08-10T05:58:41Z	4	252	head		none	before_first_use	0	0	0	1	0	0	0	0		0	0
+313	2026-08-10T09:59:03Z	8	94	head		none	before_first_use	0	0	0	2	0	0	0	0		0	0
+314	2026-08-11T02:50:18Z	8	607	head		none	before_first_use	0	3	3	2	0	0	0	0		0	0
+315	2026-08-10T12:32:38Z	3	463	head		none	before_first_use	0	0	0	0	0	0	0	0		0	0
+316	2026-08-11T01:16:04Z	18	1365	earlier		none	before_first_use	0	7	7	2	0	0	0	0		0	0
+317	2026-08-11T01:16:59Z	4	128	head		none	before_first_use	0	0	0	0	0	0	1	0		0	0
+318	2026-08-11T01:17:53Z	7	146	head		none	before_first_use	0	0	0	0	0	0	1	0		0	0
+319	2026-08-11T10:17:29Z	20	2630	earlier		none	before_first_use	0	1	1	3	0	0	0	0		0	0
+322	2026-08-11T06:29:07Z	16	1671	earlier		none	before_first_use	0	1	1	2	0	0	0	0		0	0
+323	2026-08-11T08:17:43Z	5	312	earlier		none	before_first_use	0	1	1	1	0	0	1	0		0	0
+324	2026-08-11T04:56:05Z	2	58	head		none	before_first_use	0	0	0	0	0	0	1	0		0	0
+326	2026-08-11T07:02:09Z	2	102	head		none	before_first_use	0	0	0	0	0	0	1	0		0	0
+327	2026-08-11T07:01:40Z	10	194	head		none	before_first_use	0	0	0	2	0	0	0	0		0	0
+328	2026-08-11T11:27:32Z	19	2143	head		none	before_first_use	0	2	2	9	0	0	0	1		0	0
+329	2026-08-11T08:31:55Z	13	660	head		none	before_first_use	0	0	0	0	0	0	0	0		0	0
+330	2026-08-11T10:40:24Z	6	548	head		none	before_first_use	0	2	2	1	0	0	0	0		0	0
+331	2026-08-11T10:41:29Z	6	548	none	limit	none	before_first_use	0	0	0	0	0	0	0	0		0	0
+333	2026-08-11T23:50:30Z	10	1210	head		none	before_first_use	0	1	1	3	0	0	0	0		0	0
+334	2026-08-11T13:19:17Z	2	86	after_merge	finished_after_merge	none	before_first_use	0	0	0	0	0	0	1	0		0	0
+335	2026-08-12T03:52:38Z	8	686	earlier		none	before_first_use	0	1	1	1	0	0	0	0		0	0
+336	2026-08-12T03:52:21Z	7	640	head		none	before_first_use	0	0	0	1	0	0	0	0		0	0
+337	2026-08-12T08:41:13Z	4	341	head		none	before_first_use	0	0	0	0	0	0	0	0		0	0
+338	2026-08-13T02:45:22Z	13	2175	earlier		none	before_first_use	0	2	2	0	0	0	0	0		0	0
+341	2026-08-13T02:05:12Z	7	521	earlier		none	before_first_use	0	1	1	0	0	0	0	0		0	0
+342	2026-08-13T03:27:07Z	13	1730	earlier		none	before_first_use	0	2	2	2	0	0	0	0		0	0
+343	2026-08-13T12:39:12Z	38	6260	earlier		none	before_first_use	0	2	2	2	0	0	1	0		0	0
+344	2026-08-13T11:45:59Z	17	640	head		none	before_first_use	0	1	1	1	0	0	0	0		0	0
+345	2026-08-13T13:36:55Z	2	27	after_merge	finished_after_merge	none	before_first_use	0	0	0	0	0	0	1	0		0	0
+346	2026-08-14T06:22:54Z	14	1833	earlier		none	before_first_use	0	4	4	2	0	0	0	0		0	0
+347	2026-08-14T02:04:24Z	2	152	head		none	before_first_use	0	0	0	0	0	0	1	0		0	0
+349	2026-08-14T12:55:42Z	19	1285	earlier		none	before_first_use	0	3	3	0	0	0	0	0		0	0
+350	2026-08-14T10:40:19Z	3	231	head		none	before_first_use	0	0	0	1	0	0	0	0		0	0
+351	2026-08-15T04:01:43Z	4	329	head		none	before_first_use	0	0	0	3	0	0	1	0		0	0
+354	2026-08-17T13:11:06Z	4	215	earlier		none	before_first_use	0	0	0	1	0	0	0	0		0	0
+357	2026-08-16T10:12:50Z	4	327	head		none	before_first_use	0	0	0	0	0	0	0	0		0	0
+359	2026-08-17T09:04:17Z	93	8370	earlier		none	before_first_use	0	5	5	5	0	0	0	0		0	0
+367	2026-08-18T01:29:33Z	12	351	head		none	before_first_use	0	0	0	0	0	0	0	0		0	0
+368	2026-08-18T01:51:02Z	2	212	head		none	before_first_use	0	1	1	0	0	0	1	0		0	0
+369	2026-08-19T07:54:45Z	6	4	head		none	before_first_use	0	0	0	0	0	0	0	0		0	0
+371	2026-08-19T10:33:24Z	2	32	after_merge	finished_after_merge	none	before_first_use	0	0	0	0	0	0	1	0		0	0
+377	2026-08-22T12:30:57Z	4	22	earlier		none	before_first_use	0	0	0	0	0	0	0	0		0	0
+380	2026-08-22T09:32:20Z	158	14281	head		none	before_first_use	0	0	0	5	0	0	1	0		0	0
+383	2026-08-22T18:17:40Z	6	343	head		none	before_first_use	0	1	1	2	0	0	1	0		0	0
+386	2026-08-24T05:03:31Z	5	144	head		none	before_first_use	0	0	0	0	0	0	1	0		0	0
+389	2026-08-25T09:12:43Z	2	89	head		none	before_first_use	0	0	0	0	0	0	1	0		0	0
+390	2026-08-27T15:20:21Z	6	698	head		none	no_trace	0	0	0	1	0	0	0	0		0	0
+392	2026-08-26T13:47:28Z	5	279	head		head		0	3	3	0	0	0	0	0		0	0
+393	2026-08-27T03:43:20Z	12	488	earlier		head		0	5	5	1	0	0	0	0		0	0
+395	2026-08-27T12:34:44Z	12	989	earlier		head		0	3	3	0	0	0	0	0		0	1
+396	2026-09-24T22:14:34Z	779	276058	none	no_trace_over_300_files	head		0	90	90	0	0	0	0	0		2	287
+401	2026-08-30T04:56:26Z	24	2403	head		head		0	2	2	0	0	0	1	0		0	0
+408	2026-09-02T09:13:24Z	2	9	head		head		0	0	0	0	0	0	1	0		0	0
+417	2026-09-26T02:25:24Z	38	1779	earlier		none	no_trace	0	0	0	5	0	0	0	0		0	0
+427	2026-09-25T19:23:16Z	9	381	head		none	no_trace	0	0	0	2	0	0	0	0		0	0
+432	2026-09-26T13:14:39Z	53	6131	earlier		none	no_trace	0	2	2	5	0	0	0	0		0	0
+434	2026-10-04T15:55:40Z	41	3558	earlier		none	no_trace	0	7	7	3	0	0	0	0		1	1
+439	2026-09-25T18:34:00Z	1	16	head		none	limit	0	0	0	0	0	0	0	0		0	0
+440	2026-09-26T03:57:20Z	3	36	head		none	limit	0	0	0	0	0	0	1	0		0	0
+441	2026-09-26T04:48:19Z	1	10	head		none	limit	0	0	0	0	0	0	0	0		0	0
+443	2026-09-27T00:15:32Z	16	151	head		earlier		0	1	1	0	0	0	0	0		10	10
+444	2026-09-27T04:01:41Z	360	5150	none	no_trace_over_300_files	after_merge	finished_after_merge	0	1	0	0	0	0	0	0		0	0
+446	2026-09-27T11:20:36Z	3	32	head		earlier		0	0	0	0	0	0	1	0		0	0
+447	2026-09-28T10:24:56Z	11	606	earlier		head		0	8	8	1	0	0	1	0		0	0
+450	2026-09-28T14:19:07Z	672	139887	none	no_trace_over_300_files	earlier		0	2	1	0	0	0	0	0		6	6
+464	2026-10-01T07:28:18Z	2900	115361	none	no_trace_over_300_files	earlier		0	0	0	0	0	0	0	0		9	10
+465	2026-10-01T07:40:49Z	4	304	none	no_trace_only_excluded_files	after_merge	finished_after_merge	0	0	0	0	0	0	0	0		0	0
+466	2026-10-01T08:23:01Z	9	383	none	no_trace_merged_within_10_min	after_merge	finished_after_merge	0	0	0	0	0	0	0	0		0	0
+467	2026-10-01T10:34:25Z	215	2847	none	no_trace_merged_within_10_min	after_merge	finished_after_merge	0	0	0	0	0	0	0	0		1	1
+468	2026-10-01T14:21:12Z	22	908	earlier		head		0	4	4	0	0	0	1	0		0	0
+469	2026-10-01T13:57:19Z	8	1077	earlier		earlier		0	2	2	0	0	0	1	0		0	0
+470	2026-10-01T11:56:56Z	26	1004	head		head		0	0	0	0	0	0	1	0		0	0
+471	2026-10-01T12:56:54Z	2	70	head		head		0	0	0	0	0	0	1	0		0	0
+472	2026-10-01T16:18:49Z	59	4349	head		head		0	1	1	2	0	0	0	0		4	3
+473	2026-10-02T05:52:22Z	10	618	head		head		0	3	3	0	0	0	1	0		0	0
+474	2026-10-02T05:53:03Z	16	383	head		none	no_trace	0	0	0	0	0	0	0	0		0	0
+475	2026-10-03T05:49:41Z	511	65571	none	no_trace_over_300_files	head		0	23	23	0	0	0	0	0		6	6
+476	2026-10-03T11:00:05Z	21	1828	head		none	limit	0	0	0	2	0	0	0	0		0	0
+477	2026-10-03T09:51:57Z	7	717	earlier		head		0	2	2	1	0	0	1	0		0	0
+478	2026-10-03T09:59:55Z	37	1339	earlier		head		0	6	6	1	0	0	0	0		0	0
+479	2026-10-03T08:27:22Z	38	3459	head		head		0	0	0	1	0	0	0	0		0	0
+480	2026-10-03T11:32:41Z	30	1150	head		head		0	1	1	0	0	0	1	0		0	0
+481	2026-10-03T10:39:40Z	2	14	none	no_trace_only_excluded_files	head		0	0	0	0	0	0	0	0		0	0
+482	2026-10-03T14:08:29Z	42	6768	head		head		0	0	0	0	0	0	0	0		0	1
+483	2026-10-03T13:35:51Z	16	1131	head		head		0	2	2	1	0	0	1	0		0	0
+484	2026-10-04T05:36:32Z	18	1815	earlier		head		0	3	3	1	0	0	1	0		0	0
+487	2026-10-04T07:10:19Z	7	259	head		head		0	0	0	0	0	0	1	0		0	0
+488	2026-10-04T08:59:42Z	59	4088	head		head		0	0	0	0	0	0	0	0		2	2
+491	2026-10-04T12:54:32Z	8	371	head		head		0	0	0	0	0	0	1	0		0	0
+493	2026-10-05T12:18:55Z	179	26184	earlier		head		0	2	2	2	0	0	0	1		0	0
+495	2026-10-05T13:31:33Z	7	647	head		head		0	0	0	0	0	0	1	0		0	0
+499	2026-10-07T13:28:56Z	643	57149	none	no_trace_over_300_files	head		0	0	0	0	0	0	1	0		0	0
+501	2026-10-08T08:49:33Z	84	12389	head		after_merge	finished_after_merge	0	7	0	6	0	0	0	0		1	1
+502	2026-10-08T14:33:07Z	190	17182	none	no_trace_merged_within_10_min	after_merge	finished_after_merge	0	8	0	0	0	0	0	0		3	2
+506	2026-10-10T14:59:45Z	610	49804	none	no_trace_over_300_files	earlier		0	10	10	0	0	0	0	0		5	5
+507	2026-10-13T08:58:28Z	4	337	earlier		head		0	7	7	0	0	0	1	0		0	0
+508	2026-10-12T12:44:24Z	2	113	earlier		head		0	5	5	0	0	0	1	0		0	0
+510	2026-10-11T04:24:03Z	30	1309	head		head		0	1	1	1	0	0	0	1		0	0
+511	2026-10-30T10:44:57Z	211	17956	earlier		none	no_trace	0	0	0	2	0	0	0	0		1	1
+516	2026-10-12T13:34:20Z	62	5657	head		head		0	1	1	0	0	0	0	0		0	0
+519	2026-10-13T12:11:44Z	15	1272	head		head		0	0	0	0	0	0	1	0		0	0
+522	2026-10-14T10:27:43Z	9	545	head		head		0	0	0	1	0	0	1	0		0	0
+523	2026-10-14T11:40:17Z	15	332	head		head		0	2	2	0	0	0	1	0		0	0
+524	2026-10-14T22:23:22Z	10	246	head		head		0	2	2	0	0	0	1	0		0	0
+526	2026-10-14T22:38:33Z	100	8659	none	no_trace_merged_within_10_min	after_merge	finished_after_merge	0	8	0	0	0	0	0	0		0	0
+527	2026-10-15T05:34:50Z	57	6339	earlier		head		0	18	18	3	0	0	0	1		0	0
+528	2026-10-15T00:27:38Z	10	115	head		head		0	0	0	0	0	0	1	0		0	0
+529	2026-10-15T03:38:42Z	60	2498	none	no_trace_merged_within_10_min	after_merge	finished_after_merge	0	6	0	0	0	0	0	0		0	0
+530	2026-10-15T03:58:04Z	6	164	none	no_trace_merged_within_10_min	after_merge	finished_after_merge	0	3	0	0	0	0	0	0		0	0
+531	2026-10-15T04:22:00Z	5	190	none	no_trace_merged_within_10_min	after_merge	finished_after_merge	0	3	0	0	0	0	0	0		0	0
+532	2026-10-15T07:50:31Z	16	524	earlier		head		0	1	1	0	0	0	1	0		0	0
+533	2026-10-15T12:58:28Z	44	1667	earlier		head		0	7	7	4	0	0	1	1		0	0
+538	2026-10-18T05:12:12Z	292	30581	earlier		head		0	15	15	5	0	0	0	1		4	4
+541	2026-10-21T04:24:47Z	109	11959	earlier		none	failed	0	1	1	4	0	0	0	1		0	0
+542	2026-10-18T10:19:18Z	14	970	head		head		0	0	0	0	0	0	1	0		0	0
+543	2026-10-18T10:18:44Z	1	8	head		head		0	0	0	0	0	0	0	0		0	0
+545	2026-10-19T13:09:08Z	59	5768	earlier		head		0	7	7	2	0	0	1	0		0	0
+549	2026-10-20T12:57:31Z	2	302	head		head		0	0	0	0	0	0	1	0		0	0
+551	2026-10-21T15:33:16Z	88	12425	earlier		earlier		0	10	10	0	0	0	1	0		0	0
+552	2026-10-21T06:25:08Z	19	446	none	no_trace_only_excluded_files	after_merge	finished_after_merge	0	1	0	0	0	0	0	0		0	0
+553	2026-10-21T18:35:22Z	2	106	head		head		0	0	0	0	0	0	1	0		0	0
+554	2026-10-22T04:36:44Z	40	3857	earlier		head		0	7	7	5	0	0	1	0		0	0
+556	2026-10-22T12:30:05Z	48	2416	earlier		earlier		0	1	1	4	0	0	0	0		0	0
+557	2026-10-22T15:39:11Z	40	3337	earlier		head		0	2	2	1	0	0	0	0		0	0
+558	2026-11-28T04:49:06Z	57	3968	earlier		earlier		0	66	66	9	0	0	0	1		1	2
+559	2026-10-22T17:37:32Z	11	1043	earlier		earlier		0	4	4	1	0	0	1	0		0	0
+560	2026-10-23T00:42:53Z	4	96	head		head		0	0	0	1	0	0	1	0		0	0
+561	2026-10-23T00:29:44Z	10	376	head		earlier		0	1	1	1	0	0	1	0		0	0
+562	2026-10-23T05:44:05Z	49	3556	earlier		head		0	5	5	0	0	0	1	0		0	0
+563	2026-10-23T04:45:16Z	64	4354	earlier		head		0	4	4	0	0	0	0	0		0	0
+566	2026-10-24T00:44:10Z	5	397	head		head		0	0	0	0	0	0	1	0		0	0
+570	2026-10-25T03:06:03Z	12	959	head		head		0	2	2	0	0	0	1	0		0	0
+571	2026-10-25T04:32:24Z	57	4667	earlier		head		0	2	2	0	0	0	1	0		0	0
+574	2026-10-25T07:29:17Z	10	1219	earlier		head		0	0	0	1	0	0	1	0		0	0
+575	2026-10-28T09:42:39Z	68	4258	head		earlier		0	20	20	7	0	0	0	0		0	0
+576	2026-10-25T14:34:39Z	102	12385	earlier		earlier		0	0	0	2	0	0	1	0		0	0
+579	2026-10-25T13:03:53Z	27	2530	head		head		0	1	1	1	0	0	0	0		2	2
+580	2026-10-26T09:06:28Z	15	1074	earlier		head		0	0	0	0	0	0	1	0		0	0
+581	2026-10-25T14:33:06Z	3	166	head		head		0	0	0	0	0	0	1	0		0	0
+584	2026-10-26T10:31:40Z	3	63	none	no_trace_merged_within_10_min	head		0	0	0	0	0	0	0	0		0	0
+585	2026-10-26T11:51:22Z	12	933	head		head		0	0	0	0	0	0	0	0		3	3
+586	2026-10-26T12:58:38Z	26	1339	head		head		0	0	0	0	0	0	1	0		4	4
+587	2026-10-27T09:31:53Z	12	299	earlier		head		0	0	0	1	0	0	0	0		0	0
+588	2026-10-26T13:37:31Z	3	76	head		head		0	0	0	0	0	0	0	0		0	0
+589	2026-10-27T09:31:33Z	446	8462	none	no_trace_over_300_files	head		0	0	0	0	0	0	1	0		0	0
+590	2026-10-27T10:18:51Z	2	28	none	no_trace_only_excluded_files	head		0	0	0	0	0	0	0	0		0	0
+591	2026-10-27T13:22:35Z	13	546	head		head		0	0	0	0	0	0	1	0		0	0
+592	2026-10-27T14:02:37Z	5	206	head		head		0	0	0	0	0	0	1	0		0	0
+593	2026-10-28T02:11:40Z	6	232	head		none	running	0	0	0	0	0	0	1	0		0	0
+594	2026-10-28T02:29:28Z	3	18	head		head		0	0	0	0	0	0	0	0		0	0
+595	2026-10-28T02:32:11Z	3	114	none	no_trace_merged_within_10_min	after_merge	finished_after_merge	0	0	0	0	0	0	1	0		0	0
+596	2026-10-28T07:46:25Z	5	82	head		earlier		0	0	0	1	0	0	0	0		0	0
+598	2026-10-28T06:40:54Z	3	652	earlier		head		0	0	0	1	0	0	1	0		0	0
+599	2026-10-28T05:44:16Z	1	9	head		none	failed	0	0	0	0	0	0	0	0		0	0
+600	2026-10-28T08:21:28Z	6	290	head		head		0	0	0	0	0	0	1	0		0	0
+601	2026-10-28T09:55:17Z	10	1081	earlier		head		0	0	0	1	0	0	1	0		0	0
+603	2026-10-28T11:45:19Z	2	39	head		head		0	0	0	1	0	0	0	0		0	0
+604	2026-10-28T11:46:32Z	4	406	head		head		0	0	0	0	0	0	1	0		0	0
+605	2026-10-29T09:44:31Z	2	335	head		head		0	0	0	0	0	0	0	0		0	0
+607	2026-10-29T13:40:58Z	8	3297	none	no_trace_only_excluded_files	head		0	6	6	0	0	0	0	0		0	0
+608	2026-10-29T10:25:15Z	3	110	head		none	running	0	0	0	2	0	0	1	0		0	0
+610	2026-10-29T14:56:32Z	6	335	head		head		0	0	0	0	0	0	1	0		0	0
+611	2026-10-29T23:13:52Z	15	800	head		head		0	0	0	1	0	0	1	0		1	1
+613	2026-10-30T10:32:55Z	12	1500	earlier		head		0	1	1	3	0	0	1	0		0	0
+615	2026-10-30T10:46:05Z	2	103	head		head		0	0	0	0	0	0	1	0		0	0
+616	2026-10-30T11:39:39Z	19	1303	none	no_trace_merged_within_10_min	head		0	0	0	0	0	0	0	0		0	0
+617	2026-10-31T00:49:38Z	53	3997	earlier		earlier		0	4	4	2	0	0	1	0		0	0
+619	2026-10-30T12:37:29Z	164	21429	head		head		0	0	0	0	0	0	0	0		0	0
+620	2026-10-30T15:41:44Z	2	86	earlier		earlier		0	0	0	2	0	0	1	0		0	0
+621	2026-10-30T17:26:36Z	42	1459	earlier		head		0	1	1	3	0	0	1	0		0	0
+624	2026-10-31T01:58:14Z	12	711	head		head		0	0	0	0	0	0	1	0		4	4
+625	2026-10-31T06:38:29Z	91	4776	head		head		0	3	3	6	0	0	1	0		7	7
+626	2026-10-31T07:46:23Z	18	734	head		head		0	0	0	0	0	0	0	0		0	0
+628	2026-10-31T12:17:12Z	10	981	head		head		0	0	0	0	0	0	1	0		0	0
+630	2026-10-31T12:29:30Z	98	6330	head		head		0	1	1	0	0	0	1	0		0	0
+632	2026-11-21T11:10:05Z	309	39858	earlier		earlier		0	26	26	1	0	0	0	1		3	3
+633	2026-11-01T11:32:55Z	10	958	earlier		head		0	1	1	4	0	0	0	0		0	0
+636	2026-11-04T09:49:52Z	2	15	head		head		0	0	0	0	0	0	0	0		0	0
+640	2026-11-05T12:28:03Z	70	7913	earlier		earlier		0	5	5	10	0	0	0	0		0	0
+641	2026-11-06T08:54:52Z	14	1195	head		head		0	1	1	2	0	0	1	0		0	0
+642	2026-11-07T04:21:39Z	31	2573	earlier		head		0	3	3	8	0	0	1	0		0	0
+645	2026-11-07T09:39:35Z	5	311	head		head		0	2	2	0	0	0	1	0		0	0
+647	2026-11-09T01:47:58Z	20	982	earlier		earlier		0	4	4	1	0	0	0	0		0	0
+648	2026-11-07T17:57:26Z	9	726	earlier		earlier		0	4	4	0	0	0	1	0		1	1
+649	2026-11-07T13:29:58Z	2	32	head		head		0	0	0	1	0	0	1	0		0	0
+650	2026-11-07T14:31:38Z	2	82	head		head		0	0	0	0	0	0	1	0		0	0
+653	2026-11-10T08:44:27Z	2	37	head		head		0	0	0	1	0	0	0	0		0	2
+654	2026-11-13T16:44:41Z	4	26	head		head		0	0	0	0	0	0	1	0		0	0
+655	2026-11-15T04:37:24Z	24	1375	earlier		earlier		0	6	6	2	0	0	0	0		0	0
+656	2026-11-12T10:10:06Z	15	523	head		head		0	0	0	0	0	0	1	0		0	0
+667	2026-11-16T07:01:23Z	19	1063	head		head		0	0	0	0	0	0	1	0		0	0
+668	2026-11-16T13:31:12Z	9	178	head		head		0	0	0	0	0	0	1	0		0	0
+669	2026-11-16T13:32:17Z	9	327	head		head		0	2	2	0	0	0	1	0		0	0
+670	2026-11-17T05:11:18Z	5	198	head		head		0	0	0	0	0	0	1	0		0	0
+673	2026-11-17T09:15:03Z	12	544	earlier		head		0	3	3	1	0	0	1	0		0	0
+674	2026-11-17T10:22:40Z	9	577	head		earlier		0	0	0	0	0	0	1	0		0	0
+675	2026-11-17T23:32:42Z	13	548	head		head		0	0	0	1	0	0	1	0		0	0
+676	2026-11-18T06:51:45Z	4	55	head		head		0	0	0	0	0	0	1	0		0	0
+678	2026-11-18T07:05:42Z	40	9790	head		head		0	0	0	0	0	0	0	0		0	0
+680	2026-11-19T09:24:32Z	71	3402	head		head		0	0	0	15	0	0	0	0		0	0
+681	2026-11-25T05:49:12Z	8	920	earlier		none	limit	0	2	2	5	0	0	0	1		0	0
+684	2026-11-20T08:59:11Z	2	57	head		head		0	0	0	0	0	0	1	0		0	0
+686	2026-11-20T10:52:41Z	24	2677	earlier		head		0	4	4	7	0	0	0	1		0	0
+688	2026-11-28T03:08:03Z	71	15515	earlier		earlier		0	86	86	48	0	0	0	1		0	0
+689	2026-11-21T13:13:42Z	52	5143	earlier		none	failed	0	0	0	18	0	0	0	0		0	0
+690	2026-11-21T04:47:16Z	3	449	earlier		head		0	2	2	0	0	0	0	0		2	2
+691	2026-11-21T05:42:54Z	3	96	head		head		0	0	0	0	0	0	1	0		0	0
+694	2026-11-22T10:39:00Z	24	1556	earlier		head		0	1	1	0	0	0	0	0		0	0
+695	2026-11-21T11:16:20Z	2	223	head		head		0	0	0	0	0	0	1	0		0	0
+696	2026-11-22T08:24:24Z	7	304	head		head		0	2	2	4	0	0	0	0		0	0
+698	2026-11-21T16:20:04Z	5	192	head		head		0	0	0	0	0	0	1	0		0	0
+699	2026-11-22T02:59:39Z	61	12966	head		head		0	2	2	11	0	0	0	1		0	1
+700	2026-11-22T02:33:35Z	11	694	earlier		earlier		0	6	6	5	0	0	1	0		0	0
+702	2026-11-22T05:24:24Z	3	190	none	no_trace_merged_within_10_min	head		0	0	0	0	0	0	1	0		0	0
+703	2026-11-22T05:34:27Z	3	26	none	no_trace_merged_within_10_min	head		0	0	0	0	0	0	1	0		0	0
+704	2026-11-22T10:24:42Z	44	1886	earlier		head		0	1	1	2	0	0	0	0		0	0
+705	2026-11-22T10:25:14Z	19	716	earlier		earlier		0	0	0	0	0	0	0	0		0	0
+706	2026-11-22T15:33:44Z	19	795	head		head		0	1	1	0	0	0	0	0		0	0
+707	2026-11-23T00:04:31Z	27	1433	head		head		0	0	0	0	0	0	1	0		0	0
+708	2026-11-23T00:10:35Z	2	4	none	no_trace_only_excluded_files	head		0	0	0	0	0	0	0	0		0	0
+710	2026-11-23T09:31:48Z	110	6276	earlier		head		0	0	0	2	0	0	0	1		3	3
+711	2026-11-23T08:42:10Z	3	279	head		head		0	0	0	0	0	0	1	0		0	0
+712	2026-11-24T13:09:57Z	305	20477	earlier		head		0	3	3	6	0	0	0	0		1	1
+714	2026-11-24T09:07:35Z	38	1497	head		head		0	1	1	1	0	0	0	0		1	1
+715	2026-11-24T08:56:25Z	4	146	head		head		0	0	0	0	0	0	1	0		0	0
+716	2026-11-24T14:46:17Z	41	1011	head		head		0	0	0	0	0	0	1	0		0	0
+719	2026-11-25T05:27:29Z	46	5330	earlier		head		0	1	1	1	0	0	1	0		0	0
+721	2026-11-25T06:08:48Z	5	141	earlier		earlier		0	0	0	0	0	0	0	0		0	0
+724	2026-11-26T02:54:00Z	19	709	earlier		head		0	1	1	0	0	0	1	0		0	0
+730	2026-11-26T11:17:53Z	38	1035	earlier		head		0	3	3	1	0	0	0	0		0	0
+731	2026-11-26T11:17:38Z	10	199	head		after_merge	finished_after_merge	0	0	0	0	0	0	0	0		0	0
+732	2026-11-26T12:16:51Z	35	1597	earlier		earlier		0	9	7	1	0	0	0	0		0	0
+733	2026-11-26T12:15:49Z	2	46	head		earlier		0	0	0	0	0	0	1	0		0	0
+734	2026-11-27T05:55:43Z	2	27	head		head		0	0	0	0	0	0	1	0		0	0
+735	2026-11-27T05:46:59Z	4	60	head		head		0	0	0	0	0	0	1	0		0	0
+736	2026-11-27T05:37:35Z	5	154	head		head		0	0	0	0	0	0	1	0		0	0
+739	2026-11-27T05:54:27Z	1	2	none	no_trace_only_excluded_files	after_merge	finished_after_merge	0	0	0	0	0	0	0	0		0	0
+740	2026-11-27T07:44:05Z	4	49	head		head		0	0	0	0	0	0	0	0		0	0
+742	2026-11-27T16:06:01Z	16	276	head		head		0	0	0	0	0	0	1	0		0	0
+743	2026-11-28T06:29:29Z	14	702	earlier		head		0	0	0	2	0	0	1	0		0	0
+746	2026-11-28T06:30:06Z	4	542	head		head		0	1	1	1	0	0	1	0		0	1
+747	2026-11-28T06:28:45Z	2	26	head		head		0	0	0	0	0	0	1	0		0	0
+749	2026-11-28T14:19:05Z	4	240	head		head		0	0	0	0	0	0	1	0		0	0
+752	2026-11-28T12:23:15Z	3	283	head		head		0	1	1	0	0	0	1	0		0	0
+754	2026-11-28T12:02:05Z	17	110496	head		earlier		0	0	0	1	0	0	0	0		0	0
+755	2026-12-05T08:50:19Z	11	1740	earlier		head		0	40	40	6	0	0	0	1		0	0
+756	2026-11-28T12:00:19Z	19	838	earlier		earlier		0	1	1	2	0	0	1	0		0	1
+757	2026-11-28T14:25:41Z	17	528	earlier		earlier		0	1	1	1	0	0	1	0		0	0
+758	2026-11-28T14:21:48Z	3	511	none	no_trace_only_excluded_files	head		0	1	1	0	0	0	0	0		0	0
+759	2026-11-29T07:55:15Z	2	51	head		earlier		0	1	1	0	0	0	1	0		0	0
+760	2026-11-28T15:32:35Z	2	141	earlier		head		0	2	2	2	0	0	1	0		0	0
+761	2026-11-28T15:31:58Z	4	367	head		head		0	0	0	0	0	0	1	0		0	0
+762	2026-11-28T15:31:37Z	12	220	head		head		0	0	0	1	0	0	1	0		0	0
+763	2026-11-29T05:40:10Z	32	1062	earlier		head		0	0	0	0	0	0	0	0		0	0
+764	2026-11-29T05:53:09Z	4	51	head		head		0	0	0	0	0	0	0	0		0	0
+766	2026-11-29T07:54:13Z	81	6267	earlier		head		0	6	6	12	0	0	0	1		0	0
+767	2026-11-29T05:41:01Z	6	193	earlier		head		0	2	2	6	0	0	0	0		0	0
+768	2026-11-29T07:15:46Z	1	9	none	no_trace_only_excluded_files	head		0	0	0	0	0	0	0	0		0	0
+769	2026-11-29T11:06:30Z	10	530	head		head		0	0	0	0	0	0	1	0		0	0
+770	2026-11-29T13:16:58Z	36	1877	head		head		0	0	0	3	0	0	0	0		0	0
+771	2026-11-30T10:57:06Z	44	5429	earlier		head		0	26	26	6	0	0	0	0		0	0
+772	2026-11-30T06:45:43Z	5	360	head		head		0	0	0	0	0	0	1	0		0	0
+773	2026-11-30T12:24:56Z	105	13016	head		head		0	0	0	0	0	0	1	0		0	0
+774	2026-11-30T14:39:32Z	46	4123	earlier		head		0	3	3	1	0	0	1	0		0	0
+776	2026-12-03T10:21:14Z	15	940	earlier		head		0	10	10	0	0	0	0	1		0	0
+777	2026-12-15T12:51:41Z	24	2469	earlier		head		0	4	4	3	0	0	0	0		1	1
+778	2026-12-01T08:27:38Z	2	61	head		head		0	0	0	0	0	0	1	0		0	0
+779	2026-12-01T08:15:32Z	26	668	earlier		head		0	1	1	2	0	0	0	0		0	0
+781	2026-12-01T12:55:47Z	173	15896	head		head		0	5	5	20	0	0	1	0		0	0
+782	2026-12-01T13:10:39Z	44	1474	earlier		earlier		0	0	0	0	0	0	1	0		30	30
+795	2026-12-02T05:49:57Z	291	28484	earlier		earlier		0	3	3	11	0	0	0	1		11	12
+797	2026-12-02T04:17:17Z	3	269	head		head		0	0	0	0	0	0	1	0	795	0	0
+798	2026-12-02T13:02:01Z	7	132	head		head		0	0	0	0	0	0	0	0		0	0
+799	2026-12-02T12:20:05Z	4	115	head		head		0	0	0	0	0	0	1	0		0	0
+800	2026-12-02T13:02:50Z	7	71	head		earlier		0	0	0	0	0	0	1	0		0	0
+801	2026-12-15T09:55:15Z	23	923	earlier		head		0	6	6	1	0	0	0	1		0	0
+802	2026-12-03T05:14:05Z	10	593	head		head		0	0	0	2	0	0	1	0		0	0
+803	2026-12-03T10:00:06Z	30	3774	earlier		head		0	5	5	7	0	0	0	1		0	0
+804	2026-12-03T05:07:18Z	216	20303	head		head		0	0	0	4	0	0	0	0		1	1
+805	2026-12-03T09:59:50Z	4	41	head		head		0	0	0	0	0	0	1	0		0	0
+806	2026-12-16T15:15:10Z	25	1088	earlier		head		0	3	3	4	0	0	0	0		0	0
+807	2026-12-03T08:29:00Z	13	678	none	no_trace_merged_within_10_min	after_merge	finished_after_merge	0	2	0	0	0	0	0	0		2	2
+808	2026-12-03T08:34:14Z	5	361	head		head		0	0	0	0	0	0	0	0		0	0
+810	2026-12-04T10:40:06Z	50	784	earlier		head		0	0	0	2	0	0	0	0		1	1
+811	2026-12-04T10:40:08Z	21	238	head		head		0	0	0	0	0	0	0	0		0	0
+812	2026-12-04T10:40:09Z	14	667	head		head		0	1	1	5	0	0	0	0		0	0
+813	2026-12-04T10:40:11Z	106	4620	head		head		0	0	0	0	0	0	0	0		0	0
+814	2026-12-04T10:40:12Z	59	8765	head		head		0	0	0	0	0	0	0	0		0	0
+816	2026-12-04T10:40:14Z	130	10573	head		head		0	1	1	1	0	0	0	0		1	1
+817	2026-12-04T10:40:16Z	167	22126	head		head		0	1	1	2	0	0	0	0		0	0
+818	2026-12-04T10:40:17Z	56	22944	head		head		0	0	0	0	0	0	0	0		0	0
+819	2026-12-04T10:40:19Z	27	7378	head		head		0	0	0	0	0	0	0	0		0	0
+820	2026-12-04T10:40:20Z	51	6728	head		head		0	0	0	2	0	0	0	0		0	0
+821	2026-12-04T10:40:22Z	88	4538	head		head		0	0	0	0	0	0	0	0		0	0
+822	2026-12-04T10:40:23Z	277	4332	head		head		0	0	0	0	0	0	0	0		0	0
+824	2026-12-04T10:40:25Z	171	29020	earlier		head		0	1	1	2	0	0	0	0		0	0
+825	2026-12-04T10:40:27Z	104	15589	head		head		0	3	3	2	0	0	0	0		0	0
+826	2026-12-04T10:40:28Z	99	9655	head		head		0	0	0	0	0	0	0	0		0	0
+827	2026-12-04T10:40:30Z	119	10181	head		head		0	0	0	2	0	0	0	0		0	0
+828	2026-12-04T10:40:31Z	62	5944	head		head		0	0	0	0	0	0	0	0		0	0
+829	2026-12-04T10:40:33Z	78	1909	head		head		0	0	0	0	0	0	0	0		1	1
+830	2026-12-04T10:40:34Z	52	5803	head		head		0	0	0	2	0	0	0	0		0	0
+831	2026-12-04T10:40:36Z	84	18538	head		head		0	4	4	4	0	0	0	0		0	0
+832	2026-12-04T10:40:37Z	49	2427	head		none	running	0	0	0	0	0	0	0	0		0	0
+833	2026-12-04T10:40:39Z	53	2172	head		head		0	0	0	0	0	0	0	0		0	0
+834	2026-12-04T10:40:40Z	140	30196	earlier		head		0	0	0	10	0	0	0	0		1	21
+835	2026-12-04T10:40:42Z	2	23343	none	no_trace	head		0	0	0	0	0	0	0	0		0	0
+839	2026-12-04T10:40:43Z	10	428	earlier		head		0	5	5	3	0	0	0	0	810;812;816	0	0
+842	2026-12-04T16:16:46Z	2	69	head		head		0	0	0	0	0	0	1	0		0	0
+843	2026-12-05T02:36:14Z	29	2014	earlier		head		0	5	5	8	0	0	0	1		0	0
+844	2026-12-04T16:16:00Z	7	388	earlier		head		0	0	0	3	0	0	1	0		0	0
+845	2026-12-04T16:16:29Z	11	458	head		head		0	0	0	0	0	0	1	0		0	0
+847	2026-12-05T06:41:41Z	14	627	earlier		head		0	0	0	0	0	0	1	0		0	0
+848	2026-12-05T06:41:42Z	8	758	earlier		head		0	0	0	3	0	0	1	0		0	0
+849	2026-12-05T06:41:43Z	19	1617	head		head		0	0	0	1	0	0	0	0		0	0
+850	2026-12-05T05:06:32Z	13	382	earlier		head		0	1	1	2	0	0	1	0		0	0
+851	2026-12-15T09:54:27Z	22	434	earlier		head		0	2	2	1	0	0	0	0		0	0
+853	2026-12-05T05:05:58Z	21	354	head		head		0	0	0	0	0	0	1	0		0	0
+854	2026-12-05T06:41:45Z	6	45	head		head		0	0	0	0	0	0	1	0		0	0
+855	2026-12-05T08:49:04Z	22	1447	earlier		head		0	0	0	3	0	0	1	0		0	0
+856	2026-12-05T06:42:55Z	8	225	head		head		0	0	0	1	0	0	1	0		0	0
+859	2026-12-05T08:49:06Z	11	336	head		head		0	0	0	0	0	0	1	0		0	0
+860	2026-12-09T07:24:53Z	23	523	head		head		0	0	0	0	0	0	0	0		0	0
+861	2026-12-05T10:12:19Z	4	38	head		head		0	0	0	0	0	0	1	0		0	0
+862	2026-12-05T08:44:54Z	7	191	head		head		0	0	0	0	0	0	1	0		0	0
+865	2026-12-05T12:33:08Z	23	1271	head		head		0	0	0	1	0	0	1	0		0	0
+866	2026-12-05T14:39:43Z	17	544	head		head		0	1	1	2	0	0	1	0		0	0
+869	2026-12-13T10:43:04Z	11	808	head		earlier		0	8	8	6	0	0	1	0		0	0
+870	2026-12-05T14:38:43Z	4	71	head		head		0	0	0	0	0	0	1	0		0	0
+871	2026-12-05T23:37:29Z	11	490	head		head		0	1	1	2	0	0	0	0		0	0
+872	2026-12-05T23:37:30Z	4	292	head		head		0	0	0	1	0	0	0	0		0	0
+873	2026-12-05T23:37:31Z	9	1664	earlier		head		0	7	7	12	0	0	0	1		0	0
+877	2026-12-09T02:08:07Z	7	875	head		head		0	0	0	2	0	0	1	0		0	0
+878	2026-12-07T10:11:44Z	2	24	head		head		0	0	0	0	0	0	1	0		0	0
+879	2026-12-07T09:45:06Z	7	413	head		head		0	0	0	2	0	0	0	0		0	0
+880	2026-12-07T09:45:07Z	11	430	head		head		0	0	0	0	0	0	0	0		0	0
+881	2026-12-07T09:45:08Z	25	1204	earlier		head		0	0	0	4	0	0	1	0		0	0
+882	2026-12-07T09:45:09Z	12	611	head		head		0	1	1	1	0	0	0	0		0	0
+883	2026-12-07T09:45:10Z	15	555	head		head		0	0	0	0	0	0	0	0		0	0
+884	2026-12-07T09:45:11Z	14	1326	earlier		earlier		0	0	0	5	0	0	0	0		0	0
+885	2026-12-07T09:45:13Z	7	576	head		head		0	0	0	0	0	0	1	0		0	0
+886	2026-12-07T09:45:14Z	2	32257	none	no_trace	head		0	0	0	0	0	0	0	0		0	0
+887	2026-12-07T09:45:12Z	16	690	head		head		0	0	0	0	0	0	1	0		0	0
+889	2026-12-07T10:10:54Z	2	42	head		head		0	0	0	3	0	0	1	0		0	0
+890	2026-12-13T07:30:58Z	246	48688	earlier		earlier		0	64	64	34	0	0	0	0		0	0
+891	2026-12-07T06:39:39Z	2	239	head		head		0	0	0	1	0	0	0	0		0	0
+893	2026-12-14T23:05:14Z	30	979	earlier		head		0	7	7	3	0	0	0	1		0	0
+894	2026-12-13T10:43:38Z	2	57	head		none	limit	0	0	0	0	0	0	1	0		0	0
+902	2026-12-10T09:26:52Z	3	56	head		head		0	0	0	0	0	0	1	0		0	0
+903	2026-12-09T18:31:12Z	13	146	head		head		0	0	0	0	0	0	1	0		0	0
+909	2026-12-12T08:29:42Z	17	617	earlier		head		0	1	1	1	0	0	1	0		0	0
+915	2026-12-13T07:51:27Z	8	143	head		none	no_trace	0	0	0	0	0	0	1	0		0	0
+917	2026-12-13T05:39:57Z	12	814	earlier		none	no_trace	0	1	1	1	0	0	0	0		4	1
+918	2026-12-15T09:52:05Z	93	3117	earlier		none	no_trace	0	0	0	1	0	0	0	0		0	0
+933	2026-12-14T16:55:25Z	5	231	head		none	no_trace	0	0	0	0	0	0	1	0		0	0
+935	2026-12-14T23:02:40Z	4	205	head		none	no_trace	0	0	0	0	0	0	1	0		0	0
+936	2026-12-15T04:39:43Z	10	475	head		none	no_trace	0	1	1	1	0	0	1	0		0	0
+937	2026-12-15T04:39:43Z	7	281	head		none	no_trace	0	0	0	1	0	0	1	0		0	0
+938	2026-12-15T04:39:44Z	12	399	head		none	no_trace	0	0	0	0	0	0	1	0		0	0
+939	2026-12-15T04:39:45Z	11	693	head		none	no_trace	0	0	0	1	0	0	0	0		0	0
+940	2026-12-15T04:39:46Z	6	63	head		none	no_trace	0	0	0	0	0	0	0	0		1	1
+941	2026-12-15T04:39:47Z	14	122	head		none	no_trace	0	0	0	0	0	0	0	0		0	0
+942	2026-12-15T04:39:48Z	12	318	head		none	no_trace	0	0	0	0	0	0	0	0		0	0
+943	2026-12-15T04:39:49Z	18	479	earlier		none	no_trace	0	1	1	1	0	0	1	0		0	0
+945	2026-12-15T04:39:49Z	7	720	head		head		0	0	0	0	0	0	0	0		0	0
+946	2026-12-15T04:39:50Z	4	108	head		head		0	0	0	1	0	0	1	0		0	0
+947	2026-12-15T04:39:51Z	8	298	head		head		0	0	0	0	0	0	0	0		0	0
+948	2026-12-15T04:39:53Z	23	688	earlier		head		0	3	3	3	0	0	1	0		0	0
+949	2026-12-15T04:39:55Z	8	262	head		head		0	0	0	0	0	0	1	0		0	0
+950	2026-12-16T01:02:26Z	9	155	head		head		1	1	1	1	0	0	0	0		0	0
+951	2026-12-16T01:01:57Z	17	510	head		head		0	0	0	0	0	0	0	0		1	1
+952	2026-12-16T01:01:39Z	3	92	head		head		0	0	0	0	0	0	1	0	777	0	0
+954	2026-12-16T05:54:50Z	23	760	earlier		head		0	3	3	1	1	1	1	0	936-949	0	0
+955	2026-12-16T05:40:24Z	7	80	head		head		0	0	0	1	1	1	1	0		0	0
+958	2026-12-16T07:26:11Z	14	733	head		head		0	0	0	3	2	2	0	0		0	0
+959	2026-12-16T19:30:44Z	47	4897	earlier		head		0	3	3	9	3	3	0	0		0	0
+960	2026-12-16T21:12:50Z	67	9891	earlier		head		0	16	16	16	9	9	0	1		0	0
+961	2026-12-16T09:11:55Z	32	3154	earlier		head		0	6	6	3	8	8	0	0		0	0
+962	2026-12-16T09:12:08Z	14	1184	earlier		head		0	1	1	2	2	2	1	0		0	0
+963	2026-12-16T11:29:24Z	15	344	none	no_trace	after_merge	finished_after_merge	0	0	0	0	0	0	1	0	958	1	1
+964	2026-12-16T15:14:39Z	19	643	head		head		0	0	0	2	2	2	0	0		1	1
+965	2026-12-16T22:37:45Z	20	1198	earlier		head		0	0	0	0	0	0	1	0		0	0
+966	2026-12-16T20:38:40Z	43	2613	earlier		head		0	4	4	8	10	10	0	1		0	0
+967	2026-12-16T21:47:45Z	17	1019	earlier		head		0	8	8	3	7	7	1	1		0	0
+968	2026-12-16T15:14:04Z	53	2453	earlier		head		0	0	0	8	7	7	0	0		0	0
+969	2026-12-16T20:26:34Z	477	5041	none	no_trace_over_300_files	head		0	0	0	0	0	0	0	0		0	0
+971	2026-12-16T23:47:35Z	109	12457	earlier		head		0	9	9	20	5	5	0	1		1	1
+972	2026-12-16T20:40:24Z	3	210	none	no_trace_only_excluded_files	head		0	0	0	0	0	0	0	0		0	0
+973	2026-12-17T05:38:36Z	84	9158	earlier		head		0	5	5	9	5	5	0	1		0	0
+974	2026-12-16T22:53:00Z	2	41	head		head		0	0	0	0	0	0	0	0		0	0
+975	2026-12-18T00:40:27Z	112	5990	earlier		head		0	5	5	15	14	14	0	0		2	2
+976	2026-12-17T04:36:54Z	108	3525	earlier		head		0	0	0	8	9	9	0	0		0	0
+977	2026-12-17T05:05:09Z	3	29	head		head		0	0	0	0	0	0	0	0		0	0
+978	2026-12-17T11:31:15Z	47	2334	earlier		head		0	4	4	3	4	4	0	0		0	0
+980	2026-12-17T18:24:19Z	8	742	earlier		head		0	2	2	1	3	3	1	0		0	0
+981	2026-12-18T00:01:27Z	11	379	earlier		head		0	1	1	0	2	2	1	0		0	0
+982	2026-12-18T00:01:28Z	33	764	earlier		head		0	1	1	0	4	4	1	0		0	0
+983	2026-12-18T00:01:29Z	8	486	earlier		none	failed	0	1	1	0	2	2	0	0		0	0
+984	2026-12-17T18:19:35Z	10	221	head		head		0	0	0	0	0	0	1	0		0	0
+985	2026-12-18T00:01:31Z	13	353	head		head		0	0	0	0	1	1	1	0		0	0
+986	2026-12-18T00:01:33Z	23	632	head		head		0	0	0	0	3	3	1	0		0	0
+988	2026-12-18T00:01:34Z	23	575	head		head		0	0	0	0	2	2	1	0		0	0
+989	2026-12-18T00:01:35Z	7	558	head		head		0	0	0	0	0	0	0	0		0	0
+990	2026-12-18T00:01:36Z	9	348	head		head		0	0	0	1	3	3	1	0		0	0
+991	2026-12-18T00:01:37Z	2	120	head		head		0	0	0	1	0	0	1	0		0	0
+992	2026-12-18T00:01:38Z	6	158	earlier		head		0	0	0	1	1	1	1	0		0	0
+993	2026-12-18T00:01:39Z	7	288	head		head		0	0	0	0	0	0	1	0		0	0
+994	2026-12-18T00:01:40Z	4	176	head		head		0	2	2	1	3	3	1	0		0	0
+995	2026-12-18T00:01:40Z	4	230	none	limit	head		0	0	0	0	0	0	1	0		0	0
+996	2026-12-18T00:01:41Z	4	231	none	limit	head		0	0	0	0	0	0	1	0		0	0
+997	2026-12-18T00:01:42Z	10	240	head		head		0	0	0	0	2	2	1	0		0	0
+998	2026-12-18T00:01:43Z	3	239	none	limit	head		0	0	0	0	0	0	1	0		0	0
+999	2026-12-18T00:01:44Z	5	108	none	limit	head		0	0	0	0	0	0	1	0		0	0
+1000	2026-12-18T00:01:45Z	2	66	head		head		0	0	0	0	0	0	1	0		0	0
+1001	2026-12-18T00:01:46Z	2	60	none	limit	head		0	0	0	0	0	0	1	0		0	0
+1002	2026-12-18T00:01:47Z	10	333	head		head		0	1	1	0	1	1	1	0		0	0
+1003	2026-12-18T00:01:48Z	8	203	head		head		0	1	1	0	1	1	1	0		0	0
+1005	2026-12-18T00:01:49Z	10	367	head		head		0	0	0	2	2	2	1	0		0	0
+1006	2026-12-18T00:01:50Z	3	91	head		head		0	0	0	0	0	0	1	0		0	0
+1007	2026-12-18T00:01:51Z	4	209	head		head		0	0	0	1	1	1	0	0		0	0
+1008	2026-12-18T00:01:52Z	8	152	head		head		0	0	0	0	0	0	1	0		0	0
+1009	2026-12-18T00:01:53Z	4	176	head		head		0	0	0	0	0	0	1	0		0	0
+1010	2026-12-18T00:01:54Z	5	223	none	limit	head		0	0	0	0	0	0	1	0		0	0
+1011	2026-12-18T00:01:55Z	11	279	head		head		0	0	0	0	0	0	0	0		0	0
+1012	2026-12-18T00:01:56Z	8	230	none	limit	head		0	0	0	0	0	0	1	0		0	0
+1013	2026-12-18T00:01:56Z	9	111	none	limit	head		0	0	0	0	0	0	1	0		0	0
+1014	2026-12-18T00:01:57Z	2	244	head		head		0	0	0	0	1	1	1	0		0	0
+1015	2026-12-18T00:01:58Z	14	180	none	limit	head		0	0	0	0	0	0	1	0		0	0
+1017	2026-12-18T00:01:59Z	15	540	earlier		head		0	0	0	0	1	1	1	0		0	0
+1020	2026-12-18T00:02:00Z	6	259	head		head		0	0	0	0	2	2	1	0		0	0
+1021	2026-12-18T00:02:01Z	7	229	head		head		0	0	0	0	3	3	1	0		0	0
+1022	2026-12-18T00:02:02Z	15	964	head		head		0	2	2	2	5	5	1	0		0	0
+1023	2026-12-18T00:02:03Z	63	2875	earlier		head		0	0	0	0	1	1	1	0		1	1
+1024	2026-12-17T19:08:24Z	14	716	none	no_trace	earlier		0	0	0	0	0	0	1	0		0	0
+1025	2026-12-18T00:39:29Z	6	579	earlier		head		0	0	0	1	0	0	1	0		0	0
+1026	2026-12-18T00:39:12Z	17	522	earlier		head		0	1	1	1	5	5	0	0		0	0
+1027	2026-12-18T00:39:13Z	39	1934	earlier		head		0	5	5	5	11	11	0	0		0	0
+1029	2026-12-18T00:37:29Z	1	12	none	no_trace_only_excluded_files	head		0	0	0	0	0	0	0	0		0	0
+1030	2026-12-18T07:51:45Z	3	37	earlier		earlier		0	0	0	0	0	0	1	0		0	0
+1031	2026-12-18T10:10:33Z	5	88	head		head		0	0	0	2	1	1	1	0		0	0
+1032	2026-12-18T17:18:41Z	4	154	head		head		0	0	0	0	0	0	1	0		0	0
+1038	2026-12-20T11:42:39Z	203	18971	earlier		head		0	3	3	24	4	4	0	0		18	16
+1039	2026-12-20T17:28:35Z	16	896	earlier		head		0	2	2	5	7	7	0	0		0	0
+1040	2026-12-20T09:53:19Z	23	1297	earlier		head		0	0	0	3	4	4	0	0		0	0
+1041	2026-12-20T09:56:48Z	118	4681	earlier		head		0	2	2	13	3	3	0	1		0	0
+1044	2026-12-20T17:28:16Z	17	332	head		head		0	0	0	0	0	0	1	0		0	0
+1045	2026-12-20T17:27:45Z	15	270	head		head		0	0	0	0	0	0	1	0		0	0
+1051	2026-12-20T17:28:05Z	6	42	none	no_trace_merged_within_10_min	after_merge	finished_after_merge	0	0	0	0	0	0	0	0		0	0
+1052	2026-12-20T18:24:39Z	17	268	head		head		0	0	0	0	2	2	1	0		0	0
+1053	2026-12-20T22:19:55Z	3	193	head		head		0	0	0	0	0	0	1	0		0	0
+1054	2026-12-21T00:15:26Z	13	716	head		head		0	0	0	0	2	2	0	0		0	0
+1055	2026-12-20T23:11:34Z	24	16321	none	no_trace_merged_within_10_min	after_merge	finished_after_merge	0	1	0	0	0	0	0	0		0	0
+1057	2026-12-22T06:49:14Z	45	2100	earlier		head		0	2	2	1	0	0	0	0		1	1
+1059	2026-12-22T00:48:37Z	17	2251	earlier		head		0	18	18	3	2	2	1	0		0	0
+1064	2026-12-21T18:03:50Z	11	141	head		head		0	0	0	0	1	1	1	0		0	0
+1065	2026-12-21T15:18:17Z	24	309	head		head		0	0	0	0	0	0	1	0		0	0
+1066	2026-12-21T21:02:18Z	28	607	earlier		head		0	1	1	1	5	5	0	0		0	0
+1068	2026-12-21T16:05:49Z	94	2759	head		head		0	0	0	0	0	0	0	0		0	0
+1069	2026-12-22T02:04:35Z	25	1160	earlier		head		0	1	1	0	4	4	1	0		0	0
+1070	2026-12-21T21:01:45Z	5	194	head		head		0	0	0	0	0	0	1	0		0	0
+1071	2026-12-22T01:59:53Z	24	705	earlier		head		0	0	0	2	4	4	0	0		0	0
+1072	2026-12-22T00:08:01Z	50	8414	head		head		0	2	2	2	5	5	0	0		0	0
+1073	2026-12-21T23:35:06Z	43	4953	head		head		0	0	0	1	0	0	0	0		0	0
+1074	2026-12-22T06:30:10Z	9	805	earlier		head		0	2	2	2	3	3	1	0		0	0
+1075	2026-12-22T00:26:06Z	32	1032	none	no_trace_merged_within_10_min	head		0	0	0	0	0	0	0	0		0	0
+1076	2026-12-22T00:34:58Z	16	678	none	no_trace_only_excluded_files	after_merge	finished_after_merge	0	0	0	0	0	0	0	0		0	0
+1077	2026-12-22T21:05:02Z	347	11142	earlier		head		0	2	2	2	3	3	0	0		1	1
+1078	2026-12-23T17:09:00Z	172	10739	earlier		head		0	9	9	15	4	4	0	0		0	0
+1079	2026-12-22T06:49:12Z	45	2100	earlier		head		0	1	1	0	1	1	0	0		1	1
+1080	2026-12-22T04:31:34Z	53	3958	earlier		after_merge	finished_after_merge	0	0	0	0	0	0	0	0		0	0
+1083	2026-12-22T06:29:48Z	3	266	head		head		0	0	0	1	1	1	1	0		0	0
+1084	2026-12-22T06:29:24Z	9	533	head		head		0	0	0	1	3	3	1	0		0	0
+1085	2026-12-22T05:19:32Z	25	1178	none	no_trace_merged_within_10_min	head		0	0	0	0	0	0	0	0		0	0
+1086	2026-12-22T21:05:24Z	349	29912	earlier		earlier		0	8	8	8	7	7	0	0		3	3
+1087	2026-12-23T13:57:56Z	372	108118	earlier		head		0	19	19	42	12	12	0	1		1	5
+1089	2026-12-22T12:12:58Z	3	148	none	no_trace_only_excluded_files	after_merge	finished_after_merge	0	0	0	0	0	0	0	0		0	0
+1090	2026-12-22T13:48:21Z	14	51	none	no_trace_merged_within_10_min	head		0	0	0	0	0	0	0	0		0	0
+1091	2026-12-23T13:58:44Z	258	23252	earlier		head		0	22	22	56	18	18	0	1		0	5
+1093	2026-12-22T22:34:04Z	44	1413	earlier		earlier		0	8	7	6	0	0	0	0		0	0
+1095	2026-12-23T14:17:32Z	160	5037	earlier		head		0	21	21	22	10	10	0	0		0	1
+1096	2026-12-24T14:46:31Z	4	161	head		earlier		0	1	1	1	2	2	0	0		0	0
+1097	2026-12-23T19:08:36Z	67	1128	earlier		head		0	1	1	1	0	0	0	0		0	0
+1098	2026-12-23T14:13:26Z	34	655	earlier		head		0	2	2	5	4	4	0	0		0	0
+1099	2026-12-23T11:19:45Z	1531	84926	none	no_trace_over_300_files	earlier		0	0	0	0	0	0	0	0		5	4
+1100	2026-12-23T11:25:07Z	28	727	earlier		head		0	1	1	3	4	4	1	0		0	0
+1102	2026-12-23T15:25:58Z	10	303	head		head		0	0	0	1	1	1	1	0		0	0
+1103	2026-12-23T15:45:46Z	190	12537	earlier		head		0	16	16	21	9	9	0	1		0	1
+1104	2026-12-23T19:05:19Z	236	21045	earlier		head		0	7	7	11	6	6	0	1		1	2
+1106	2026-12-23T21:03:59Z	241	16804	earlier		head		0	22	22	26	7	7	0	1		4	6
+1107	2026-12-23T17:30:52Z	58	3388	earlier		head		0	6	6	15	4	4	0	1		0	0
+1108	2026-12-23T18:21:43Z	280	6001	earlier		head		0	2	2	9	7	7	1	1		1	1
+1109	2026-12-23T22:31:00Z	151	5478	earlier		head		0	0	0	4	5	5	0	1		0	0
+1110	2026-12-23T23:48:57Z	132	11189	earlier		head		0	0	0	0	0	0	0	0		5	5
+1111	2026-12-23T05:25:19Z	9	269	head		head		0	0	0	1	0	0	1	0		0	0
+1113	2026-12-25T08:20:13Z	106	5054	earlier		head		0	62	62	21	12	12	0	1		0	0
+1114	2026-12-25T04:27:23Z	29	580	earlier		head		0	0	0	0	2	2	0	0		0	0
+1115	2026-12-23T16:01:26Z	41	581	head		head		0	0	0	2	6	6	1	0		0	0
+1116	2026-12-24T03:04:35Z	48	2146	earlier		earlier		0	5	5	7	8	8	0	0		0	0
+1118	2026-12-24T03:12:29Z	63	1532	earlier		earlier		0	8	8	11	5	5	0	0		0	0
+1119	2026-12-24T03:12:52Z	45	1239	earlier		earlier		0	5	5	7	2	2	0	0		0	0
+1120	2026-12-24T03:14:53Z	55	2408	earlier		earlier		0	8	7	9	8	8	0	0		0	0
+1121	2026-12-24T03:14:21Z	76	793	earlier		after_merge	finished_after_merge	0	2	2	1	5	5	0	0		0	0
+1122	2026-12-23T16:59:37Z	32	529	head		head		0	0	0	1	0	0	1	0		0	0
+1124	2026-12-23T17:55:16Z	15	176	head		head		0	0	0	1	0	0	0	0		0	0
+1125	2026-12-24T01:25:35Z	606	30949	none	no_trace_over_300_files	head		0	14	14	0	0	0	0	0		1	18
+1127	2026-12-24T07:57:13Z	4	545	earlier		head		0	1	1	4	1	1	1	0		0	0
+1128	2026-12-24T13:22:01Z	37	766	earlier		head		0	0	0	0	1	1	0	0		0	0
+1130	2026-12-24T23:00:31Z	58	3647	earlier		head		0	3	3	15	1	1	0	0		0	0
+1131	2026-12-24T13:29:46Z	943	348609	none	no_trace_over_300_files	earlier		0	18	18	0	0	0	0	1		7	10
+1132	2026-12-24T03:04:18Z	425	17385	none	no_trace_over_300_files	head		0	6	6	0	0	0	0	0		1	3
+1133	2026-12-24T13:29:27Z	33	1133	earlier		head		0	3	3	6	5	5	0	0		0	0
+1134	2026-12-24T05:28:12Z	103	2980	head		head		0	1	1	15	8	8	0	0		0	0
+1135	2026-12-24T04:38:21Z	1	3	head		head		0	0	0	1	0	0	0	0		0	0
+1136	2026-12-24T08:32:22Z	77	1657	earlier		head		0	0	0	3	6	6	0	0		0	0
+1137	2026-12-24T10:02:14Z	35	474	earlier		head		0	3	3	4	4	4	0	0		0	0
+1138	2026-12-24T13:07:22Z	12	207	head		head		0	0	0	1	1	1	1	0		0	0
+1139	2026-12-24T13:10:44Z	13	597	earlier		head		0	3	3	4	4	4	1	0		0	0
+1140	2026-12-24T10:03:19Z	10	270	earlier		earlier		0	1	1	3	2	2	0	0		0	0
+1141	2026-12-24T11:28:42Z	12	225	head		earlier		0	1	1	6	1	1	0	0		0	0
+1142	2026-12-24T13:16:57Z	3	18	none	no_trace_only_excluded_files	head		0	0	0	0	0	0	0	0		0	0
+1143	2026-12-24T14:46:16Z	18	1031	earlier		head		0	4	4	3	3	3	1	0		0	0
+1144	2026-12-24T15:01:16Z	10	36	head		head		0	0	0	0	0	0	0	0		0	0
+1146	2026-12-24T15:48:12Z	18	128	head		head		0	0	0	1	0	0	1	0		1	1
+1147	2026-12-24T18:03:47Z	1	3	head		head		0	0	0	0	0	0	1	0		0	0
+1149	2026-12-24T23:11:31Z	7	298	none	no_trace_merged_within_10_min	head		0	0	0	0	0	0	1	0		0	0
+1150	2026-12-25T08:07:59Z	10	627	earlier		head		0	1	1	3	6	6	1	0		0	0
+1151	2026-12-25T07:35:30Z	2	75	head		head		0	0	0	0	0	0	1	0		0	0
+1152	2026-12-25T08:45:22Z	6	276	earlier		earlier		0	0	0	0	0	0	1	0		0	0
+1153	2026-12-28T19:17:16Z	27	1198	earlier		head		0	6	6	2	4	4	0	0		0	0
+1154	2026-12-26T23:06:12Z	6	108	head		head		0	0	0	0	1	1	1	0		0	0
+1155	2026-12-25T19:26:26Z	201	13263	earlier		head		0	15	15	27	4	4	0	1		0	0
+1157	2026-12-28T19:16:48Z	71	11888	earlier		head		0	27	27	8	12	12	0	0		0	0
+1158	2026-12-25T17:01:21Z	13	516	earlier		head		0	1	1	4	8	8	1	0		0	0
+1159	2026-12-25T14:36:18Z	4	81	head		head		0	0	0	0	0	0	1	0		1	1
+1160	2026-12-25T17:08:40Z	28	651	head		head		0	0	0	1	1	1	0	0		0	0
+1161	2026-12-25T17:52:45Z	33	1464	earlier		head		0	3	3	4	5	5	0	0		2	2
+1162	2026-12-25T16:26:59Z	60	654	head		head		0	1	1	5	3	3	0	0		0	0
+1163	2026-12-26T12:08:49Z	18	685	head		head		0	0	0	0	0	0	1	0		2	2
+1164	2026-12-26T12:09:00Z	2	161	head		head		0	0	0	0	0	0	0	0		0	0
+1165	2026-12-26T01:40:03Z	40	86467	earlier		head		0	1	1	2	2	2	0	0		0	0
+1166	2026-12-26T04:14:13Z	55	1598	earlier		head		0	0	0	4	5	5	1	0		0	0
+1167	2026-12-26T04:52:55Z	26	361	earlier		head		0	1	1	1	2	2	1	0		0	0
+1168	2026-12-26T03:55:49Z	14	371	earlier		head		0	0	0	3	0	0	1	0		0	0
+1169	2026-12-26T03:55:58Z	10	360	earlier		head		0	0	0	1	2	2	0	0		0	0
+1170	2026-12-26T03:56:09Z	57	1021	earlier		head		0	5	5	3	4	4	0	0		0	0
+1173	2026-12-26T17:35:19Z	14	256	head		head		0	0	0	0	0	0	0	0		0	0
+1174	2026-12-26T16:46:48Z	32	1040	earlier		earlier		0	1	1	4	3	3	1	0		0	0
+1175	2026-12-26T23:05:42Z	103	7971	earlier		head		0	5	5	10	6	6	0	0		0	0
+1176	2026-12-26T19:38:05Z	288	14758	earlier		head		0	7	7	14	5	5	0	1		1	1
+1177	2026-12-26T17:26:26Z	3	58	head		head		0	0	0	0	0	0	1	0		0	0
+1178	2026-12-26T11:18:59Z	17	1436	earlier		earlier		0	0	0	1	4	4	1	0		0	0
+1179	2026-12-26T11:19:19Z	43	1802	earlier		head		0	4	4	4	2	2	1	0		0	0
+1180	2026-12-26T17:03:15Z	8	624	earlier		head		0	1	1	3	1	1	1	0		0	0
+1181	2026-12-26T17:03:37Z	21	1053	head		earlier		0	0	0	2	3	3	0	0		0	0
+1182	2026-12-26T19:33:47Z	42	1442	head		head		0	0	0	0	0	0	0	0		0	0
+1183	2026-12-26T19:34:01Z	50	1842	earlier		head		0	0	0	2	3	3	0	0		2	2
+1184	2026-12-26T16:46:40Z	92	3686	earlier		earlier		0	1	1	3	3	3	0	0		0	0
+1185	2026-12-26T11:06:13Z	9	572	none	limit	head		0	0	0	0	0	0	1	0		0	0
+1186	2026-12-26T11:06:38Z	9	714	head		head		0	0	0	0	1	1	1	0		0	0
+1187	2026-12-26T20:05:55Z	80	2512	earlier		head		0	2	2	4	8	8	0	0		0	0
+1188	2026-12-26T20:06:11Z	98	2566	head		head		0	0	0	0	0	0	0	0		1	1
+1189	2026-12-26T16:56:11Z	69	3219	earlier		head		0	0	0	6	5	5	0	0		1	1
+1190	2026-12-26T16:48:54Z	41	2246	earlier		head		0	0	0	4	4	4	0	0		0	0
+1191	2026-12-26T20:06:27Z	122	2973	earlier		head		0	1	1	4	0	0	1	0		0	0
+1192	2026-12-26T20:06:47Z	133	3588	earlier		head		0	0	0	1	3	3	0	0		0	0
+1193	2026-12-26T20:07:03Z	136	3631	earlier		head		0	0	0	0	2	2	0	0		0	0
+1194	2026-12-26T20:08:19Z	10	492	earlier		after_merge	finished_after_merge	0	0	0	2	4	4	0	1		3	3
+1196	2026-12-26T21:29:24Z	8	646	earlier		head		0	0	0	3	3	3	1	0		0	0
+1202	2026-12-28T19:16:18Z	74	2723	earlier		head		0	4	4	2	0	0	0	0		0	0
+1203	2026-12-26T21:03:52Z	12	207	head		head		0	0	0	0	2	2	1	0		0	0
+1204	2026-12-26T17:35:03Z	1	38	head		head		0	0	0	0	0	0	0	0		0	0
+1205	2026-12-26T21:38:47Z	14	394	earlier		head		0	0	0	2	3	3	1	0		0	0
+1206	2026-12-28T19:17:05Z	11	509	head		head		0	0	0	0	1	1	1	0		0	0
+1207	2026-12-26T21:48:22Z	1	3	head		head		0	0	0	0	0	0	0	0		0	0
+1208	2026-12-27T08:47:57Z	90	1463	earlier		head		0	0	0	4	3	3	0	0		0	0
+1209	2026-12-26T21:49:38Z	390	27776	earlier		head		0	0	0	3	1	1	0	0		1	1
+1210	2026-12-27T00:21:01Z	23	942	earlier		head		0	0	0	2	2	2	1	0		0	0
+1211	2026-12-26T23:05:23Z	4	107	head		head		0	0	0	0	0	0	1	0		0	0
+1212	2026-12-26T23:04:56Z	4	292	head		head		0	0	0	0	0	0	1	0		0	0
+1213	2026-12-27T08:48:36Z	24	1422	earlier		head		0	4	4	4	4	4	0	0		0	0
+1215	2026-12-26T23:05:12Z	9	135	none	limit	head		0	0	0	0	0	0	0	0		0	0
+1216	2026-12-26T23:02:06Z	2	58	none	limit	head		0	0	0	0	0	0	0	0		0	0
+1217	2026-12-26T20:24:01Z	13	5	head		head		0	0	0	0	0	0	0	0		0	0
+1218	2026-12-26T23:14:41Z	15	911	none	limit	head		0	0	0	0	0	0	1	0		0	0
+1219	2026-12-27T01:05:00Z	25	1049	earlier		head		0	1	1	1	5	5	1	0		0	0
+1220	2026-12-27T06:57:00Z	13	821	earlier		head		0	1	1	1	4	4	1	0		0	0
+1222	2026-12-27T03:34:59Z	56	2216	earlier		earlier		0	5	5	4	4	4	0	0		0	0
+1223	2026-12-27T03:36:37Z	5	162	head		head		0	0	0	5	3	3	0	0		0	0
+1224	2026-12-27T08:42:35Z	13	3254	earlier		head		0	24	24	11	3	3	0	1		0	0
+1225	2026-12-27T08:40:26Z	10	871	earlier		head		0	4	4	6	8	8	0	0		0	0
+1226	2026-12-27T08:44:23Z	14	1214	earlier		earlier		0	2	2	5	5	5	0	0		0	0
+1227	2026-12-27T08:44:59Z	8	1030	earlier		earlier		0	10	8	5	6	6	0	0		0	0
+1230	2026-12-27T18:42:21Z	29	1747	earlier		head		0	0	0	4	5	5	0	0		0	0
+1231	2026-12-27T18:42:12Z	11	1211	earlier		head		0	6	6	6	5	5	0	0		0	0
+1232	2026-12-27T18:42:30Z	14	608	earlier		head		0	0	0	4	4	4	0	0		0	0
+1233	2026-12-27T18:42:39Z	1	3	earlier		head		0	0	0	1	0	0	0	0		1	1
+1234	2026-12-27T23:20:45Z	19	546	earlier		head		0	0	0	4	4	4	1	0		0	0
+1236	2026-12-28T05:19:21Z	8	401	head		head		0	3	3	0	3	3	0	0		0	0
+1237	2026-12-28T11:59:15Z	10	350	earlier		head		0	0	0	0	3	3	0	0		4	4
+1238	2026-12-28T11:38:30Z	19	1555	earlier		head		0	4	4	5	5	5	0	0		3	3
+1239	2026-12-28T05:51:09Z	10	299	head		head		0	0	0	0	0	0	1	0		0	0
+1240	2026-12-28T05:51:25Z	33	1173	earlier		head		0	0	0	0	4	4	1	0		0	0
+1241	2026-12-28T05:51:42Z	34	704	earlier		head		0	1	1	1	3	3	1	0		0	0
+1242	2026-12-28T06:03:30Z	35	5358	earlier		head		0	0	0	2	1	1	0	0		0	0
+1243	2026-12-28T11:30:56Z	17	1034	head		head		0	1	1	1	3	3	0	0		0	0
+1244	2026-12-28T10:18:34Z	13	839	head		head		0	0	0	0	0	0	0	0		0	0
+1245	2026-12-28T05:52:01Z	20	932	head		head		0	0	0	1	4	4	1	0		0	0
+1246	2026-12-28T11:31:14Z	16	728	head		head		0	2	2	2	2	2	1	0		0	0
+1247	2026-12-28T05:50:44Z	6	347	none	limit	head		0	0	0	0	0	0	0	0		0	0
+1248	2026-12-28T06:03:48Z	25	1002	none	limit	head		0	0	0	0	0	0	1	0		0	0
+1249	2026-12-28T06:04:05Z	45	1490	head		head		0	3	3	2	3	3	1	0		0	0
+1250	2026-12-28T05:53:19Z	28	1570	head		head		0	0	0	1	6	6	0	0		0	0
+1251	2026-12-28T16:27:26Z	117	3416	earlier		head		0	0	0	2	2	2	0	0		0	0
+1255	2026-12-28T11:32:41Z	2	61	head		head		0	0	0	0	0	0	1	0		0	0
+1256	2026-12-27T19:58:59Z	6	261	head		earlier		0	0	0	0	2	2	0	0		0	0
+1257	2026-12-27T22:43:55Z	25	998	earlier		head		0	0	0	3	4	4	1	0		0	0
+1258	2026-12-28T20:13:25Z	11	672	earlier		head		0	0	0	0	1	1	1	0		0	0
+1259	2026-12-27T23:20:14Z	7	209	head		head		0	0	0	0	1	1	0	0		0	0
+1260	2026-12-28T05:53:36Z	19	705	head		head		0	0	0	1	3	3	0	0		0	0
+1261	2026-12-28T05:23:45Z	149	5488	earlier		head		0	0	0	18	4	4	0	1		0	0
+1263	2026-12-28T06:04:17Z	33	2956	earlier		earlier		0	0	0	3	1	1	0	0		0	0
+1264	2026-12-28T10:18:18Z	2	73	head		head		0	0	0	0	0	0	0	0		3	3
+1265	2026-12-28T06:04:39Z	5	573	earlier		head		0	0	0	1	0	0	0	0		0	0
+1266	2026-12-28T06:04:57Z	3	200	head		head		0	0	0	0	0	0	0	0		0	0
+1267	2026-12-28T06:05:20Z	11	313	none	limit	head		0	0	0	0	0	0	0	0		0	0
+1268	2026-12-28T15:15:33Z	14	1541	head		head		0	0	0	0	0	0	0	0		0	0
+1269	2026-12-28T05:56:15Z	10	393	none	limit	head		0	0	0	0	0	0	0	0		0	0
+1270	2026-12-28T05:14:52Z	11	240	head		head		0	0	0	0	0	0	0	0		0	0
+1271	2026-12-28T05:53:59Z	30	342	head		head		0	0	0	0	0	0	0	0		0	0
+1272	2026-12-28T13:51:17Z	12	201	head		head		0	0	0	0	1	1	0	0		0	0
+1273	2026-12-28T11:20:51Z	10	1030	head		head		0	0	0	0	0	0	0	0		0	0
+1274	2026-12-28T11:21:02Z	14	999	earlier		head		0	0	0	4	1	1	1	0		0	0
+1275	2026-12-28T05:16:15Z	3	126	head		head		0	0	0	0	0	0	0	0		0	0
+1276	2026-12-28T05:16:24Z	1	73	head		head		0	0	0	0	0	0	0	0		0	0
+1278	2026-12-28T05:56:38Z	3	26	head		head		0	0	0	0	0	0	1	0		0	0
+1279	2026-12-28T06:14:37Z	1	28	head		head		0	0	0	0	0	0	0	0		0	0
+1280	2026-12-28T07:21:48Z	21	5423	head		head		0	1	1	2	2	2	0	0		6	7
+1281	2026-12-28T11:20:29Z	5	121	head		head		0	0	0	1	0	0	1	0		0	0
+1282	2026-12-28T08:09:15Z	3	21	head		head		0	0	0	0	0	0	0	0		0	0
+1283	2026-12-28T23:55:55Z	4	212	head		head		0	0	0	0	0	0	1	0		0	0
+1285	2026-12-28T11:30:39Z	107	12133	head		head		0	0	0	0	0	0	0	0		0	0
+1286	2026-12-28T14:23:37Z	59	6934	head		head		0	0	0	0	0	0	0	0		277	277
+1288	2026-12-28T12:48:04Z	2	123	head		head		0	0	0	0	0	0	1	0		0	0
+1289	2026-12-29T00:02:42Z	36	1260	earlier		earlier		0	0	0	5	3	3	0	0		0	0
+1290	2026-12-29T00:02:59Z	7	601	earlier		after_merge	finished_after_merge	0	0	0	0	0	0	0	0		0	0
+1296	2026-12-28T23:51:32Z	29	1318	head		head		0	0	0	0	0	0	1	0		0	0
+1297	2026-12-29T00:03:13Z	44	1106	earlier		earlier		0	1	1	3	4	4	0	0		0	0
+1298	2026-12-28T14:27:06Z	2	48	head		head		0	1	1	2	3	3	1	0		0	0
+1299	2026-12-29T00:03:25Z	24	1755	earlier		head		0	2	2	7	6	6	0	0		0	0
+1309	2026-12-28T23:52:55Z	4	99	head		head		0	0	0	0	0	0	1	0		0	0

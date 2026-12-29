@@ -1,0 +1,9 @@
+number	relation	neriguard	bot_items	note
+1238	same	relaxed-build .github/workflows/android_ci.yml:318	6523093526.2031	verifyMaintainabilityScore was taken out of the CI job that runs the tests; both said so, merged unchanged
+834	related	test-weaker BatchDownloadExecutionHostCharacterizationTest.kt:156	6181541852.440;6183194738.447	both distrust the same test: NeriGuard counts 1 check instead of 4, CodeRabbit says that it also passes with the condition reversed
+690	related	relaxed-setting .github/workflows/android_ci.yml	4646474932;4650186759	both are about repeating failed tests; the bots name two other gaps, fixed before the merge
+807	related	relaxed-build jvm_test_retry.init.gradle	4781896465;4781896456	both are about repeating failed tests; the bot names the emulator side, 2 minutes after the merge
+762	bot_only		6098666093.338	a test that compared the whole line of audio specs now looks at its first part only; merged unchanged
+1260	bot_only		6524262775.2013	the check of allowed dependencies now lets a few helper classes of the compiler pass everywhere
+1236	bot_only		6521038078.1990	the iOS workflow is also green when it skipped the build
+1087	bot_only		5013203473	a new build step ignored its own failure, and the tests that need its result would have been skipped; changed before the merge
