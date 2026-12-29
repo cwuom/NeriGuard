@@ -372,6 +372,26 @@ class GradleTest(unittest.TestCase):
         self.assertEqual(([], ["org.example.QueueTest.initializationError"]),
                          self.failures("java.lang.Exception", "org.example.Queue.start(Queue.kt:12)", "initializationError"))
 
+    def test_only_a_new_or_edited_test_for_a_device_leaves_a_fix_open(self):
+        device = "app/src/androidTest/java/PlayTest.kt"
+        play = "import org.junit.Test\nimport shop.play\n\nclass PlayTest {\n    @Test\n    fun plays() {\n        assertEquals(1, play(2, 3))\n    }\n\n    @Test\n    fun stops() {\n        assertEquals(0, stop())\n    }\n}\n"
+        cases = {
+            "another import": (play, play.replace("import shop.play", "import shop.audio.play"), "refuted"),
+            "another layout and a comment": (play, play.replace("play(2, 3)", "play(\n            2,\n            3,\n        )").replace("    @Test\n    fun stops", "    // Later\n    @Test\n    fun stops"), "refuted"),
+            "one test less": (play, play.replace("    @Test\n    fun stops() {\n        assertEquals(0, stop())\n    }\n", ""), "refuted"),
+            "the file is gone": (play, None, "refuted"),
+            "another result": (play, play.replace("assertEquals(1", "assertEquals(2"), "unprovable"),
+            "another text": (play.replace("stop()", 'stop("a b")'), play.replace("stop()", 'stop("a  b")'), "unprovable"),
+            "another helper": (play + "\nfun stop() = 1\n", play + "\nfun stop() = 0\n", "unprovable"),
+            "a new test": (play, play.replace("}\n}\n", "}\n\n    @Test\n    fun waits() {\n        assertEquals(1, wait())\n    }\n}\n"), "unprovable"),
+        }
+        for name, (before, after, proof) in cases.items():
+            with self.subTest(name):
+                self.setUp()
+                self.base({device: before})
+                code, _ = self.judge("fix: next song", {CODE: "next = right\nkeep = yes\n", device: after, TESTS + "NewTest.kt": kotlin_test("NewTest", "keep = yes")})
+                self.assertEqual((int(proof == "refuted"), proof), (code, self.document["regression_proof"]))
+
     def test_the_old_wrapper_scripts_come_back_with_the_old_build(self):
         self.base({"gradlew": "wrapper = old\n", TESTS + "WrapperTest.kt": kotlin_test("WrapperTest", "wrapper = old")})
         code, found = self.judge("refactor: next song", {CODE: "next = right\nkeep = yes\n", "gradlew": "wrapper = new\n", TESTS + "WrapperTest.kt": kotlin_test("WrapperTest", "wrapper = new")})

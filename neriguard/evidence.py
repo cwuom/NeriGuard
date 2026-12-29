@@ -22,7 +22,7 @@ from .gradle import Gradle, test_scopes
 from .outline import suffix
 from .runners import prepare, tools
 from .testsuite import JVM, SOURCES, cases
-from .worthless import Judge
+from .worthless import Judge, chunks_of, masked_like
 
 
 # Besides the code itself, these change what a test does
@@ -33,6 +33,7 @@ ALWAYS_SHIPPED = re.compile(r'(?:^|/)src/main/')
 ROUNDS = 5
 # A report without file names may still name the file in the class of a test
 FILE_NAME = re.compile(r'(?<![\w./\\-])[\w./\\-]*\.(?:[cm]?[jt]sx?|go|swift)\b')
+WORDS = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|\w+|[^\w\s]')
 # What a title of a test with a table leaves open: "adds %i", "adds $a", "adds ${a}"
 PLACEHOLDER = re.compile(r'%[a-zA-Z%#]|\$\{[^}]*\}|\$[\w.]+')
 
@@ -270,6 +271,8 @@ class Verification:
         self.names, self.new_names = Counter(), Counter()
         self.not_owned = sorted(path for path in flat(self.tests) if path.endswith(SOURCES) and not any(tool.owns(path) for tool in self.tools)
                                 and self.holds_tests(path))
+        # Only a test that is new or asks something else can be the one that shows the fix
+        self.untried = [new for old, new in self.tests if new in self.not_owned and self.says(self.repository.after(new), new) - self.says(self.repository.before(old), old)]
 
     def changes(self):
         """Return the changed files. A test that is renamed so that nobody finds it any more is a deleted test, and the other way round."""
@@ -282,6 +285,12 @@ class Verification:
     def holds_tests(self, path):
         text = self.repository.after(path) or self.repository.before(path) or ""
         return bool(cases(path, text, self.config.switched_off, self.config.collected(path)))
+
+    def says(self, text, path):
+        """Return the tests of a file and what else stands around them, without imports, comments and the layout."""
+        found = cases(path, text, self.config.switched_off, self.config.collected(path)) if text else []
+        pieces = [one.text for one in chunks_of(path, text, found)] if text else []
+        return Counter([(one.scope, one.name, wording(path, one.head), wording(path, one.body)) for one in found] + [wording(path, piece) for piece in pieces if piece.strip()])
 
     def worthwhile(self):
         """Whether there is anything to compare: shipped code and tests changed together. In doubt there is."""
@@ -600,6 +609,12 @@ class Verification:
         return found
 
 
+def wording(path, text):
+    """Return the words and signs of a piece of code. A comma in front of a bracket belongs to the layout."""
+    plain = "".join(" " if shown == " " else character for character, shown in zip(text, masked_like(path, text)))
+    return re.sub(r',\0(?=[)\]}])', "", "\0".join(WORDS.findall(plain)))
+
+
 def switched_off(case):
     return bool(case.off) and not SOMETIMES.match(case.off)
 
@@ -686,7 +701,7 @@ def judge(verification):
                 add("unprovable", False, "New tests without a result on the old code",
                     "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.", without_result)
         # Whatever did not run or gave no clear result may be the very test that proves the fix; the others passing says nothing then
-        elif new_on_old.ran and not (new_on_old.problems or new_on_old.unusable or new_on_old.unstable or new_on_old.unconfirmed or waiting or verification.not_owned):
+        elif new_on_old.ran and not (new_on_old.problems or new_on_old.unusable or new_on_old.unstable or new_on_old.unconfirmed or waiting or verification.untried):
             proof = "refuted" if intent == "fix" else proof
             add("not-covered", intent == "fix", "The changed tests also pass without the change",
                 "They do not show that anything was fixed. Write a test that fails on the old code, at the place where users meet the problem.",
@@ -700,7 +715,7 @@ def judge(verification):
             proof = "unprovable" if intent == "fix" else proof
         if new_on_old.unstable:
             add("unstable", False, "Tests that fail with and without the change", "They prove nothing until they pass on the new code.", named(new_on_old.unstable))
-    if proof == "no-test" and verification.not_owned:
+    if proof == "no-test" and verification.untried:
         proof = "unprovable"
     if old_on_new is not None:
         if old_on_new.problems or old_on_new.unusable or old_on_new.unconfirmed:
