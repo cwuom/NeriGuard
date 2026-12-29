@@ -83,6 +83,9 @@ class Itself:
         if not spots or name not in self.scene.assigned and len(spots) > 1:
             raise Unknown
         value = self.scene.value(name)
+        if name not in self.scene.assigned and (value is None or self.may_change(value) or self.writes(name, self.asked.file) != 1):
+            # Any other function of the test class may change it
+            raise Unknown
         if value is not None:
             if value[0] in PLAIN or not self.may_change(value) or not self.handed_over(name):
                 return value
@@ -90,10 +93,14 @@ class Itself:
         # done = False ... done = True, and nobody else ever touches it
         before = [one for one in spots if one[0] < at]
         own = all(one[2] is not None and one[2][0] in ("number", "text", "constant") and all(frame.kind == "function" for frame in self.scene.frames(one[0] + 1)) for one in spots)
-        written = len(re.findall(rf'(?<![\w.]){re.escape(name)}\s*(?::[^=\n]{{0,80}})?(?:[-+*/|&]?=(?!=)|\+\+|--|:=)|(?:\+\+|--){re.escape(name)}\b', self.scene.masked))
+        written = self.writes(name, self.scene.masked)
         if not before or not own or written != len(spots) or re.search(rf'(?:&|::|\bnonlocal\s+|\bglobal\s+)\s*{re.escape(name)}\b', self.scene.masked):
             raise Unknown
         return before[-1][2]
+
+    def writes(self, name, masked):
+        """Return how often a name gets a value."""
+        return len(re.findall(rf'(?<!\w){re.escape(name)}\s*(?::[^=\n]{{0,80}})?(?:[-+*/|&]?=(?!=)|\+\+|--|:=)|(?:\+\+|--){re.escape(name)}\b', masked))
 
     def may_change(self, value):
         """Whether the code could change a value that it is given."""
@@ -301,7 +308,9 @@ def skips_when_wrong(asked):
     for match in re.finditer(r'\b(?:if|guard)\b([^{}\n]*)\{\s*(?:return\s+)?(?:(?:pytest|self|unittest|t|b|test|this|ctx|context)\s*\.\s*)?(?:[sS]kip\w*|xfail|SkipTest)\s*\(', scene.masked):
         conditions.append(match.span(1))
     for first, last in conditions:
-        if set(re.findall(r'(?<!\w)(\w+)\s*(?=\()', scene.masked[first:last])) & wanted:
+        # A test may look around before it begins: what counts is a condition about something that already happened
+        meanwhile = set(re.findall(r'(?<!\w)(\w+)\s*(?=\()', scene.masked[last:max(last, min(check.at for check in scene.checks))])) - wanted
+        if set(re.findall(r'(?<!\w)(\w+)\s*(?=\()', scene.masked[first:last])) & wanted and not any(asked.shipped.functions(case.path, name) for name in meanwhile):
             return "skips itself when the result that it checks is wrong"
     if case.path.endswith(".py"):
         for match in re.finditer(r'\bcatch\s*\(?\s*(?:Exception|BaseException|AssertionError|ValueError|TypeError|KeyError)?\b[^{}\n]*\{\s*(?:pytest\.(?:skip|xfail)|self\.skipTest)\s*\(', scene.masked):
