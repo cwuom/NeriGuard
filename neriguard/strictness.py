@@ -22,8 +22,8 @@ SORTS = r'(?:sorted\w*|sort|setOf|mutableSetOf|hashSetOf|toSet|toHashSet|asSet|t
 BOTH_SORTED = re.compile(rf'\b{SORTS}\b')
 IN_ORDER = re.compile(r'\binOrder\b|\bcontainsExactly(?:Elements\w*)?\b(?!InAny)')
 # Questions about a list that have the same answer in any order, unless they ask for the element at a place
-ANYWHERE = re.compile(r'\s*!?\s*(?P<list>[^{]*?)\.\s*(?:all|any|none|allMatch|anyMatch|noneMatch|contains\w*|isEmpty|isNotEmpty)\s*[({]|\s*[^{]*?\s!?in\s+(?P<in>[\w.]+)\s*$')
-HOW_MANY = re.compile(r'\s*(?P<list>[^{]*?)\.\s*(?:size|length|count\s*\(\s*\)|sum\w*\s*[({][^{}]*[)}])\s*$')
+ANYWHERE = re.compile(r'\s*!?\s*(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:all|any|none|allMatch|anyMatch|noneMatch|contains\w*|isEmpty|isNotEmpty)\s*[({]|\s*[^{]*?\s!?in\s+(?P<in>[\w.]+)\s*$')
+HOW_MANY = re.compile(r'\s*(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:size|length|count\s*\(\s*\)|sum\w*\s*[({][^{}]*[)}])\s*$')
 PLACE = re.compile(r'\b(?:first|last|get|getValue|elementAt|indexOf|zip|single|take|drop|component\d)\w*\b|\[')
 ASKS = re.compile(r'\bassert(?:True|False|Equals)\s*(?=\()')
 ASKS_PYTHON = re.compile(r'^\s*assert\s+(?:not\s+)?(?:(?:all|any|len|sum)\s*\(|[^=\n]*\bin\s+[\w.]+\s*$)[^\n]*', re.MULTILINE)
