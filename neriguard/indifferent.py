@@ -5,6 +5,7 @@ because it looks at what the function did, so whoever still passes gets a second
 """
 
 from collections import defaultdict
+from dataclasses import replace
 from pathlib import Path
 import re
 import time
@@ -12,7 +13,7 @@ import time
 from .called import FUNCTIONS, PACKAGE, Called, Shipped, ends_well
 from .gradle import test_scopes
 from .worthless import Judge
-from .wrong import JVM, SUPPORTED, Answers, Target
+from .wrong import JVM, SUPPORTED, Answers
 
 
 WRONG_ANSWERS = "new tests with wrong answers of the code"
@@ -103,7 +104,9 @@ class WrongAnswers:
         self.shipped = Shipped(self.config, one.always_shipped, one.workspace.tracked("HEAD"), read)
         judge, every = Judge(one.repository, head, self.config), [entry.case for entry in one.tests_at(head, sorted({entry.path for entry in entries}))]
         for entry in entries:
-            self.asked[id(entry)] = Called(self.shipped, entry.case, pieces_of(judge, entry.case, every), read)
+            pieces = pieces_of(judge, entry.case, every)
+            lent = {name for path in {path for path, _ in pieces if path.endswith(JVM)} for name in judge.subjects.lenders(read(path) or "")}
+            self.asked[id(entry)] = Called(self.shipped, entry.case, pieces, read, lent)
         self.entries = [entry for entry in entries if self.asked[id(entry)].targets]
         return any(not target.refused for entry in self.entries for target in self.asked[id(entry)].targets)
 
@@ -114,7 +117,7 @@ class WrongAnswers:
             for target in self.asked[id(entry)].targets:
                 found.setdefault((target.path, target.slot), []).append(target)
         chosen = sorted(found.values(), key=len, reverse=True)
-        return [(same[0] if number < FUNCTIONS else Target(same[0].source, same[0].path, same[0].slot, "is one of too many functions")) for number, same in enumerate(chosen)]
+        return [replace(same[0], refused=same[0].refused or "is one of too many functions" * (number >= FUNCTIONS), present=any(one.present for one in same)) for number, same in enumerate(chosen)]
 
     # ---- The runs
 
@@ -132,7 +135,7 @@ class WrongAnswers:
         second = self.round(2, self.classes(still), until) if still else []
         if second is None:
             return
-        skipped = [entry for entry in self.entries if any(result.status == "skipped" for results in (first, second) for result in one.results_for(entry, results))]
+        skipped = [entry for entry in self.entries if any(result.status == "skipped" for results in (first, second) for result in self.of(entry, results))]
         right = self.control(skipped, until) if skipped else []
         self.sort(first, second, [entry for entry in skipped if self.passed(entry, right)])
 
@@ -150,8 +153,13 @@ class WrongAnswers:
                 found[number] = {entry.path for entry in ours}
         return found
 
+    def of(self, entry, results):
+        """Return the results of a test. Two classes of a tool that names no files may each have one of this name."""
+        ours, owner = self.verification.results_for(entry, results), self.owner(entry)
+        return [one for one in ours if one.owner == owner] or ours
+
     def passed(self, entry, results):
-        ours = self.verification.results_for(entry, results)
+        ours = self.of(entry, results)
         return bool(ours) and all(one.status == "passed" for one in ours)
 
     def round(self, number, chosen, until):
@@ -233,7 +241,7 @@ class WrongAnswers:
                 self.indifferent.append((entry, [], "only runs when the answers are right, and is skipped otherwise"))
                 continue
             if not self.passed(entry, first) or not self.passed(entry, second):
-                results = one.results_for(entry, first) + one.results_for(entry, second)
+                results = self.of(entry, first) + self.of(entry, second)
                 if any(result.status == "failed" for result in results):
                     self.noticed += 1
                 else:
@@ -282,7 +290,7 @@ class WrongAnswers:
     def evidence(self):
         """Return [(kind, whether it stops, title, explanation, tests)]."""
         def tests(found):
-            return [f"{entry.owner or entry.case.scope or Path(entry.path).stem}.{entry.case.name}: {' '.join(filter(None, (listed(functions), why and f'({why})' if functions else why)))}" for entry, functions, why in found]
+            return [f"{self.owner(entry).removesuffix('.py')}.{entry.case.name}: {' '.join(filter(None, (listed(functions), why and f'({why})' if functions else why)))}" for entry, functions, why in found]
 
         found = []
         if self.indifferent:

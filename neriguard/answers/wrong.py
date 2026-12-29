@@ -59,8 +59,8 @@ def owner(frame):
 
 
 class Wrong:
-    def __init__(self, number, hint, returns, about, who, turn, salt):
-        self.id, self.hint, self.returns, self.about, self.who, self.turn, self.salt = number, hint, returns, about, who, turn, salt
+    def __init__(self, number, hint, returns, present, about, who, turn, salt):
+        self.id, self.hint, self.returns, self.present, self.about, self.who, self.turn, self.salt = number, hint, returns, present, about, who, turn, salt
 
     def step(self):
         return 1 + self.salt % 997
@@ -73,15 +73,17 @@ class Wrong:
             return True
         if ROUND != 2:
             return False
-        if blank(self, self.hint) is not NONE:
+        if self.present or blank(self.hint) is not NONE:
             return True
         say(f"E {self.id} {self.who}")
         return False
 
     def nothing(self):
-        return blank(self, self.hint) if self.returns else None
+        return blank(self.hint) if self.returns and not self.present else None
 
     def other(self, value):
+        if self.present and value is not None:
+            return None
         found = changed(self, value, 0)
         if found is NONE:
             say(f"K {self.id} {self.who} {type(value).__qualname__}".replace("<locals>.", ""))
@@ -92,11 +94,11 @@ class Wrong:
         """Return a result although the function failed, so that a test which waits for the error notices."""
         if isinstance(error, (AssertionError, NotImplementedError, StopIteration)):
             raise error
-        found = blank(self, self.hint)
+        found = None if self.present else blank(self.hint)
         return None if found is NONE else found
 
 
-def direct(number, hint, returns, about):
+def direct(number, hint, returns, present, about):
     """Return None when the shipped code calls one of its own functions."""
     frame, who = sys._getframe(2), []
     while frame is not None:
@@ -121,7 +123,7 @@ def direct(number, hint, returns, about):
     if again:
         say(f"R {number} {who}")
     say(f"{'D' if returns else 'V'} {number} {who}")
-    return Wrong(number, hint, returns, about, who, turn, salt)
+    return Wrong(number, hint, returns, present, about, who, turn, salt)
 
 
 def mark(value, depth):
@@ -160,7 +162,7 @@ def origin(hint):
 EMPTY = {str: "", bytes: b"", list: [], tuple: (), dict: {}, set: set(), frozenset: frozenset(), bool: False}
 
 
-def blank(wrong, hint):
+def blank(hint):
     """Return an empty result, but no 0: "never less than nothing" would still be true. It is the same one every time, so that two of them are no longer different."""
     kind, optional = origin(hint)
     if optional or kind is type(None):
@@ -175,7 +177,7 @@ def blank(wrong, hint):
 def changed(wrong, value, depth):
     """Return something else of the same kind, or NONE."""
     if value is None:
-        found = blank(wrong, wrong.hint)
+        found = blank(wrong.hint)
         kind, _ = origin(wrong.hint)
         if found is None and kind in (int, float):
             return kind(wrong.step())
@@ -266,7 +268,7 @@ def gives_back(function):
     return False
 
 
-def wrapped(number, function):
+def wrapped(number, function, present):
     try:
         hint = typing.get_type_hints(function).get("return")
     except Exception:
@@ -286,7 +288,7 @@ def wrapped(number, function):
             about = list(bound.arguments.values())
         except (AttributeError, TypeError):
             about = [*given, *named.values()]
-        return direct(number, hint, returns, about)
+        return direct(number, hint, returns, present, about)
 
     if inspect.iscoroutinefunction(function):
         @functools.wraps(function)
@@ -317,30 +319,30 @@ def wrapped(number, function):
     return replaced
 
 
-def replace(number, one):
+def replace(number, one, present):
     """Return the same kind of thing with another function inside, or None."""
     if inspect.isfunction(one):
-        return None if inspect.isasyncgenfunction(one) else wrapped(number, one)
+        return None if inspect.isasyncgenfunction(one) else wrapped(number, one, present)
     if isinstance(one, (staticmethod, classmethod)) and inspect.isfunction(one.__func__):
-        return type(one)(wrapped(number, one.__func__))
+        return type(one)(wrapped(number, one.__func__, present))
     if isinstance(one, property) and inspect.isfunction(one.fget):
-        return property(wrapped(number, one.fget), one.fset, one.fdel, one.__doc__)
+        return property(wrapped(number, one.fget, present), one.fset, one.fdel, one.__doc__)
     if isinstance(one, functools.cached_property) and inspect.isfunction(one.func):
-        found = functools.cached_property(wrapped(number, one.func))
+        found = functools.cached_property(wrapped(number, one.func, present))
         found.attrname = one.attrname
         return found
     return None
 
 
 def apply(names, functions):
-    """Put wrong answers into the functions of a module, given as [(number, "Class.name")]."""
-    for number, path in functions:
+    """Put wrong answers into the functions of a module, given as [(number, "Class.name", whether a test asks if its result is there at all)]."""
+    for number, path, present in functions:
         *scopes, name = path.split(".")
         home = names
         for scope in scopes:
             home = home.get(scope) if isinstance(home, dict) else vars(home).get(scope) if home is not None else None
         one = home.get(name) if isinstance(home, dict) else vars(home).get(name) if isinstance(home, type) else None
-        other = replace(number, one)
+        other = replace(number, one, present)
         if other is None:
             # A decorator made something else of it, or it is declared twice
             say(f"X {number}")

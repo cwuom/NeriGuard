@@ -116,7 +116,7 @@ public final class Wrong {
             return null;
         }
         // load-Ab12Cd4: Kotlin hides that it takes or gives a value class, and what stands there is only what the class holds
-        Type type = found[0].owner == null || found[0].method.indexOf('-') >= 0 ? null : typeOf(found[0].owner, found[0].method);
+        Type type = found[0].owner == null || found[0].method.indexOf('-') >= 0 ? null : typeOf(found[0].owner, found[0].method, about.length);
         int salt = id * 31;
         for (int index = 0; index < about.length; index++) salt = salt * 31 + mark(about[index], 0);
         String test = who.toString(), last = test.substring(test.lastIndexOf('|') + 1), key = id + "/" + salt;
@@ -231,14 +231,17 @@ public final class Wrong {
         }
     }
 
-    private static Type typeOf(Class<?> owner, String name) {
+    private static Type typeOf(Class<?> owner, String name, int about) {
         Type found = null;
         for (Method one : methods(owner)) {
             if (one.isBridge() || !one.getName().equals(name)) continue;
             Type type = one.getGenericReturnType();
             Type[] given = one.getGenericParameterTypes();
             // A suspending function hands its result to its last parameter
-            if (given.length > 0 && raw(given[given.length - 1]) != null && raw(given[given.length - 1]).getName().equals("kotlin.coroutines.Continuation")) {
+            boolean suspends = given.length > 0 && raw(given[given.length - 1]) != null && raw(given[given.length - 1]).getName().equals("kotlin.coroutines.Continuation");
+            // What the function was asked about starts with its object
+            if (one.getParameterCount() + (Modifier.isStatic(one.getModifiers()) ? 0 : 1) - (suspends ? 1 : 0) != about) continue;
+            if (suspends) {
                 Type inner = given[given.length - 1] instanceof ParameterizedType ? ((ParameterizedType) given[given.length - 1]).getActualTypeArguments()[0] : null;
                 type = inner instanceof WildcardType && ((WildcardType) inner).getLowerBounds().length > 0 ? ((WildcardType) inner).getLowerBounds()[0] : inner;
             }

@@ -23,6 +23,7 @@ REFUSED = {"inline": "is inline", "tailrec": "is tailrec", "external": "has no i
 SHARED_CODE = re.compile(r'(?:^|/)src/(?!androidMain/|jvmMain/)\w+Main/')
 OF_COMPOSE = re.compile(r'@(?:androidx\.compose\.runtime\.)?Composable\b')
 READS_ONLY = re.compile(r'@(?:androidx\.compose\.runtime\.)?ReadOnlyComposable\b')
+PRIMITIVE = {"boolean", "byte", "char", "short", "int", "long", "float", "double"}
 SOURCE_SET = re.compile(r'(^|.*/)src/(main|debug)/')
 # Everything that has them calls these, so that a test calls them everywhere without asking anything
 EVERYWHERE = {"equals", "hashCode", "toString", "__eq__", "__hash__", "__repr__", "__str__", "__init__", "__new__", "__post_init__", "__init_subclass__", "__enter__", "__exit__", "__getattr__", "__getattribute__"}
@@ -35,6 +36,8 @@ class Target:
     path: str
     slot: Slot
     refused: str = ""
+    # Whether a test asks if its result is there at all, which matters where nobody has written down that it always is
+    present: bool = False
 
     def __str__(self):
         return f"{self.path}:{self.source.line(self.first)} {self.slot.called}"
@@ -133,10 +136,10 @@ class Answers:
         for path, targets in files.items():
             text = targets[0].source.text
             if path.endswith(".py"):
-                known = ", ".join(f'({self.number(one)}, "{one.slot.called}")' for one in targets)
+                known = ", ".join(f'({self.number(one)}, "{one.slot.called}", {one.present})' for one in targets)
                 found[path] = f"{text}\n{load(self.folder / self.support('.py'), self.name)}.apply(globals(), [{known}])\n"
                 continue
-            places = [place for one in targets for place in (kotlin if path.endswith(".kt") else java)(one.source, one.slot, f"{self.package(one)}.Wrong", self.number(one))]
+            places = [place for one in targets for place in (kotlin if path.endswith(".kt") else java)(one, f"{self.package(one)}.Wrong", self.number(one))]
             for offset, piece in sorted(places, key=lambda one: one[0], reverse=True):
                 text = text[:offset] + piece + text[offset:]
             found[path] = text
@@ -189,13 +192,14 @@ def given(source, slot, this):
     return "".join(f", {name}" for name in ([this] if this else []) + names)
 
 
-def kotlin(source, slot, wrong, number):
+def kotlin(target, wrong, number):
     """Return [(place, piece of text)] that make a Kotlin function ask first. Everything stays on its line."""
+    source, slot = target.source, target.slot
     header, type_, end = header_of(source, slot), type_of(source, slot), end_of(source, slot)
     said = source.visible[slot.whole[0] if slot.kind == "get" else slot.first:slot.head]
     suspend, compose = bool(re.search(r'\bsuspend\b', header["before"])), bool(OF_COMPOSE.search(said))
     names = given(source, slot, "this" if slot.scope or header["receiver"] else "")
-    ask = f"{wrong}.direct({number}, {str(type_.endswith('?')).lower()}{names})"
+    ask = f"{wrong}.direct({number}, {str(type_.endswith('?') or not type_ and target.present).lower()}{names})"
     block = source.words[slot.start] == "{"
     marks = ("@androidx.compose.runtime.Composable " + "@androidx.compose.runtime.ReadOnlyComposable " * bool(READS_ONLY.search(said)) if compose else "") + "suspend " * suspend
     n, f, v = f"ngN{number}", f"ngF{number}", f"ngV{number}"
@@ -215,15 +219,16 @@ def kotlin(source, slot, wrong, number):
         helper = f"suspend fun <NgT> {f}(ngR: suspend () -> NgT): NgT {{ if ({n} == null) return ngR(); if ({n}.skips()) return {n}.nothing(); " \
                  f"val {v} = try {{ ngR() }} catch (ngE: Throwable) {{ return {n}.instead(ngE) }}; return {n}.other({v}) }}"
         return [(slot.start + 1, f" run {{ val {n} = {ask}; {helper}; {f} {{"), (end, " } }")]
-    return [(slot.start + 1, f" {wrong}.ask({number}, false, {{"), (end, f" }}{names})")]
+    return [(slot.start + 1, f" {wrong}.ask({number}, {str(target.present).lower()}, {{"), (end, f" }}{names})")]
 
 
-def java(source, slot, wrong, number):
+def java(target, wrong, number):
     """The same for Java, where the old inside goes into a method behind the first one."""
-    header, end = header_of(source, slot), end_of(source, slot)
+    source, slot = target.source, target.slot
+    header = header_of(source, slot)
     static, default = (bool(re.search(rf'\b{word}\b', header["before"])) for word in ("static", "default"))
     names = [name for name, *_ in slot.parameters]
-    ask = f"{wrong}.direct({number}, {str('@Nullable' in header['before']).lower()}{''.join(f', {name}' for name in ([] if static else ['this']) + names)})"
+    ask = f"{wrong}.direct({number}, {str('@Nullable' in header['before'] or target.present and header['type'] not in PRIMITIVE).lower()}{''.join(f', {name}' for name in ([] if static else ['this']) + names)})"
     n, f, v, type_ = f"ngN{number}", f"ngF{number}", f"ngV{number}", " ".join(header["type"].split())
     call = f"{f}({', '.join(names)})"
     if type_ == "void":

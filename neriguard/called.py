@@ -18,7 +18,7 @@ from .wrong import JVM, SUPPORTED, Target, refusal
 STEPS, FILES, FUNCTIONS = 3, 30, 80
 PACKAGE = re.compile(r'^[ \t]*package\s+([\w.`]+)', re.MULTILINE)
 IMPORT = re.compile(r'^[ \t]*import\s+(?:static\s+)?([\w.`]+(?:\.\*)?)(?:\s+as\s+(\w+))?', re.MULTILINE)
-DECLARED = re.compile(r'^[^\n"]*?\b(?:class|interface|object|record|enum)\s+(\w+)|^(?:(?:public|internal|private|suspend|inline|infix|operator|tailrec|const|lateinit|actual|expect|@[\w.]+(?:\([^()\n]*\))?)\s+)*'
+DECLARED = re.compile(r'^[^\n"]*?\b(?:class|interface|object|record|enum(?!\s+class\b))\s+(\w+)|^(?:(?:public|internal|private|suspend|inline|infix|operator|tailrec|const|lateinit|actual|expect|@[\w.]+(?:\([^()\n]*\))?)\s+)*'
                       r'(?:fun|val|var)\s+(?:<[^>\n]*>\s*)?(?:[\w<>?, .*]+\.)?(\w+)', re.MULTILINE)
 # These make classes that no source shows
 GENERATED = {"R", "BuildConfig"}
@@ -29,6 +29,8 @@ ABSENT = re.compile(r'\bexactly\s*=\s*0\b|\bnever\s*\(|\bwasNot\b|\b(?:assert(?:
                     r'|shouldNotBe|shouldBeNull|shouldBeFalse|shouldNotContain|shouldBeEmpty)\b|\.\s*(?:isNull|isFalse|isNotEqualTo|doesNotContain\w*|isEmpty|isNotIn|none)\b|\bassert\s+not\b|\bnot\s+in\b|\bis\s+None\b|!in\b|(?<![=!])!\s*[\w(]|==\s*(?:0|null|None|false|False)\b')
 # The same of a list that a function gave back: it is true for an empty one
 NONE_OF_THEM = re.compile(r'\.\s*(?:none|all|doesNotContain\w*|noneMatch|allMatch|isNotIn)\b|\b(?:assertNotIn|shouldNotContain|all|any)\b|!in\b|\bnot\s+in\b|\bassertFalse\s*\([^\n]*\b(?:contains|any|in)\b|!\s*[\w.]+\s*\.\s*(?:contains|any)\b|\bassert\s+not\s+any\b')
+# Asks whether there is a result at all
+THERE = re.compile(r'\b(?:assertNotNull|assertIsNotNone|isNotNull|notNullValue|shouldNotBeNull|checkNotNull|requireNotNull)\b|!!|!=\s*null\b|\bis\s+not\s+None\b|\?:')
 # A double of a class of the code: mock(Cart.class), mockk<Cart>(), create_autospec(Cart)
 DOUBLE = r'(?:\w+\.)*(?:relaxed)?(?:[Mm]ock\w*|[Ss]py\w*|create_autospec|MagicMock|AsyncMock)\s*(?:<\s*|\(\s*(?:spec(?:_set)?\s*=\s*)?)'
 # These only hold values, so nothing of theirs can be left out
@@ -163,13 +165,15 @@ class Shipped:
 class Called:
     """What one test asks of the shipped code."""
 
-    def __init__(self, shipped, case, pieces, text_of):
-        """pieces holds [(path, code of the test or of a helper)]."""
+    def __init__(self, shipped, case, pieces, text_of, lent=()):
+        """pieces holds [(path, code of the test or of a helper)], lent the names that come from other test files."""
         self.case = case
         masked = [(path, masked_like(path, text)) for path, text in pieces]
         self.masked = "\n".join(text for _, text in masked)
+        there = bool(THERE.search(self.masked))
         words = {path: set(NAME.findall(" ".join(one for other, one in masked if other == path))) for path, _ in masked}
-        self.files, first, self.lost = shipped.reached([(path, text_of(path) or "", own) for path, own in words.items()])
+        self.files, first, lost = shipped.reached([(path, text_of(path) or "", own) for path, own in words.items()])
+        self.lost = [name for name in lost if name.rpartition(".")[2] not in lent]
         self.words = set().union(*words.values()) if words else set()
         # The values that it reads from objects that it makes, and the classes that it names
         self.targets, self.values, self.types, self.builds = [], set(), set(), False
@@ -185,7 +189,7 @@ class Called:
                 if wanted and slot.kind in ("fun", "get") and not within(slot.scope, private):
                     reason = refusal(source, slot)
                     if reason not in ("is private", "belongs to the language", "has no inside", "has a header that this check cannot read"):
-                        self.targets.append(Target(source, path, slot, reason))
+                        self.targets.append(Target(source, path, slot, reason, there))
             self.builds |= any(re.search(rf'\b{re.escape(one.name)}\s*(?:<[^<>()\n]*>)?\(', masked_like(case.path, case.body)) for one in source.classes)
             self.types |= {one.name for one in source.classes if path in first and one.name in self.words and not HOLDS.search(source.visible[one.first:one.head])}
             if path.endswith(".py") and built:
@@ -198,7 +202,7 @@ class Called:
 
         functions holds the names of those that ran, silent says whether one of them has no result, and again whether the test asked for the same twice, before and after another one.
         """
-        effect = silent or any(re.search(rf'^[ \t]*(?:await\s+)?(?:[\w.]+\.)?{re.escape(name)}\s*[({{]', self.masked, re.MULTILINE) for name in functions)
+        effect = silent or any(re.search(rf'(?:^|[;{{}}])[ \t]*(?:await\s+)?(?:[\w.]+\.)?{re.escape(name)}\s*[({{]', self.masked, re.MULTILINE) for name in functions)
         return bool(effect and (again or self.values or ABSENT.search(self.masked)) or NONE_OF_THEM.search(self.masked) or self.builds and (EXPECTS.search(self.masked) or self.case.throws))
 
     def surely(self, target):
