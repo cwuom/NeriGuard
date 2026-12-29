@@ -52,11 +52,6 @@ class Claim:
     def said(self):
         return self.asked, self.wanted
 
-    @property
-    def telling(self):
-        """Whether the question says what it is about: a call with its input, and not only the name of a value."""
-        return CALLS.search(WRAPS.sub("", self.asked)) is not None
-
 
 def short(text):
     """Return a piece of code without spaces and without the parts of a number that say nothing."""

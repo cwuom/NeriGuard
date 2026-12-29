@@ -16,7 +16,6 @@ MOST = 2 / 3
 SAME_VALUES = 0.6
 # 0, 1 and "" stand in every test, and a text with spaces is mostly a message
 TELLING = re.compile(r'"[^"\s]{2,}"|\'[^\'\s]{2,}\'|\d[\w.]+')
-
 BOUND = re.compile(r'[<>]=?-?[\d.]+$')
 INPUT = re.compile(rf'{LITERAL.pattern}|\b(?:true|false|null|True|False|None|nil|undefined|[A-Z][A-Z\d_]{{2,}})\b')
 
@@ -115,7 +114,6 @@ class Successors:
             if kept >= SAME_VALUES * len(ours) and kept > best[1] and len(wanted & said) >= SAME_VALUES * len(wanted) and 2 * len(calls & set(words(text))) >= len(calls):
                 best = f"{other.name} uses the same values", kept
         return best[0]
-
 
     def kept(self, old, new):
         """Return which decisions about a test that got weaker stand when its single checks are compared: (whether a value is no longer compared, whether a check may now be left out)."""

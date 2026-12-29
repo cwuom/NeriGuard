@@ -1,4 +1,4 @@
-"""See whether a Kotlin or Java test looks at the text of a script, or gives the script to something that runs or changes it.
+"""See what a Kotlin or Java test does with the text of a file that it opens: it searches the text, or gives it to something that runs or changes it.
 
 Code of its own language can be called by a test, so opening the file leaves only its text. A script has to be opened to be run."""
 
@@ -97,8 +97,9 @@ def looks_at_text(texts, functions):
                         learn(name, level(masked[match.end():expression_end(masked, match.end()) + 1], known))
     for masked in texts:
         for match in jvm.CHECK.finditer(masked):
-            asked = [level(shown, known) for shown, _ in arguments(masked, masked, match.end() - 1)[0]]
-            rest = [shown for (shown, _), found in zip(arguments(masked, masked, match.end() - 1)[0], asked) if not found]
+            values = [shown for shown, _ in arguments(masked, masked, match.end() - 1)[0]]
+            asked = [level(shown, known) for shown in values]
+            rest = [shown for shown, found in zip(values, asked) if not found]
             # The answer of the code may well be compared with the whole file
             if PART in asked or TEXT in asked and not any(NAME.search(shown) and not message(shown) and not re.fullmatch(r'\s*"[^"]*"\s*', shown) for shown in rest):
                 return True

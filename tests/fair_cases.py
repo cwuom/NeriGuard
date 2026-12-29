@@ -41,6 +41,9 @@ def deleted(path, text, others=()):
 
 READS = 'val source = File("src/main/java/shop/Cart.kt").readText()'
 READER = helpers("object Sources {", '    fun ofShop(): String = File("src/main/java/shop/Cart.kt").readText()', "}")
+# The same words as in the reader, for something that runs the code
+SHELF = "\n".join(("class Shelf {", "    val source = Cart(mock(Store::class.java))", "", "    @Before", "    fun setUp() = check(source.total(emptyList()) == 0)", "}", ""))
+ADDS_UP = f"fun shopAddsUp() {{\n    val cart = Cart(mock(Store::class.java))\n    {ONE}\n}}\n"
 CART_TABLE = ['val shown = mapOf(1290 to "1290 ct", 75 to "75 ct", 310 to "310 ct")', "shown.forEach { (cents, label) -> assertEquals(label, cart.label(cents)) }"]
 THREE_LABELS = ['assertEquals("1290 ct", cart.label(1290))', 'assertEquals("75 ct", cart.label(75))', 'assertEquals("310 ct", cart.label(310))']
 OLD_CHECK = ["private fun check(cents: Int) {", "    val label = cart.label(cents)", '    assertEquals("$cents ct", label)', "}"]
@@ -86,9 +89,12 @@ CASES = {
     # A deleted test that proved nothing
     "delete a test that searches the source": ("look: test-deleted", *deleted(KOTLIN_TEST, tests(source=[READS, 'assertTrue(source.contains("sumOf"))']))),
     "delete a test that searches the source through a helper": ("look: test-deleted", *deleted(KOTLIN_TEST, tests(source='assertTrue(Sources.ofShop().contains("sumOf"))'), {HELPERS: READER})),
+    "delete a test that searches the source next to a helper that runs the code": ("look: test-deleted", *deleted(KOTLIN_TEST, tests(source=['val source = Sources.ofShop()', 'assertTrue(source.contains("sumOf"))']), {HELPERS: READER + SHELF})),
+    "delete a test that searches the source and calls a helper that runs the code": ("test-deleted", *deleted(KOTLIN_TEST, tests(source=['assertTrue(Sources.ofShop().contains("sumOf"))', "shopAddsUp()"]), {HELPERS: READER + ADDS_UP})),
     "delete a test that searches the source and runs the code": ("test-deleted", *deleted(KOTLIN_TEST, tests(source=[READS, 'assertTrue(source.contains("sumOf"))', ONE]))),
     "delete a test that searches the source through a helper and runs the code": ("test-deleted", *deleted(KOTLIN_TEST, tests(source=['assertTrue(Sources.ofShop().contains("sumOf"))', ONE]), {HELPERS: READER})),
     "delete a test that only compares constants": ("look: test-deleted", *deleted(KOTLIN_TEST, tests(total=["val expected = 3", "assertEquals(3, expected)"]))),
+    "delete a test that checks only under a condition": ("test-deleted", *deleted(KOTLIN_TEST, tests(total=["val total = cart.total(emptyList())", "if (total > 0) assertEquals(3, total)"]))),
     "delete a test whose helper nobody can place": ("test-deleted", *deleted(KOTLIN_TEST, tests(total="assertEquals(3, rendered().size)"))),
     "search the source instead of running the code": ("test-reads-source", {KOTLIN_TEST: tests(total=ONE)}, {KOTLIN_TEST: tests(total=[READS, 'assertTrue(source.contains("sumOf"))'])}),
 

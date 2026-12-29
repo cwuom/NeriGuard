@@ -157,7 +157,7 @@ def lost(repository, deleted, added, gone, successors, nothing_proved):
 def nothing_proved(judge, case, cases):
     """Return why a test proved nothing about the code, or ""."""
     problem = judge.problem(case, cases)
-    if not problem or not problem.decide or problem.rule == "test-detached" and not judge.knows(case, cases):
+    if not problem or not problem.decide or problem.sometimes or problem.rule == "test-detached" and not judge.knows(case, cases):
         problem = judge.only_text(case, cases)
     if problem and problem.rule == "test-reads-source" and judge.runs_code(case, cases):
         return ""

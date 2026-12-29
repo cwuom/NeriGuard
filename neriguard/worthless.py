@@ -10,7 +10,7 @@ import textwrap
 
 from . import jvm, outline, python_tests
 from .source import match_braces
-from .subjects import EVERYTHING, Subjects
+from .subjects import EVERYTHING, IMPORT, Subjects
 
 
 NAME = re.compile(r'[A-Za-z_$][\w$]*')
@@ -85,6 +85,8 @@ class Problem:
     rule: str
     text: str
     decide: bool = True
+    # Whether it does check the code now and then
+    sometimes: bool = False
 
 
 def chunk(names, text, masked, always=False):
@@ -141,6 +143,21 @@ def without_mocks(masked, text):
     for pattern in (CLASS_LITERAL, TYPE_AFTER_COLON):
         masked = pattern.sub(lambda match: re.sub(r'[^\n]', " ", match[0]), masked)
     return masked, text, names
+
+
+LOCAL = re.compile(r'\b(?:va[lr]|for\s*\()\s*(\w+)|\b(\w+)\s*:(?!:)|\{\s*(\w+)(?:\s*,\s*(\w+))?\s*->')
+
+
+def outer_names(masked):
+    """Return the names that a piece of Kotlin or Java takes from outside: no local values, no properties of something and no names of arguments."""
+    local = {name for match in LOCAL.finditer(masked) for name in match.groups()}
+    return {match[0] for match in NAME.finditer(masked) if (after := masked[match.end():match.end() + 3].lstrip())[:1] in ("(", "{")
+            or match[0] not in local and masked[match.start() - 1:match.start()] != "." and not re.match(r'=(?!=)', after)}
+
+
+def asked_for(chunks):
+    """Return declarations that only count when somebody calls or names them, as the ones that they name themselves do."""
+    return [replace(one, always=False, words=outer_names(one.masked)) for one in chunks]
 
 
 def closure(words, chunks):
@@ -307,12 +324,16 @@ class Judge:
         parts = self.used(case, cases)
         return "\n".join((case.body, *(part.text for part in parts))), "\n".join((masked_like(case.path, case.body), *(part.masked for part in parts)))
 
-    def borrowed(self, case, cases):
-        """Return the functions and values of other test files that a Kotlin or Java test uses, also through each other or from the class that it extends."""
+    def borrowed(self, case, cases, named=False):
+        """Return the functions and values of other test files that a Kotlin or Java test uses, also through each other or from the class that it extends.
+
+        With named, only what the test calls or names counts, without equal words and without what runs before every test."""
         if not case.path.endswith(JVM):
             return []
         text, _, _, chunks = self.about(case.path, cases)
-        used = set(NAME.findall(masked_like(case.path, case.body)))
+        names = outer_names if named else NAME.findall
+        chunks = asked_for(chunks) if named else chunks
+        used = set(names(masked_like(case.path, case.body)))
         used |= {word for one in closure(used, chunks) for word in one.words}
         used -= {name for one in chunks for name in one.names}
         # {file: (its text, what it declares, the words that somebody looks up in it)}
@@ -329,7 +350,7 @@ class Judge:
                 while more := [one for one in declared if one not in taken and asked & set(one.names)]:
                     taken += more
                     # A class lends what it extends; its functions are taken by their own names
-                    words = {word for one in more for word in (NAME.findall(one.masked.partition("{")[0]) if TYPE.match(one.masked) else one.words)}
+                    words = {word for one in more for word in (NAME.findall(one.masked.partition("{")[0]) if TYPE.match(one.masked) else names(one.masked))}
                     asked |= words
                     waiting.append((further, words))
         # What is named like a check or an assumption counts as one by its name
@@ -364,10 +385,13 @@ class Judge:
         return Problem("test-reads-source", f"{case.name} searches the text of {source.rsplit('/', 1)[-1]}") if source else None
 
     def runs_code(self, case, cases):
-        """Whether a test names something of the code itself or in a helper: next to a search in the source it may check a result as well."""
-        _, visible, _, _ = self.about(case.path, cases)
-        parts = self.used(case, cases) + self.borrowed(case, cases)
-        return bool(EVERYTHING in visible or set(visible) & set(NAME.findall("\n".join((masked_like(case.path, case.body), *(part.masked for part in parts))))))
+        """Whether a test names something of the code, itself or in a helper: next to its search in the source it may check a result as well."""
+        text, visible, _, chunks = self.about(case.path, cases)
+        masked = masked_like(case.path, case.body)
+        parts = closure(outer_names(masked), asked_for(chunks)) + self.borrowed(case, cases, named=True)
+        # Helpers that open the source are no part of the code, and neither is what they open it with
+        others = {"File", "Files", "Path", "Paths", *(name for part in parts for name in part.names)} | {alias or name.rpartition(".")[2] for name, _, alias in IMPORT.findall(text) if re.match(r'(?:javax?|kotlinx?)\.', name)}
+        return EVERYTHING in visible or bool((set(visible) - others) & set(NAME.findall("\n".join((masked, *(part.masked for part in parts))))))
 
     def knows(self, case, cases):
         """Whether the file says where everything comes from that a test calls. A call that nobody can place may well run the code."""
@@ -396,7 +420,7 @@ class Judge:
         source, many = reads_source(text, self.code, masked)
         if not case.path.endswith(JVM) or not source or many and "." not in source:
             return source, many
-        from .scripts import SCRIPT, looks_at_text, parameters_of
+        from .texts import SCRIPT, looks_at_text, parameters_of
         if SCRIPT.search(source) and not looks_at_text([masked_like(case.path, case.body), *(part.masked for part in parts)], {part.names[0]: parameters_of(part.masked) for part in parts if part.names}):
             # It is run, or it is only a name. Another file may still be searched
             return reads_source(text, {name for name in self.code if not SCRIPT.search(name)}, masked)
@@ -703,7 +727,7 @@ def never_runs(case, masked, text, whole, helpers):
     checks = [match.start() if hasattr(match, "start") else match[0] for match in outline_checks(case, masked)]
     if case.asserts and not case.sure and not case.throws and not (case.path.endswith(".go")):
         # Whoever starts the test may choose the part that runs, and in a loop the condition may hold for some of the values
-        return Problem("test-empty", f"{case.name} checks something only when a condition holds", not MACHINE.search(whole) and not LOOP.search(whole))
+        return Problem("test-empty", f"{case.name} checks something only when a condition holds", not MACHINE.search(whole) and not LOOP.search(whole), True)
     if not checks:
         return ""
     assumed = [value for match in jvm.ASSUME.finditer(masked) for value, _ in arguments(masked, case.body, match.end() - 1)[0]]
@@ -713,11 +737,11 @@ def never_runs(case, masked, text, whole, helpers):
         return "skips itself when the result that it checks is wrong"
     left = first_leaving(masked)
     if case.signs.get("leaves") and all(offset > left[0] >= 0 for offset in checks):
-        return Problem("test-empty", f"{case.name} {'does nothing on some machines and passes there; an assumption would show that it was skipped' if left[1] else 'may end before it checks anything'}", not left[1])
+        return Problem("test-empty", f"{case.name} {'does nothing on some machines and passes there; an assumption would show that it was skipped' if left[1] else 'may end before it checks anything'}", not left[1], True)
     held = [holding(masked, offset, helpers) for offset in checks]
     if all(held) and not NOTICED.search(masked) and case.asserts <= len(checks):
         name = held[0]
-        return f"only checks something in {name}, and nothing fails when that never runs"
+        return Problem("test-empty", f"{case.name} only checks something in {name}, and nothing fails when that never runs", sometimes=True)
     lazy = lazy_steps(masked, text)
     if lazy and all(any(first < offset < last for first, last in lazy) for offset in checks):
         return "only checks something in a chain that nobody runs"
