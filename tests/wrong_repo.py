@@ -167,3 +167,29 @@ class PythonShop(Shop):
     def python(self, code, tests, old=None, **more):
         """Judge new test files, given as {path: text}, for these files of the code."""
         return self.judge({"neriguard.toml": PYTHON_SETTINGS, "tool.py": PYTHON_TOOL, ".gitignore": "out/\n__pycache__/\n", **code, **(old or {})}, tests, **more)
+
+
+KOTLINC = os.environ.get("KOTLINC") or shutil.which("kotlinc")
+STDLIB = str(Path(KOTLINC).resolve().parents[1] / "lib/kotlin-stdlib.jar") if KOTLINC else ""
+KOTLIN_TOOL = f'''import os, pathlib, shutil, subprocess, sys
+out = pathlib.Path("out")
+shutil.rmtree(out, ignore_errors=True)
+out.mkdir()
+java, kotlin = (sorted(map(str, pathlib.Path("src").rglob(ending))) for ending in ("*.java", "*.kt"))
+where = os.pathsep.join([str(out), {STDLIB!r}])
+for command in ([{KOTLINC!r}, "-nowarn", "-jvm-target", "11", "-d", str(out), *java, *kotlin], ["javac", "-nowarn", "--release", "11", "-cp", where, "-d", str(out), *java]):
+    done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    print(done.stdout)
+    if done.returncode:
+        sys.exit(done.returncode)
+sys.exit(subprocess.run(["java", "-cp", where, "-XX:TieredStopAtLevel=1", "org.junit.Run", *(f"shop.{{pathlib.Path(name).stem}}" for name in sys.argv[1:])]).returncode)
+'''
+
+
+@unittest.skipUnless(JAVA and KOTLINC, "needs a JDK and kotlinc")
+class KotlinShop(Shop):
+    def kotlin(self, code, tests, **more):
+        """Judge new test files, given as {name: text}, for these files of the code."""
+        shared = {f"src/test/java/org/junit/{name}.java": f"package org.junit;\n{text}\n" for name, text in JUNIT.items()}
+        return self.judge({"neriguard.toml": SETTINGS, "tool.py": KOTLIN_TOOL, ".gitignore": "out/\n", **shared, **{f"src/main/kotlin/shop/{name}.kt": text for name, text in code.items()}},
+                          {f"src/test/kotlin/shop/{name}.kt": text for name, text in tests.items()}, **more)

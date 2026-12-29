@@ -22,7 +22,7 @@ FOLDER = os.path.dirname(os.path.abspath(__file__))
 # 1: the functions run and their results are changed; one without a result does nothing. 2: none of them runs, where something can stand in for the result
 ROUND = 1
 NONE = object()
-said, asked, last, seen = set(), {}, {}, {}
+said, asked, last, first, seen = set(), {}, {}, {}, {}
 
 
 def lines(name):
@@ -116,11 +116,12 @@ def direct(number, hint, returns, present, about):
     for one in about:
         salt = (salt * 31 + mark(one, 0)) & 0x7fffffff
     known = asked.setdefault(who[-1], {})
-    again = (number, salt) in known and last[who[-1]] != (number, salt)
+    own = first.setdefault((who[-1], number, salt), about[0] if about else None)
+    again = (number, salt) in known and (last[who[-1]] != (number, salt) or bool(about) and own is not about[0])
     turn = known.setdefault((number, salt), len(known) % 40)
     last[who[-1]] = number, salt
     who = "|".join(who)
-    # The same question again, after something else happened: the list before and after a call
+    # The same question again, after something else happened, or to a second object: the list before and after a call
     if again:
         say(f"R {number} {who}")
     say(f"{'D' if returns else 'V'} {number} {who}")
@@ -139,7 +140,7 @@ def mark(value, depth):
     if value is None or isinstance(value, (str, bytes, int, float, complex)):
         return number_of(f"{type(value).__name__} {value!r}")
     found = number_of(type(value).__name__)
-    inner = None
+    inner, home = None, getattr(sys.modules.get(type(value).__module__), "__file__", None)
     if depth < 3 and type(value) in (list, tuple) and len(value) < 1000:
         inner = value
     elif depth < 3 and type(value) is dict and len(value) < 1000:
@@ -148,6 +149,9 @@ def mark(value, depth):
         return found + sum(mark(one, depth + 1) for one in value)
     elif depth < 3 and dataclasses.is_dataclass(value) and not isinstance(value, type):
         inner = [getattr(value, field.name, None) for field in dataclasses.fields(value)]
+    elif depth < 3 and home and os.path.realpath(home) in SHIPPED and not isinstance(value, type) and hasattr(value, "__dict__") and len(vars(value)) < 100:
+        # Two objects of the project are the same when everything inside is
+        inner = [part for pair in vars(value).items() for part in pair]
     if inner is not None:
         for one in inner:
             found = (found * 31 + mark(one, depth + 1)) & 0x7fffffff

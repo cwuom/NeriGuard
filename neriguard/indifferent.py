@@ -25,7 +25,7 @@ class Trace:
     """What the functions wrote down in one round: who called them."""
 
     def __init__(self, file):
-        # {(class, method): {number of a function}}: called, without a result, called again after something else, with its right result, and not left out in the second round
+        # {((class, method), ...): {number of a function}}: called, without a result, called again after something else, with its right result, and not left out in the second round
         self.asked, self.silent, self.again, self.kept, self.ran = (defaultdict(set) for _ in range(5))
         self.types, self.missing, self.nobody, self.loaded = defaultdict(set), set(), set(), False
         try:
@@ -40,20 +40,21 @@ class Trace:
                 (self.missing if kind == "X" else self.nobody).add(int(rest[0]))
             elif kind in "DVRKE" and len(rest) > 1 and rest[0].isdigit():
                 number, homes = int(rest[0]), {"D": [self.asked], "V": [self.asked, self.silent], "R": [self.again], "K": [self.kept], "E": [self.ran]}[kind]
-                for frame in rest[1].split("|"):
-                    owner, _, method = frame.rpartition("#")
-                    for home in homes:
-                        home[owner, method].add(number)
+                frames = tuple(tuple(frame.rpartition("#")[::2]) for frame in rest[1].split("|"))
+                for home in homes:
+                    home[frames].add(number)
                 if kind == "K":
                     self.types[number].add(re.split(r'[.$]', rest[-1])[-1])
 
 
-def of_test(frame, owner, name):
-    """Whether a line of a stack belongs to a test: to itself, or to a lambda or a coroutine inside of it."""
-    place, method = frame
+def of_test(frames, owner, name):
+    """Whether a call came from a test: from itself, or from a lambda or a coroutine inside of it. frames holds the lines of the stack that stand in tests."""
     name = name.replace(" ", "\u00a0")
-    inside = place == owner or place.startswith(owner + "$") or place.rpartition(".")[2] == owner
-    return inside and (method == name or method.startswith(name + "$") or f"${name}$" in place + "$")
+    return any((place == owner or place.startswith(owner + "$") or place.rpartition(".")[2] == owner) and (method == name or method.startswith(name + "$") or f"${name}$" in place + "$") for place, method in frames)
+
+
+def of_class(frames, owner):
+    return any(place.split("$")[0] == owner or place.endswith(".py") for place, _ in frames)
 
 
 class WrongAnswers:
@@ -221,9 +222,9 @@ class WrongAnswers:
         def numbers(kind, trace, owner, name):
             """Return the functions of one test, together with what ran for every test of the class."""
             found = set()
-            for frame, some in getattr(trace, kind).items():
-                if of_test(frame, owner, name) or not any(of_test(frame, *other) for other in tests):
-                    found |= some if of_test(frame, owner, name) or frame[0].split("$")[0] == owner or frame[0].endswith(".py") else set()
+            for frames, some in getattr(trace, kind).items():
+                if of_test(frames, owner, name) or of_class(frames, owner) and not any(of_test(frames, *other) for other in tests):
+                    found |= some
             return found
 
         seen = set()
@@ -232,8 +233,8 @@ class WrongAnswers:
                 if result.status == "failed":
                     name, owner = re.split(r'[\[(]', result.name)[0], result.owner if result.place or not result.file else result.owner.rpartition(".")[2]
                     for trace in traces:
-                        for frame, some in trace.asked.items():
-                            if of_test(frame, owner, name) or result.file and of_test(frame, Path(result.file).name, name):
+                        for frames, some in trace.asked.items():
+                            if of_test(frames, owner, name) or result.file and of_test(frames, Path(result.file).name, name):
                                 seen |= some
         for entry in self.entries:
             called, owner, name = self.asked[id(entry)], self.owner(entry), entry.case.name

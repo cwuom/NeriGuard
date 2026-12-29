@@ -46,11 +46,15 @@ public final class Wrong {
     private static final String FOLDER = ".";
     /** 1: the functions run and their results are changed; one without a result does nothing. 2: none of them runs, where something can stand in for the result. */
     private static final int ROUND = 1;
+    /** So many values are looked at to tell two questions apart. */
+    private static final int MARKED = 2000;
     private static final Object NONE = new Object();
     private static final Set<String> TESTS = lines("tests"), SHIPPED = lines("shipped"), SAID = new HashSet<>();
     private static final Map<Object, Integer> SEEN = new IdentityHashMap<>();
     private static final Map<String, Map<String, Integer>> ASKED = new HashMap<>();
     private static final Map<String, String> LAST = new HashMap<>();
+    private static final Map<String, Object> FIRST = new HashMap<>();
+    private static final Map<Integer, Throwable> FAILURES = new HashMap<>();
     private static final Object WALKER;
     private static final Method WALK, CLASS, METHOD, FILE;
 
@@ -118,7 +122,8 @@ public final class Wrong {
         // load-Ab12Cd4: Kotlin hides that it takes or gives a value class, and what stands there is only what the class holds
         Type type = found[0].owner == null || found[0].method.indexOf('-') >= 0 ? null : typeOf(found[0].owner, found[0].method, about.length);
         int salt = id * 31;
-        for (int index = 0; index < about.length; index++) salt = salt * 31 + mark(about[index], 0);
+        int[] left = {MARKED};
+        for (int index = 0; index < about.length; index++) salt = salt * 31 + mark(about[index], 0, left);
         String test = who.toString(), last = test.substring(test.lastIndexOf('|') + 1), key = id + "/" + salt;
         int turn;
         synchronized (ASKED) {
@@ -127,8 +132,9 @@ public final class Wrong {
             turn = known == null ? asked.size() % 40 : known;
             asked.put(key, turn);
             String before = LAST.put(last, key);
-            // The same question again, after something else happened: the list before and after a call
-            if (known != null && !key.equals(before)) say("R " + id + " " + test);
+            Object own = about.length > 0 ? about[0] : null, first = FIRST.putIfAbsent(last + " " + key, own == null ? key : own);
+            // The same question again, after something else happened, or to a second object: the list before and after a call
+            if (known != null && (!key.equals(before) || own != null && first != own)) say("R " + id + " " + test);
         }
         say((silent(type) ? "V " : "D ") + id + " " + test);
         return new Wrong(id, nullable, type, test, turn, salt & 0x7fffffff, about);
@@ -278,6 +284,7 @@ public final class Wrong {
     /** An empty result, but no 0: "never less than nothing" would still be true. It is the same one every time, so that two of them are no longer different. */
     private Object blank() {
         Object found = empty(type, 0);
+        if (found instanceof Character) return '~';
         if (found instanceof Integer) return -7;
         if (found instanceof Long) return -7L;
         if (found instanceof Double) return -7.0;
@@ -428,17 +435,24 @@ public final class Wrong {
     }
 
     /** kotlin.Result: a success becomes a failure and the other way round. */
-    private static Object result(Object value) {
+    private Object result(Object value) {
         try {
             Field held = value.getClass().getDeclaredField("value");
             held.setAccessible(true);
             Class<?> failure = Class.forName("kotlin.Result$Failure");
             Object found = bare(value.getClass());
             if (found == NONE) return NONE;
-            held.set(found, failure.isInstance(held.get(value)) ? null : failure.getConstructor(Throwable.class).newInstance(new IllegalStateException("NeriGuard: a wrong answer")));
+            held.set(found, failure.isInstance(held.get(value)) ? null : failure.getConstructor(Throwable.class).newInstance(failure()));
             return found;
         } catch (ReflectiveOperationException | RuntimeException unusual) {
             return NONE;
+        }
+    }
+
+    /** Two errors are never equal, so the same question has to get the same one. */
+    private Throwable failure() {
+        synchronized (FAILURES) {
+            return FAILURES.computeIfAbsent(salt, one -> new IllegalStateException("NeriGuard: a wrong answer"));
         }
     }
 
@@ -542,9 +556,13 @@ public final class Wrong {
     private static boolean holdsValues(Class<?> type) {
         String name = type.getName();
         if (name.equals("kotlin.Pair") || name.equals("kotlin.Triple") || name.equals("kotlin.time.Duration")) return true;
-        if (name.startsWith("java.") || name.startsWith("javax.") || name.startsWith("kotlin.") || name.startsWith("kotlinx.") || name.startsWith("android.") || name.startsWith("androidx.")
-                || type.isInterface() || type.isArray() || Modifier.isAbstract(type.getModifiers()) || Collection.class.isAssignableFrom(type) || single(type) != NONE) return false;
+        if (foreign(name) || type.isInterface() || type.isArray() || Modifier.isAbstract(type.getModifiers()) || Collection.class.isAssignableFrom(type) || single(type) != NONE) return false;
         for (Method one : methods(type)) if (one.getName().equals("equals") && one.getParameterCount() == 1 && one.getParameterTypes()[0] == Object.class) return true;
+        return false;
+    }
+
+    private static boolean foreign(String name) {
+        for (String one : new String[] {"java.", "javax.", "jdk.", "sun.", "kotlin.", "kotlinx.", "android.", "androidx."}) if (name.startsWith(one)) return true;
         return false;
     }
 
@@ -698,27 +716,37 @@ public final class Wrong {
 
     // ---- What was asked, and by whom
 
-    /** Two calls with the same object and the same arguments get the same wrong answer, any other two do not. */
-    private static int mark(Object value, int depth) {
+    /**
+     * Two calls with the same object and the same arguments get the same wrong answer, any other two do not. Two objects of the project are the same
+     * when everything inside is. An object from somewhere else, for example a lock or a flow, is only the same as itself.
+     */
+    private static int mark(Object value, int depth, int[] left) {
         if (value == null) return 0;
         if (value instanceof String || value instanceof Number || value instanceof Boolean || value instanceof Character) return value.hashCode();
         if (value instanceof Enum) return ((Enum<?>) value).name().hashCode();
-        int found = value.getClass().getName().hashCode();
-        if (depth < 3 && value instanceof Collection && ((Collection<?>) value).size() < 1000 && value.getClass().getName().startsWith("java.")) {
-            for (Object one : ((Collection<?>) value).toArray()) found = found * 31 + mark(one, depth + 1);
-            return found;
-        }
-        if (depth < 3 && value.getClass().isArray() && Array.getLength(value) < 1000) {
-            for (int index = 0; index < Array.getLength(value); index++) found = found * 31 + mark(Array.get(value, index), depth + 1);
-            return found;
-        }
+        String name = value.getClass().getName();
+        int found = name.hashCode();
         try {
+            if (depth < 4 && name.startsWith("java.") && (value instanceof Collection || value instanceof Map)) {
+                Object[] all = (value instanceof Map ? ((Map<?, ?>) value).entrySet() : (Collection<?>) value).toArray();
+                int sum = 0;
+                for (Object one : all) {
+                    int own = one instanceof Map.Entry ? mark(((Map.Entry<?, ?>) one).getKey(), depth + 1, left) * 31 + mark(((Map.Entry<?, ?>) one).getValue(), depth + 1, left) : mark(one, depth + 1, left);
+                    sum = value instanceof List ? sum * 31 + own : sum + own;
+                }
+                return found * 31 + sum;
+            }
+            if (depth < 4 && value.getClass().isArray()) {
+                for (int index = 0; index < Array.getLength(value) && --left[0] > 0; index++) found = found * 31 + mark(Array.get(value, index), depth + 1, left);
+                return found;
+            }
             List<Field> fields = fields(value.getClass());
+            left[0] -= fields.size() + 1;
             if (fields.isEmpty()) return found;
-            if (depth < 3 && holdsValues(value.getClass())) {
+            if (depth < 4 && left[0] > 0 && (!foreign(name) || holdsValues(value.getClass()))) {
                 for (Field field : fields) {
                     field.setAccessible(true);
-                    found = found * 31 + mark(field.get(value), depth + 1);
+                    found = found * 31 + mark(field.get(value), depth + 1, left);
                 }
                 return found;
             }
