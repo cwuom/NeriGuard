@@ -20,6 +20,8 @@ New rules may turn a check red that was green before. Set them to `look` in `[ru
 - `verify` no longer stops at a test that does not compile without the fix: it takes the fix out of the new code part by part and runs the test on that. New results are `proven-in-part` and `unnoticed`, and `refuted` also covers a new parameter that hides a test which proves nothing. `[verify] parts` sets the time for it.
 - `relaxed-build` also finds steps that remove or rewrite tests before they run, check out another commit, end a script early or lose `set -e`, checks of GitLab, tox and nox that no longer count, and changed code that is taken out of the coverage.
 - Gradle's `test`, `check` and `build` count for the checks of the variants that they bring along.
+- `verify` runs new tests while the functions that they call give wrong answers, also for a change that only adds tests. New results are `indifferent` and `never-asked`, which need a decision, and `indifferent-listed`. `[verify] wrong_answers` sets the time for it, `0` switches it off. Kotlin, Java and Python.
+- Taking a fix out handles a property whose first value became a getter, or the other way round, as a whole. It says when its time was up instead of calling that a version that does not compile, and it reads the compile errors of Maven, Ant and plain `javac` or `kotlinc` behind a command of the project.
 - Fewer false alarms, see [the results](docs/results.md).
 - `study/tricks`: 170 made-up changes with a known answer, 105 shortcuts and 65 honest ones, to measure the rules on, and twelve fixes for `verify`.
 

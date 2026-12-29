@@ -3,7 +3,7 @@
 NeriGuard answers two questions about a change, and one about a whole project:
 
 1. **Did it get easier to pass?** `neriguard check` compares two commits as text. It runs nothing.
-2. **Do the tests say what the change claims?** `neriguard verify` runs the tests of one version on the code of the other.
+2. **Do the tests say what the change claims?** `neriguard verify` runs the tests of one version on the code of the other, and new tests on code that answers wrongly.
 3. **Which tests never said anything?** `neriguard audit` reads all tests of one commit and lists those that check nothing. It runs nothing either.
 
 None of them decides whether the code is good. They point at the places where a green result means less than it seems, and leave the decision to a person.
@@ -153,13 +153,15 @@ The two cells that nobody normally runs are the informative ones.
 
 **Experiment C, the fix taken out.** Many tests of a fix hand over a new parameter or call a new function. They do not compile on the old code, and experiment A cannot say anything about them. That happens to good fixes, and it would also be an easy way around the question: add a parameter that nobody needs, use it in the test, and nobody will ever see that the test passes without the fix. So for a fix that experiment A leaves open for this reason, there is [another way to ask](#taking-a-fix-out).
 
+**Experiment D, wrong answers.** The first three need a change of shipped code. A pull request that only adds tests has none, and there useless tests are the most common: somebody asked for coverage. So new tests are also run while the functions that they call [give wrong answers](#wrong-answers). A test that still passes does not look at what the code does.
+
 **Deleted tests** are part of experiment B. A test that was deleted and would fail on the new code still runs, and it demands something that is no longer true. Either the requirement changed on purpose, or the deletion hides a regression; the result cannot tell which, so a person has to look. That fails the check for every kind of change. It needs a language whose tests can be read; in others, the failure is listed as changed behavior.
 
 ### Which files are swapped
 
 For experiment A the checkout keeps the new tests and gets the old version of the shipped files that the change touched. For experiment B it is the other way round. `git restore` writes the files, so links and file modes stay as they are, and the checkout is put back at the end, also after an error or an interrupt. NeriGuard refuses to start when that could overwrite work that is not committed.
 
-Both experiments need a change of shipped code. When such a change also touches a helper, a fixture or a resource of the tests, the tests that use it run as well, up to 60 classes or files.
+Experiments A and B need a change of shipped code. When such a change also touches a helper, a fixture or a resource of the tests, the tests that use it run as well, up to 60 classes or files.
 
 `verify` works in the checkout it is started in. That is simple in CI. On a workstation, use a worktree of its own (`git worktree add ../verify HEAD`) and do not edit files there while it runs. If a file of the change is edited during the run, the results are withdrawn, because nobody knows which version the tests saw. When NeriGuard has to write to that file to put it back, it copies the edited version into the log folder first.
 
@@ -183,6 +185,42 @@ Now the new and edited tests run, except for those that passed on the old code a
 `proven-in-part` is less than `proven`. The code that failed is a mixture that never existed, and only the part that could be taken out was tried. A test that asks for something the new parameter does by itself fails as well, whatever the title says. What it shows is that the test is connected to lines of this change, and to which.
 
 This works for Kotlin, Java and Python, only for fixes, and it has [a time limit](configuration.md#verify). Nothing can be taken out when a change consists of new files, or when a function got another name; the report says so, and the result stays `unprovable`.
+
+### Wrong answers
+
+Experiment D asks a new test: *would you notice if the code were broken?* It breaks the code in the crudest way there is and does not need an old version for that.
+
+It looks up the shipped functions that new and edited tests call themselves, and changes all of them at once. That takes one more build, and two short runs:
+
+1. **Other results.** The functions run, and what they give back is something else: `true` for `false`, another number, a longer text, a list without its last element, another entry of an enum, `null` where that is allowed, a data class with other values. A function without a result does nothing. When a function throws, it now returns normally.
+2. **Nothing.** Only for the tests that still pass: a test may well ignore a result and look at what the function did. Now the functions do not run at all and give back something empty.
+
+```diff
+ fun total(cart: Cart): Int {
+-    return cart.lines.sumOf { it.price }
++    if (the caller is not a test) return cart.lines.sumOf { it.price }
++    return cart.lines.sumOf { it.price } + 418
+ }
+```
+
+A test that passes both times has shown that it does not depend on any of these functions, and needs a decision (`indifferent`). The same holds for a test that is skipped when the answers are wrong and runs when they are right, and for one that writes the file that it compares with. A test that names functions of the code, although none of them ever runs, is reported as `never-asked`: its checks stand in a block that nobody calls, a double or a copy in the test answers in place of the code, or the class is one that no tool runs.
+
+Some details decide whether the answer can be trusted:
+
+- **Only calls from tests get a wrong answer.** When shipped code calls the same function, it gets the right one. Two mistakes can undo each other, and then a good test would look like a useless one.
+- **The same question gets the same wrong answer, another question gets another one.** `assertEquals(total(cart), total(cart))` still passes, as it does when the code is broken. `assertEquals(total(cart), total(sameCartInAnotherOrder))` compares two questions, and fails. In the second run all answers of a function are the same, so that a test which wants two of them to differ notices that.
+- **A wrong answer contains what went in.** A test that a password does not appear in a text would be content with any other text.
+- **An object without another value stays as it is.** Its own functions answer wrongly as well. When the test reads a value of such an object instead, nothing can be concluded.
+
+A test is only listed (`indifferent-listed`) when it may be right all the same:
+
+- It looks for something that is not there, or whether something stayed as it was (`assertEquals(before, cart.items())`), and other tests call the same functions. "Removing an unknown song changes nothing" is also true for a function that never does anything. That is no fault as long as another test looks at the rest.
+- Its name says that it only wants the code to get through (`doesNotCrashWithoutItems`), and it compares nothing. The same for one that only measures time.
+- It was edited and not added. Whether it got weaker is the question of the [static check](#tests-weakening).
+
+Nothing is said about a test when one of its functions cannot be changed: functions that are `inline` or `tailrec`, code for several platforms, a result that has no other value which is safe to use. The report counts these tests and gives the reason. A function that does not compile with another inside gets its own back, and the rest is tried again. When the build fails, the time is up, or the test process dies, there is no conclusion at all, and nothing stops.
+
+This works for Kotlin, Java and Python. It is not mutation testing, which makes one small mistake after the other and says how many a test suite notices. This makes one big mistake, and a test that does not even notice that notices none.
 
 ### What does not count as proof
 
@@ -213,6 +251,9 @@ This is where a naive version of the experiment goes wrong.
 | `deleted-fails` | Deleted tests that would fail now | every change |
 | `incomparable` | Old tests that do not fit the new code | |
 | `unstable` | Tests that also fail where they belong | |
+| `indifferent` | New tests that pass although all functions that they call give wrong answers, or do nothing | every change |
+| `never-asked` | New tests that name functions of the code, and none of them ever runs | every change |
+| `indifferent-listed` | The same for tests that may be right all the same | |
 | `not-run` | Tests that no runner is set up for | |
 | `interrupted` | A run broke off, mostly for a reason outside of the change | every change, with exit code 2 |
 
@@ -258,6 +299,6 @@ A check that lives in the repository can be edited by the change it judges. Thre
 
 ## The report
 
-`check` and `verify` can write their result as JSON (`--json`), and `neriguard report` merges several of these files into one Markdown page (`--output`). `history --json` writes a list of its own, which `report` does not read. The JSON contains the compared commits, the title, the intent, a hash of the settings and, for experiments, each run with its counts and [what was taken out](#taking-a-fix-out). It is meant to be kept: it is the evidence for the sentence "the fix is covered by a test".
+`check` and `verify` can write their result as JSON (`--json`), and `neriguard report` merges several of these files into one Markdown page (`--output`). `history --json` writes a list of its own, which `report` does not read. The JSON contains the compared commits, the title, the intent, a hash of the settings and, for experiments, each run with its counts, [what was taken out](#taking-a-fix-out), and which functions [gave wrong answers](#wrong-answers) and which tests could not be asked. It is meant to be kept: it is the evidence for the sentence "the fix is covered by a test".
 
 Text of a pull request ends up in these reports. File names, test names and titles are escaped, shortened and never printed where the runner would read them as a command.

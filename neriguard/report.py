@@ -97,6 +97,20 @@ PROOF = {
     "text-only": "without the fix only tests fail that search the text of the source, and they run nothing of it"}
 
 
+def number_of(count, name):
+    return f"{count} {name}{'' if count == 1 else 's'}"
+
+
+def wrong_part(asked):
+    """Say in one paragraph what came out when the code gave wrong answers to the new tests."""
+    if asked["problem"]:
+        return f"**Wrong answers of the code:** no conclusion, because {plain(asked['problem'])}."
+    said = [f"{number_of(len(asked['changed']), 'function')} {'was' if len(asked['changed']) == 1 else 'were'} made to give the new and edited tests wrong answers. {number_of(asked['noticed'], 'test')} failed then, as {'it' if asked['noticed'] == 1 else 'they'} should, and {asked['passed']} still passed."]
+    if asked["not_tried"]:
+        said.append(f"Nobody knows about {number_of(len(asked['not_tried']), 'more test')}, for example {code(asked['not_tried'][0])}.")
+    return f"**Wrong answers of the code:** {' '.join(said)}"
+
+
 def dynamic_part(report):
     lines = []
     if report.get("regression_proof") in PROOF:
@@ -105,7 +119,10 @@ def dynamic_part(report):
         lines += [f"## {'❌ ' if one['blocking'] else ''}{one['title']}", "", one["explanation"], "", *grouped(one["tests"]), ""]
         for heading, entries in one.get("lines", {}).items():
             lines += [heading, "", *(f"- {code(entry)}" for entry in entries[:15]), *([f"- … and {len(entries) - 15} more"] if len(entries) > 15 else []), ""] if entries else []
-    if not report["evidence"]:
+    asked = report.get("wrong_answers")
+    if asked:
+        lines += [wrong_part(asked), ""]
+    elif not report["evidence"]:
         lines += ["No runnable test and shipped code changed together, so there is nothing to compare.", ""]
     deleted = report.get("deleted_tests", {})
     if deleted.get("tests"):

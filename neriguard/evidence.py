@@ -11,6 +11,7 @@ The checkout is changed while this runs and put back afterwards, so it has to be
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 import hashlib
+from itertools import chain
 import os
 from pathlib import Path
 import re
@@ -21,6 +22,7 @@ from .blame import fails_over_behavior
 from .case import SOMETIMES, pair
 from .gitrepo import Repository, run_git
 from .gradle import Gradle, test_scopes
+from .indifferent import CONTROL, WRONG_ANSWERS, WrongAnswers
 from .interrupted import MAY_BE_THE_ERROR, NO_START
 from .outline import suffix
 from .parts import Mixture
@@ -304,7 +306,10 @@ class Verification:
         # Whether the dependencies of the old commit are installed at the moment
         self.outdated = False
         self.deleted = {"tests": 0, "failed": [], "passed": 0, "unclear": 0}
-        self.gone, self.fresh = None, None
+        self.gone, self.fresh, self.added = None, None, []
+        self.always_shipped = ALWAYS_SHIPPED
+        # The new tests while the functions that they call give wrong answers
+        self.wrong = WrongAnswers(self)
         # How many tests of the changed files have the same name, at both commits
         self.names, self.new_names = Counter(), Counter()
         self.not_owned = sorted(path for path in flat(self.tests) if path.endswith(SOURCES) and not any(tool.owns(path) for tool in self.tools)
@@ -339,9 +344,9 @@ class Verification:
         return Counter([(one.scope, one.name, wording(path, one.head), wording(path, one.body)) for one in found] + [wording(path, piece) for piece in pieces if piece.strip()])
 
     def worthwhile(self):
-        """Whether there is anything to compare: shipped code and tests changed together. In doubt there is."""
+        """Whether there is anything to run: shipped code and tests changed together, or new tests call functions that can give wrong answers. In doubt there is."""
         if not self.shipped:
-            return False
+            return bool(self.config.wrong_answers and self.control and self.wrong.worthwhile())
         if any(tool.owns(path) for tool in self.tools for path in flat(self.tests)):
             return True
         # Which tests used a helper that is gone can only be seen in the old version, which is not checked out here
@@ -353,8 +358,8 @@ class Verification:
         # Without the change the tests may hang or crash, and a tool that only comes with the change is not there yet
         if not reason or old and (reason in MAY_BE_THE_ERROR or reason == NO_START and experiment.endswith("old dependencies")):
             return ""
-        # This one has its own limit of time, and without an answer everything is as if nobody had asked
-        if experiment == WITHOUT_INSIDE:
+        # These have their own limit of time, and without an answer everything is as if nobody had asked
+        if experiment in (WITHOUT_INSIDE, WRONG_ANSWERS, CONTROL):
             return reason
         self.interrupted.append((experiment, f"{experiment}: {tool} {reason}"))
         return reason
@@ -503,6 +508,22 @@ class Verification:
                 side.distrust(f"{edited[0]} changed while the tests ran, so nobody knows which version they saw")
         if self.old_on_new is not None:
             self.sort_deleted()
+        if self.config.wrong_answers and self.control and not edited and not problem:
+            self.answer_wrongly()
+
+    def answer_wrongly(self):
+        """Ask whether the new tests notice wrong answers. Whatever goes wrong on the way, the other results stay."""
+        try:
+            self.wrong.run()
+        except Exception as error:
+            # This part reads code of any kind. A mistake in it must not cost what the others found, and nobody may take it for an answer
+            self.wrong.fail(error)
+        finally:
+            self.restore()
+        edited = self.workspace.edited()
+        if edited:
+            self.wrong = WrongAnswers(self)
+            self.say(f"{WRONG_ANSWERS}: {edited[0]} changed while the tests ran, so nobody knows which version they saw")
 
     def restore(self):
         """Put the files of HEAD back, then its dependencies: setup commands may read any file. Return a problem or ""."""
@@ -560,9 +581,10 @@ class Verification:
             everything, left_out = tool.choose({path for path in new_tests if tool.inside(path) is not None})
             chosen[number] = self.not_passed(number, everything)
             side.problems += [f"{len(left_out)} more tests use a changed test helper and were not run, for example {one}" for one in left_out[:1]]
-        runs, missing, lasted = [], [], 0
+        runs, missing, lasted, late = [], [], 0, False
         for _ in range(ROUNDS):
-            if not self.mixture.active or time.monotonic() + lasted > until:
+            late = time.monotonic() + lasted > until
+            if late or not self.mixture.active:
                 break
             started = time.monotonic()
             runs, missing = self.try_out(name, chosen, self.mixture.active, until)
@@ -577,7 +599,9 @@ class Verification:
             side.unusable += [one.id for one in run.results if one.status == "unusable"]
             side.problems += [run.problem] * bool(run.problem)
         side.seen += [one for one in self.new_on_old.passed if one not in side.seen]
-        if missing or not self.mixture.active:
+        if late and self.mixture.active:
+            self.no_parts = f"The {self.config.parts} seconds for taking the change out ended before a version without its inside compiled. `parts` in the settings gives it more time."
+        elif missing or not self.mixture.active:
             self.no_parts = "Without the inside of the change, the rest of it does not compile: " + first_lines([f"{path}:{line}{text}" for path, line, text in missing] or ["every part"])[0] + "."
         self.restore()
         self.confirm("new tests on the new code", side, new_tests)
@@ -598,13 +622,13 @@ class Verification:
     def narrow(self, name, failed, new_tests, until, lasted):
         """Look for the part that these tests notice, by halves. Whatever can go without a failure on the way is not noticed by them."""
         chosen = {number: self.only(tool, ours, new_tests) for number, tool in enumerate(self.tools) if (ours := [one for one in failed if one.tool == number])}
-        wanted, suspects = {(one.tool, one.place, one.id) for one in failed}, list(self.mixture.active)
+        wanted, suspects = {(one.tool, one.place, one.id) for one in failed}, self.mixture.together(self.mixture.active)
 
-        def notice(parts):
+        def notice(groups):
             """Return whether the tests fail without these parts, or None when nobody knows."""
             if time.monotonic() + lasted > until:
                 return None
-            runs, missing = self.try_out(name, chosen, parts, until)
+            runs, missing = self.try_out(name, chosen, list(chain(*groups)), until)
             if missing or any(run.problem for run in runs):
                 return None
             found = [one for run in runs for one in run.results if one.status == "failed" and (one.tool, one.place, one.id) in wanted]
@@ -623,8 +647,8 @@ class Verification:
                 passed += half if found is False else []
             else:
                 break
-            self.unnoticed += passed
-        self.noticed = suspects
+            self.unnoticed += chain(*passed)
+        self.noticed = list(chain(*suspects))
 
     def not_passed(self, number, chosen):
         """Leave out the test classes or files that ran on the old code and passed: they do not miss the change."""
@@ -782,7 +806,20 @@ class Verification:
         deleted = {id(case) for case in deleted}
         # A test that was switched off everywhere did not say anything about the code
         self.gone = [entry for entry in left if id(entry.case) in deleted and not switched_off(entry.case)]
-        self.fresh = edited + [rest[id(case)] for case in (*added, *(new for _, new in pairs))]
+        self.added = [rest[id(case)] for case in added]
+        self.fresh = edited + self.added + [rest[id(new)] for _, new in pairs]
+
+    def results_for(self, entry, results):
+        """Return the results of a test of the new version."""
+        return results_of(entry, results, self.new_names[name_of(entry)] == 1)
+
+    def is_off(self, entry):
+        """Whether the project says itself that a test never runs here, or the test is switched off."""
+        return switched_off(entry.case) or bool(entry.case.off) and entry.case.off in self.config.switched_off
+
+    def marked(self):
+        """Return the files that git was told to keep quiet about: an edit in them would not be seen, and lost."""
+        return {line[2:] for line in run_git(self.root, "ls-files", "-v", "-z").split("\0") if line[:1].islower() or line[:1] == "S"}
 
     def text_only(self, side):
         """Whether every new test that fails without the change only searches the text of the source: the text is there now, and nobody has run it."""
@@ -804,7 +841,7 @@ class Verification:
         self.compare_tests()
         found = []
         for entry in self.fresh:
-            results = results_of(entry, side.seen, self.new_names[name_of(entry)] == 1)
+            results = self.results_for(entry, side.seen)
             statuses = {one.status for one in results}
             # The project says itself which tests never run here
             if entry.path in side.unusable or entry.case.off and entry.case.off in self.config.switched_off:
@@ -984,6 +1021,8 @@ def judge(verification):
                 + ("A refactor must not change behavior." if refactor else "Check that each change is intended."), named(old_on_new.failed))
         if old_on_new.unstable:
             add("unstable", False, "Old tests that already failed before", "They fail on the old code as well, so the change is not to blame.", named(old_on_new.unstable))
+    for entry in verification.wrong.evidence():
+        add(*entry)
     if verification.interrupted:
         add("interrupted", True, "Runs that broke off", "Nobody knows what these tests would have said, so this is no pass. Run the check again. "
             "When a run crashes or does not end a second time, the new code may be the reason; the log says more.", list(dict.fromkeys(text for _, text in verification.interrupted)))

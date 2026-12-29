@@ -238,6 +238,19 @@ class TakenOutTest(FakeGradle):
             with patch("neriguard.parts.Mixture.extras", lambda *_: ([], {})):
                 self.assertEqual("unprovable", self.outcome(files)[2])
             self.assertEqual(1, self.experiments().count(WITHOUT))
+            # There was no time to find out whether the rest compiles
+            self.assertIn("The 100 seconds for taking the change out ended", self.document["parts"]["problem"])
+            self.assertNotIn("does not compile", self.found["unprovable"]["explanation"])
+
+    def test_the_search_leaves_a_property_together_with_what_gives_it_a_value(self):
+        """The first value alone would be an answer that neither version gave, and the test would seem to notice it."""
+        feed = "package a\n\nclass Feed {\n    val open get() = state.open\n\n    fun show() {\n        state.show()\n    }\n}\n"
+        self.base({OTHER: feed.replace("val open get() = state.open", "var open = false").replace("state.show()", "open = true")})
+        written, write = [], evidence.Workspace.write
+        with patch.object(evidence.Workspace, "write", lambda workspace, texts: (written.append(texts.get(OTHER, "")), write(workspace, texts))[1]):
+            self.assertEqual("proven-in-part", self.outcome({CODE: FIXED, OTHER: feed, NEW: kotlin_test("NewTest", "state.show()") + NEEDS})[2])
+        self.assertEqual([f"{OTHER}:4 in Feed.open", f"{OTHER}:7 in Feed.show"], sorted(self.document["parts"]["noticed"]))
+        self.assertEqual([], [text for text in written if ("var open = false" in text) != ("open = true" in text)])
 
     def test_a_test_that_passed_on_the_old_code_proves_nothing_when_it_fails_in_the_mixture(self):
         # The old test only fails because of the new parameter next to the old inside

@@ -7,7 +7,7 @@ Scripts and data behind [the results](../docs/results.md) and [the estimate of w
 | `data/pull_requests.tsv` | the merged pull requests that are one commit on the default branch, up to the morning of 29 December 2026, one line each |
 | `data/replay.jsonl` | result of the static check for each of them |
 | `data/labels.tsv` | review of the findings that need a decision: the label of each reviewer, the final one and the reason |
-| `data/samples.json` | the pull requests of the experiments, so that a later change of the tool cannot change them: `fixes` and `deletions` are the first samples (60 and 20), `features` a sample of 40, and the other 202 fixes follow from the list of pull requests |
+| `data/samples.json` | the pull requests of the experiments, so that a later change of the tool cannot change them: `fixes` and `deletions` are the first samples (60 and 20), `features` a sample of 40, `tests` a sample of 60 with any title that touch unit tests, and the other 202 fixes follow from the list of pull requests |
 | `data/experiments/*.json` | report of `neriguard verify` for each of these pull requests |
 | `data/proofs.tsv` | for each fix with a proof: does a failing test check the problem in the title, or, where the title is a summary, one from the list in the commit message? The answer of each reviewer, the final one, the test that decided it, and the reason (by gpt-6.3-astra) |
 | `data/experiments_in_part/*.json` | reports of a second run for the fixes in which nothing failed on the old code, [with the fix taken out part by part](#the-second-run) |

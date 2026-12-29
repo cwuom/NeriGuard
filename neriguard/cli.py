@@ -102,8 +102,7 @@ def run_verify(arguments):
     unsaved = run_git(root, "status", "--porcelain", "--untracked-files=no").strip() or "\n".join(
         evidence.in_the_way(root, verification.workspace, evidence.flat(verification.repository.changes)))
     # git keeps quiet about edits in files that somebody marked with update-index --assume-unchanged or --skip-worktree
-    marked = {line[2:] for line in run_git(root, "ls-files", "-v", "-z").split("\0") if line[:1].islower() or line[:1] == "S"}
-    unsaved = unsaved or "\n".join(f"{path} (marked with git update-index)" for path in sorted(marked & evidence.flat(verification.repository.changes)))
+    unsaved = unsaved or "\n".join(f"{path} (marked with git update-index)" for path in sorted(verification.marked() & evidence.flat(verification.repository.changes)))
     if unsaved:
         print("Commit or move your own changes first: this check swaps files of the checkout. If an earlier run was killed, these may be its "
               f"leftovers: `git restore .` puts tracked files back, the others can go.\n{unsaved}", file=sys.stderr)
@@ -116,7 +115,7 @@ def run_verify(arguments):
     findings, proof = evidence.judge(verification)
     done = report.document("verify", verification.base, verification.repository.head, arguments.title, config.intent(arguments.title), config, time.monotonic() - started,
                            regression_proof=proof, control=not arguments.no_control, evidence=findings,
-                           deleted_tests={**verification.deleted, "failed": evidence.named(verification.deleted["failed"])}, parts=verification.parts(), runs=verification.runs)
+                           deleted_tests={**verification.deleted, "failed": evidence.named(verification.deleted["failed"])}, parts=verification.parts(), wrong_answers=verification.wrong.document(), runs=verification.runs)
     return finish(arguments, done)
 
 

@@ -149,11 +149,14 @@ How to run tests for the experiments. Without it, pytest is used when there are 
 [verify]
 setup = ["npm ci"]
 parts = 600
+wrong_answers = 600
 ```
 
 `setup` runs again whenever the experiment changes a dependency file, and once more when the files of the change are back. The commands come from the base commit. Without `setup`, a change of dependencies is noted, and what depends on it is reported as not comparable.
 
 `parts` is the time in seconds that [taking a fix out](how-it-works.md#taking-a-fix-out) may add, 600 by default. It only starts for a fix whose tests do not compile on the old code. No run goes on past the limit, except for the one that repeats a failure with the whole change, and none starts that would take longer than what is left, going by the one before. When it runs out, the report has what was found until then. `0` switches the experiment off.
+
+`wrong_answers` is the same for the runs in which the code [gives wrong answers](how-it-works.md#wrong-answers) to new tests, also 600 by default, and `0` switches them off. They run for every change with new or edited tests in Kotlin, Java or Python, also when no shipped code changed. When the time runs out there is no conclusion, and nothing stops.
 
 ### Gradle
 

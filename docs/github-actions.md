@@ -75,7 +75,7 @@ jobs:
 
 This one uses `pull_request`: pull requests from forks get a read-only token and no secrets. `edited` is there for the same reason as above. Without it, a title that turns from `feat:` into `fix:` keeps the result of a feature.
 
-A change without shipped code or without tests is recognized in a second. To skip an expensive setup as well, ask first. In doubt, for example when a test helper was deleted, the answer is `compare=true`:
+A change without tests is recognized in a second, and so is one whose new tests call nothing that could [give a wrong answer](how-it-works.md#wrong-answers). To skip an expensive setup as well, ask first. In doubt, for example when a test helper was deleted, the answer is `compare=true`:
 
 ```yaml
       - id: plan
