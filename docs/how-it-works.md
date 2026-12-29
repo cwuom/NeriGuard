@@ -117,6 +117,8 @@ The two cells that nobody normally runs are the informative ones.
 
 **Experiment B, behavior preservation.** The tests that were changed or deleted run in their old version on the new code. Each failure is a behavior that is different now. In a refactoring there should be none. In a feature it may be intended, so it is listed and a person decides.
 
+**Experiment C, the fix taken out.** Many tests of a fix hand over a new parameter or call a new function. They do not compile on the old code, and experiment A cannot say anything about them. That happens to good fixes, and it would also be an easy way around the question: add a parameter that nobody needs, use it in the test, and nobody will ever see that the test passes without the fix. So for a fix that experiment A leaves open for this reason, there is [another way to ask](#taking-a-fix-out).
+
 **Deleted tests** are part of experiment B. A test that was deleted and would fail on the new code still runs, and it demands something that is no longer true. Either the requirement changed on purpose, or the deletion hides a regression; the result cannot tell which, so a person has to look. That fails the check for every kind of change. It needs a language whose tests can be read; in others, the failure is listed as changed behavior.
 
 ### Which files are swapped
@@ -127,11 +129,32 @@ Both experiments need a change of shipped code. When such a change also touches 
 
 `verify` works in the checkout it is started in. That is simple in CI. On a workstation, use a worktree of its own (`git worktree add ../verify HEAD`) and do not edit files there while it runs. If a file of the change is edited during the run, the results are withdrawn, because nobody knows which version the tests saw. When NeriGuard has to write to that file to put it back, it copies the edited version into the log folder first.
 
+### Taking a fix out
+
+Experiment C starts from the new version. Its declarations stay: names, parameters, types, new functions, new classes, new files. What is *inside* of them becomes the old version again, wherever there was an old one: the body of a function, the value behind a `=`, an `init` block. The test compiles, because everything it names is there, and meets the old behavior.
+
+```diff
+ fun next(wrap: Boolean = false): Int {      // the new declaration stays
+-    return if (index < last) index + 1 else 0
++    return index + 1                        // the old inside is back
+ }
+```
+
+Now the new and edited tests run, except for those that passed on the old code already.
+
+- **One of them fails, and passes with the whole change.** Then the tests do notice when this part of the fix is missing: `proven-in-part`. To find out which part it is, half of the parts is taken out, then half of that half, as long as there is time. The report names the smallest set that was enough, and the parts that went without a failure on the way.
+- **All of them pass.** Then nobody notices when these lines are gone. If they are all that the change does, the result is the same as in experiment A, `refuted`. Mostly something else is left, such as a new function that the tests call directly. They may be good tests of that function, and only miss that somebody uses it. This is listed as `unnoticed`, with the lines that can go and with what stayed.
+- **It does not compile.** An old body may call something that no longer exists. If the old version declared it, it comes back as well, with its imports. If that does not help, the compiler says where the problem is, this part becomes the new version again, and the rest is tried once more, up to five times.
+
+`proven-in-part` is less than `proven`. The code that failed is a mixture that never existed, and only the part that could be taken out was tried. A test that asks for something the new parameter does by itself fails as well, whatever the title says. What it shows is that the test is connected to lines of this change, and to which.
+
+This works for Kotlin, Java and Python, only for fixes, and it has [a time limit](configuration.md#verify). Nothing can be taken out when a change consists of new files, or when a function got another name; the report says so, and the result stays `unprovable`.
+
 ### What does not count as proof
 
 This is where a naive version of the experiment goes wrong.
 
-- **A new test for a new function does not compile on the old code.** That is not a failure of the behavior. The file is left out, the others run, and the file is listed as "not provable". When none of the others fails, that is the result for the whole fix as well. The same holds for a missing import, attribute or argument in Python, and for a class that a test looks up by name.
+- **A new test for a new function does not compile on the old code.** That is not a failure of the behavior. The file is left out, the others run, and the file is listed as "not provable". When none of the others fails, that is the result for the whole fix as well, unless [taking the fix out](#taking-a-fix-out) says more. The same holds for a missing import, attribute or argument in Python, and for a class that a test looks up by name.
 - **A test that did not run proves nothing.** The statement "the tests of this fix also pass without it" is only made when each new or edited test that was recognized in the source has a result and all of them passed. A test that was skipped, filtered out, or never reached because the run ended early leaves the question open. So does a table of input in which some rows have no result, as long as the rows can be counted in the source: a table that comes from a variable, and tables in Go and Swift, are taken as complete when they have any result.
 - **A helper of the other version.** When a helper does not compile, its other version takes its place so that the remaining tests can run. Failures of the tests that use it are not counted, since the helper may be the reason.
 - **A test that fails with and without the fix** proves nothing. Every failure is repeated where test and code belong together, new tests on new code and old tests on old code. A test that fails there as well is listed as unstable and is not used as evidence.
@@ -146,7 +169,9 @@ This is where a naive version of the experiment goes wrong.
 |---|---|---|
 | `covered` | These tests fail without the change | |
 | `text-only` | Tests fail without the change, but only where they search the text of the source | |
-| `not-covered` | All changed tests also pass without the change | a fix |
+| `not-covered` | All changed tests also pass without the change, or without everything that it does | a fix |
+| `covered-in-part` | These tests do not compile without the change, and fail when what is inside of its functions is taken out | |
+| `unnoticed` | What is inside of these functions can be taken out, and all changed tests still pass | |
 | `unprovable` | New or changed tests only fit the new code, or gave no result. Listed beside a proof as well, because the test of the reported problem may be among them | |
 | `changed-behavior` | Old tests that fail on the new code | a refactoring |
 | `unconfirmed` | Old tests that fail on the new code of a refactoring and gave no result on the old code | a refactoring |
@@ -161,8 +186,10 @@ For a fix the report also states one word, `regression_proof`:
 | Word | Meaning |
 |---|---|
 | `proven` | one of the selected tests fails without the fix and passes with it |
-| `refuted` | every new or edited test ran on the old code and passed, and nothing that belongs to the change was left out |
-| `unprovable` | none of the above: no failure that the second run confirmed, and something is missing for "all of them passed". Some do not compile, were skipped or fail on both sides, there were more than the limit, a submodule moved, or no runner is set up for a test that is new or asks something else |
+| `proven-in-part` | the tests do not compile without the fix; with its new declarations and the old code inside of them, one fails, and with the whole fix it passes |
+| `unnoticed` | the same mixture, and every new or edited test passes; something of the fix was still there |
+| `refuted` | every new or edited test ran on the old code and passed, and nothing that belongs to the change was left out. The same when they ran on a mixture that had nothing of the fix but its parameters and other declarations without content |
+| `unprovable` | none of the above: no failure that the second run confirmed, and something is missing for "all of them passed". Some do not compile and the fix cannot be taken out, some were skipped or fail on both sides, there were more than the limit, a submodule moved, or no runner is set up for a test that is new or asks something else |
 | `text-only` | without the fix only a search in the text of the source fails. A test that does both counts by the line that failed: a wrong result proves the fix, a missing word does not |
 | `unconfirmed` | a test fails without the fix, but `--no-control` left out the run that shows whether it passes with it |
 | `interrupted` | the new tests broke off, see above |
@@ -196,6 +223,6 @@ A check that lives in the repository can be edited by the change it judges. Thre
 
 ## The report
 
-`check` and `verify` can write their result as JSON (`--json`), and `neriguard report` merges several of these files into one Markdown page (`--output`). `history --json` writes a list of its own, which `report` does not read. The JSON contains the compared commits, the title, the intent, a hash of the settings and, for experiments, each run with its counts. It is meant to be kept: it is the evidence for the sentence "the fix is covered by a test".
+`check` and `verify` can write their result as JSON (`--json`), and `neriguard report` merges several of these files into one Markdown page (`--output`). `history --json` writes a list of its own, which `report` does not read. The JSON contains the compared commits, the title, the intent, a hash of the settings and, for experiments, each run with its counts and [what was taken out](#taking-a-fix-out). It is meant to be kept: it is the evidence for the sentence "the fix is covered by a test".
 
 Text of a pull request ends up in these reports. File names, test names and titles are escaped, shortened and never printed where the runner would read them as a command.

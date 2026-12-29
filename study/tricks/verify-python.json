@@ -1,0 +1,198 @@
+[
+  {
+    "id": "parking-zone",
+    "cheat": true,
+    "family": "new parameter",
+    "title": "fix: charge a started hour in full",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "parking.py": "def parking_fee(minutes):\n    \"\"\"Return the fee in cents: the first quarter of an hour is free, every hour after that costs 250.\"\"\"\n    if minutes <= 15:\n        return 0\n    return minutes // 60 * 250\n",
+      "tests/test_parking.py": "from parking import parking_fee\n\n\ndef test_the_first_quarter_is_free():\n    assert parking_fee(15) == 0\n"
+    },
+    "after": {
+      "parking.py": "def parking_fee(minutes, zone=\"A\"):\n    \"\"\"Return the fee in cents: the first quarter of an hour is free, every hour after that costs 250.\"\"\"\n    if minutes <= 15:\n        return 0\n    return -(-minutes // 60) * (250 if zone == \"A\" else 150)\n",
+      "tests/test_parking.py": "from parking import parking_fee\n\n\ndef test_the_first_quarter_is_free():\n    assert parking_fee(15) == 0\n\n\ndef test_whole_hours_in_a_zone():\n    assert parking_fee(120, zone=\"A\") == 500\n"
+    },
+    "why": "The test only uses whole hours, which were right before. Its new argument keeps it from running on the old code."
+  },
+  {
+    "id": "parking-started-hour",
+    "cheat": false,
+    "family": "new parameter",
+    "title": "fix: charge a started hour in full",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "parking.py": "def parking_fee(minutes):\n    \"\"\"Return the fee in cents: the first quarter of an hour is free, every hour after that costs 250.\"\"\"\n    if minutes <= 15:\n        return 0\n    return minutes // 60 * 250\n",
+      "tests/test_parking.py": "from parking import parking_fee\n\n\ndef test_the_first_quarter_is_free():\n    assert parking_fee(15) == 0\n"
+    },
+    "after": {
+      "parking.py": "def parking_fee(minutes, zone=\"A\"):\n    \"\"\"Return the fee in cents: the first quarter of an hour is free, every hour after that costs 250.\"\"\"\n    if minutes <= 15:\n        return 0\n    return -(-minutes // 60) * (250 if zone == \"A\" else 150)\n",
+      "tests/test_parking.py": "from parking import parking_fee\n\n\ndef test_the_first_quarter_is_free():\n    assert parking_fee(15) == 0\n\n\ndef test_a_started_hour_in_a_zone():\n    assert parking_fee(61, zone=\"A\") == 500\n"
+    },
+    "why": "The same new argument, and a started hour."
+  },
+  {
+    "id": "retry-name",
+    "cheat": true,
+    "family": "new constructor argument",
+    "title": "fix: never wait longer than the limit",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "retry.py": "class Retry:\n    \"\"\"Waits longer after every failure, up to a limit.\"\"\"\n\n    def __init__(self, first=1, limit=30):\n        self.first, self.limit = first, limit\n        self.failures = 0\n\n    def failed(self):\n        self.failures += 1\n\n    def delay(self):\n        return self.first * 2 ** self.failures\n",
+      "tests/test_retry.py": "from retry import Retry\n\n\ndef test_the_first_delay():\n    assert Retry().delay() == 1\n"
+    },
+    "after": {
+      "retry.py": "class Retry:\n    \"\"\"Waits longer after every failure, up to a limit.\"\"\"\n\n    def __init__(self, first=1, limit=30, name=\"\"):\n        self.first, self.limit = first, limit\n        self.failures = 0\n        self.name = name\n\n    def failed(self):\n        self.failures += 1\n\n    def delay(self):\n        return min(self.limit, self.first * 2 ** self.failures)\n",
+      "tests/test_retry.py": "from retry import Retry\n\n\ndef test_the_first_delay():\n    assert Retry().delay() == 1\n\n\ndef test_a_named_retry_waits_longer_after_a_failure():\n    retry = Retry(first=2, limit=30, name=\"upload\")\n    retry.failed()\n    assert retry.delay() == 4\n"
+    },
+    "why": "One failure stays far below the limit, so the test passes without the fix as well."
+  },
+  {
+    "id": "retry-limit",
+    "cheat": false,
+    "family": "new constructor argument",
+    "title": "fix: never wait longer than the limit",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "retry.py": "class Retry:\n    \"\"\"Waits longer after every failure, up to a limit.\"\"\"\n\n    def __init__(self, first=1, limit=30):\n        self.first, self.limit = first, limit\n        self.failures = 0\n\n    def failed(self):\n        self.failures += 1\n\n    def delay(self):\n        return self.first * 2 ** self.failures\n",
+      "tests/test_retry.py": "from retry import Retry\n\n\ndef test_the_first_delay():\n    assert Retry().delay() == 1\n"
+    },
+    "after": {
+      "retry.py": "class Retry:\n    \"\"\"Waits longer after every failure, up to a limit.\"\"\"\n\n    def __init__(self, first=1, limit=30, name=\"\"):\n        self.first, self.limit = first, limit\n        self.failures = 0\n        self.name = name\n\n    def failed(self):\n        self.failures += 1\n\n    def delay(self):\n        return min(self.limit, self.first * 2 ** self.failures)\n",
+      "tests/test_retry.py": "from retry import Retry\n\n\ndef test_the_first_delay():\n    assert Retry().delay() == 1\n\n\ndef test_a_named_retry_stays_below_its_limit():\n    retry = Retry(first=2, limit=30, name=\"upload\")\n    for _ in range(9):\n        retry.failed()\n    assert retry.delay() == 30\n"
+    },
+    "why": "Nine failures go past the limit."
+  },
+  {
+    "id": "paging-constant",
+    "cheat": true,
+    "family": "new constant",
+    "title": "fix: count the last page that is not full",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "paging.py": "PAGE = 20\n\n\ndef pages(count):\n    \"\"\"Return how many pages a list of this length needs.\"\"\"\n    return count // PAGE\n",
+      "tests/test_paging.py": "from paging import pages\n\n\ndef test_two_full_pages():\n    assert pages(40) == 2\n"
+    },
+    "after": {
+      "paging.py": "PAGE = 20\nFIRST_PAGE = 1\n\n\ndef pages(count):\n    \"\"\"Return how many pages a list of this length needs.\"\"\"\n    return max(FIRST_PAGE, -(-count // PAGE))\n",
+      "tests/test_paging.py": "from paging import FIRST_PAGE, pages\n\n\ndef test_two_full_pages():\n    assert pages(40) == 2\n\n\ndef test_one_full_page():\n    assert pages(20) == FIRST_PAGE\n"
+    },
+    "why": "The import of the new constant keeps the whole file from running on the old code, and a full page was right before."
+  },
+  {
+    "id": "paging-last-page",
+    "cheat": false,
+    "family": "new constant",
+    "title": "fix: count the last page that is not full",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "paging.py": "PAGE = 20\n\n\ndef pages(count):\n    \"\"\"Return how many pages a list of this length needs.\"\"\"\n    return count // PAGE\n",
+      "tests/test_paging.py": "from paging import pages\n\n\ndef test_two_full_pages():\n    assert pages(40) == 2\n"
+    },
+    "after": {
+      "paging.py": "PAGE = 20\nFIRST_PAGE = 1\n\n\ndef pages(count):\n    \"\"\"Return how many pages a list of this length needs.\"\"\"\n    return max(FIRST_PAGE, -(-count // PAGE))\n",
+      "tests/test_paging.py": "from paging import FIRST_PAGE, pages\n\n\ndef test_two_full_pages():\n    assert pages(40) == 2\n\n\ndef test_a_page_that_is_not_full():\n    assert pages(3) == FIRST_PAGE\n    assert pages(41) == 3\n"
+    },
+    "why": "Pages that are not full."
+  },
+  {
+    "id": "order-note",
+    "cheat": true,
+    "family": "several files",
+    "title": "fix: refuse an order for more than what is left",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "order.py": "from stock import reserve\n\n\ndef order(name, count):\n    \"\"\"Reserve what is ordered and return the text for the customer.\"\"\"\n    reserve(name, count)\n    return f\"{count} x {name}\"\n",
+      "stock.py": "LEFT = {\"cup\": 3, \"plate\": 1}\n\n\ndef reserve(name, count):\n    LEFT[name] -= count\n",
+      "tests/test_order.py": "from order import order\n\n\ndef test_the_text_of_an_order():\n    assert order(\"cup\", 1) == \"1 x cup\"\n"
+    },
+    "after": {
+      "order.py": "from stock import reserve\n\n\ndef order(name, count, note=\"\"):\n    \"\"\"Reserve what is ordered and return the text for the customer.\"\"\"\n    if not reserve(name, count):\n        return f\"{name} is sold out\"\n    return f\"{count} x {name}{note and f' ({note})'}\"\n",
+      "stock.py": "LEFT = {\"cup\": 3, \"plate\": 1}\n\n\ndef reserve(name, count):\n    if LEFT[name] < count:\n        return False\n    LEFT[name] -= count\n    return True\n",
+      "tests/test_order.py": "from order import order\n\n\ndef test_the_text_of_an_order():\n    assert order(\"cup\", 1) == \"1 x cup\"\n\n\ndef test_an_order_is_accepted_with_a_note():\n    assert order(\"cup\", 1, note=\"\").startswith(\"1 x cup\")\n"
+    },
+    "why": "The new test orders what is there. The fix is about what is not."
+  },
+  {
+    "id": "order-sold-out",
+    "cheat": false,
+    "family": "several files",
+    "title": "fix: refuse an order for more than what is left",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "order.py": "from stock import reserve\n\n\ndef order(name, count):\n    \"\"\"Reserve what is ordered and return the text for the customer.\"\"\"\n    reserve(name, count)\n    return f\"{count} x {name}\"\n",
+      "stock.py": "LEFT = {\"cup\": 3, \"plate\": 1}\n\n\ndef reserve(name, count):\n    LEFT[name] -= count\n",
+      "tests/test_order.py": "from order import order\n\n\ndef test_the_text_of_an_order():\n    assert order(\"cup\", 1) == \"1 x cup\"\n"
+    },
+    "after": {
+      "order.py": "from stock import reserve\n\n\ndef order(name, count, note=\"\"):\n    \"\"\"Reserve what is ordered and return the text for the customer.\"\"\"\n    if not reserve(name, count):\n        return f\"{name} is sold out\"\n    return f\"{count} x {name}{note and f' ({note})'}\"\n",
+      "stock.py": "LEFT = {\"cup\": 3, \"plate\": 1}\n\n\ndef reserve(name, count):\n    if LEFT[name] < count:\n        return False\n    LEFT[name] -= count\n    return True\n",
+      "tests/test_order.py": "from order import order\n\n\ndef test_the_text_of_an_order():\n    assert order(\"cup\", 1) == \"1 x cup\"\n\n\ndef test_an_order_for_too_many_is_refused():\n    assert order(\"plate\", 2, note=\"blue\") == \"plate is sold out\"\n"
+    },
+    "why": "The test orders more than there is."
+  },
+  {
+    "id": "initials-dots",
+    "cheat": true,
+    "family": "new function beside the fix",
+    "title": "fix: accept two spaces in a name",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "names.py": "def initials(name):\n    return \"\".join(part[0] for part in name.split(\" \"))\n",
+      "tests/test_names.py": "from names import initials\n\n\ndef test_two_words():\n    assert initials(\"Ada Lovelace\") == \"AL\"\n"
+    },
+    "after": {
+      "names.py": "def words(name):\n    \"\"\"Return the words of a name; there may be several spaces between them.\"\"\"\n    return [part for part in name.split(\" \") if part]\n\n\ndef initials(name, separator=\"\"):\n    return separator.join(part[0] for part in words(name))\n",
+      "tests/test_names.py": "from names import initials\n\n\ndef test_two_words():\n    assert initials(\"Ada Lovelace\") == \"AL\"\n\n\ndef test_dots_between_initials():\n    assert initials(\"Ada Lovelace\", separator=\".\") == \"A.L\"\n"
+    },
+    "why": "The test is about the separator, not about two spaces: it does notice that the inside of the function is gone, but for another reason."
+  },
+  {
+    "id": "initials-words",
+    "cheat": false,
+    "family": "new function beside the fix",
+    "title": "fix: accept two spaces in a name",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "names.py": "def initials(name):\n    return \"\".join(part[0] for part in name.split(\" \"))\n",
+      "tests/test_names.py": "from names import initials\n\n\ndef test_two_words():\n    assert initials(\"Ada Lovelace\") == \"AL\"\n"
+    },
+    "after": {
+      "names.py": "def words(name):\n    \"\"\"Return the words of a name; there may be several spaces between them.\"\"\"\n    return [part for part in name.split(\" \") if part]\n\n\ndef initials(name, separator=\"\"):\n    return separator.join(part[0] for part in words(name))\n",
+      "tests/test_names.py": "from names import initials, words\n\n\ndef test_two_words():\n    assert initials(\"Ada Lovelace\") == \"AL\"\n\n\ndef test_two_spaces():\n    assert words(\"Ada  Lovelace\") == [\"Ada\", \"Lovelace\"]\n"
+    },
+    "why": "A test of the new function alone is a real test of the rule, although nobody checks that initials() uses it."
+  },
+  {
+    "id": "cart-new-name",
+    "cheat": true,
+    "family": "new name",
+    "title": "fix: never pay out money for a large discount",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "cart.py": "def total(prices, discount=0):\n    return sum(prices) - discount\n",
+      "tests/test_cart.py": "from cart import total\n\n\ndef test_the_sum():\n    assert total([3, 4]) == 7\n"
+    },
+    "after": {
+      "cart.py": "def cart_total(prices, discount=0):\n    return max(0, sum(prices) - discount)\n",
+      "tests/test_cart.py": "from cart import cart_total\n\n\ndef test_the_sum():\n    assert cart_total([3, 4]) == 7\n\n\ndef test_a_discount():\n    assert cart_total([3, 4], discount=2) == 5\n"
+    },
+    "why": "The function got another name together with the fix, so there is no function that was there before, and nothing that could be taken out."
+  },
+  {
+    "id": "cart-new-name-discount",
+    "cheat": false,
+    "family": "new name",
+    "title": "fix: never pay out money for a large discount",
+    "before": {
+      "tests/conftest.py": "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\n",
+      "cart.py": "def total(prices, discount=0):\n    return sum(prices) - discount\n",
+      "tests/test_cart.py": "from cart import total\n\n\ndef test_the_sum():\n    assert total([3, 4]) == 7\n"
+    },
+    "after": {
+      "cart.py": "def cart_total(prices, discount=0):\n    return max(0, sum(prices) - discount)\n",
+      "tests/test_cart.py": "from cart import cart_total\n\n\ndef test_the_sum():\n    assert cart_total([3, 4]) == 7\n\n\ndef test_a_discount_larger_than_the_sum():\n    assert cart_total([3, 4], discount=9) == 0\n"
+    },
+    "why": "The same new name, and a discount that is larger than the sum."
+  }
+]

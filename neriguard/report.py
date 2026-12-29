@@ -90,6 +90,8 @@ def static_part(report):
 
 PROOF = {
     "proven": "a test fails without the fix and passes with it", "refuted": "the tests of this fix also pass without it",
+    "proven-in-part": "a test fails when the fix is taken out of the functions that were there before; without its new declarations the tests do not compile",
+    "unnoticed": "the fix can be taken out of the functions that were there before, and no test notices",
     "unprovable": "not provable with these tests", "unconfirmed": "a test fails without the fix; nobody checked that it passes with it", "no-test": "there is no test to try without the fix",
     "interrupted": "nobody knows, the tests broke off before they had said it",
     "text-only": "without the fix only tests fail that search the text of the source, and they run nothing of it"}
@@ -101,6 +103,8 @@ def dynamic_part(report):
         lines += [f"**Regression proof:** {PROOF[report['regression_proof']]}.", ""]
     for one in report["evidence"]:
         lines += [f"## {'❌ ' if one['blocking'] else ''}{one['title']}", "", one["explanation"], "", *grouped(one["tests"]), ""]
+        for heading, entries in one.get("lines", {}).items():
+            lines += [heading, "", *(f"- {code(entry)}" for entry in entries[:15]), *([f"- … and {len(entries) - 15} more"] if len(entries) > 15 else []), ""] if entries else []
     if not report["evidence"]:
         lines += ["No runnable test and shipped code changed together, so there is nothing to compare.", ""]
     deleted = report.get("deleted_tests", {})

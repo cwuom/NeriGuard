@@ -340,7 +340,8 @@ class SettingsTest(unittest.TestCase):
     def test_mistakes_in_the_settings_are_errors(self):
         for text in ("a = ", "[path]\n", '[paths]\ntest = ["a"]\n', '[paths]\ntests = "a"\n', '[rules]\ntest-of = "off"\n', '[rules]\ntest-off = "never"\n', '[title]\nfix = "("\n',
                      '[[ratchet.limits]]\nlooser = "higher"\n', '[[ratchet.limits]]\nfile = "a"\nlooser = "more"\n', "[[ratchet.limits]]\nfile = 'a'\nlooser = 'lower'\npattern = 'a'\n",
-                     '[[verify.runner]]\nkind = "maven"\n', '[[verify.runner]]\nkind = "command"\ncommand = ["a"]\n', '[[verify.runner]]\nkind = "pytest"\ntimeout = "long"\n'):
+                     '[[verify.runner]]\nkind = "maven"\n', '[[verify.runner]]\nkind = "command"\ncommand = ["a"]\n', '[[verify.runner]]\nkind = "pytest"\ntimeout = "long"\n',
+                     '[verify]\nparts = "long"\n', "[verify]\nparts = -1\n", "[verify]\nparts = true\n"):
             with self.subTest(text), self.assertRaises(ConfigError):
                 parse(text, "test", RULES)
 

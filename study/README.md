@@ -19,6 +19,8 @@ Scripts and data behind [the results](../docs/results.md) and [the estimate of w
 | `sample.py` | holds the seed and the sizes, and prints the samples; `sample.py draw` draws them again and compares |
 | `experiments.py` | makes the reports in `experiments/`: checks each pull request out and runs `neriguard verify` |
 | `verify.toml` | settings of the experiments |
+| `tricks/dev-*.json`, `tricks.py` | made-up changes with a known answer for the static check, and the script that counts what it finds |
+| `tricks/verify-python.json` | the same for the experiments: fixes whose tests need something new, half of them with a test that does not notice the fix |
 | `summarize.py` | prints the counts, shares, intervals and times of the results page |
 | `review_load.py` | prints the numbers of [How much is left to read](../docs/review-load.md) |
 
