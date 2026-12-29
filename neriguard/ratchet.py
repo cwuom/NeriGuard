@@ -8,7 +8,7 @@ import tomllib
 
 from .config import CODE, key_matches, matches
 from .elsewhere import Elsewhere
-from .filters import RUNS_TESTS, apart, filtered_before, no_longer_apart, option
+from .filters import apart, divided, filtered_before, no_longer_apart, option
 from .findings import Finding
 from .gradle_tasks import COMMAND, LITERAL, parts, script_of
 from .source import mask
@@ -328,8 +328,6 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
     # Counted as a whole: wrapping or splitting a command leaves out no further task
     left_out = Counter(LEFT_OUT.findall(after or "")) - Counter(LEFT_OUT.findall(before or "")) if script or "gradle" in (after or "") else Counter()
     lines, found = (after or "").splitlines(), []
-    # One run of the tests became several, which together may still run all of them
-    split = stepped and len(RUNS_TESTS.findall(after or "")) > len(RUNS_TESTS.findall(before or ""))
     for number, part in sorted(((number, part) for part in now for number in part.lines), key=lambda one: one[0]):
         text, known = part.lines[number], part.known
         if known[text] > 0:
@@ -345,7 +343,7 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
                 instead = elsewhere.left_out_here(re.split(r'[ =]+', task)[-1], path)
                 if instead != "for sure":
                     found.append((number + 1, f"leaves out a Gradle task: {text[:160]}", part.decide and not instead))
-        seen, meaning, instead = None, None, ""
+        seen, meaning, instead, argument = None, None, "", ""
         for match, what in relaxing(text) if stepped else [one for one in relaxing(text) if fresh[one[0][0]] > 0]:
             argument = option(text, match) if stepped and what in FILTERS else ""
             if argument and filtered_before(part, argument, was, elsewhere.checks_beside(path, checks), checks):
@@ -364,7 +362,7 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
         if not meaning and part.step and PIPED.search(text) and not re.search(r'\bpipefail\b|\bPIPESTATUS\b', body) and not re.search(r'^\s*shell:\s*["\']?bash\b', after, re.MULTILINE):
             meaning = "passes when the check fails, because the shell only looks at the last command of a pipe"
         if meaning:
-            harmless = split and meaning in FILTERS[:2] or script and meaning == "only reports instead of failing" and elsewhere.is_new_program(text)
+            harmless = argument and meaning in FILTERS[:2] and divided(before or "", after, argument, elsewhere.usual) or script and meaning == "only reports instead of failing" and elsewhere.is_new_program(text)
             found.append((number + 1, f"{meaning}: {text[:160]}", part.decide and not harmless and not (seen and instead)))
     if stepped and before and after:
         found += [(number + 1, f"still leaves out {name}, and nothing runs just that any more", True)

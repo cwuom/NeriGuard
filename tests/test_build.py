@@ -233,6 +233,24 @@ CASES = {
     "leave a folder out twice": (STOPPED, {FLOW: flow(job("tests", "pytest tests"), job("slow", "pytest tests/slow"))}, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"), job("slow", "pytest --ignore tests/slow"))}),
     "drop the job of a folder that is left out": (
         STOPPED, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"), job("slow", "pytest tests/slow"))}, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"), job("slow", "pytest tests/fast"))}),
+    "install the test tool in front of a new filter": (
+        STOPPED, {FLOW: flow(job("tests", "pytest tests"))}, {FLOW: flow(job("tests", "pip install -U pytest", "pytest tests --ignore=tests/slow"))}),
+    "run another file next to a new filter": (
+        STOPPED, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pytest --ignore=tests/slow", "pytest tests/test_other.py"))}),
+    "install the test tool and run only some tests": (
+        STOPPED, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pip install pytest", "pytest -k cart"))}),
+    "run only some tests twice": (STOPPED, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pytest -k cart", "pytest -k cart -v"))}),
+    "run the tests in two parts by their names": (LISTED, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pytest -k cart", "pytest -v -k shelf"))}),
+    "run only some tests and print how to run the others": (
+        STOPPED, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pytest -k cart", 'echo "pytest -k shelf"'))}),
+    "run the other part of the tests only for pushes": (
+        STOPPED, {FLOW: flow(job("tests", "go test ./..."))}, {FLOW: flow(job("tests", "go test -short ./..."), job("slow", "go test -run Slow ./...", more="    if: github.event_name == 'push'\n"))}),
+    "run the other part of the tests and let it fail": (
+        STOPPED, {FLOW: flow(job("tests", "go test ./..."))}, {FLOW: flow(job("tests", "go test -short ./...", "go test -run Slow ./... || true"))}),
+    "run ignored files in a job of their own": (
+        NOTHING, {FLOW: flow(job("tests", "npx jest"))}, {FLOW: flow(job("tests", "npx jest --testPathIgnorePatterns slow"), job("slow", "npx jest slow"))}),
+    "run other files than the ignored ones in a job of their own": (
+        STOPPED, {FLOW: flow(job("tests", "npx jest"))}, {FLOW: flow(job("tests", "npx jest --testPathIgnorePatterns slow"), job("slow", "npx jest fast"))}),
     "run marked tests in a job of its own": (NOTHING, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pytest -m 'not slow'"), job("slow", "pytest -m slow"))}),
     "only print the command for marked tests": (STOPPED, {FLOW: flow(job("tests", "pytest"), job("slow", "pytest -m slow"))}, {FLOW: flow(job("tests", "pytest -m 'not slow'"), job("slow", 'echo "pytest -m slow"'))}),
     "rename a job and let it fail": (
