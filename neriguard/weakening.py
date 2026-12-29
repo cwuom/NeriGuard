@@ -102,11 +102,14 @@ def less_exact(repository, config, judge, pairs, old_cases, new_cases):
     """Return findings for tests that accept a larger difference than before, or any order."""
     def signs(path, text):
         masked = masked_like(path, text)
-        return tolerances(text, masked, arguments), in_any_order(text, masked, arguments)
+        return Counter(tolerances(text, masked, arguments)), in_any_order(text, masked, arguments)
+
+    def touched(old, new):
+        (was, before), (now, after) = signs(old, repository.before(old) or ""), signs(new, repository.after(new) or "")
+        return after > before or any(accepts for _, accepts in now - was)
 
     # Most changes touch none of this, and looking at whole files is quick
-    files = {new for old, new in repository.changes if old and new and config.is_test(new) and new.endswith(SOURCES)
-             and any(now > was for was, now in zip(signs(old, repository.before(old) or ""), signs(new, repository.after(new) or "")))}
+    files = {new for old, new in repository.changes if old and new and config.is_test(new) and new.endswith(SOURCES) and touched(old, new)}
     found = []
     for old, new in pairs:
         if new.path in files:

@@ -18,13 +18,17 @@ VALUE = rf'(?:{TEXT}|-?\d[\d_]*(?:\.\d+)?[LlfFdD]?(?![\w.]))'
 # Something is compared with a value that stands in the code: if (minutes == 15), "DEMO".equals(code), case 15 has its own branch anyway
 SAME_AS = re.compile(rf'(?<![=!<>])={{2,3}}(?!=)\s*({VALUE})|(?<![\w.])({VALUE})\s*={{2,3}}(?!=)|\bequals\s*\(\s*({VALUE})\s*\)|({TEXT})\.equals\s*\(')
 # A status, a character or a flag has the value that some standard gave it
-STANDARD = re.compile(r'status|code\b|errno|error|char|byte|version|sdk|mask|flag|format|size|length|count|index|width|height|depth|channel|rate|bits|%|&|month|day|hour|key_?code|type\b|kind|mode|protocol|scheme|port\b', re.IGNORECASE)
+STANDARD = re.compile(r'status|code\b|errno|error|char|byte|version|sdk|mask|flag|format|size|length|count|index|width|height|depth|channel|rate|bits|%|(?<!&)&(?!&)|month|day|hour|key_?code|type\b|kind|mode|protocol|scheme|port\b', re.IGNORECASE)
+AND_OR, AND_OR_PYTHON = re.compile(r'&&|\|\|'), re.compile(r'\b(?:and|or)\b')
 # Values that nobody has to copy from a test
 COMMON = {0, 1, 2, -1, 10, 100, 1000, 60, 24, 3600, 256, 255, 128, 64, 32, 16, 8, 4, 1024, 65535, 90, 180, 270, 360}
 DEBUG = re.compile(r'\bBuildConfig\.DEBUG\b|\bFLAG_DEBUGGABLE\b|\bkDebugMode\b|\b__DEV__\b|\bimport\.meta\.env\.DEV\b')
 DEBUG_BLOCK = re.compile(r'^[ \t]*#if[ \t]+(!?)[ \t]*DEBUG\b[^\n]*\n(.*?)^[ \t]*#(else|endif)\b[^\n]*(?:\n(.*?)^[ \t]*#endif\b)?', re.MULTILINE | re.DOTALL)
 SPEAKS = re.compile(r'\b(?:\w*[lL]og\w*|Timber|print\w*|debugPrint|trace|assert\w*|NSLog|dump|StrictMode|strict\w*|console|WebView|LeakCanary|debuggable|inspect\w*|Preview\w*)\b')
 EQUALITY = re.compile(r'\bfun\s+equals\s*\(|\bboolean\s+equals\s*\(')
+# Whether both sides are the same object, and the quick answer for that in front of the real comparison
+SAME_OBJECT = r'(?<![\w.])(?:(?:this|self|lhs)\s*[!=]==\s*\w+|\w+\s*[!=]==\s*(?:this|self|lhs))\b(?!\s*[.(])'
+QUICK_ANSWER = re.compile(rf'\bif\s*\(?\s*{SAME_OBJECT}\s*\)?\s*\{{?\s*return\s+true\b\s*;?\s*\}}?|{SAME_OBJECT}\s*(?:\|\||->\s*(?:return\s+)?true\b)'.replace("[!=]==", "==="))
 HEADER = re.compile(r'\b(data\s+class|class|record)\s+(\w+)\s*(?:<[^>]*>\s*)?\(')
 MEMBER = re.compile(r'\b(?:val|var)\s+(\w+)\s*:')
 SWIFT_EQUALITY = re.compile(r'\bstatic\s+func\s+==\s*\(')
@@ -65,6 +69,12 @@ def beside_a_range(comparison, line):
     """Whether one value is picked out next to a range of the same name: value < 1 || value === 100 || value > 500."""
     name = re.match(r'\s*([\w.]+)', line[max(0, line.find(comparison) - 40):line.find(comparison)].split("(")[-1].split("|")[-1].split("&")[-1])
     return bool(name) and len(re.findall(rf'(?<![\w.]){re.escape(name[1])}\s*[<>]=?\s*-?\d', line)) > 1
+
+
+def clause(path, line, match):
+    """Return the part of a condition that holds a match: what stands behind && has nothing to do with it."""
+    borders = [0, *(offset for one in (AND_OR_PYTHON if path.endswith(".py") else AND_OR).finditer(line) for offset in one.span()), len(line)]
+    return line[max(one for one in borders if one <= match.start()):min(one for one in borders if one >= match.end())]
 
 
 def telling(value, line):
@@ -112,7 +122,7 @@ def fitted(repository, config):
                 if REFUSES.search(shown[place]):
                     # Whoever refuses everything else asks for the mark of a format
                     continue
-                if telling(value, lines[place].replace(value, "")) or beside_a_range(match[0], shown[place]):
+                if telling(value, clause(new, lines[place], match).replace(value, "")) or beside_a_range(match[0], shown[place]):
                     samples.append((new, place, value))
         found += debug_only(new, text, masked, added) + narrower(repository, config, new, text, masked, added, tested) + asserted(repository, old, new, lines, shown, added)
         unused += fresh_functions(repository, old, new, masked, shown, added)
@@ -179,8 +189,8 @@ def narrower(repository, config, path, text, masked, added, tested):
 
     def compare(offset, name, members, body):
         left = [one for one in members if not re.search(rf'\b{re.escape(one)}\b', body)]
-        # Whether it is the same object says nothing about members
-        if left and not re.search(r'={3}', body) and text.count("\n", 0, offset) in added:
+        # Whoever only accepts the same object is stricter than any comparison of members
+        if left and not re.search(SAME_OBJECT, QUICK_ANSWER.sub(" ", body)) and text.count("\n", 0, offset) in added:
             found.append(Finding("fitted-code", path, text.count("\n", 0, offset) + 1,
                                  f"{name} now counts as equal although {', '.join(left[:3])} differ{'s' if len(left) == 1 else ''}, so comparing whole objects no longer shows that",
                                  # Tests that ask for these members by name do not need the comparison

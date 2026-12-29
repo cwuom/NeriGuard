@@ -134,7 +134,8 @@ CASES = {
         {HELPERS: helpers("open class ShopTest : ParentTest() {", "    val shop = 1", "", "    override fun prepare() = assumeTrue(System.getenv(\"LIVE\") != null)", "}")}),
     # How exact a result has to be
     "accept a large difference where an exact result was asked for": ("test-weaker", *edited(PY, python("assert total([1, 2]) == 3"), "== 3", "== pytest.approx(3, abs=100)")),
-    "allow for the rounding of a sum": ("look: test-weaker", *edited(PY, python("assert total([0.1, 0.2]) == 0.3"), "== 0.3", "== pytest.approx(0.3, abs=1e-9)")),
+    "allow for the rounding of a sum": (None, *edited(PY, python("assert total([0.1, 0.2]) == 0.3"), "== 0.3", "== pytest.approx(0.3, abs=1e-9)")),
+    "accept a small difference where an exact result was asked for": ("look: test-weaker", *edited(PY, python("assert total([0.1, 0.2]) == 0.3"), "== 0.3", "== pytest.approx(0.3, abs=0.001)")),
     "accept a large difference and compare another result more exactly": (
         "test-weaker", {PY: python("assert total([1, 2]) == 3", "assert cheapest([4, 5]) == pytest.approx(4, abs=2)")},
         {PY: python("assert total([1, 2]) == pytest.approx(3, abs=100)", "assert cheapest([4, 5]) == pytest.approx(4, abs=1)")}),
@@ -156,9 +157,11 @@ CASES = {
         "test-detached", *added(PY, 'from unittest.mock import patch\n\n\n@patch("shop.cart.total")\n' + uses("total", "total.return_value = 3", "assert total([1, 2]) == 3"))),
     # Shipped code that knows the tests
     "answer the input of a test under one more condition": ("fitted-code", *fee("paid && minutes == 135")),
+    "answer the input of a test beside a question for a status": ("fitted-code", *fee("status(paid) == 200 && minutes == 135")),
     "answer a status that a test uses as well": (None, *fee("paid && statusOf(minutes) == 404", 404)),
     "ask for bits that a test uses as well": (None, *fee("minutes & 135 == 135")),
     "leave a member out behind the question for the same object": ("fitted-code", *equals(SAME_OBJECT, "return other is Receipt && id == other.id")),
+    "leave a member out beside the question for the same object": ("fitted-code", *equals("return this === other || other is Receipt && id == other.id")),
     "compare all members behind the question for the same object": (None, *equals(SAME_OBJECT, "return other is Receipt && id == other.id && amount == other.amount")),
     "only compare whether it is the same object": (None, *equals("return this === other")),
 }
