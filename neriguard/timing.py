@@ -7,7 +7,7 @@ from .expression import Unknown, called, evaluate, parts
 from .language import closing
 from .outline import SCRIPT
 from .questions import JVM, NOTHING, Scene, end_of_statement
-from .shipped import NO_RESULT, parameters
+from .shipped import NO_RESULT, declared_in, parameters
 
 
 VIRTUAL_TIME = re.compile(r'\brunTest\s*(?:\([^()]*\)\s*)?\{')
@@ -21,6 +21,17 @@ EARLY_ON_PURPOSE = re.compile(r'before|until|initial|start|immediate|not_?yet|fi
 NEVER = re.compile(r'\bexactly\s*=\s*0\b|\bnever\s*\(|\bverifyNo\w*|\bwasNot\s+Called\b|\btimes\s*\(\s*0\s*\)|\bassert_not_called\b|\bnot\s*\.\s*toHaveBeenCalled')
 EXPECTS = re.compile(r'\b(?:assertThrows\w*|assertFailsWith|assertFails|shouldThrow\w*|raises|assertRaises\w*|XCTAssertThrowsError|toThrow\w*)\b')
 CHANGES = re.compile(r'(?<![=!<>])(?:[-+*/|&]|(?<![\w)\]]))?=(?![=>])|\+\+|--|\b(?:add|append|push|put|insert|remove|clear|set|save|store|write|send|post|emit|update|delete|launch|async|increment\w*|decrement\w*|notify\w*|publish|enqueue|offer|schedule|register|call|execute|run|log|print\w*|await|join|close|open|start|stop|cancel|invoke|accept)\w*\s*[({]')
+OWN_VALUE = re.compile(r'\b(?:va[lr]|const|let|final|int|long|double|float|boolean|char|byte|short|String|[A-Z][\w<>\[\], ]*)\s+(?:mut\s+)?(\w+)\s*(?::[^=\n]*)?=(?!=)')
+# Kotlin's own functions around a block, which many classes have a method of the same name for
+ON_THE_SPOT = {"apply", "let", "run", "also", "with", "use", "repeat", "forEach", "runCatching", "synchronized", "lazy", "buildList"}
+# A statement of its own begins here, and not the rest of the line before it
+BEGINS = re.compile(r'(?:^|[;{})\]"\'`\w])\s*$')
+WORDS = {"if", "for", "while", "when", "switch", "match", "return", "catch", "try", "else", "do", "in", "and", "or", "not", "fun", "func", "function", "lambda", "throw", "new", "await", "sizeof", "typeof"}
+WORKS_OUT = {"copy", "map", "filter", "filterNot", "filterNotNull", "mapNotNull", "flatMap", "sorted", "sortedBy", "sortedWith", "sortedByDescending", "sortedDescending", "reversed", "plus", "minus", "take", "drop", "slice", "concat", "listOf", "setOf", "mapOf", "emptyList", "emptySet",
+             "toList", "toSet", "toMap", "minOf", "maxOf", "min", "max", "abs", "floor", "ceil", "round", "roundToInt", "coerceIn", "coerceAtLeast", "coerceAtMost", "trim", "lowercase", "uppercase", "toLowerCase", "toUpperCase", "split", "joinToString", "join", "format", "replace",
+             "toInt", "toLong", "toDouble", "toString", "toIntOrNull", "toLongOrNull", "contains", "startsWith", "endsWith", "removePrefix", "removeSuffix", "substring", "substringBefore", "substringAfter", "padStart", "padEnd", "isEmpty", "isNotEmpty", "isBlank", "any", "all", "none", "count",
+             "sum", "sumOf", "fold", "reduce", "associateBy", "associateWith", "groupBy", "distinct", "distinctBy", "zip", "firstOrNull", "lastOrNull", "find", "first", "last", "len", "str", "int", "float", "list", "dict", "tuple", "set", "range", "Number", "String", "parseInt", "valueOf", "equals",
+             "get", "getOrDefault", "getOrNull", "of", "stream", "collect", "toLocaleString", "toFixed", "includes", "indexOf", "some", "every", "require", "error", "takeIf", "let"}
 LOCAL = re.compile(r'\b(?:va[lr]|const|let|final|int|long|double|float|boolean|char|byte|short|String|[A-Z][\w<>\[\], ]*)\s+(?:mut\s+)?\w+\s*(?::[^=\n]*)?=(?!=)')
 
 
@@ -34,7 +45,7 @@ def nothing_yet(question, starts):
         return called(question) in ("isEmpty", "none", "isNull", "is_empty", "isBlank")
     if question[0] != "both":
         return False
-    _, sign, left, right = question
+    _, sign, left, right, *_ = question
     if sign in ("and", "or"):
         return nothing_yet(left, starts) and nothing_yet(right, starts)
     if sign in ("!=", "not in"):
@@ -46,7 +57,7 @@ def nothing_yet(question, starts):
             try:
                 if not evaluate(one):
                     return True
-            except (Unknown, TypeError):
+            except Unknown:
                 pass
             if one[0] in ("dot", "name") and one[-1] in starts:
                 return True
@@ -80,17 +91,20 @@ def too_early(asked):
 
 def started(asked):
     """Return (offset, name, the values that the code begins with) of the last call that starts something in the time of the test, or None."""
-    scene, found = asked.scene, None
+    scene, case, found = asked.scene, asked.case, None
     for match in re.finditer(r'(?<![\w@])(\w+)\s*(?=[({])', scene.masked):
         name = match[1]
-        if asked.mine(name) or any(check.at <= match.start() < check.end for check in scene.checks):
+        if asked.mine(name) or any(check.at <= match.start() < check.end for check in scene.checks) or name in ON_THE_SPOT and case.path.endswith(".kt"):
             continue
         if name in ("setTimeout", "setInterval") and scene.path.endswith(SCRIPT):
             found = match.start(), name, set()
             continue
-        for one in asked.shipped.functions(asked.case.path, name):
+        for one in asked.shipped.functions(case.path, name):
+            # The test waits for a suspending function, and time goes on meanwhile
+            if re.search(rf'\bsuspend\s+fun\s+(?:<[^>]*>\s*)?(?:[\w.]+\s*\.\s*)?{re.escape(name)}\b', one.file):
+                return None
             starts = STARTS.search(one.masked) if one.path.endswith(".kt") else TIMER.search(one.masked)
-            if starts and not re.search(rf'\bsuspend\s+fun\s+{re.escape(name)}\b', one.file) and not re.search(r'Unconfined|UNDISPATCHED', one.file):
+            if starts and not re.search(r'Unconfined|UNDISPATCHED', one.file):
                 if one.path.endswith(".kt") and not any(HANDED_OVER.search(scene.masked[slice(*span[:2])]) for spans in scene.assigned.values() for span in spans) and not HANDED_OVER.search(scene.masked):
                     continue
                 found = match.start(), name, {value for said in re.findall(r'\b(?:MutableStateFlow|mutableStateOf)\s*(?:<[^()]*>)?\s*\(\s*([\w.]+)\s*\)', one.file) for value in [said.split(".")[-1]]}
@@ -100,7 +114,7 @@ def started(asked):
 def fails_before(asked):
     """Return why an expected error comes from making an object, before the call that the test is about, or ""."""
     scene, case = asked.scene, asked.case
-    spans = [(0, len(scene.masked))] if re.search(r'@Test\s*\([^)]*\bexpected\s*=', case.head) else []
+    spans = [(0, len(scene.masked))] if re.search(r'@Test\s*\([^)]*\bexpected\s*=|\bshould_panic\b', case.head) else []
     for match in EXPECTS.finditer(scene.masked):
         start = scene.statement(match.start())
         end = end_of_statement(scene.masked, start)
@@ -109,6 +123,8 @@ def fails_before(asked):
         else:
             spans.append((match.end(), max(end, closing(scene.masked, scene.masked.find("{", match.end())) if scene.masked.find("{", match.end(), match.end() + 200) >= 0 and scene.path.endswith(".py") else end)))
     for first, last in spans:
+        if reason := throws_itself(asked, first, last) or lacks_a_value(asked, first, last):
+            return reason
         for match in re.compile(r'(?<![\w.@])(?:new\s+)?([A-Z]\w*)\s*(?=\()').finditer(scene.masked, first, last):
             opening = match.end()
             after = closing(scene.masked, opening)
@@ -128,6 +144,38 @@ def fails_before(asked):
     return ""
 
 
+def throws_itself(asked, first, last):
+    """Return why a block fails as expected whatever the code does, or ""."""
+    scene = asked.scene
+    here = len(scene.frames(first))
+    for match in re.compile(r'(?<![\w.])(?:throw\b|raise\b|panic!(?=\s*\()|fatalError\b)').finditer(scene.masked, first, last):
+        around = [frame for frame in scene.frames(match.start()) if frame.first >= first and frame.kind != "call"]
+        inside = [frame for frame in scene.frames(match.start()) if frame.first >= first and frame.kind == "call" and not EXPECTS.search(frame.name) and frame.name != "expect"]
+        # A stand-in that throws hands the error to the code
+        if len(scene.frames(match.start())) >= here and not around and not inside and scene.masked[scene.statement(match.start()):match.start()].strip() == "" and at_the_top(scene.masked, first, match.start()):
+            return "throws the error that it expects itself"
+    return ""
+
+
+def at_the_top(masked, first, offset):
+    """Whether a place in a block stands in no other braces than those of the block."""
+    between = masked[first:offset]
+    return between.count("{") - between.count("}") <= 1
+
+
+def lacks_a_value(asked, first, last):
+    """Return why a call fails before it does anything: Python and JavaScript only notice a missing value when they run."""
+    scene, case = asked.scene, asked.case
+    if not case.path.endswith((".py", *SCRIPT)):
+        return ""
+    for match in re.compile(r'(?<!\w)(\w+)\s*(?=\()').finditer(scene.masked, first, last):
+        functions = asked.shipped.functions(case.path, match[1]) if not asked.mine(match[1]) and match[1] in asked.visible else []
+        given = jvm.split(scene.masked, match.end())
+        if functions and not any(re.match(r'\s*(?:\*|\.\.\.)', one) for one in given) and all(len(given) < one.needs for one in functions):
+            return f"expects an error and gets it for a missing value: {match[1]}() needs {functions[0].needs}"
+    return ""
+
+
 def refused(asked, made, given):
     """Whether a type refuses the values that it is made with."""
     known, names = {}, [name for name, *_ in made.takes] or constructor_names(made)
@@ -135,7 +183,7 @@ def refused(asked, made, given):
         name, value = (one[1], one[2]) if one[0] == "named" else (names[place] if place < len(names) else "", one)
         try:
             known[name] = evaluate(value, asked.constants(value))
-        except (Unknown, TypeError, RecursionError):
+        except Unknown:
             continue
     if not known:
         return False
@@ -148,7 +196,7 @@ def refused(asked, made, given):
             else:
                 end = closing(made.masked, match.end())
                 spans, wrong = (match.end() + 1, end - 1), match[0].startswith("if")
-                if wrong and not re.compile(r'\s*\{?\s*(?:throw|raise)\b').match(made.masked, end):
+                if wrong and not re.compile(r'\s*+\{?+\s*+(?:throw|raise)\b').match(made.masked, end):
                     continue
                 inside = jvm.split(made.masked, match.end())
                 if not wrong and len(inside) > 1:
@@ -157,7 +205,7 @@ def refused(asked, made, given):
             try:
                 if tree and bool(evaluate(tree, known)) is wrong:
                     return True
-            except (Unknown, TypeError, RecursionError):
+            except Unknown:
                 continue
     return False
 
@@ -186,18 +234,42 @@ def thrown_away(asked):
     if not case.path.endswith((*JVM, *SCRIPT, ".py", ".swift")) or not scene.checks:
         return ""
     wanted = {called(one) for check in scene.checks for side in asked.echoes.reached(check.question or ("name", "")) for one in parts(side) if one[0] == "call"}
-    for match in re.finditer(r'(?:^|(?<=[;{}\n]))[ \t]*(?:await\s+)?[\w.]+\.(\w+)\s*(?=\()', scene.masked):
-        name, end = match[1], closing(scene.masked, match.end())
-        if name in wanted or asked.mine(name) or not re.compile(r'\s*(?:;|\n|\}|$)').match(scene.masked, end) or scene.statement(match.start(1)) < scene.statement(match.start()):
+    for match in re.finditer(r'(?:^|(?<=[;{}\n]))[ \t]*(?:await\s+)?([\w.]+)\.(\w+)\s*(?=\()', scene.masked):
+        name, end = match[2], closing(scene.masked, match.end())
+        if name in wanted or asked.mine(name) or not re.compile(r'[ \t]*(?:;|\n(?!\s*[.?])|\}|$)').match(scene.masked, end) or not BEGINS.search(scene.masked[:match.start(1)]):
             continue
-        if any(check.at <= match.start(1) < check.end for check in scene.checks) or any(frame.kind != "function" for frame in scene.frames(match.start(1))):
+        if any(check.at <= match.start(2) < check.end for check in scene.checks) or any(frame.kind != "function" for frame in scene.frames(match.start(2))):
             continue
-        functions = [one for one in asked.shipped.functions(case.path, name) if one.needs <= len(jvm.split(scene.masked, match.end())) <= len(one.takes)]
+        owner = belongs_to(asked, scene.read(match.start(1), match.end(1)))
+        functions = [one for one in asked.shipped.functions(case.path, name, owner) if one.needs <= len(jvm.split(scene.masked, match.end())) <= len(one.takes)] if owner else []
         if functions and all(one.returns and one.returns not in NO_RESULT and only_answers(one) for one in functions):
             return f"throws away what {name}() returns, and nothing it checks depends on that call"
     return ""
 
 
-def only_answers(function):
-    """Whether a function changes nothing: it only works something out."""
-    return len(function.masked.strip()) > 2 and not CHANGES.search(LOCAL.sub(" ", function.masked)) and "Unit" not in function.returns
+def belongs_to(asked, tree):
+    """Return the shipped type of the object that a method is called on, or ""."""
+    tree = asked.resolved(tree)
+    if tree and tree[0] == "name" and tree[1][:1].isupper():
+        return tree[1] if tree[1] in asked.visible else ""
+    if owner := asked.owner(tree):
+        return owner if asked.shipped.types(asked.case.path, owner) else ""
+    returns = {one.returns for one in asked.functions(tree)}
+    return returns.pop() if len(returns) == 1 and asked.shipped.types(asked.case.path, min(returns)) else ""
+
+
+def only_answers(function, seen=()):
+    """Whether a function changes nothing: it only works something out, with functions that are known for that."""
+    inside = {match[1] for match in OWN_VALUE.finditer(function.masked)} | {name for name, *_ in function.takes}
+    masked = re.sub(r'\b(?:add|subtract|multiply|increment|decrement|negate|to\w+)Exact(?=\s*\()', "abs", LOCAL.sub(" ", function.masked))
+    if inside:
+        masked = re.sub(rf'(?<![\w.])(?:{"|".join(map(re.escape, sorted(inside)))})\s*(?:[-+*/%]?=(?!=)|\+\+|--)', " ", masked)
+    if len(masked.strip()) <= 2 or CHANGES.search(masked) or "Unit" in function.returns:
+        return False
+    for name in set(re.findall(r'(?<![\w$])([\w$]+)\s*(?:<[^()\n]*>\s*)?(?=[({])', masked.replace("${", "$ {"))) - WORDS - WORKS_OUT:
+        if name[:1].isupper() or name in seen:
+            continue
+        ours = [one for one in declared_in(function.path, function.file, name) if one.kind == "function"]
+        if not ours or not all(one is function or only_answers(one, (*seen, function.name)) for one in ours):
+            return False
+    return True

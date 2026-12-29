@@ -48,11 +48,11 @@ RUSTY = re.compile(r'\bfn\s+(?P<name>\w+)\s*(?:<[^()]*?>)?\s*(?=\()')
 FUNCTIONS = {".kt": KOTLIN, ".java": JAVA, **dict.fromkeys(SCRIPT, SCRIPTED), ".go": GOLANG, ".swift": SWIFTLY, ".rs": RUSTY}
 TYPES = re.compile(r'\b(?P<word>class|struct|object|interface|extension|enum|record|actor|impl|protocol|trait|type)\s+(?:<[^>]*>\s*)?(?P<name>\w+)')
 FAMILIES = (JVM, (".py",), SCRIPT, (".go",), (".swift",), (".rs",))
-SPACED, TYPE = "[[:space:]]+", "(class|interface|enum|object|record|struct|protocol|actor|trait|type)[[:space:]]+[[:alnum:]_`]"
+SPACED, TYPE = "[[:space:]]+", "(class|interface|enum|object|record|struct|protocol|actor|trait|type|typealias)[[:space:]]+[[:alnum:]_`]"
 # Lines that may declare something, as git grep has them
 DECLARING = {
     JVM: rf"(^|[^[:alnum:]_])(fun{SPACED}[^=]|{TYPE})|^[[:space:]]*([[:alnum:]_.<>?,@]|\[\]|[[:space:]])+[[:space:]][[:alnum:]_]+[[:space:]]*\(",
-    (".py",): rf"^[[:space:]]*(async{SPACED})?(def|class){SPACED}",
+    (".py",): rf"^[[:space:]]*(async{SPACED})?(def|class){SPACED}|^[A-Z][[:alnum:]_]*[^=]*=.*(None|Optional)",
     SCRIPT: rf"(^|[^[:alnum:]_])(function|class|interface|enum|type|const|let){SPACED}[[:alnum:]_$]|^[[:space:]]*([[:alnum:]_$]+{SPACED})*[[:alnum:]_$]+[[:space:]]*(<[^()]*>)?\(.*(\{{|,)[[:space:]]*$",
     (".go",): rf"^(func|type){SPACED}", (".swift",): rf"(^|[^[:alnum:]_])(func{SPACED}|{TYPE})", (".rs",): rf"(^|[^[:alnum:]_])(fn{SPACED}|{TYPE})"}
 # What a declaration without a value to give back says about its result
@@ -106,7 +106,7 @@ def declared_in(path, text, name):
         found.append(Declared(name, path, "function", owner.rsplit(".", 1)[-1], parameters(ending, masked, opening), returned(ending, masked, after, match), text[slice(*body)], masked[slice(*body)], text))
     for match in TYPES.finditer(masked):
         if match["name"] == name and match["word"] not in ("impl", "extension"):
-            opening = re.compile(r'\s*(?:<[^()]*?>)?\s*(?:@\w+\s+)?(?:(?:private|internal|protected|public)\s+)?(?:constructor\s*)?(?=\()').match(masked, match.end())
+            opening = re.compile(r'\s*+(?:<[^()]*?>)?\s*+(?:@\w+\s++)?(?:(?:private|internal|protected|public)\s++)?(?:constructor\s*+)?(?=\()').match(masked, match.end())
             first = masked.find("{", closing(masked, opening.end()) if opening else match.end())
             end = end_of_statement(masked, match.start())
             stop = closing(masked, first) if 0 <= first < end or first >= 0 and not opening else end
@@ -130,14 +130,27 @@ def body_of(ending, masked, after):
     return (opening.end(), end_of_statement(masked, opening.end())) if opening["sign"] == "=>" else (opening.start("sign"), closing(masked, opening.start("sign")))
 
 
+def whole_types(pieces):
+    """Yield the values between two brackets, with Map<String, Int> in one piece."""
+    waiting = ""
+    for piece in pieces:
+        waiting = f"{waiting}, {piece}" if waiting else piece
+        bare = re.sub(r'[-=]>', "", waiting)
+        if bare.count("<") <= bare.count(">"):
+            yield waiting
+            waiting = ""
+    if waiting:
+        yield waiting
+
+
 def parameters(ending, masked, opening):
     found = []
-    for one in jvm.split(masked, opening):
+    for one in whole_types(jvm.split(masked, opening)):
         words = one.strip()
         optional = re.search(r'(?<![=!<>])=(?!=|>)', words) is not None or words.startswith(("vararg", "...")) or "..." in words or re.match(r'\w+\?', words) is not None
         words = re.split(r'(?<![=!<>])=(?!=|>)', words)[0].strip()
         if ending == ".java":
-            named = re.match(r'(?:final\s+|@\w+(?:\([^)]*\))?\s+)*(?P<type>.+?)\s+(?P<name>\w+)$', words, re.DOTALL)
+            named = re.match(r'(?:final\s+|@\w+(?:\([^)]*\))?\s+)*(?P<type>.*\S)\s+(?P<name>\w+)$', words, re.DOTALL)
         elif ending == ".go":
             named = re.match(r'(?P<name>\w+)(?:\s+(?P<type>.+))?$', words, re.DOTALL)
         else:
@@ -222,3 +235,9 @@ class Shipped:
 
     def types(self, path, name):
         return [one for one in self.named(path, name) if one.kind == "type"]
+
+    def another_name_for(self, path, name):
+        """Return the types that a name stands for: type Found = Order | undefined."""
+        family = next(one for one in FAMILIES if suffix(path) in one)
+        stands = re.compile(rf'^[ \t]*(?:\w+\s+)*?{re.escape(name)}\s*(?:<[^=\n]*>)?\s*(?::\s*[\w.]+\s*)?=(?!=)\s*([^;\n]+(?:\n\s*\|[^;\n]+)*)', re.MULTILINE)
+        return [match[1].strip() for file in sorted(self.files(family).get(name, ()))[:40] for match in stands.finditer(self.judge.repository.read(self.judge.commit, file) or "")]

@@ -84,7 +84,8 @@ def written(node, depth=0):
     elif isinstance(node, getattr(ast, "Match", ())):
         text = f"when ({said(node.subject)}) {{\n" + "".join(f"{space}    if (matches) {block(one.body, depth + 1)}\n" for one in node.cases) + f"{space}}}"
     elif isinstance(node, ast.Assert):
-        text = f"assert({said(node.test)});"
+        # A generator is an object, and that is always true
+        text = "assert([generator]);" if isinstance(node.test, ast.GeneratorExp) else f"assert({said(node.test)});"
     elif isinstance(node, ast.Raise):
         text = f"throw {said(node.exc)};"
     elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.Return, ast.Expr)):
@@ -103,3 +104,11 @@ def with_braces(source):
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return None
 
+
+
+def decorators(head):
+    """Return the decorators in front of a Python test, one text for each."""
+    try:
+        return [said(one) for one in ast.parse(f"{textwrap.dedent(head).strip()}\ndef test():\n    pass\n").body[-1].decorator_list] if "@" in head else []
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return []

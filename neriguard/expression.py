@@ -24,10 +24,10 @@ CONSTANTS = {"true": True, "false": False, "True": True, "False": False, "null":
 # The weakest first
 LEVELS = (
     (r'\|\||\bor\b|\?\?|\?:', "or"), (r'&&|\band\b', "and"), (r'===?|!==?|\bis\s+not\b|\bnot\s+in\b|!is\b|!in\b|\bis\b|\bin\b|\binstanceof\b', "=="), (r'<=|>=|<(?!<)|>(?!>)', "<"),
-    (r'\b(?:to|until|downTo|zip|step|as\?|as!|as)\b', "to"), (r'\.\.<|\.\.\.(?=\s*[\w(])|\.\.=?|:(?=\s*\()', ".."), (r'\+(?![+=])|-(?![-=>])', "+"), (r'\*(?!=)|//|/(?!=)|%(?!=)', "*"))
+    (r'\b(?:to|until|downTo|zip|step|as\?|as!|as|satisfies)\b', "to"), (r'\.\.<|\.\.\.(?=\s*[\w(])|\.\.=?|:(?=\s*\()', ".."), (r'\+(?![+=])|-(?![-=>])', "+"), (r'\*(?!=)|//|/(?!=)|%(?!=)', "*"))
 LEVELS = tuple((re.compile(pattern), kind) for pattern, kind in LEVELS)
 OPERATOR = {"&&": "and", "||": "or", "??": "or", "?:": "or", "===": "==", "!==": "!=", "is": "==", "is not": "!=", "!in": "not in"}
-ARROW = re.compile(r'\s*(?::\s*[\w<>\[\], |.?]+)?\s*(?:=>|->)')
+ARROW = re.compile(r'\s*+(?::\s*+[\w<>\[\], |.?]*[\w>\]?])?\s*+(?:=>|->)')
 
 
 class Reader:
@@ -70,10 +70,14 @@ class Reader:
             if said == "zip":
                 left = "call", ("dot", left, "zip"), (self.expression(level + 1),)
                 continue
-            if kind == "to" and said.startswith("as"):
-                self.takes(r'[\w.]+(?:<[^()]*?>)?\??')
+            if kind == "to" and said.startswith(("as", "satisfies")):
+                self.takes(r'(?:\{[^{}]*\}|[\w.]+(?:<[^()]*?>)?)\??(?:\[\])*')
                 continue
             right = self.expression(level + 1)
+            if said in ("is", "!is", "instanceof") and (self.blocks or said == "instanceof"):
+                left = "call", ("name", "isinstance"), (left, right)
+                left = ("one", "not", left) if said == "!is" else left
+                continue
             if said in ("..", "...", "..=", "..<", "until", "downTo"):
                 # The last one belongs to a range or does not; ours always names the first that no longer does
                 left = "range", left, right, {"until": "<", "..<": "<", "downTo": ">"}.get(said, "<" if said == ".." and self.end and getattr(self, "half_open", False) else "=")
@@ -114,7 +118,7 @@ class Reader:
         if character == "(":
             stop = min(self.end, closing(self.masked, self.at))
             if arrow := ARROW.match(self.masked, stop, self.end):
-                names = tuple(re.findall(r'(?:^|,)\s*[({]?\s*(?:final\s+)?(?:\w+\s+(?=\w))?([\w$]+)', self.masked[self.at + 1:stop - 1]))
+                names = tuple(re.findall(r'(?:^|,)\s*+[({]?+\s*+(?:final\s++)?(?:\w++\s++(?=\w))?([\w$]++)', self.masked[self.at + 1:stop - 1]))
                 self.at = arrow.end()
                 return "lambda", names, self.body()
             self.at += 1
@@ -156,7 +160,13 @@ class Reader:
     def brackets(self):
         """Read a list, a dictionary of Swift, or a slice of Go with its type in front."""
         stop = min(self.end, closing(self.masked, self.at))
-        typed = re.compile(r'\[[^\]]*\]\s*[\w.*]*(?:\[[^\]]*\]\s*\w+)?\s*(?=\{)').match(self.masked, self.at, self.end)
+        if fields := re.compile(r'\[\d*\]\s*struct\s*\{([^{}]*)\}\s*(?=\{)').match(self.masked, self.at, self.end):
+            # []struct{ cents, want int }{{1, 490}}
+            names = [name for line in re.split(r'[;\n]', fields[1]) for name in re.findall(r'(?<!\w)\w++(?=\s*,|\s+[\w*\[(])', re.sub(r'(?<!\w)(\w++\s++)\S.*$', r'\1x', line.strip()))]
+            self.at = fields.end()
+            rows = self.pairs()[1]
+            return "list", tuple(("object", tuple(("named", name, value) for name, value in zip(names, one[1]))) if one[0] == "object" and one[1] and one[1][0][0] != "named" else one for one in rows)
+        typed = re.compile(r'\[[^\]]*\]\s*(?!as\b|satisfies\b)[\w.*]*(?:\[[^\]]*\]\s*\w+)?\s*(?=\{)').match(self.masked, self.at, self.end)
         if typed and not self.blocks:
             self.at = typed.end()
             stop = min(self.end, closing(self.masked, self.at))
@@ -236,7 +246,7 @@ class Reader:
             if match := self.takes(r'(?:\?\.|!!\s*\.|!\s*\.(?!\.)|\.(?!\.)|::)\s*(?=[\w$`<])|!!|!(?!=)|\?(?=\s*(?:[).,;\[]|$))'):
                 if not re.search(r'[.:]', match[0]):
                     continue
-                if types := self.sees(TYPES):
+                if types := self.sees(TYPES) or self.sees(r'<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>(?=\s*::)'):
                     self.at = types.end()
                     continue
                 name = self.takes(NAME)
@@ -307,7 +317,8 @@ def parts(tree):
     if isinstance(tree, tuple):
         if tree and isinstance(tree[0], str):
             yield tree
-        for one in tree:
+        # The second place of a lambda holds only the names of its values
+        for one in tree[2:] if tree[:1] == ("lambda",) else tree:
             yield from parts(one)
 
 
@@ -329,7 +340,13 @@ SIZE = {"size", "length", "count", "len"}
 
 def evaluate(tree, known=None):
     """Return the value of a tree; known holds the values of names. Anything else than plain values raises Unknown."""
-    known = known or {}
+    try:
+        return worth(tree, known or {})
+    except (ArithmeticError, AttributeError, LookupError, RecursionError, TypeError, ValueError) as error:
+        raise Unknown from error
+
+
+def worth(tree, known):
     kind = tree[0] if tree else ""
     if kind in ("number", "text", "constant"):
         return tree[1]
@@ -338,88 +355,94 @@ def evaluate(tree, known=None):
             return known[tree[1]]
         raise Unknown
     if kind == "list":
-        return [evaluate(one, known) for one in tree[1]]
+        return [worth(one, known) for one in tree[1]]
     if kind == "named":
-        return evaluate(tree[2], known)
+        return worth(tree[2], known)
+    if kind == "object" and tree[1] and all(one[0] == "named" for one in tree[1]):
+        found = {}
+        for _, name, one in tree[1]:
+            try:
+                found[name] = worth(one, known)
+            except Unknown:
+                continue
+        return found
+    if kind == "dot" and tree[2] not in SIZE | SAME:
+        value = worth(tree[1], known)
+        if isinstance(value, dict) and tree[2] in value:
+            return value[tree[2]]
     if kind == "one" and tree[1] in ("not", "-"):
-        value = evaluate(tree[2], known)
+        value = worth(tree[2], known)
         return not value if tree[1] == "not" else -value
     if kind == "range":
-        first, last = (evaluate(one, known) for one in tree[1:3])
+        first, last = (worth(one, known) for one in tree[1:3])
         if not all(isinstance(one, int) for one in (first, last)) or abs(last - first) > 100_000:
             raise Unknown
         return list(range(first, last - 1, -1) if tree[3] == ">" else range(first, last + (tree[3] == "=")))
     if kind == "choice":
-        return evaluate(tree[2] if evaluate(tree[1], known) else tree[3], known)
+        return worth(tree[2] if worth(tree[1], known) else tree[3], known)
     if kind == "both":
         return joined(tree[1], tree[2], tree[3], known)
     if kind == "index":
-        value, index = evaluate(tree[1], known), evaluate(tree[2], known)
-        try:
-            return value[index]
-        except (IndexError, KeyError, TypeError) as error:
-            raise Unknown from error
+        value, index = worth(tree[1], known), worth(tree[2], known)
+        return value[index]
     if kind == "slice":
-        value = evaluate(tree[1], known)
-        first, last = (None if one is None else evaluate(one, known) for one in tree[2:])
+        value = worth(tree[1], known)
+        first, last = (None if one is None else worth(one, known) for one in tree[2:])
         if isinstance(value, (str, list)) and all(one is None or isinstance(one, int) for one in (first, last)):
             return value[first:last]
     if kind == "dot" and tree[2] in SIZE:
-        value = evaluate(tree[1], known)
+        value = worth(tree[1], known)
         if isinstance(value, (str, list)):
             return len(value)
     if kind == "dot" and tree[2] in SAME:
-        return evaluate(tree[1], known)
+        return worth(tree[1], known)
     if kind == "call":
         return answered(tree, known)
     raise Unknown
 
 
 def joined(sign, left, right, known):
-    first = evaluate(left, known)
+    first = worth(left, known)
     if sign in ("and", "or"):
-        return first and evaluate(right, known) if sign == "and" else first or evaluate(right, known)
-    second = evaluate(right, known)
-    try:
-        if sign == "to":
-            return [first, second]
-        if sign in ("in", "not in"):
-            return (first in second) is (sign == "in")
-        return {"==": lambda: first == second, "!=": lambda: first != second, "<": lambda: first < second, ">": lambda: first > second, "<=": lambda: first <= second, ">=": lambda: first >= second,
-                "+": lambda: first + second, "-": lambda: first - second, "*": lambda: first * second, "%": lambda: first % second}[sign]()
-    except (KeyError, TypeError, ZeroDivisionError, ValueError, OverflowError) as error:
-        raise Unknown from error
+        return first and worth(right, known) if sign == "and" else first or worth(right, known)
+    second = worth(right, known)
+    if sign == "to":
+        return [first, second]
+    if sign in ("in", "not in"):
+        return (first in second) is (sign == "in")
+    return {"==": lambda: first == second, "!=": lambda: first != second, "<": lambda: first < second, ">": lambda: first > second, "<=": lambda: first <= second, ">=": lambda: first >= second,
+            "+": lambda: first + second, "-": lambda: first - second, "*": lambda: first * second, "%": lambda: first % second}[sign]()
 
 
 def answered(tree, known):
     """Work out a call of the functions that every language has for lists and texts."""
     name, given = called(tree), [one for one in tree[2]]
-    if tree[1][0] == "name" or name in ("of", "asList") and tree[1][0] == "dot" and tree[1][1][0] == "name" and tree[1][1][1][:1].isupper():
-        if name in NOTHING and not given:
+    if tree[1][0] == "name" or name in ("of", "asList", "new") and tree[1][0] == "dot" and tree[1][1][0] == "name" and tree[1][1][1][:1].isupper():
+        if name in NOTHING and not given or name == "new" and tree[1][0] == "dot" and tree[1][1] == ("name", "Vec") and not given:
             return []
         if name in ("len", "count") and len(given) == 1:
-            return evaluate(("dot", given[0], "size"), known)
+            return worth(("dot", given[0], "size"), known)
         if name in ("range", "rangeClosed"):
-            values = [evaluate(one, known) for one in given]
+            values = [worth(one, known) for one in given]
             if all(isinstance(one, int) for one in values) and 1 <= len(values) <= 3 and (len(values) < 3 or values[2]) and all(abs(one) < 100_000 for one in values):
                 return list(range(*values))
         if name in ("list", "tuple", "set", "sorted") and len(given) == 1:
-            return evaluate(given[0], known)
+            return worth(given[0], known)
         if name == "filter" and len(given) == 2:
-            return evaluate(("call", ("dot", given[1], "filter"), (given[0],)), known)
+            return worth(("call", ("dot", given[1], "filter"), (given[0],)), known)
         if name in LISTS and name not in ("list", "tuple", "set", "sorted", "Array", "Set"):
-            return [evaluate(one, known) for one in given]
+            return [worth(one, known) for one in given]
         raise Unknown
     if tree[1][0] != "dot":
         raise Unknown
-    value = evaluate(tree[1][1], known)
+    value = worth(tree[1][1], known)
     if name in ("range", "rangeClosed") or not isinstance(value, (str, list)):
         raise Unknown
     if name in SAME or name in SIZE and not given:
         return len(value) if name in SIZE else value
     if len(given) == 1 and given[0][0] in ("lambda", "named") and isinstance(value, list):
         return sifted(name, value, given[0][2] if given[0][0] == "named" else given[0], known)
-    asked = [evaluate(one, known) for one in given]
+    asked = [worth(one, known) for one in given]
     texts = {"startsWith": str.startswith, "starts_with": str.startswith, "startswith": str.startswith, "hasPrefix": str.startswith, "endsWith": str.endswith, "ends_with": str.endswith, "endswith": str.endswith, "hasSuffix": str.endswith}
     if name in ("isEmpty", "is_empty", "isNotEmpty", "isBlank", "isNotBlank", "strip", "trim") and not asked:
         bare = value.strip() if isinstance(value, str) else value
@@ -447,7 +470,7 @@ def sifted(name, value, code, known):
 
     def holds(element):
         names_ = dict(zip(asked, element)) if len(asked) > 1 and isinstance(element, list) else {asked[0]: element, "$0": element}
-        return evaluate(body, {**known, **names_})
+        return worth(body, {**known, **names_})
 
     answers = [holds(one) for one in value]
     if name == "map":

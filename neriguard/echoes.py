@@ -165,7 +165,7 @@ class Echoes:
         return ""
 
     def hands_out(self, function):
-        match = re.fullmatch(r'\s*\{?\s*(?:return\s+)?(?:this\.|self\.)?(\w+)\s*;?\s*\}?\s*', function.masked)
+        match = re.fullmatch(r'\s*+\{?+\s*+(?:return\s++)?(?:this\.|self\.)?(\w++)\s*+;?+\s*+\}?+\s*+', function.masked)
         return bool(match) and self.grows(function.file, match[1])
 
     def grows(self, text, field):
@@ -309,8 +309,11 @@ class Echoes:
     def near(self, function):
         """Whether a shipped function stands in a file that belongs to the test: the same package, or one that the test uses."""
         if self.ending in (*JVM, ".swift", ".go", ".rs"):
-            package = re.search(r'^\s*package\s+([\w.]+)', function.file, re.MULTILINE)
-            ours = re.search(r'^\s*package\s+([\w.]+)', self.asked.file, re.MULTILINE)
+            # A test cannot call a private function, nor a method without its object
+            if not re.search(rf'^(?!private\b)(?:(?:@?\w+(?:\([^)\n]*\))?|<[^>\n]*>)\s+)*(?:fun|func)\b[^\n(]*\b{re.escape(function.name)}\s*\(', function.file, re.MULTILINE) and self.ending in (".kt", ".swift"):
+                return False
+            package = re.search(r'^[ \t]*package\s+([\w.]+)', function.file, re.MULTILINE)
+            ours = re.search(r'^[ \t]*package\s+([\w.]+)', self.asked.file, re.MULTILINE)
             return bool(package and ours and package[1] == ours[1])
         stem = function.path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
         return re.search(rf'\b(?:from|import)\b[^\n]*\b{re.escape(stem)}\b', self.asked.file) is not None
@@ -348,7 +351,7 @@ class Echoes:
         try:
             evaluate(tree, self.asked.constants(tree))
             return ""
-        except (Unknown, TypeError, RecursionError):
+        except Unknown:
             pass
         words, found = {one[1] for one in parts(tree) if one[0] == "name"}, []
         for name in sorted(words):

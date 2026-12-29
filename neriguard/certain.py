@@ -1,0 +1,242 @@
+"""Find questions that have the same answer for every result: a or not a, contains(""), size >= 0, a difference of 1000 around 490, x == ANY."""
+
+import re
+
+from .expression import Unknown, called, evaluate, parts
+from .outline import SCRIPT
+from .questions import JVM
+
+
+# One of each pair is the opposite of the other
+OPPOSITES = {"isFailure": "isSuccess", "is_err": "is_ok", "is_none": "is_some", "isNotEmpty": "isEmpty", "isNotBlank": "isBlank", "isPresent": "isEmpty"}
+FLIPPED = {"!=": "==", ">=": "<", "<=": ">", "not in": "in"}
+SIZES = {"size", "length", "count", "len"}
+HAS_PART = {"contains", "startsWith", "endsWith", "includes", "startswith", "endswith", "hasPrefix", "hasSuffix", "starts_with", "ends_with", "contentEquals", "containsAll", "toContain", "HasPrefix", "HasSuffix", "Contains"}
+MATCHES = {"matches", "test", "match", "fullmatch", "search", "containsMatchIn", "MatchString", "is_match", "matchEntire"}
+EVERYTHING = {"", ".*", ".*?", "^.*$", "[\\s\\S]*", "(?s).*", "^", "$", ".{0,}"}
+NOTHING_THROWN = {"toThrow", "toThrowError", "assertDoesNotThrow", "shouldNotThrow", "shouldNotThrowAny", "assertThatNoException", "doesNotThrow", "XCTAssertNoThrow"}
+SWALLOWS = re.compile(r'\{\s*try\s*\{(?:[^{}]|\{[^{}]*\})*\}\s*catch\s*(?:\([^()]*\)\s*)?\{(?![^{}]*\b(?:throw|fail)\b)[^{}]*\}\s*\}')
+TIMES = re.compile(r'elapsed|duration|millis|nanos|time|clock|now\b', re.IGNORECASE)
+
+
+class Certain:
+    def __init__(self, asked):
+        self.asked, self.case, self.ending = asked, asked.case, asked.scene.ending
+
+    def value(self, tree):
+        """Return what a tree is worth when it is written down, or raise Unknown."""
+        return evaluate(tree, self.asked.constants(tree))
+
+    def reason(self, question):
+        """Return why a question is always answered as the test wants it, or ""."""
+        if not question:
+            return ""
+        return self.wildcard(question) or self.always(question) or self.close_enough(question) or self.no_question(question) or self.either(question)
+
+    # Every possible answer
+
+    def either(self, question):
+        """Whether a question is true in every combination of what it asks: a or not a, x or true."""
+        found = []
+
+        def collect(tree):
+            if tree[0] == "both" and tree[1] in ("and", "or"):
+                return "both", tree[1], collect(tree[2]), collect(tree[3])
+            if tree[0] == "one" and tree[1] == "not":
+                return "one", "not", collect(tree[2])
+            if tree[0] == "both" and tree[1] in ("==", "!=", "<", ">=", ">", "<=", "in", "not in"):
+                sign, turned = FLIPPED.get(tree[1], tree[1]), tree[1] in FLIPPED
+                atom = "both", sign, *(sorted(tree[2:], key=repr) if sign == "==" else tree[2:])
+            elif tree[0] == "call" and tree[1][0] == "dot" and tree[1][2] in OPPOSITES and not tree[2] or tree[0] == "dot" and tree[2] in OPPOSITES:
+                turned, atom = True, ("call", ("dot", tree[1][1], OPPOSITES[tree[1][2]]), ()) if tree[0] == "call" else ("dot", tree[1], OPPOSITES[tree[2]])
+            else:
+                turned, atom = False, tree
+            try:
+                return "constant", bool(self.value(tree))
+            except Unknown:
+                pass
+            if atom not in found:
+                found.append(atom)
+            return ("one", "not", ("name", found.index(atom))) if turned else ("name", found.index(atom))
+
+        if not any(one[0] == "both" and one[1] == "or" for one in parts(question)):
+            return ""
+        shape = collect(question)
+        if not found or len(found) > 6:
+            return ""
+
+        def holds(tree, answers):
+            if tree[0] == "both":
+                return holds(tree[2], answers) and holds(tree[3], answers) if tree[1] == "and" else holds(tree[2], answers) or holds(tree[3], answers)
+            return not holds(tree[2], answers) if tree[0] == "one" else answers[tree[1]] if tree[0] == "name" else tree[1]
+
+        if all(holds(shape, [bool(number >> place & 1) for place in range(len(found))]) for number in range(2 ** len(found))):
+            return "is content with every result"
+        return ""
+
+    def always(self, question):
+        turned = question[0] == "one" and question[1] == "not"
+        asked = question[2] if turned else question
+        if question[0] == "both":
+            _, sign, left, right, *_ = question
+            if sign == "==" and (reason := self.type_of(left, right) or self.type_of(right, left) or self.put_together(left, right) or self.put_together(right, left)):
+                return reason
+            sized = lambda one: one[0] == "dot" and one[2] in SIZES or one[0] == "call" and called(one) in SIZES
+            for one, other, way in ((left, right, sign), (right, left, {"<": ">", ">": "<", "<=": ">=", ">=": "<="}.get(sign, sign))):
+                if sized(one) and way in (">=", ">", "!="):
+                    try:
+                        least = self.value(other)
+                    except Unknown:
+                        continue
+                    if isinstance(least, (int, float)) and (least <= 0 if way == ">=" else least < 0):
+                        return "only checks that a number of things is not negative"
+                if sign == "!=" and self.kinds_apart(one, other):
+                    return "compares two values of different kinds, which are never equal"
+            if sign == "in" and self.empty(left) or sign == "in" and self.larger_text(right) and self.asked.from_code(left):
+                return "is content with an empty text"
+            return ""
+        if asked and asked[0] == "call" and not turned:
+            name, given = called(asked), asked[2]
+            owner = asked[1][1] if asked[1][0] == "dot" else None
+            if name in HAS_PART and given and owner is not None and self.empty(given[-1]):
+                return "asks for an empty text or an empty list, which is in everything"
+            if name in ("contains", "includes") and given and owner is not None and self.larger_text(owner) and self.asked.from_code(given[0]):
+                return "is content with an empty text"
+            if name == "containsAll" and given and self.asked.from_code(given[0]) and not self.asked.from_code(owner) and not self.asked.counted(given[0]):
+                return f"is content when {self.asked.shown(given[0])} is empty"
+            if name in MATCHES and any(self.matches_all(one) for one in (owner, *given)):
+                return "asks for a pattern that fits everything"
+            if name in ("isNotEmpty", "isNotBlank") and owner and owner[0] == "call" and called(owner) == "toString" and self.asked.kind(owner[1][1]) not in ("", "a text") and "String" not in {one.returns for one in self.asked.functions(self.asked.resolved(owner[1][1]))}:
+                return "only checks that something can be written as a text"
+        return ""
+
+    def type_of(self, one, other):
+        """Return why typeof f(x) is always the written type, or ""."""
+        if one[0] != "one" or one[1] != "typeof" or other[0] != "text":
+            return ""
+        functions = self.asked.functions(self.asked.resolved(one[2]))
+        return f"only checks that the result is a {other[1]}, which it always is" if functions and all(function.returns == other[1] for function in functions) else ""
+
+    def put_together(self, one, other):
+        """Return why a value made of nothing but the parts of the result is equal to it, or ""."""
+        if one[0] != "call" or one[1][0] != "name" or not one[1][1][:1].isupper() or other[0] != "name" or not one[2]:
+            return ""
+        given = [two[2] if two[0] == "named" else two for two in one[2]]
+        return "makes the expected value out of the result itself" if all(two[0] == "dot" and two[1] == other for two in given) else ""
+
+    def empty(self, tree):
+        try:
+            return self.value(tree) in ("", [])
+        except Unknown:
+            return False
+
+    def larger_text(self, tree):
+        """Whether a tree is a written text with more than one word in it."""
+        try:
+            value = self.value(tree)
+        except Unknown:
+            return False
+        return isinstance(value, str) and re.search(r'\w\W+\w', value) is not None
+
+    def matches_all(self, tree):
+        while tree and tree[0] == "call" and called(tree) in ("Regex", "toRegex", "compile", "MustCompile", "RegExp", "new", "unwrap", "Pattern"):
+            tree = tree[2][0] if tree[2] else tree[1][1] if tree[1][0] == "dot" else None
+        return bool(tree) and tree[0] == "text" and tree[1] in EVERYTHING
+
+    def kinds_apart(self, one, other):
+        """Whether a written value and a result are of different kinds, as "490" and 490."""
+        if self.ending not in (*JVM, *SCRIPT, ".py") or one[0] not in ("text", "number"):
+            return False
+        functions = self.asked.functions(self.asked.resolved(other))
+        kinds = {{"String": "text", "string": "text", "str": "text", "Int": "number", "int": "number", "Long": "number", "long": "number", "number": "number", "float": "number", "Double": "number", "double": "number"}.get(function.returns, "") for function in functions}
+        return len(kinds) == 1 and "" not in kinds and kinds != {one[0]}
+
+    # Values that are equal to anything
+
+    def wildcard(self, question):
+        if question[0] == "call" and called(question) == "matches" and len(question[2]) == 2 and question[2][1] == ("name", "_"):
+            return "asks for a pattern that fits everything"
+        if question[0] != "both" or question[1] not in ("==", "~"):
+            return ""
+        for one in question[2:4]:
+            if one == ("name", "ANY") or one == ("dot", ("name", "mock"), "ANY"):
+                return "compares with ANY, which is equal to everything"
+            if one[0] == "call" and one[1][0] == "dot" and one[1][1] == ("name", "expect"):
+                name, given = one[1][2], one[2]
+                if name == "anything":
+                    return "compares with expect.anything(), which is equal to everything but nothing"
+                if name in ("objectContaining", "arrayContaining", "stringContaining", "stringMatching") and given and (given[0] in (("object", ()), ("list", ()), ("text", "")) or self.matches_all(given[0])):
+                    return f"compares with an empty expect.{name}(), which fits everything"
+                if name == "any" and given:
+                    other = question[3] if one is question[2] else question[2]
+                    return self.asked.only_type(other, given[0])[0] if self.asked.only_type(other, given[0]) else ""
+        return ""
+
+    def close_enough(self, question):
+        """Return why two numbers may be as far apart as they like, or ""."""
+        if question[0] != "both" or question[1] not in ("~", "=="):
+            return ""
+        sides = list(question[2:4])
+        allowed = question[4] if len(question) > 4 else None
+        for place, one in enumerate(sides):
+            if one[0] == "call" and called(one) in ("approx", "within", "isclose", "plusOrMinus"):
+                given = {two[1]: two[2] for two in one[2] if two[0] == "named"}
+                plain = [two for two in one[2] if two[0] != "named"]
+                if not plain:
+                    continue
+                sides[place] = plain[0]
+                allowed = given.get("abs") or given.get("abs_tol") or (plain[1] if len(plain) > 1 and called(one) == "plusOrMinus" else None)
+                part = given.get("rel") or given.get("rel_tol")
+                if allowed is None and part is not None:
+                    try:
+                        return "accepts a difference as large as the value itself" if self.value(part) >= 1 else ""
+                    except Unknown:
+                        return ""
+        if allowed is None or TIMES.search(self.asked.scene.masked):
+            return ""
+        try:
+            width = self.value(allowed)
+            expected = [self.value(one) for one in sides if one[0] in ("number", "one", "name")]
+        except Unknown:
+            return ""
+        values = [one for one in expected if isinstance(one, (int, float)) and not isinstance(one, bool)]
+        return "accepts a difference as large as the value itself" if isinstance(width, (int, float)) and values and values[0] and width >= abs(values[0]) else ""
+
+    # Only whether something is there
+
+    def no_question(self, question):
+        """Return why something that is asked for its truth is always true, or ""."""
+        if self.ending == ".py" or self.ending in SCRIPT:
+            asked = self.asked.resolved(question)
+            if asked[0] == "lambda":
+                return "asserts a function without calling it, and that is always true"
+            if asked[0] in ("list", "object") and (asked[1] or self.ending in SCRIPT):
+                return "asserts a list or an object, and that is always true"
+            if asked[0] in ("text", "filled") and asked[1]:
+                return "asserts a text, and that is always true"
+            if self.ending == ".py" and asked[0] == "call" and asked[1] == ("name", "str") and asked[2] and self.asked.kind(asked[2][0]) in ("a yes or no", "a number", "a value"):
+                return "only checks that something can be written as a text"
+            if self.ending in SCRIPT and (found := self.asked.kind(asked)):
+                # Zero, "" and false are values that JavaScript takes for no
+                returns = {one.returns for one in self.asked.functions(asked)}
+                if found not in ("a yes or no", "a number", "a text", "a function") and not any(re.match(r'(?:string|number|boolean|bigint|true|false)\s*(?:$|\|)|["\'\d]', one) for one in returns) and not any(re.search(r'\b(?:string|number|boolean|bigint|false)\s*(?:$|\|)', two) for one in returns for two in self.asked.shipped.another_name_for(self.asked.case.path, re.split(r'\W', one)[0])):
+                    return f"only checks that {found} is there, which is never missing"
+        return ""
+
+
+def forgotten(asked):
+    """Return what a test left undone so that its checks say nothing, or ""."""
+    scene, masked = asked.scene, asked.scene.masked
+    soft = re.search(r'\b(\w+)\s*(?::\s*\w+\s*)?=\s*(?:new\s+)?(?:[\w.]+\.)?(?:\w*SoftAssertions)\s*\(\s*\)', masked)
+    if soft and not re.search(rf'\b{soft[1]}\s*\.\s*(?:assertAll|close)\s*\(|\.\s*use\s*\{{|\btry\s*\(', masked) and all(re.match(rf'\s*{soft[1]}\b', masked[scene.statement(check.at):check.end]) for check in scene.checks):
+        return "never calls assertAll(), so its soft checks fail nobody"
+    for check in scene.checks:
+        tree = check.tree
+        if tree and called(tree) in NOTHING_THROWN and SWALLOWS.search(masked[scene.statement(check.at):check.end]):
+            return "checks that nothing is thrown around a block that catches everything itself"
+        if tree and tree[0] == "call" and called(tree) in ("assertThat", "expectThat", "assert_that") and len(tree[2]) == 1 and tree[2][0][0] not in ("both", "one", "constant") and not asked.kind(tree[2][0]) == "a yes or no":
+            return f"calls {called(tree)}() and asks nothing about the value"
+        if tree and tree[0] == "call" and scene.ending in (".py", *SCRIPT) and called(tree) in ("assertTrue", "ok", "assertFalse") and len(tree[2]) == 2 and tree[2][1][0] in ("number", "list", "constant", "object"):
+            return f"gives {called(tree)}() two values, and it only looks at the first"
+    return ""
+

@@ -15,7 +15,7 @@ OTHER_RUNNERS = re.compile(r'\bio\.kotest\b|\borg\.testng\b|\bspek\b|\bEnclosed\
 NOT_STARTED = re.compile(r'\b(private|static)\b')
 GIVES_BACK = re.compile(r'\)\s*:\s*(?!Unit\b)\w')
 SWIFT_TESTS = re.compile(r'\bclass\s+\w+\s*:\s*[^{]*\bXCTestCase\b[^{]*(?=\{)')
-SWIFT_TEST = re.compile(r'(?P<before>[^\n;{}]*)\bfunc\s+(?P<name>test\w*)\s*(?P<given>\([^)]*\))(?P<gives>\s*(?:async\s*)?(?:throws\s*)?->\s*(?!Void\b|\(\s*\))\w+)?')
+SWIFT_TEST = re.compile(r'\bfunc\s+(?P<name>test\w*)\s*(?P<given>\([^)]*\))(?P<gives>\s*(?:async\s*)?(?:throws\s*)?->\s*(?!Void\b|\(\s*\))\w+)?')
 GO_TEST = re.compile(r'^func\s+(?P<name>test[A-Z_]\w*|Test[a-z]\w*)\s*\(\s*\w+\s+\*testing\.T\s*\)', re.MULTILINE)
 GRADLE_FILE = re.compile(r'\.gradle(?:\.kts)?$|^(?:buildSrc|build-logic)/.*\.(?:kt|java|groovy)$')
 PYTEST_FILE = re.compile(r'(?:^|/)(?:pytest\.ini|\.pytest\.ini|pyproject\.toml|setup\.cfg|tox\.ini)$')
@@ -38,6 +38,12 @@ def passed_over(repository, config, new_cases):
         if looks is None:
             continue
         was = {name for name, *_ in looks(old, known)} if old and known else set()
+        if new.endswith("_test.go"):
+            found += behind_a_build_tag(repository, new, text, known)
+        if new.endswith(".py") and re.search(r'^[ \t]*async\s+def\s+test|\byield\b', text, re.MULTILINE):
+            alone = "async def test" in text and not with_a_plugin(repository)
+            before = {name for name, *_ in never_awaited(known, alone)}
+            found += [Finding("test-off", new, line, f"{name} never runs: {reason}") for name, line, reason in never_awaited(text, alone) if name not in before]
         for name, line, reason in looks(new, text):
             if name not in was and called_nowhere(repository, new, text, name):
                 found.append(Finding("test-off", new, line, f"{name} never runs: {reason}"))
@@ -94,7 +100,7 @@ def in_swift(path, text):
                 yield match["name"], line, "XCTest only starts methods without arguments"
             elif match["gives"]:
                 yield match["name"], line, "XCTest only starts methods that return nothing"
-            elif hidden := re.search(r'\b(?:private|fileprivate|static)\b', match["before"]):
+            elif hidden := re.search(r'\b(?:private|fileprivate|static)\b', re.split(r'[\n;{}]', masked[max(0, match.start() - 200):match.start()])[-1]):
                 yield match["name"], line, f"XCTest does not see {hidden[0]} methods"
 
 
@@ -122,6 +128,59 @@ def in_python(path, text):
                     yield from nested(one)
 
 
+def with_a_plugin(repository):
+    """Whether anything in the project names a plugin that runs async tests."""
+    return any(re.search(r'\b(?:pytest[-_]?asyncio|asyncio_mode|anyio|pytest[-_]trio|pytest[-_]tornasync|pytest[-_]aiohttp|aiohttp\.test_utils|pytest[-_]twisted)\b', line) for _, line in
+               repository.lines_with("pytest-asyncio", "pytest_asyncio", "asyncio_mode", "anyio", "pytest-trio", "pytest-tornasync", "pytest-aiohttp", "pytest-twisted", "aiohttp"))
+
+
+def never_awaited(text, alone):
+    """Yield the tests that are generators or coroutines which nobody runs. alone says that no plugin of pytest does it."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return
+    for home, node in [(None, one) for one in tree.body] + [(one, inside) for one in tree.body if isinstance(one, ast.ClassDef) for inside in one.body]:
+        if not isinstance(node, python_tests.FUNCTION) or not node.name.startswith("test"):
+            continue
+        bases = {python_tests.name_of(base) for base in home.bases} if home else set()
+        decorated = " ".join(map(ast.unparse, node.decorator_list))
+        if isinstance(node, ast.AsyncFunctionDef):
+            if "TestCase" in bases and not decorated:
+                yield node.name, node.lineno, "unittest makes a coroutine of it and never awaits it; that takes an IsolatedAsyncioTestCase"
+            elif alone and not bases and (not decorated or re.fullmatch(r'pytest\.mark\.(?:asyncio|parametrize\(.*\))', decorated, re.DOTALL)):
+                yield node.name, node.lineno, "pytest does not run async tests without a plugin, and the project has none"
+        elif "fixture" not in decorated and any(isinstance(one, (ast.Yield, ast.YieldFrom)) for one in own_nodes(node)):
+            yield node.name, node.lineno, "it has a yield, and pytest does not run generators"
+
+
+def own_nodes(function):
+    """Yield the nodes of a function without those of the functions inside of it."""
+    waiting = list(function.body)
+    while waiting:
+        node = waiting.pop()
+        if not isinstance(node, (*python_tests.FUNCTION, ast.Lambda)):
+            yield node
+            waiting += ast.iter_child_nodes(node)
+
+
+BUILD_TAG = re.compile(r'^//go:build\s+(\w+)\s*$', re.MULTILINE)
+KNOWN_TAGS = re.compile(r'(?:linux|darwin|windows|unix|freebsd|openbsd|netbsd|android|ios|js|wasm|wasip1|plan9|solaris|aix|amd64|arm64|arm|386|riscv64|cgo|race|msan|asan|gc|gccgo|goexperiment\S*|go1\.\d+)$')
+
+
+def behind_a_build_tag(repository, path, text, known):
+    """Return the finding about a test file of Go that is only compiled with a tag which nobody gives."""
+    match = BUILD_TAG.search(text.split("package ", 1)[0])
+    if not match or KNOWN_TAGS.match(match[1]) or match[0] in known or not re.search(r'^func\s+Test\w*\(', text, re.MULTILINE):
+        return []
+    if any(re.search(rf'-tags\b[ =]["\']?[\w, ]*\b{match[1]}\b', line) or GO_BUILD_FLAGS.search(line) or line.strip() == match[0] and other != path for other, line in repository.lines_with(match[1])):
+        return []
+    return [Finding("test-off", path, 0, f"its tests never run: they need the build tag {match[1]}, and nothing gives it")]
+
+
+GO_BUILD_FLAGS = re.compile(r'buildFlags|GOFLAGS|build-tags|BuildTags|build_tags')
+
+
 def nested(function):
     """Yield the tests inside of a function that does not hand them out."""
     used = {one.id for one in ast.walk(function) if isinstance(one, ast.Name)}
@@ -146,7 +205,7 @@ def tags_left_out(repository, commit):
         elif kind is None:
             out.update({name: path for one in re.findall(r'<excludedGroups>([^<$]+)<', text) for name in words(one)})
         elif kind is PYTEST_FILE:
-            settings.update({name: path for one in re.findall(r'^\s*addopts\s*=.*(?:\n[ \t]+.*)*', text, re.MULTILINE) for match in MARKED.finditer(one) for name in without(match["said"])})
+            settings.update({name: path for one in re.findall(r'^[ \t]*addopts[ \t]*=.*(?:\n[ \t]+.*)*', text, re.MULTILINE) for match in MARKED.finditer(one) for name in without(match["said"])})
         else:
             runs += [(path, line) for line in re.findall(r'(?<![\w-])(?:pytest|py\.test)(?![\w.-]).*', text) if not line.startswith("pytest ==")]
     for path, line in runs:

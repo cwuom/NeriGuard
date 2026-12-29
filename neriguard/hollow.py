@@ -2,9 +2,11 @@
 
 import re
 
-from . import jvm
+from . import jvm, python_tests
+from .braces import decorators
+from .certain import Certain, forgotten
 from .echoes import Echoes
-from .expression import Unknown, called, evaluate, parts
+from .expression import LISTS, Unknown, called, evaluate, parts, read
 from .language import closing
 from .lent import checks_of
 from .outline import SCRIPT
@@ -27,6 +29,13 @@ GOES_THROUGH = re.compile(r'^(?:forEach\w*|each\w*|for_each|onEach\w*|map\w*|for
 YES_OR_NO = {"isEmpty", "isNotEmpty", "isBlank", "isNotBlank", "contains", "startsWith", "endsWith", "is_empty", "includes", "startswith", "endswith", "hasPrefix", "hasSuffix", "equals", "all", "any", "none", "every", "some", "containsKey", "has"}
 PRIMITIVE = {"boolean", "int", "long", "double", "float", "short", "byte", "char"}
 MAY_BE_MISSING = re.compile(r'\?\s*$|!\s*$|\b(?:None|Optional|Any|any|unknown|undefined|null|void|never|Nothing|Object|object)\b|^[A-Z]$')
+# Calls that give back as many elements as they get
+AS_MANY = {"map", "mapIndexed", "sorted", "sortedBy", "sortedWith", "sortedDescending", "sortedByDescending", "sort", "reversed", "asReversed", "shuffled", "toList", "toMutableList", "toSet", "toTypedArray", "asSequence", "asIterable", "withIndex", "enumerate", "iter", "into_iter",
+         "iter_mut", "stream", "distinct", "distinctBy", "associate", "associateBy", "associateWith", "groupBy", "entries", "keys", "values", "items", "collect", "toArray", "list", "tuple", "set", "chunked", "windowed", "indices", "onEach", "concat", "plus", "cloned", "copied", "enumerated", "from"}
+ONE_LIST = {"list", "tuple", "set", "sorted", "Set", "Array", "asList"}
+REFUSES = re.compile(r'refus|reject|throw|raise|fail|invalid|illegal|error|forbid|deni|den(?:y|ies)|not_?allowed|unsupported|broken|corrupt|bad|wrong|malformed|missing', re.IGNORECASE)
+BUILT_IN = {"string", "number", "boolean", "bigint", "symbol", "Array", "ReadonlyArray", "Map", "Set", "Date", "RegExp", "Error", "Record", "Promise", "Uint8Array", "ArrayBuffer", "Buffer", "String", "Int", "Long", "Double", "Float", "Boolean", "Bool", "List", "MutableList",
+            "int", "str", "float", "bool", "list", "dict", "set", "tuple", "bytes", "long", "double", "char", "byte", "short"}
 # Names that a mock of Python has no check for: it answers them with another mock, and that is true
 NO_CHECK_OF_A_MOCK = {"called_once_with", "called_once", "called_with", "has_calls", "has_been_called", "called_once_and_only_with", "not_called", "any_call", "is_called"}
 UPPER_BOUND = re.compile(r'at_?most|limit|no_?more|never_?more|more_?than|cap(?:ped|acity)?|max|bound|exceed|throttl|debounc|too_?many', re.IGNORECASE)
@@ -46,7 +55,7 @@ class Asked:
         self.scene = Scene(case.path, case.body, self.file)
         self.shipped = shipped_by(judge)
         self.declared = {}
-        self.echoes = Echoes(self)
+        self.echoes, self.certain = Echoes(self), Certain(self)
 
     def mine(self, name):
         """Return the functions with this name that the test file declares."""
@@ -56,7 +65,7 @@ class Asked:
 
     def extends(self, name):
         """Whether the test file declares an extension with this name."""
-        return re.search(rf'\bfun\s+(?:<[^>]*>\s*)?[\w.]+(?:<[^()]*?>)?\??\s*\.\s*{re.escape(name)}\s*\(', self.scene.mask(self.file)) is not None
+        return self.case.path.endswith(".kt") and re.search(rf'\bfun\s+(?:<[^>]*>\s*)?[\w.]+(?:<[^()]*?>)?\??\s*\.\s*{re.escape(name)}\s*\(', self.scene.mask(self.file)) is not None
 
     # What the values are
 
@@ -90,7 +99,7 @@ class Asked:
         if tree[0] != "name" or tree[1] in self.visible or tree[1] in self.scene.assigned or tree[1] in self.scene.outside:
             return False
         name = re.escape(tree[1])
-        return re.search(rf'^\s*(?:import|from)\b[^\n]*(?<!\w){name}(?!\w)|^\s*(?:\w+\s+)?"(?:[\w./-]+/)?{name}"\s*$', self.file, re.MULTILINE) is not None
+        return re.search(rf'^[ \t]*(?:import|from)\b[^\n]*(?<!\w){name}(?!\w)|^[ \t]*(?:\w+[ \t]+)?"(?:[\w./-]+/)?{name}"[ \t]*$', self.file, re.MULTILINE) is not None
 
     def from_code(self, tree, depth=0):
         """Whether a value comes out of the code: a function of the project made it."""
@@ -138,7 +147,7 @@ class Asked:
             said = {one[1] or "any" for one in promised}
         elif any(promised):
             return ""
-        if not all(said) or said & NO_RESULT or any(MAY_BE_MISSING.search(one) for one in said) or self.case.path.endswith((".go", ".rs")):
+        if not all(said) or said & NO_RESULT or any(map(self.may_be_missing, said)) or self.case.path.endswith((".go", ".rs")):
             return ""
         if self.case.path.endswith(".java") and not said <= PRIMITIVE:
             return ""
@@ -146,15 +155,62 @@ class Asked:
             return "a yes or no"
         return "a value"
 
+    def may_be_missing(self, returns, depth=0):
+        """Whether a written type has room for no value, also under another name or in a type that nobody here declares."""
+        if MAY_BE_MISSING.search(returns):
+            return True
+        name = re.match(r'[\w$.]+', returns)
+        if not name or depth > 3 or name[0] in BUILT_IN or "." in name[0]:
+            return False
+        others = self.shipped.another_name_for(self.case.path, name[0])
+        return any(self.may_be_missing(one, depth + 1) for one in others) or not others and self.case.path.endswith(SCRIPT) and not self.shipped.types(self.case.path, name[0])
+
     # Lists
 
     def filled(self, tree):
         """Return whether a list has something in it: True or False when it is written down, "asked" when the code made it, and None when nobody can say."""
         try:
             return bool(evaluate(tree, self.constants(tree)))
-        except (Unknown, TypeError, RecursionError):
+        except Unknown:
             pass
-        return "asked" if tree and self.from_code(tree) else None
+        return self.written(tree) or ("asked" if self.comes_from_code(tree) else None)
+
+    def written(self, tree, depth=0):
+        """Whether the test writes at least one element of a list down, whatever it is worth; None when nobody can say."""
+        tree = self.resolved(tree)
+        if not tree or depth > 6:
+            return None
+        if tree[0] in ("list", "object", "text"):
+            return any(not (one[0] == "one" and one[1] in ("...", "*")) for one in tree[1]) or None if tree[0] != "text" else bool(tree[1])
+        if tree[0] == "both" and tree[1] == "+":
+            # One more element at the end
+            if any(self.functions(one) and all(re.match(r'(?:String|Int|Long|Double|Boolean|[A-Z]\w*)$', two.returns) for two in self.functions(one)) for one in tree[2:4]):
+                return True
+            return self.written(tree[2], depth + 1) or self.written(tree[3], depth + 1)
+        if tree[0] != "call":
+            return None
+        name, given = called(tree), tree[2]
+        if name in LISTS or tree[1][0] == "dot" and name in ("of", "asList", "new"):
+            plain = [one for one in given if one[0] != "one" or one[1] not in ("...", "*")]
+            return (self.written(plain[0], depth + 1) if len(given) == 1 and name in ONE_LIST else bool(plain)) or None
+        if tree[1][0] == "dot" and name in AS_MANY:
+            return self.written(tree[1][1], depth + 1)
+        return self.written(given[-1 if name == "map" else 0], depth + 1) if tree[1][0] == "name" and given and name in AS_MANY else None
+
+    def comes_from_code(self, tree, depth=0):
+        """Whether the code decides how many elements a list has: a function of it gave the list back, or an object of it holds the list."""
+        tree = self.resolved(tree)
+        if not tree or depth > 6:
+            return False
+        if tree[0] in ("dot", "index", "slice"):
+            return self.from_code(tree[1]) if tree[1][0] == "call" else self.comes_from_code(tree[1], depth + 1)
+        if tree[0] == "one":
+            return self.comes_from_code(tree[2], depth + 1)
+        if tree[0] != "call":
+            return False
+        if self.functions(tree):
+            return True
+        return tree[1][0] == "dot" and self.comes_from_code(tree[1][1], depth + 1)
 
     def constants(self, tree, depth=0):
         """Return {name: value} for the names in a tree whose value is written down."""
@@ -163,7 +219,7 @@ class Asked:
             if one[0] == "name" and one[1] not in found and depth < 5 and (value := self.scene.value(one[1])) is not None:
                 try:
                     found[one[1]] = evaluate(value, self.constants(value, depth + 1))
-                except (Unknown, TypeError, RecursionError):
+                except Unknown:
                     continue
         return found
 
@@ -231,11 +287,13 @@ class Asked:
         """Return (why a question has the same answer whatever the code does, whether that is sure), or None."""
         if not question:
             return None
+        if reason := self.certain.reason(question):
+            return reason, True
         if question[0] == "both":
-            _, sign, left, right = question
+            _, sign, left, right, *_ = question
             if sign in ("and", "or"):
                 if sign == "or" and any(one and one[:2] == ("both", "==") and NOTHING in one[2:] and any(re.search("err|fail", said, re.IGNORECASE) and said in about(other) for said in about(one)) for one, other in ((left, right), (right, left))):
-                    return "passes as well when no error comes", True
+                    return "passes as well when no error comes", REFUSES.search(self.case.name) is not None or self.case.path.endswith(".go")
                 found = [self.pointless(left), self.pointless(right)]
                 return next(filter(None, found)) if all(found) or sign == "or" and any(one and one[1] for one in found) else None
             if sign == "!=" and NOTHING in (left, right):
@@ -249,8 +307,6 @@ class Asked:
             if sign == "==":
                 return self.cut_to_size(left, right) or self.cut_to_size(right, left)
             return None
-        if question[0] == "list" and len(question[1]) > 1 and self.case.path.endswith(".py"):
-            return "asserts a pair, and a pair is always true", True
         turned = question[0] == "one" and question[1] == "not"
         asked = question[2] if turned else question
         if asked and asked[0] == "call":
@@ -283,8 +339,11 @@ class Asked:
         kind = self.kind(tree)
         named = wanted[1] if wanted[0] == "name" else ""
         functions = self.functions(self.resolved(tree))
-        if kind and functions and all(named.lower() == re.split(r'[\[<]', one.returns)[0].lower() for one in functions) or kind == f"a new {named}":
-            return f"only checks that the result is {kind}, which it always is", True
+        if kind and named in ("Any", "object", "Object", "AnyObject"):
+            return "only checks for a type that everything has", True
+        # A list in Java may still be null, and then instanceof says no
+        if (kind or self.case.path.endswith(".java")) and functions and all(named.lower() == re.split(r'[\[<]', one.returns)[0].split(".")[-1].lower() for one in functions) or kind == f"a new {named}":
+            return f"only checks that the result is {kind or f'a {named}'}, which it always is", True
         return None
 
     def shape(self, question):
@@ -309,7 +368,7 @@ class Asked:
         """Return why an upper bound for a number of calls is met without any call, or None."""
         try:
             limit = evaluate(most)
-        except (Unknown, TypeError):
+        except Unknown:
             return None
         if not isinstance(limit, (int, float)) or limit < (1 if sign == "<=" else 2) or not self.counts_calls(count):
             return None
@@ -359,6 +418,10 @@ class Asked:
             return self.only_after_an_error(frame)
         if frame.kind == "if" and frame.name in ("if", "guard"):
             conditions[frame.first] = scene.read(*frame.span)
+        if frame.kind == "loop" and frame.name == "while":
+            return self.never_true(frame)
+        if frame.kind == "if" and frame.name in ("when", "switch", "match") and self.case.path.endswith((".kt", ".rs", ".java", ".swift")):
+            return self.one_way_out(frame)
         if frame.kind == "loop" and frame.name == "for":
             return self.no_round(frame, conditions)
         if frame.kind == "call":
@@ -386,6 +449,23 @@ class Asked:
         left = self.nothing_in(tree)
         return left or self.sorted_out(frame, tree, conditions)
 
+    def never_true(self, frame):
+        """Return why a while loop has no round, or None."""
+        tree = self.scene.read(*frame.span)
+        known = {name: spots[0][2] for name, spots in self.scene.assigned.items() if [start < frame.first for start, *_ in spots].count(True) == 1}
+        try:
+            values = {name: evaluate(value) for name, value in known.items() if value and value[0] in ("number", "text", "constant", "list")}
+            return ("has a loop that ends before its first round", True) if tree and tree[0] != "constant" and not evaluate(tree, values) else None
+        except Unknown:
+            return None
+
+    def one_way_out(self, frame):
+        """Return why a choice of several cases may end without any check, or None."""
+        inside = self.scene.masked[frame.first:frame.last]
+        if re.search(r'(?:->|=>)\s*(?:\{\s*\}|Unit\b|\(\s*\)\s*,|return\b(?!\s*[\w(]))|\bcase\b[^\n]*:\s*break\b|\bdefault\s*:\s*break\b', inside) and not FAILS.search(inside):
+            return "checks something only in some of the cases", True
+        return None
+
     def is_size(self, tree):
         return tree[0] == "dot" and tree[2] in SIZES or tree[0] == "call" and called(tree) in SIZES
 
@@ -394,7 +474,7 @@ class Asked:
         scene = self.scene
         try:
             values = evaluate(tree, self.constants(tree))
-        except (Unknown, TypeError, RecursionError):
+        except Unknown:
             return None
         head = scene.masked[scene.statement(frame.first):frame.first]
         named = re.search(r'\bfor\b\s*\(?\s*(?:\(?(?:const|let|va[lr]|var|final)\s+|\w+(?:<[^()]*>)?\s+(?=\w+\s*:))?(?:_\s*,\s*)?(\w+)\s*(?::[^=;]*?)?(?:\bin\b|\bof\b|:=\s*range\b|:)', head)
@@ -407,7 +487,7 @@ class Asked:
         try:
             if not any(all(evaluate(one, {**self.constants(one), named[1]: value}) for one in asked) for value in values):
                 return "sorts out every row of its table before the check", True
-        except (Unknown, TypeError, RecursionError):
+        except Unknown:
             pass
         return None
 
@@ -466,8 +546,10 @@ class Asked:
         if self.case.path.endswith(SCRIPT) and name in ("then", "catch", "finally"):
             return self.behind_a_promise(check, frame, name)
         if re.fullmatch(r'launch|async', name) and re.search(r'\bLAZY\b', scene.masked[frame.span[0]:frame.first]):
-            kept = re.search(r'\b(\w+)\s*(?::[^=\n]*)?=(?!=)', scene.masked[frame.span[0]:frame.first].split("(")[0])
+            kept = re.search(r'\b(\w+)\s*(?::[^=\n]{0,200})?=(?!=)', scene.masked[frame.span[0]:frame.first].split("(")[0])
             return None if kept and re.search(rf'\b{kept[1]}\b', scene.masked[frame.last:]) or re.match(r'\s*\.\s*(?:start|join|await)', scene.masked[frame.last:]) else ("checks something in a coroutine that nobody starts", True)
+        if name in ("repeat", "times"):
+            return self.no_time(frame)
         if GOES_THROUGH.match(name) and not self.shipped.functions(self.case.path, name):
             subject = self.subject(frame)
             return self.nothing_in(subject) if subject else None
@@ -482,6 +564,19 @@ class Asked:
         if self.mine(name) or name in self.shared or RUNS_NOW.match(name) and not self.shipped.functions(self.case.path, name):
             return None
         return self.kept_by_the_code(name)
+
+    def no_time(self, frame):
+        """Return why repeat(n) { } does nothing, or None."""
+        said = re.compile(r'.*?\b(?:repeat|times)\s*(?=\()', re.DOTALL).match(self.scene.masked, frame.span[0], frame.first)
+        opening = said.end() if said else -1
+        tree = self.scene.read(opening + 1, self.closing(opening) - 1) if opening >= 0 else None
+        if not tree:
+            return None
+        try:
+            return ("repeats its checks not even once", True) if evaluate(tree, self.constants(tree)) == 0 else None
+        except Unknown:
+            size = tree[1] if tree[0] == "dot" and tree[2] in SIZES else None
+            return self.nothing_in(size) if size else None
 
     def waits(self):
         """Whether something in the test waits for code that runs on its own, or fails when it never ran."""
@@ -502,7 +597,7 @@ class Asked:
         before = scene.masked[start:frame.first]
         waited = re.match(r'\s*(?:(?:const|let|var)\s+[^=]+=\s*)?(?:await|return|yield)\b', before) or not scene.masked.strip().startswith("{") and not scene.masked[:start].strip()
         kept = re.match(r'\s*(?:const|let|var)\s+(\w+)\s*=', before)
-        if TELLS.search(scene.masked) or kept and re.search(rf'\b(?:await|return)\b[^;\n]*\b{kept[1]}\b', scene.masked[frame.last:]) or re.search(r'\bdone\b|\bresolve\b', scene.masked):
+        if TELLS.search(scene.masked) or kept and re.search(rf'\b(?:await|return)\b[^;\n]*\b{kept[1]}\b', scene.masked[frame.last:]) or re.search(r'\bdone\b|(?<!Promise\.)\bresolve\b', scene.masked):
             return None
         if not waited:
             return "checks something behind a promise that nobody waits for", True
@@ -523,7 +618,7 @@ class Asked:
             return f"keeps its checks in {frame.name}, which nobody calls", True
         if re.search(rf'(?<![\w.]){name}\s*(?:\(|\.\s*(?:invoke|run|call|accept|get)\s*\()', rest) or self.waits():
             # A coroutine of Python that nobody waits for does nothing
-            called_ = re.search(rf'(?:^|[;{{}}\n])\s*{name}\s*\(\s*\)\s*;', rest)
+            called_ = re.search(rf'(?:^|[;{{}}\n])[ \t]*{name}\s*\(\s*\)\s*;', rest)
             if self.case.path.endswith(".py") and called_ and re.search(rf'\basync function {name}\b', scene.masked):
                 return f"keeps its checks in {frame.name}, which nobody waits for", True
             return None
@@ -556,7 +651,7 @@ class Asked:
             if type_ and not re.search(r'->|=>|\bfunc\b|\bFn\w*|Consumer|Runnable|Callback|Listener|Function|Callable|Supplier|Action', type_):
                 continue
             for match in re.finditer(rf'(?<![\w.]){re.escape(name)}\b(?!\s*:(?!:))', function.masked):
-                run = re.compile(r'\s*(?:\?\.|\.)?\s*(?:invoke|accept|run|call|apply|get)?\s*\(').match(function.masked, match.end())
+                run = re.compile(r'\s*+(?:\?\.|\.)?+\s*+(?:(?:invoke|accept|run|call|apply|get)\s*+)?\(').match(function.masked, match.end())
                 frames = [one for one in scene.frames(match.start()) if one.kind in ("call", "function", "kept", "loop")]
                 frames = frames if run else [one for one in frames if one.kind != "loop"]
                 before = function.masked[scene.statement(match.start()):match.start()]
@@ -584,7 +679,7 @@ class Asked:
             return Problem("test-empty", f"{self.case.name} {sure}", sometimes=True)
         if name := self.echoes.hidden(checks):
             return Problem("test-detached", f"{self.case.name} calls {name}() of the test file instead of the shipped function with this name")
-        if reason := too_early(self) or fails_before(self) or thrown_away(self):
+        if reason := self.no_rows() or forgotten(self) or too_early(self) or fails_before(self) or thrown_away(self):
             return Problem("test-empty", f"{self.case.name} {reason}", sometimes=True)
         for check in checks:
             if name := self.echoes.copied(check):
@@ -592,7 +687,7 @@ class Asked:
         helping = self.helping()
         reasons = []
         for check in checks:
-            reason = self.unheard(check) or (None if check.fails else self.pointless(check.question) or self.of_a_mock(check) or self.echo(check))
+            reason = self.unheard(check) or (None if check.fails else self.pointless(check.question) or self.of_a_mock(check) or self.cannot_throw(check) or self.echo(check))
             if reason is None:
                 return None
             reasons.append(reason)
@@ -612,6 +707,22 @@ class Asked:
         said = self.scene.masked[check.at:check.end]
         most = re.match(r'(?:co)?[vV]erify\s*\([^()]*\batMost\s*=\s*([1-9]\d*)', said) or re.match(r'[vV]erify\s*\(.*\batMost(?:Once\s*\(|\s*\(\s*[1-9])', said)
         return ("is content when nothing is called at all", not UPPER_BOUND.search(self.case.name)) if most and "atLeast" not in said else None
+
+    def cannot_throw(self, check):
+        """Return why Swift has nothing to catch in a check that nothing is thrown, or None."""
+        tree = check.tree
+        if not tree or called(tree) != "XCTAssertNoThrow" or not tree[2] or not (functions := self.functions(tree[2][0])):
+            return None
+        throwing = any(re.search(rf'\bfunc\s+{one.name}\b[^{{]*\bthrows\b', one.file) for one in functions)
+        return None if throwing else (f"checks that {called(tree[2][0])}() throws nothing, and it cannot throw", True)
+
+    def no_rows(self):
+        """Return why a test gets no row of input, or ""."""
+        if self.case.path.endswith(".py"):
+            lists = [tree[2][1] for line in decorators(self.case.head) if (tree := read(python_tests.mask_python(line), line, blocks=False)) and called(tree) == "parametrize" and len(tree[2]) > 1]
+        else:
+            lists = [body[1] for name in re.findall(r'@MethodSource\s*\(\s*"(\w+)"', self.case.head) if (body := self.echoes.one_line(name))]
+        return "gets no row of input, so nothing in it runs" if any(self.filled(one) is False for one in lists) else ""
 
     def echo(self, check):
         reason = self.echoes.same(check) or self.echoes.written_first(check)
@@ -646,7 +757,7 @@ class Asked:
                         return reason[0]
             if self.case.path.endswith(".py") and check.question and check.question[0] == "list" and len(check.question[1]) > 1:
                 return "asserts a pair, and a pair is always true"
-        if self.case.path.endswith(".py") and (match := re.search(r'(?:^|[;{}\n])\s*[\w.]+\.(assert_(?:called|not_called|any_call|has_calls|awaited)\w*)\s*;', scene.masked)):
+        if self.case.path.endswith(".py") and (match := re.search(r'(?:^|[;{}\n])[ \t]*[\w.]+\.(assert_(?:called|not_called|any_call|has_calls|awaited)\w*)\s*;', scene.masked)):
             return f"names {match[1]} without calling it"
         return ""
 

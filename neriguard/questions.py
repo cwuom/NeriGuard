@@ -21,7 +21,7 @@ GOES_ON = re.compile(r'\s*(?:\??\.(?!\.)|\?:|\?(?![.\w])|&&|\|\||[-+*/%](?![-+/*
 OPEN_END = re.compile(r'(?:[-+*/%=,.(\[&|?:<>]|->|=>|\b(?:as|is|in|to|until|and|or|not|return|await|try|new|zip))\s*$')
 BRACKET = re.compile(r'[(){}\[\];\n]')
 NAMES = r'(?:(?:\w+[ \t]*(?::[^=\n(){}]{1,200}?)?[ \t]*,[ \t]*)*\w+)'
-ASSIGNS = re.compile(rf'(?:^|(?<=[;{{}}(\n]))[ \t]*(?:(?:private|protected|internal|public|static|final|lateinit|readonly|override|@\w+(?:\([^()\n]*\))?|self\.|this\.)[ \t]*)*'
+ASSIGNS = re.compile(rf'(?:^|(?<=[;{{}}(\n]))[ \t]*+(?:(?:private|protected|internal|public|static|final|lateinit|readonly|override|@\w+(?:\([^()\n]*\))?|self\.|this\.)[ \t]*)*'
                      rf'(?P<word>(?:va[lr]|const|let(?:[ \t]+mut)?|var|if[ \t]+(?:let|var)|if(?=[ \t][^=\n{{;]*:=)|(?!return\b|throw\b|else\b|new\b|await\b)[A-Za-z][\w.]*(?:<[^=\n;(){{}}]*>)?(?:\[\])*(?=[ \t]+\w+[ \t]*=))[ \t]+)?'
                      rf'(?P<open>[(\[{{]?)[ \t]*(?P<names>{NAMES})[ \t]*[)\]}}]?[ \t]*(?::[^=\n;{{}}]{{1,200}}?)?[ \t]*(?::=|(?<![=!<>+\-*/%&|^])=(?![=>~]))[ \t\n]*', re.MULTILINE)
 CHANGED = r'(?:(?:\+\+|--)\s*{name}\b|\b{name}\s*(?:\+\+|--|[-+*/%|&^]=)|\b{name}\s*\??\.\s*(?:add|push|append|insert|put|remove|clear|offer|enqueue|incrementAndGet|getAndIncrement|addAndGet|set|store|fetch_add|Add|complete|resolve|send|trySend)\w*\s*[(]|\b{name}\s*(?:\[[^\]\n]*\]\s*|\.\s*(?:value|current)\s*)[-+]?=(?!=)|(?<![\w.]){name}\s*(?::)?=(?![=>]))'
@@ -384,6 +384,9 @@ def asks(tree):
     name = called(tree)
     owner = tree[1][1] if tree[1][0] == "dot" else None
     given = [one for one in tree[2] if not (one[0] == "named" and one[1] in ("message", "msg", "msgAndArgs"))]
+    if wide := next((one[2] for one in given if one[0] == "named" and one[1] in ("accuracy", "delta", "absoluteTolerance")), None):
+        plain = [one[2] if one[0] == "named" else one for one in given if not (one[0] == "named" and one[1] in ("accuracy", "delta", "absoluteTolerance", "places"))]
+        return ("both", "~", plain[0], plain[1], wide) if len(plain) > 1 else None
     given = [one[2] if one[0] == "named" else one for one in given]
     given = [("lambda", (), None) if one[0] == "lambda" else one for one in given]
     if name in ("Equal", "NotEqual", "True", "False", "Nil", "NotNil", "Less", "LessOrEqual", "Greater", "GreaterOrEqual", "EqualValues", "Exactly", "Same", "NotSame", "InDelta") and owner and owner[-1] in ("assert", "require", "is", "must"):
@@ -409,7 +412,7 @@ def asks(tree):
             elif given[2][0] not in (*MESSAGE, "number", "lambda"):
                 return None
             elif given[2][0] == "number" and COMPARES[bare] == "==":
-                return "both", "~", given[0], given[1]
+                return "both", "~", given[0], given[1], given[2]
         return "both", COMPARES[bare], given[0], given[1]
     if bare in ("isinstance", "isnotinstance", "instanceof") and given:
         return "call", ("name", "isinstance"), tuple(given[:2])
@@ -436,7 +439,15 @@ def matched(tree):
             turned = not turned
         if given is None:
             continue
-        if name in MATCHERS and len(given) >= 1:
+        if name == "toBeCloseTo" and given:
+            digits = given[1] if len(given) > 1 else ("number", 2)
+            wide = digits[0] == "one" and digits[2][0] == "number" and isinstance(digits[2][1], int) and digits[2][1] < 300
+            found = "both", "~", subject, given[0], ("number", 10 ** digits[2][1] / 2 if wide else 0)
+        elif name == "toMatchObject" and given and given[0] == ("object", ()):
+            found = "both", "==", subject, ("call", ("dot", ("name", "expect"), "anything"), ())
+        elif name in ("toContain", "contains", "toMatch", "startsWith", "endsWith") and len(given) == 1:
+            found = "call", ("dot", subject, "matches" if name == "toMatch" else name), (given[0],)
+        elif name in MATCHERS and len(given) >= 1:
             found = "both", MATCHERS[name], subject, given[0][2] if given[0][0] == "named" else given[0]
         elif name in ("toBeNull", "toBeUndefined", "isNull", "isNotNull", "toBeDefined"):
             found = "both", "!=" if name in ("isNotNull", "toBeDefined") else "==", subject, NOTHING
