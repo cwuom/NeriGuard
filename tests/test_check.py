@@ -15,7 +15,7 @@ from neriguard.history import summary
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
-from . import fair_cases, kotlin_cases, language_cases, pair_cases, worthless_cases
+from . import fair_cases, kotlin_cases, language_cases, pair_cases, review_cases, worthless_cases
 from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
 from .repo import Repo
 
@@ -125,7 +125,7 @@ class FairTest(unittest.TestCase):
     """Judges changes of tests that lose nothing, and those that only look like them."""
 
     def test_every_case_is_judged_as_expected(self):
-        cases_ = fair_cases.CASES
+        cases_ = {**fair_cases.CASES, **review_cases.CASES}
         repo = Repo(fair_cases.BASE, {}, {name: ({**fair_cases.BASE, **case[1]}, {**fair_cases.BASE, **case[2]}) for name, case in cases_.items()})
         self.addCleanup(repo.directory.cleanup)
         with ThreadPoolExecutor(8) as pool:

@@ -4,6 +4,7 @@ import ast
 from collections import Counter, defaultdict
 from math import prod
 import re
+import textwrap
 
 from .case import SOMETIMES, Case, reached, through_helpers
 
@@ -541,6 +542,47 @@ def python_cases(path, text, collected=False):
                           + sum(key in skipping or any(other in skipping for other in reached(calls[key], calls)) for key in setup), scope=".".join(place[:-1]),
                           rows=rows, rows_off=rows_off, table=unknown, asks=frozenset(asked - {"self"} - given(around)), head=head, body=body, signs=signs[place], file=file, helpers=frozenset(".".join(other) for other in helpers)))
     return found
+
+
+SOURCE_OF = ("getsource", "getsourcelines", "findsource")
+
+
+def source_asked(head, body, declared):
+    """Return the names and texts that lead to what a test asks the source of, as in inspect.getsource(total); nothing when it runs that source.
+
+    head is the text in front of the test, and declared holds the texts of the declarations that it uses."""
+    try:
+        trees = [ast.parse(textwrap.dedent(one)) for one in (body, *declared)]
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return set()
+
+    def said(node):
+        return {part.id if isinstance(part, ast.Name) else part.value for part in ast.walk(node) if isinstance(part, ast.Name) or isinstance(part, ast.Constant) and isinstance(part.value, str)}
+
+    nodes = [node for tree in trees for node in ast.walk(tree)]
+    calls = [node for node in nodes if isinstance(node, ast.Call)]
+    if any(name_of(node.func) in ("exec", "eval", "compile") for node in calls):
+        return set()
+    # {name: what it was made from}
+    made = defaultdict(set)
+    for node in nodes:
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr, ast.For, ast.AsyncFor, ast.comprehension)):
+            value = node.iter if hasattr(node, "iter") else node.value
+            for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
+                for one in said(target) if value is not None else ():
+                    made[one] |= said(value)
+        elif isinstance(node, FUNCTION):
+            for argument in arguments_of(node):
+                made[argument].update(*(said(call) for call in calls if name_of(call.func) == node.name))
+    found, waiting = set(), [one for node in calls if name_of(node.func) in SOURCE_OF for argument in node.args[:1] for one in said(argument)]
+    while waiting:
+        one = waiting.pop()
+        if one not in found:
+            found.add(one)
+            waiting += made.get(one, ())
+    # A table in front of the test fills in its arguments
+    inside = set(re.findall(r'\w+', head))
+    return found | inside if found & inside else found
 
 
 PYTHON_TEXT = re.compile(r'(?P<before>\b[rRbBuUfFtT]{1,2})?(?P<quote>"""|\'\'\'|"|\')|#[^\n]*')

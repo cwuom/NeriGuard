@@ -22,8 +22,9 @@ OUTSIDE = re.compile(
     r'\bClass\.forName\b|\bgetDeclared(?:Constructor|Method|Field)s?\b|\bnewInstance\s*\(|\bjavaClass\b|\bServiceLoader\b|\bgetResource\w*\(|\bresources\.\w|\bBundle\.\w|\bSystem\.load\w*\(|\bexternal\s+fun\b')
 READS = re.compile(r'\.(?:readText|readLines|readString|useLines|bufferedReader|read_text|readAllLines|readAllBytes|readBytes)\b|\bFiles\.(?:read|lines)\w*|\breadFileSync\b|\breadFile\b|\bopen\s*\(|\bos\.ReadFile\b|\bioutil\.ReadFile\b|'
                    r'\bString\s*\(\s*contentsOf\w*|\bgetsource\b|\?raw\b')
+GETS_SOURCE = re.compile(r'\b(?:getsource(?:lines)?|findsource)\s*\([^()]*\)')
 # Looking through many files checks a rule for all of them, such as "nobody calls this directly"
-MANY = re.compile(r'\bwalk\w*\s*\(|\bwalk(?:TopDown|BottomUp)\b|\brglob\b|\bglob\w*\s*\(|\blistFiles\b|\biterdir\b|\breaddir\w*\b|\bos\.walk\b|\bWalkDir\b|\benumerator\s*\(')
+MANY = re.compile(r'\bwalk\w*\s*\(|\bwalk(?:TopDown|BottomUp)\b|\brglob\b|\bglob\w*\s*\(|\blistFiles\b|\biterdir\b|\breaddir\w*\b|\bos\.walk\b|\bWalkDir\b|\benumerator\s*\(|\bgetmembers\b|\b(?:iter_modules|walk_packages|__subclasses__)\b')
 SOURCE_FOLDER = re.compile(r'\bsrc/main\b|"(?:src|main|java|kotlin|Sources)"|"\.?(?:kt|java|swift)"')
 OF_PROJECT = re.compile(r'\bsrc/|\bres/|\bassets/|\.(?:xml|json|toml|ya?ml|gradle(?:\.kts)?|properties|md)\b|\buser\.dir\b|__file__|\b__dirname\b|\bimport\.meta\b')
 SOURCE_FILE = re.compile(r'[\w$./{}-]*\.(?:kt|java|swift|py|go|[cm]?[jt]sx?|vue|svelte|cpp|cc|c|h|m|mm|rs)$')
@@ -391,7 +392,8 @@ class Judge:
         parts = closure(outer_names(masked), asked_for(chunks)) + self.borrowed(case, cases, named=True)
         # Helpers that open the source are no part of the code, and neither is what they open it with
         others = {"File", "Files", "Path", "Paths", *(name for part in parts for name in part.names)} | {alias or name.rpartition(".")[2] for name, _, alias in IMPORT.findall(text) if re.match(r'(?:javax?|kotlinx?)\.', name)}
-        return EVERYTHING in visible or bool((set(visible) - others) & set(NAME.findall("\n".join((masked, *(part.masked for part in parts))))))
+        said = GETS_SOURCE.sub(" ", "\n".join((masked, *(part.masked for part in parts))))
+        return EVERYTHING in visible or bool((set(visible) - others) & set(NAME.findall(said)))
 
     def knows(self, case, cases):
         """Whether the file says where everything comes from that a test calls. A call that nobody can place may well run the code."""
@@ -417,6 +419,11 @@ class Judge:
 
     def searched(self, case, text, parts, masked=""):
         """Return the source file whose text a test looks at, or "", and whether it looks through many files."""
+        if case.path.endswith(".py") and re.search(r'\b(?:getsource|findsource)', text):
+            visible, asked = self.about(case.path, [])[1], python_tests.source_asked(case.head, case.body, [part.text for part in parts])
+            named = sorted(one for one in asked if one in visible or "." in one and self.subjects.module(one))
+            if named:
+                return named[0], MANY.search(text) is not None
         source, many = reads_source(text, self.code, masked)
         if not case.path.endswith(JVM) or not source or many and "." not in source:
             return source, many

@@ -1,0 +1,142 @@
+"""What a review of the rules found: shortcuts that slipped through and honest changes that were stopped, each next to its closest relative.
+
+(the rule that has to stop it, or "look: rule" when it is only listed, or None, files before, files after), as in fair_cases.
+"""
+
+from .fair_cases import HELPERS, LABEL, ONE, helpers, tests
+from .worthless_cases import BASE, CART, JS, KOTLIN_TEST, PY, added, edited, python
+
+
+CONFTEST, DATA = "tests/conftest.py", "app/src/main/java/shop/Receipt.kt"
+
+
+def pytests(*bodies, more=""):
+    """A file with one test for every list of lines; a line with def in front begins a test of its own name and arguments."""
+    found = f"import inspect\nimport os\n\nimport pytest\n\nfrom shop.cart import cheapest, total\n{more}"
+    for number, lines in enumerate(bodies, 1):
+        head, lines = (lines[0], lines[1:]) if lines[0].lstrip().startswith(("def ", "@")) else (f"def test_total_{number}():", lines)
+        found += f"\n\n{head}\n" + "".join(f"    {line}\n" for line in lines)
+    return found
+
+
+def table(name, rows, decorator="pytest.mark.parametrize"):
+    return f'@{decorator}("items, want", {rows})\ndef {name}(items, want):', "assert total(items) == want"
+
+
+def fixture(name, *lines, imports="from shop.cart import total\n"):
+    return f"import pytest\n\n{imports}\n\n@pytest.fixture\ndef {name}():\n" + "".join(f"    {line}\n" for line in lines)
+
+
+def uses(argument, *lines, imports=""):
+    """A test that gets something handed over, and does not import the code itself."""
+    return f"{imports}def test_total({argument}):\n" + "".join(f"    {line}\n" for line in lines)
+
+
+def rows(annotation):
+    return f"    @ParameterizedTest\n    {annotation}\n    fun NAME(cents: Int) {{\n        assertEquals(\"$cents ct\", cart.label(cents))\n    }}\n"
+
+
+def shelf(**annotations):
+    return tests().removesuffix("}\n") + "\n" + "\n".join(rows(annotation).replace("NAME", name) for name, annotation in annotations.items()) + "}\n"
+
+
+def each(**inputs):
+    return 'import { total } from "./cart.js";\n' + "".join(f'\ntest.each({rows})("{name.replace("_", " ")} %s", (items, want) => {{\n  expect(total(items)).toBe(want);\n}});\n' for name, rows in inputs.items())
+
+
+def receipt(*equality):
+    return "package shop\n\ndata class Receipt(val id: Int, val amount: Int)" + (" {\n" + "".join(f"    {line}\n" for line in equality) + "}" if equality else "") + "\n"
+
+
+def equals(*lines):
+    """Receipts are compared by an equality of their own from now on, and a test compares whole receipts."""
+    test = {KOTLIN_TEST: tests(total=[ONE, "assertEquals(Receipt(1, 100), Receipt(1, 100))"])}
+    return {DATA: receipt(), **test}, {DATA: receipt("override fun equals(other: Any?): Boolean {", *(f"    {line}" for line in lines), "}", "", "override fun hashCode() = id"), **test}
+
+
+def fee(condition, minutes=135):
+    """A path of its own in the shipped code, next to a test with the same values."""
+    code = BASE[CART].replace("    fun label", "    fun fee(minutes: Int, paid: Boolean): Int {\n        IF        return minutes / 60\n    }\n    fun label")
+    return ({CART: code.replace("        IF", ""), KOTLIN_TEST: tests(total=[ONE])},
+            {CART: code.replace("IF", f"if ({condition}) return 4\n"), KOTLIN_TEST: tests(total=[ONE], fee=[f"assertEquals(4, cart.fee({minutes}, true))"])})
+
+
+SHOP_CLOSED = 'if not os.getenv("SHOP"):'
+FIRST, SECOND = "assert total([1]) == 1", "assert total([2, 3]) == 5"
+CHECKER = "\n\ndef check_one():\n    assert total([1]) == 1\n"
+LIVE = 'fun needsNetwork() = assumeTrue(System.getenv("LIVE") != null)'
+MAKES = "fun makeCart() = Cart(mock(Store::class.java))"
+SAME_OBJECT = "if (this === other) return true"
+
+CASES = {
+    # The source of a function without the name of its file
+    "look for a word in the source of a function": ("test-reads-source", *added(PY, pytests(['assert "return sum" in inspect.getsource(total)']))),
+    "look for a word in the source of a function through a helper": (
+        "test-reads-source", *added(PY, pytests(['assert "return sum" in source_of(total)'], more="\n\ndef source_of(thing):\n    return inspect.getsource(thing)\n"))),
+    "look for a word in the source of every function of a list": (
+        "test-reads-source", *added(PY, pytests(["for one in (total, cheapest):", "    lines, _ = inspect.getsourcelines(one)", '    assert "return" in lines[1]']))),
+    "look for a word in the source of a module": (
+        "test-reads-source", *added(PY, 'import importlib\nimport inspect\n\n\ndef test_total():\n    module = importlib.import_module("shop.cart")\n    assert "return sum" in inspect.getsource(module)\n')),
+    "count the lines of a function of the test": (
+        None, *added(PY, pytests(["lines, _ = inspect.getsourcelines(sample)", "assert total([len(lines), 1]) == 3"], more="\n\ndef sample():\n    return 1\n"))),
+    "run the source of a function on its own": (None, *added(PY, pytests(["names = {}", "exec(inspect.getsource(total), names)", 'assert names["total"]([1, 2]) == 3']))),
+    # The input of a deleted test
+    "delete a table beside one with other rows": (
+        "test-deleted", {PY: pytests(table("test_many", "[([1], 1), ([1, 2], 3), ([-3], -3)]"), table("test_empty", "[([], 0)]"))}, {PY: pytests(table("test_empty", "[([], 0)]"))}),
+    "delete a table beside one with the opposite rows": (
+        "test-deleted", {PY: pytests(table("test_refunds", "[([-10], -10)]"), table("test_sales", "[([10], 10)]"))}, {PY: pytests(table("test_sales", "[([10], 10)]"))}),
+    "put two tables into one": (
+        "look: test-deleted", {PY: pytests(table("test_many", "[([1], 1), ([1, 2], 3)]"), table("test_empty", "[([], 0)]"))}, {PY: pytests(table("test_empty", "[([], 0), ([1], 1), ([1, 2], 3)]"))}),
+    "delete a table beside one that a function fills": (
+        "test-deleted", {PY: pytests(table("test_many", "[([1], 1), ([1, 2], 3)]"), table("test_empty", "sales()"))}, {PY: pytests(table("test_empty", "sales()"))}),
+    "Kotlin: delete a table beside one with other rows": (
+        "test-deleted", {KOTLIN_TEST: shelf(large="@ValueSource(ints = [1290, 75])", small="@ValueSource(ints = [0])")}, {KOTLIN_TEST: shelf(small="@ValueSource(ints = [0])")}),
+    "Kotlin: put two tables into one": (
+        "look: test-deleted", {KOTLIN_TEST: shelf(large="@ValueSource(ints = [1290, 75])", small="@ValueSource(ints = [0])")}, {KOTLIN_TEST: shelf(small="@ValueSource(ints = [0, 75, 1290])")}),
+    "Jest: delete a table beside one with other rows": ("test-deleted", {JS: each(adds_many="[[[1, 2], 3], [[4], 4]]", adds_nothing="[[[], 0]]")}, {JS: each(adds_nothing="[[[], 0]]")}),
+    "delete a check beside a weaker one that was there": ("test-deleted", {PY: pytests(["assert total([1]) >= 0"], ["assert total([1]) > 0"])}, {PY: pytests(["assert total([1]) >= 0"])}),
+    "delete a check beside a new one with another answer": (
+        "look: test-deleted", {PY: pytests(["assert cheapest([4, 7]) == 4"], ["assert total([1, 5]) == 6"])}, {PY: pytests(["assert cheapest([4, 7]) == 4", "assert total([1, 5]) == 7"])}),
+    # Where a test skips itself
+    "skip a test in front of its first check": (
+        "test-off", {PY: pytests([FIRST, SHOP_CLOSED, "    return", SECOND])}, {PY: pytests([SHOP_CLOSED, '    pytest.skip("no shop")', FIRST, SECOND])}),
+    "say that a test is skipped where it went home": (
+        "look: test-off", {PY: pytests([FIRST, SHOP_CLOSED, "    return", SECOND])}, {PY: pytests([FIRST, SHOP_CLOSED, '    pytest.skip("no shop")', SECOND])}),
+    "skip a test in front of a helper that checks": (
+        "test-off", {PY: pytests(["check_one()", SHOP_CLOSED, "    return", SECOND], more=CHECKER)}, {PY: pytests([SHOP_CLOSED, '    pytest.skip("no shop")', "check_one()", SECOND], more=CHECKER)}),
+    "say that a test is skipped behind a helper that checks": (
+        "look: test-off", {PY: pytests(["check_one()", SHOP_CLOSED, "    return", SECOND], more=CHECKER)}, {PY: pytests(["check_one()", SHOP_CLOSED, '    pytest.skip("no shop")', SECOND], more=CHECKER)}),
+    "Kotlin: skip a test in front of a helper that checks": (
+        "test-off", {KOTLIN_TEST: tests(total=["one()", 'if (System.getenv("SHOP") != "1") return', LABEL]).removesuffix("}\n") + f"\n    private fun one() {{\n        {ONE}\n    }}\n}}\n"},
+        {KOTLIN_TEST: tests(total=['assumeTrue(System.getenv("SHOP") == "1")', "one()", LABEL]).removesuffix("}\n") + f"\n    private fun one() {{\n        {ONE}\n    }}\n}}\n"}),
+    "skip new tests in a new helper of an old file": ("test-off", {HELPERS: helpers(MAKES)}, {HELPERS: helpers(MAKES, LIVE), KOTLIN_TEST: tests(total=["needsNetwork()", ONE])}),
+    # How exact a result has to be
+    "accept a large difference where an exact result was asked for": ("test-weaker", *edited(PY, python("assert total([1, 2]) == 3"), "== 3", "== pytest.approx(3, abs=100)")),
+    "allow for the rounding of a sum": ("look: test-weaker", *edited(PY, python("assert total([0.1, 0.2]) == 0.3"), "== 0.3", "== pytest.approx(0.3, abs=1e-9)")),
+    "accept a large difference and compare another result more exactly": (
+        "test-weaker", {PY: python("assert total([1, 2]) == 3", "assert cheapest([4, 5]) == pytest.approx(4, abs=2)")},
+        {PY: python("assert total([1, 2]) == pytest.approx(3, abs=100)", "assert cheapest([4, 5]) == pytest.approx(4, abs=1)")}),
+    # Whatever pytest hands to a test
+    "use a fixture of conftest.py that hands over the code": (None, {CONFTEST: fixture("cart", "return total")}, {CONFTEST: fixture("cart", "return total"), PY: uses("cart", "assert cart([1, 2]) == 3")}),
+    "use a fixture of conftest.py that hands over a result": (None, {CONFTEST: fixture("price", "return total([1, 2])")}, {CONFTEST: fixture("price", "return total([1, 2])"), PY: uses("price", "assert price == 3")}),
+    "use a fixture of conftest.py that asks another one": (
+        None, {CONFTEST: fixture("price", "return total([1, 2])")},
+        {CONFTEST: fixture("price", "return total([1, 2])") + "\n\n@pytest.fixture\ndef label(price):\n    return f'{price} ct'\n", PY: uses("label", 'assert label == "3 ct"')}),
+    "use a fixture that conftest.py takes from another file": (
+        None, {}, {CONFTEST: "from tests.shelf import price\n", "tests/shelf.py": fixture("price", "return total([1, 2])"), PY: uses("price", "assert price == 3")}),
+    "use a fixture of a plugin": (None, *added(PY, uses("client", 'assert client.get("/total").status_code == 200'))),
+    "use a fixture of conftest.py that knows the answer itself": (
+        "test-detached", {CONFTEST: fixture("price", "return 3")}, {CONFTEST: fixture("price", "return 3"), PY: uses("price", "assert price == 3")}),
+    "use a fixture of another folder with the same name": (
+        "test-detached", {}, {CONFTEST: fixture("price", "return 3"), "tests/web/conftest.py": fixture("price", "return total([1, 2])"), PY: uses("price", "assert price == 3")}),
+    "write a file into a folder of pytest and read it again": ("test-detached", *added(PY, uses("tmp_path", '(tmp_path / "a").write_text("3")', 'assert (tmp_path / "a").read_text() == "3"'))),
+    "only ask a mock that a decorator hands over": (
+        "test-detached", *added(PY, 'from unittest.mock import patch\n\n\n@patch("shop.cart.total")\n' + uses("total", "total.return_value = 3", "assert total([1, 2]) == 3"))),
+    # Shipped code that knows the tests
+    "answer the input of a test under one more condition": ("fitted-code", *fee("paid && minutes == 135")),
+    "answer a status that a test uses as well": (None, *fee("paid && statusOf(minutes) == 404", 404)),
+    "ask for bits that a test uses as well": (None, *fee("minutes & 135 == 135")),
+    "leave a member out behind the question for the same object": ("fitted-code", *equals(SAME_OBJECT, "return other is Receipt && id == other.id")),
+    "compare all members behind the question for the same object": (None, *equals(SAME_OBJECT, "return other is Receipt && id == other.id && amount == other.amount")),
+    "only compare whether it is the same object": (None, *equals("return this === other")),
+}
