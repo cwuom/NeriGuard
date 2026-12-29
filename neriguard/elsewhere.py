@@ -33,10 +33,11 @@ def conditions_of(part):
     return [match[2] for match in map(CONDITION.match, part.lines.values()) if match]
 
 
-def commands_that_fail(text, workflow, usual):
+def commands_that_fail(text, workflow, usual, anywhere=False):
     """Yield (command, whether it runs for every pull request) for the commands whose failure fails a pull request.
 
     A condition that nobody can answer from here only counts when it is one of the usual ones, which were there before the change.
+    With anywhere, commands in another folder count too.
     """
     parts = plain_parts(text)
 
@@ -60,11 +61,14 @@ def commands_that_fail(text, workflow, usual):
             waiting += more
         return {alone[one] for one in found}
 
-    elsewhere = {part.job for part in parts if not part.step and OTHER_FOLDER.search(part.raw)}
+    def moved(part):
+        # Commands in another folder belong to another project
+        return not anywhere and OTHER_FOLDER.search(part.raw)
+
+    elsewhere = {part.job for part in parts if not part.step and moved(part)}
     for part in parts:
         answers = {*started(part.job), steady(part) if part.step else True}
-        # Commands in another folder belong to another project
-        for line in commands(part.raw) if False not in answers and not elsewhere & {"", part.job} and not OTHER_FOLDER.search(part.raw) else ():
+        for line in commands(part.raw) if False not in answers and not elsewhere & {"", part.job} and not moved(part) else ():
             # What stands behind || only runs, or only counts, in some cases
             if not MENTIONS.match(line) and "||" not in line and not ONLY_ASKS.search(line) and (not PIPED.search(line) or FAILS_IN_A_PIPE.search(part.raw)):
                 for command in re.split(r'&&|;', PRINTED.sub("", line)):
@@ -74,8 +78,8 @@ def commands_that_fail(text, workflow, usual):
 class Elsewhere:
     """What the head of a change still runs; build holds the [(old path, new path)] of its build files."""
 
-    def __init__(self, repository, build=()):
-        self.repository, self.build = repository, build
+    def __init__(self, repository, build=(), anywhere=False):
+        self.repository, self.build, self.anywhere = repository, build, anywhere
 
     def tasks(self, commit):
         """Return the Gradle tasks of a commit; reading them takes a while, and most changes never need them."""
@@ -99,7 +103,7 @@ class Elsewhere:
             while waiting:
                 one = path, sure = waiting.pop()
                 seen.add(one)
-                for command, always in commands_that_fail(workflows[path], text, self.usual):
+                for command, always in commands_that_fail(workflows[path], text, self.usual, self.anywhere):
                     found.append((command, started, always and sure))
                     for name in USES.findall(command):
                         waiting += [(file, always and sure) for file in (name, f"{name.rstrip('/')}/action.yml", f"{name.rstrip('/')}/action.yaml")

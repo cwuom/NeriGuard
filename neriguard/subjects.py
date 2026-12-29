@@ -27,6 +27,7 @@ GO = re.compile(r'^(?:func\s+(?:\([^)]*\)\s*)?|type\s+|var\s+|const\s+)(\w+)|^\t
 WANTED = r'^.{0,3}[[:space:]]*package[[:space:]]|(class|interface|object|typealias|enum|record)[[:space:]]+[A-Za-z_]|^(fun|val|var)[[:space:]]|^[^[:space:]/*].*[[:space:]](fun|val|var)[[:space:]]'
 WANTED_SWIFT = r'(class|struct|enum|actor|protocol|typealias|func)[[:space:]]+[A-Za-z_]'
 WANTED_GO = r'^(func|type|var|const)[[:space:]]|^	[A-Za-z_]+[[:space:]]+(=|struct|interface)'
+WRITTEN_OUT = re.compile(r'(?<![\w.])((?:[a-z_]\w*+\.)+[a-z_]\w*+)\.([A-Z]\w*+)')
 IMPORT = re.compile(r'^[ \t]*import\s+(?:static\s+)?([\w.`]+?)(\.\*)?(?:\s+as\s+(\w+))?[ \t\r]*+;?[ \t\r]*+$', re.MULTILINE)
 SCRIPT_IMPORT = re.compile(r'\bimport\s+(?:type\s+)?([^;"\']*?)\s*from\s*["\']([^"\']+)["\']|\bimport\s*["\']([^"\']+)["\']|'
                            r'(?:\b(?:const|let|var)\s+([^=;]+?)\s*=\s*(?:await\s+)?)?\b(?:require|import)\s*\(\s*["\']([^"\']+)["\']\s*\)')
@@ -241,6 +242,10 @@ class Subjects:
                 found.update(self.homes.get(name, {}))
             elif home and not alias:
                 found[last] = home
+        # Written out in the code, a name needs no import
+        for owner, name in WRITTEN_OUT.findall(text):
+            if home := self.homes.get(owner, {}).get(name):
+                found[name] = home
         return found
 
     def visible_jvm(self, text):

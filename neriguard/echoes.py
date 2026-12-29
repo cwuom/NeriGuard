@@ -75,8 +75,8 @@ class Echoes:
             places = {one[0]: place for place, one in enumerate(declared[0].takes)}
             if all(one[0] != "named" or one[1] in places for one in given):
                 given = [one[2] if one[0] == "named" else one for _, one in sorted(((places[one[1]] if one[0] == "named" else place, one) for place, one in enumerate(given)), key=lambda one: one[0])]
-        if declared and declared[0].kind == "function" and not any(one.owner for one in declared) and not self.ending.endswith(".kt"):
-            # orders.row(x) of a module is row(x)
+        if declared and declared[0].kind == "function" and not any(one.owner for one in declared) and not self.ending.endswith(".kt") and owner and owner[0] == "name" and self.scene.value(owner[1]) is None:
+            # orders.row(x) of a module is row(x), and lines.map(x).collect() is no collect()
             owner = None
         if owner is None:
             return "call", ("name", name), tuple(given)
