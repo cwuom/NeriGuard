@@ -28,6 +28,9 @@ PYTHON_FRAME = re.compile(r'^(\S[^:\n]*\.py):(\d+): ', re.MULTILINE)
 SCRIPT_FRAME = re.compile(r'\bat (?:.*?\()?(?:file://)?((?!node:)[^()\s:]+\.[cm]?[jt]sx?):\d+')
 # Compiled languages name the file they could not compile
 COMPILE_ERROR = re.compile(r'^(?:vet: )?(?:\./)?((?:[\w.@+-]+/)*[\w.@+-]+_test\.go|(?:[\w.@+-]+/)*[\w.@+-]+\.go):\d+:\d+: ', re.MULTILINE)
+# src/Cart.java:12: error: ..., [ERROR] /a/Cart.java:[12,34] ... and e: file:///a/Cart.kt:12:34 ...: javac says it in the language of the machine, Maven and Gradle only put a mark in front
+JVM_ERROR = re.compile(r'^(?P<mark>\[ERROR\]\s+|e:\s+)?(?:file://)?(?P<file>/?(?:[A-Za-z]:)?[^:\n\[\]()"\']+\.(?:kt|java))(?::(?P<line>\d+)(?::\d+)?:?|:?\s?[\[(](?P<row>\d+),\s?\d+[\])]:?)(?:\s+(?P<said>[^\n]*))?$', re.MULTILINE)
+SAYS_ERROR = re.compile(r'(?:error|错误|エラー|Fehler)\s*[:：]')
 RUST_ERROR = re.compile(r'^error(?:\[E\d+\])?:[^\n]*\n\s*--> ([^\n:]+\.rs):\d+:\d+', re.MULTILINE)
 # tests/test_cart.py:12: AssertionError, at shop.CartTest.total(CartTest.kt:12) and cart_test.go:12: got 3
 PLACE = re.compile(r'(?<![\w$@+.-])([\w$@+.-]+\.(?:kt|java|py|go|swift|rs|[cm]?[jt]sx?))(?::|", line )(\d+)')
@@ -182,6 +185,23 @@ class Tool:
         """Like choose(), but rather one test too many: whatever may use one of these helpers."""
         return self.choose(helpers)
 
+    def placed(self, name):
+        """Return the path that a compiler prints relative to the checkout where possible."""
+        # Windows prints /D:/...; without the first slash it is a path
+        place = Path(re.sub(r'^/(?=[A-Za-z]:)', "", name.replace("%20", " ")))
+        place = place if place.is_absolute() else self.root / self.settings.root / place
+        try:
+            place = place.resolve().relative_to(self.root.resolve())
+        except ValueError:
+            pass
+        return place.as_posix()
+
+    def uncompiled(self, output):
+        """Return (file, line, message) of whatever did not compile in Kotlin or Java."""
+        found = [(match["mark"], self.placed(match["file"]), int(match["line"] or match["row"]), (match["said"] or "").strip()) for match in JVM_ERROR.finditer(output)]
+        # A test of a compiler prints errors as well, about files that are not here
+        return [(path, line, said) for mark, path, line, said in found if (mark or SAYS_ERROR.match(said)) and (self.root / path).is_file()]
+
     def run(self, chosen, test_files):
         raise NotImplementedError
 
@@ -279,7 +299,8 @@ class Command(Tool):
         run = Run(command, code, seconds, str(log), read_results(written, other, file_of=file_of, unreadable=unreadable))
         prefix = "" if self.settings.root in (".", "") else self.settings.root.strip("/") + "/"
         output = re.sub(r'\x1b\[[\d;]*m', "", output)
-        run.broken = {prefix + name for name in COMPILE_ERROR.findall(output) + RUST_ERROR.findall(output)} if code else set()
+        run.errors = self.uncompiled(output) if code else []
+        run.broken = {prefix + name for name in COMPILE_ERROR.findall(output) + RUST_ERROR.findall(output)} | {path for path, _, _ in run.errors} if code else set()
         for path in written:
             if path not in old:
                 path.unlink(missing_ok=True)

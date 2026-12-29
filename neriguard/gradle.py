@@ -140,16 +140,10 @@ class Gradle(Tool):
         return {module: sorted(classes) for module, classes in selected.items() if classes}, [name for _, name in users[HELPER_LIMIT:]]
 
     def uncompiled(self, output):
-        """Return (file, line, message) of whatever did not compile; the file is relative to the checkout where possible."""
+        """Return (file, line, message) of whatever did not compile, as Gradle prints it."""
         broken = []
         for name, line, message in COMPILE_ERROR.findall(output) + JAVA_ERROR.findall(output):
-            # Windows prints /D:/...; without the first slash it is a path
-            absolute = Path(re.sub(r'^/(?=[A-Za-z]:)', "", name.replace("%20", " ")))
-            try:
-                place = absolute.resolve().relative_to(self.root.resolve())
-            except ValueError:
-                place = absolute
-            broken.append((place.as_posix(), int(line), message.strip()))
+            broken.append((self.placed(name), int(line), message.strip()))
         return broken
 
     def start(self, command, folder, log):

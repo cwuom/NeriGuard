@@ -1143,6 +1143,33 @@ sys.exit(100 * ("<failure" in said))
         settings = f'[[verify.runner]]\nkind = "command"\nname = "nextest"\ntests = ["**/tests/*.rs", "**/tests.rs"]\ncommand = [{json.dumps(sys.executable)}, "cargo.py"]\nreport = "out/junit.xml"\n'
         return self.judge(title, {"neriguard.toml": settings, "cargo.py": tool, ".gitignore": "out/\n", "Cargo.toml": "[package]\nname = \"shop\"\n", **before}, after)
 
+    def test_a_compile_error_of_java_is_known_however_it_is_printed(self):
+        """A new test that calls a new function does not compile on the old code. The tests beside it still run."""
+        old, new = "class Cart {\n    int total() { return 1; }\n}\n", "class Cart {\n    int total() { return 2; }\n    int items() { return 3; }\n}\n"
+        test = "import org.junit.Test;\npublic class %s {\n    @Test public void adds() { assertEquals(%s); }\n}\n"
+        for name, line, language in (("javac", "{file}:4: error: cannot find symbol", "java"), ("javac in Chinese", "{file}:4: \u9519\u8bef: \u627e\u4e0d\u5230\u7b26\u53f7", "java"),
+                                     ("Maven", "[ERROR] {root}/{file}:[4,9] cannot find symbol", "java"), ("Maven with Kotlin", "[ERROR] {root}/{file}: (4, 9) Unresolved reference: items", "kt"),
+                                     ("newer Maven with Kotlin", "[ERROR] file://{root}/{file}:4:9 Unresolved reference 'items'.", "kt"), ("kotlinc", "{file}:4:9: error: unresolved reference: items", "kt")):
+            with self.subTest(name):
+                self.setUp()
+                tool = f"""import pathlib, sys
+code, files = pathlib.Path("src/main/Cart.java").read_text(), sys.argv[1:]
+for file in files:
+    if "items()" in pathlib.Path(file).read_text() and "items()" not in code:
+        print({line!r}.format(root=pathlib.Path.cwd().as_posix(), file=file))
+        print("src/main/Cart.java:1: warning: [serial] something else")
+        sys.exit(1)
+said = "".join(f'<testcase classname="{{pathlib.Path(file).stem}}" name="adds">{{"" if "return 2" in code else "<failure/>"}}</testcase>' for file in files)
+pathlib.Path("out").mkdir(exist_ok=True)
+pathlib.Path("out/junit.xml").write_text(f"<testsuite>{{said}}</testsuite>")
+sys.exit("<failure" in said)
+"""
+                settings = f'[[verify.runner]]\nkind = "command"\nname = "mvn"\ncommand = [{json.dumps(sys.executable)}, "mvn.py", "{{files}}"]\nreport = "out/junit.xml"\n'
+                more, total = f"src/test/ItemsTest.{language}", "src/test/TotalTest.java"
+                self.assertEqual((0, ["covered", "unprovable"]), self.judge("fix: price", {"neriguard.toml": settings, "mvn.py": tool, ".gitignore": "out/\n", "src/main/Cart.java": old}, {
+                    "src/main/Cart.java": new, total: test % ("TotalTest", "2, new Cart().total()"), more: (test % ("ItemsTest", "3, new Cart().items()")).replace("public void adds()", "public void adds()" if language == "java" else "fun adds()")}))
+                self.assertEqual([[more], []], [run["not_compiling"] for run in self.document["runs"][:2]])
+
     def test_tests_in_rust(self):
         old, new = "pub fn price() -> u32 {\n    1\n}\n\n#[cfg(test)]\nmod tests;\n", "pub fn price() -> u32 {\n    2\n}\n\n#[cfg(test)]\nmod tests;\n"
         test = "#[test]\nfn costs() {\n    assert_eq!(super::price(), 2);\n}\n"
