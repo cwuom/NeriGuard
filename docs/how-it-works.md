@@ -210,7 +210,7 @@ Some details decide whether the answer can be trusted:
 - **Only calls from tests get a wrong answer.** When shipped code calls the same function, it gets the right one. Two mistakes can undo each other, and then a good test would look like a useless one.
 - **The same question gets the same wrong answer, another question gets another one.** `assertEquals(total(cart), total(cart))` still passes, as it does when the code is broken. `assertEquals(total(cart), total(sameCartInAnotherOrder))` compares two questions, and fails. In the second run all answers of a function are the same, so that a test which wants two of them to differ notices that.
 - **A wrong answer contains what went in.** A test that a password does not appear in a text would be content with any other text.
-- **An object without another value stays as it is.** Its own functions answer wrongly as well. When the test reads a value of such an object instead, nothing can be concluded.
+- **An object without another value stays as it is.** Its own functions answer wrongly as well. When the test reads a value of such an object instead, nothing can be concluded. The same when the right answer is all there is, such as `null` from a function that otherwise gives back a lambda, which nobody can make up: then the test has seen no wrong answer.
 
 A test is only listed (`indifferent-listed`) when it may be right all the same:
 
