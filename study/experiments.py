@@ -1,6 +1,6 @@
 """Run the sampled pull requests against their other version, one after another, in a clone that this script may change.
 
-    python3 study/experiments.py /path/to/clone reports/ [--shard 1/8] [--only 1031,1209]
+    python3 study/experiments.py /path/to/clone reports/ [--shard 1/8] [--kinds fixes,deletions] [--only 1031,1209]
 
 Every experiment starts from a clean checkout. What the build tool keeps outside of it (downloads and its build cache) stays,
 so only the first one of a shard pays the full price; the reports of the others say how long they took with a filled cache.
@@ -18,7 +18,7 @@ import subprocess
 import sys
 
 from common import HERE, pull_requests
-from sample import SIZES, sample
+from sample import sample
 
 
 DOWNLOAD_FAILED = "Failed to fetch maven artifact"
@@ -63,12 +63,13 @@ def main():
     parser.add_argument("root", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--shard", default="1/1")
+    parser.add_argument("--kinds", default="fixes,deletions")
     parser.add_argument("--only", default="")
     arguments = parser.parse_args()
     root, output = arguments.root.resolve(), arguments.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     wanted = {int(number) for number in arguments.only.split(",") if number.strip()}
-    drawn = {row["number"] for kind in SIZES for row in sample(kind)}
+    drawn = {row["number"] for kind in arguments.kinds.split(",") for row in sample(kind)}
     chosen = [row for row in pull_requests() if row["number"] in drawn and (not wanted or row["number"] in wanted)]
     part, parts = map(int, arguments.shard.split("/"))
     # Neighbours in time share the most of what is already compiled

@@ -610,3 +610,61 @@ merged	number	commit	code	jvm_tests	title
 2026-12-27T18:42:21Z	1230	cb66db6ec8ef29b9ab8363fc36b0e4563b999b18	0	0	perf(ios): stop sync, long song lists and the cover tap from making the app lag
 2026-12-27T18:42:30Z	1232	9fbf57b32ee52f476892ee1212135f37220d1dd9	0	0	fix(ios): fill the widgets without an App Group, add buttons to the lyric island
 2026-12-27T18:42:39Z	1233	6c6cf9514d6a3e830e0925024dc2860f00b4ab90	0	0	fix(ios): let the flowing player background be chosen again
+2026-12-27T19:58:59Z	1256	55b2f804caea17295322242d66d7103bf6b88b75	0	0	ci: draw the README version and download badges in Actions
+2026-12-27T22:43:55Z	1257	fcf74e425a39873a9a193ec9abbcfac418dbfb1a	1	1	fix(local): keep duets of downloaded albums together and in album order
+2026-12-27T23:20:14Z	1259	6051b3cc7ccf498e38351d4bdd01afdacd83c601	0	0	test(ui): stop dialog tests from failing when the keyboard or a window is slow
+2026-12-27T23:20:45Z	1234	cece52de6224553bdfee5de355b8712b065b9545	1	1	fix(lan): play the same moment on iPhone and Android
+2026-12-28T05:14:52Z	1270	ace5216f4f1bf157b56a2cf9f0ae3de5ea8957dd	0	0	test(ui): send Back and taps only when the target window is ready
+2026-12-28T05:16:15Z	1275	ca1ae88fe41c75d8fb1490a09f5f99feafaa4ed1	0	0	test(comment): wait for slow window copies in the comment sheet test
+2026-12-28T05:16:24Z	1276	fdcea01ea4f400968be0ce93bb0d2cd1086b19b1	0	0	test(player): bring the landscape player flow test back in line with the app
+2026-12-28T05:19:21Z	1236	7d8456a5fdb0c7ba4ce8a1af7029586163b3ffe3	0	0	ci(ios): build the iPhone app only for changes it is built from
+2026-12-28T05:23:45Z	1261	6af5b8febe07839dd130e28543a1893ebd58e7f9	1	1	feat: act on several selected songs at once
+2026-12-28T05:50:44Z	1247	4eba072171afee6493d2923d7cee0861a72e5f22	1	1	refactor(settings): keep one table of setting icons
+2026-12-28T05:51:09Z	1239	003a56f412545409ad5f0d272d0924bec7fdc31b	1	1	fix(startup): prevent a freeze at the first login check
+2026-12-28T05:51:25Z	1240	00d52d41563b3de0f0b5bf077fb8cd3884cacdf9	1	1	fix(download): never delete other apps' files when the download folder moves
+2026-12-28T05:51:42Z	1241	f37f16a475a6f66e45b678de47414334a90c9f6f	1	1	fix(sync): settle song orders and deletions when device clocks differ
+2026-12-28T05:52:01Z	1245	171e722d826057ec25021a38eccfdc913a10feed	1	1	fix(platform): tell refused lists from empty ones and keep requests off the main thread
+2026-12-28T05:53:19Z	1250	f8605fa86f24f6e3e3c8cf294dcb429a475ee44c	0	0	fix(ios): never touch another song's file, and resume playback only when it should
+2026-12-28T05:53:36Z	1260	5e2f9064155eb2bfac351fb46503cf9d02720506	0	0	build(quality): understand code compiled by Kotlin 2.5
+2026-12-28T05:53:59Z	1271	8d29bbc9e4fe89cf0886da4c2e69be2a54ec3e30	0	1	test: check the exact limits that no test noticed
+2026-12-28T05:56:15Z	1269	6a66d0dae91d72c02205cdd30cfb64e4a66f05f5	1	1	perf(library): keep one copy of the texts that many songs share
+2026-12-28T05:56:38Z	1278	30901979fdad31a128d310d6abe0f2fa915050af	1	1	fix(download): show the saved size while a finished download gets its details
+2026-12-28T06:03:30Z	1242	5af1d1950c7f89b0472eddb9987f2f8cc2cd58a9	1	1	perf(playback): stop walking the whole queue while a song plays
+2026-12-28T06:03:48Z	1248	916b359183ae7dcdb561cea4dd7ccd7de139fa58	1	1	fix(usb): keep USB playback on the chosen DAC at the right volume
+2026-12-28T06:04:05Z	1249	f844f3b336dae73d1dfb8fb507e638d5de82101a	1	1	fix(ui): big screens, split screen, output names and widgets
+2026-12-28T06:04:17Z	1263	ce35067242e02fd62587d2cd87ebfa219db5b961	1	1	refactor(playback): split starting a song into one class per stage
+2026-12-28T06:04:39Z	1265	ce6f6d19e674169c9eac2e94fad7d182610418ef	1	1	refactor(usb): move writing PCM out of the session controller
+2026-12-28T06:04:57Z	1266	0d30e7da3f004399aea0748816397967bdfffa17	1	1	perf(lyrics): stop drawing lyric lines that do not change
+2026-12-28T06:05:20Z	1267	3762d6461469373ad5b22ecd60d5dda10ef93a14	1	1	perf: save background work while downloading and when the widget cover changes
+2026-12-28T06:14:37Z	1279	bb67e9aec2b037bcb4f1d95b1c01c9db93fc5936	0	0	ci: keep the adb server log and who closed the emulator connection
+2026-12-28T07:21:48Z	1280	9e250a2b7a704a3c0545dbb3edc81bd9d7322efb	0	0	ci: use NeriGuard for the change guard and the behavior comparison
+2026-12-28T08:09:15Z	1282	637ce7bc598c6701727fa9a4c6bf159e5a4f991b	1	1	refactor(player): keep PlayerManager within its line limit
+2026-12-28T10:18:18Z	1264	26ae5663822f68ea4464fe079320050e89163434	0	1	test(playback): check each caller of the pending start position
+2026-12-28T10:18:34Z	1244	1878dabe4c99eec135afb2cd3c0af94ae6d7aecc	1	1	perf(ui): keep long local song lists smooth
+2026-12-28T11:20:29Z	1281	75631dcb47c0bab2bdff298ea5d234c005964831	1	1	fix(lan): report the end of a song as an end, not as an audio fault
+2026-12-28T11:20:51Z	1273	e4d46b0e381f2d3d5d586c548eb74771f7cd3e00	0	0	docs(research): add the document on test integrity and order the documents by value
+2026-12-28T11:21:02Z	1274	a718d5dd81d18887418e69b51bec3b703488fa75	1	1	fix(ui): move dialogs once and keep their buttons above the keyboard
+2026-12-28T11:30:39Z	1285	6f42a73c378757a5d67898d019a71fcb46d8b6fc	1	1	test(download): check the download module by running it
+2026-12-28T11:30:56Z	1243	8f5813ce9c323e92271f7c5ad9b3e8bfa26e471e	1	1	perf(local): scan huge folders correctly and read long playlists faster
+2026-12-28T11:31:14Z	1246	0485f39e1bc407953c0da5abc2025c0a417d2bc0	1	1	fix(history): keep YouTube labels and forget selected songs that are gone
+2026-12-28T11:32:41Z	1255	1cd5eae14b87e339e5aad6ba26d20a176773ea09	1	1	fix(player): stop laying out the whole window when the player opens or closes
+2026-12-28T11:38:30Z	1238	c05e7d666594cb272ddda7cb70df075dc2715092	0	0	ci(quality): score maintainability in six dimensions with a floor each
+2026-12-28T11:59:15Z	1237	3c0ee260f0ab2d1c2d2bc34e1c72d5b763edb1eb	0	1	ci: finish the Android checks sooner and never publish an older rolling build
+2026-12-28T12:48:04Z	1288	dd2fb7d95c7c1e0fc3d1a798c172a8048f73a17b	1	1	fix(mod): start a mod again right after its script process died
+2026-12-28T13:51:17Z	1272	c242982b9c864336984c5b12e7c7f157ed7771b6	1	1	test: fail when a background thread throws and JUnit does not notice
+2026-12-28T14:23:37Z	1286	f4e78a022537c155083a411cff04537988348fc1	0	1	test(download): remove the tests that only search the source
+2026-12-28T14:27:06Z	1298	f952dd8460a737a8f66dfb6a98543939a651dddb	1	1	fix(mod): let a skipped song give up its places even when the next one asks first
+2026-12-28T15:15:33Z	1268	97b5aa0cfafd504eed34cc758846f8fd73490b1a	1	1	refactor(download): write each repeated step once
+2026-12-28T16:27:26Z	1251	da5e527e69d07a911948d6194c7d404254e0c64a	1	1	build(deps): move every library to its newest version
+2026-12-28T19:16:18Z	1202	3868d320c900ea035da482aa92da553f170d2dcb	1	1	feat(ui): 支持向下滑动时自动收起底部播放卡片
+2026-12-28T19:16:48Z	1157	b0f7468899dd9acdf775fd467a18bd93b3c8f016	1	1	feat(playlist): 支持 B 站收藏夹与网易云歌单多源自动同步到本地歌单
+2026-12-28T19:17:05Z	1206	3cf170fa26fca6595c8ef872da4cec9fc7a42b61	1	1	fix(lan): 支持刷新附近房间，限制跨房间音源复用并补充输出诊断
+2026-12-28T19:17:16Z	1153	0a7d8ce67123f07c1989f485ac6f86a7ade0f52e	1	1	feat(lyrics): 支持导出逐字歌词为增强型 LRC / Export enhanced LRC
+2026-12-28T20:13:25Z	1258	ad0f05cc03c9fdb57112eb391d071438eb80e99c	1	1	fix(startup): stop showing the download database upgrade on every start
+2026-12-28T23:51:32Z	1296	f4ed2f00dafbdcfed08cd43e60f7211c56aeb6ea	1	1	fix(widget): use a basic player layout on Honor phones with Android 12 or older
+2026-12-28T23:52:55Z	1309	3dece3d5a8aff28ce7e2a2505b81394e9c2edccf	1	1	fix(playback): remove the route listener before the track is released
+2026-12-28T23:55:55Z	1283	b8e08b329efd842fe846de8015aef84bf300cfb8	1	1	fix(playback): keep the temporary notification from replacing the full one
+2026-12-29T00:02:42Z	1289	375938c80f3db60314ce0c3351d16604e132368a	0	0	perf(ios): do less work on song changes, tab switches and scrolling
+2026-12-29T00:02:59Z	1290	9ac0849cf8e08fe5402d0dff7098046a2203a4f4	0	0	perf(ios): split the player page into small views
+2026-12-29T00:03:13Z	1297	58a34a98bd631518c306891dcb2f25104ca85aa8	0	0	fix(ios): keep a pause paused, protect the saved queue and stop asking dead servers
+2026-12-29T00:03:25Z	1299	51a219ff8834157d295a4f6d85c36d3da2e881f7	0	0	fix(ios): keep accounts, hearts and sync as the user left them
