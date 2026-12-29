@@ -9,7 +9,7 @@ from neriguard.config import parse
 from neriguard.evidence import ALWAYS_SHIPPED
 from neriguard.jvm import jvm_cases
 from neriguard.slots import Source
-from neriguard.wrong import Answers, Target, header_of, refusal, type_of
+from neriguard.wrong import Answers, Target, refusal, type_of
 
 
 SHOP = '''package shop.cart

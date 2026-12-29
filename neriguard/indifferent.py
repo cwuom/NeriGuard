@@ -239,7 +239,7 @@ class WrongAnswers:
     # ---- What it says
 
     def sort(self, first, second, skipped):
-        one, folder = self.verification, self.answers.folder
+        folder = self.answers.folder
         traces = [Trace(folder / "asked-1"), Trace(folder / "asked-2")]
         tests = {(result.owner, re.split(r'[\[(]', result.name)[0]) for result in first}
         compiled = any(trace.loaded for trace in traces) or self.compiled()

@@ -237,7 +237,7 @@ class Called:
         owner = self.spelled(slot.scope.removesuffix(".Companion").rpartition(".")[2])
         if re.search(rf'\b{owner}\s*(?:\([^()\n]*\)\s*)?\.\s*{name}\b', self.masked):
             return True
-        holders = re.findall(rf'\b(\w+)\s*(?::\s*{owner}\b|(?::[^=\n]*)?=\s*(?:(?:new\s+)?{owner}\s*\(|{DOUBLE}{owner}\b))|\b{owner}\s+(\w+)\s*[=;]', self.masked)
+        holders = re.findall(rf'\b(\w+)\s*(?::\s*{owner}\b|(?::[^=:\n]*)?=\s*(?:(?:new\s+)?{owner}\s*\(|{DOUBLE}{owner}\b))|\b{owner}\s+(\w+)\s*[=;]', self.masked)
         return any(re.search(rf'(?<![\w.])(?:(?:self|this)\.)?{holder}\s*\.\s*{name}\b', self.masked) for pair in holders for holder in pair if holder)
 
     def alone(self, targets):
