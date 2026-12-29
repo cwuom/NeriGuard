@@ -1,11 +1,15 @@
 """What the code of a commit declares, and which of it a test file uses: a test that uses none of it checks something else."""
 
 from collections import defaultdict
+import io
 import posixpath
 import re
 import subprocess
+import zipfile
+import zlib
 
 from .config import CODE
+from .gitrepo import run_git
 from .outline import SCRIPT, suffix
 
 
@@ -59,11 +63,29 @@ def grep(repository, commit, expression, endings):
     return [(path, line) for path in sorted(lines) for line in lines[path]]
 
 
+def classes_in(data, inside=False):
+    """Return the names of the classes in a jar, or in the jars of an aar."""
+    found = set()
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for name in archive.namelist():
+                if name.endswith(".class") and "$" not in name:
+                    found.add(name.removesuffix(".class").replace("/", "."))
+                elif name.endswith(".jar") and not inside:
+                    found |= classes_in(archive.read(name), inside=True)
+    except (zipfile.BadZipFile, NotImplementedError, RuntimeError, zlib.error, OSError):
+        # A pointer to a file that git does not keep, or something else with this name
+        pass
+    return found
+
+
 class Subjects:
     """The names that the code of one commit declares outside of its tests."""
 
     def __init__(self, repository, commit, config):
-        self.repository, self.commit, self.config, self.known, self.judged = repository, commit, config, {}, {}
+        self.repository, self.commit, self.config, self.known, self.judged, self.archived = repository, commit, config, {}, {}, None
+        # {package: {name: test files that declare it for others}}; every platform may have its own version
+        self.homes = defaultdict(lambda: defaultdict(set))
         self.files = {path for path in repository.tree(commit) if CODE.search(path)}
         # Code of a submodule is not in the repository; its packages mostly begin like those of the project
         self.foreign = any(name == ".gitmodules" for name in repository.tree(commit))
@@ -90,6 +112,8 @@ class Subjects:
             match = JVM_TYPE.match(line) or JVM_TOP.match(line)
             if match:
                 names = (ours if self.code(path) else theirs)[package.get(path, "")]
+                if names is not ours[package.get(path, "")] and "private" not in match["before"]:
+                    self.homes[package.get(path, "")][match["name"]].add(path)
                 kind = "interface" if match["kind"] == "interface" else "value" if VALUE.search(match["before"]) or match["kind"] in ("enum", "record", "typealias") else ""
                 # An interface and a function of the same name: the function has something to test
                 names[match["name"]] = kind if names.get(match["name"], kind) == kind else "value" if kind and names[match["name"]] else ""
@@ -141,6 +165,30 @@ class Subjects:
             return {name for names, source, bare, required, asked in SCRIPT_IMPORT.findall(text) if (source or required and asked or "").startswith(".") and not self.script_file(path, source or asked)
                     for name in re.findall(r'[\w$]+', names or required)}
         return set()
+
+    def bundled(self, text):
+        """Return the names that a Kotlin or Java test imports from a library that the project keeps as a file, like app/libs/decoder.aar."""
+        if self.archived is None:
+            self.archived = set()
+            for path in self.repository.tree(self.commit):
+                if re.search(r'(?:^|/)libs/[^/]*\.[aj]ar$', path) and self.code(path):
+                    self.archived |= classes_in(run_git(self.repository.root, "cat-file", "blob", f"{self.commit}:{path}", text=False))
+        return {alias or name.rpartition(".")[2] for name, star, alias in IMPORT.findall(text) if name in self.archived and not star}
+
+    def lenders(self, text):
+        """Return {name: test files} for the declarations of other test files that a Kotlin or Java test can use."""
+        self.of("jvm")
+        package = next((match[1] for match in map(PACKAGE.match, text.splitlines()) if match), "")
+        found = dict(self.homes.get(package, {}))
+        for name, star, alias in IMPORT.findall(text):
+            owner, _, last = name.replace("`", "").rpartition(".")
+            outer, _, holder = owner.rpartition(".")
+            home = self.homes.get(owner, {}).get(last) or self.homes.get(outer, {}).get(holder)
+            if star:
+                found.update(self.homes.get(name, {}))
+            elif home and not alias:
+                found[last] = home
+        return found
 
     def visible_jvm(self, text):
         ours, _ = self.of("jvm")

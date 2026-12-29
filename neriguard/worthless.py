@@ -2,6 +2,7 @@
 read the source as text, compare a value with itself, or keep their checks where nothing runs them."""
 
 import ast
+import builtins
 from collections import defaultdict
 from dataclasses import dataclass, replace
 import re
@@ -243,13 +244,15 @@ STARTS_FILE = re.compile(r'\bspec_from_file_location\b|\bexec_module\b|\bimport_
 READ_AT_ONCE = re.compile(r'["\'`][^\n]{0,80}?(?:\.\s*(?:read_text|readText|readLines|read_bytes)\b)')
 
 
-def reads_source(text, code):
-    """Return the source file of the project that a test opens as text, or "", and whether it looks through many files."""
+def reads_source(text, code, masked=""):
+    """Return the source file of the project that a test opens as text, or "", and whether it looks through many files.
+
+    With the masked text it only looks for a file whose name is written down."""
     if not READS.search(text) or not SEARCHES.search(text):
         return "", False
-    if MANY.search(text) and SOURCE_FOLDER.search(text) and not TEMPORARY.search(text):
+    if not masked and MANY.search(text) and SOURCE_FOLDER.search(text) and not TEMPORARY.search(text):
         return "source files", True
-    elsewhere = TEMPORARY.search(text) or STARTS_FILE.search(text)
+    elsewhere = TEMPORARY.search(masked or text) or STARTS_FILE.search(masked or text)
     for match in TEXT.finditer(text):
         if elsewhere and not READ_AT_ONCE.match(text, match.end() - 1):
             continue
@@ -259,9 +262,15 @@ def reads_source(text, code):
     return "", False
 
 
+BARE_CALL = re.compile(r'(?<![\w.@$])([A-Za-z_]\w*)\s*(?:<[^<>()]*>)?\s*[({]')
+# What Kotlin, Java and Python have without an import
+BUILT_IN = re.compile(r'\w*(?:Exception|Error|Of|OfNotNull|Array)|empty\w+|build\w+|require\w*|check\w*|String\w*|List|Set|Map|Thread|Object|Regex|Pair|Triple|Any|Unit|Int|Long|Math|System|run|runCatching|with|repeat|error|print\w*|lazy|'
+                      r'sequence|generateSequence|synchronized|if|else|for|while|when|switch|try|catch|finally|do|return|throw|super|this|assert|is|in|not|and|or|class|object|interface|init|get|set|constructor|companion|lambda|' + "|".join(dir(builtins)))
+FUNCTION = re.compile(r'\s*(?:\w+\s+)*fun\b')
+TYPE = re.compile(r'[^\n(]*\b(?:class|interface|object)\s')
+# { error("must not run") } and { _, _ -> throw IllegalStateException() }
+ALARM = re.compile(r'\{\s*(?:[\w\s,:?]*->\s*)?(?:error\s*\(|throw\b)[^{}]*\}')
 PUBLIC_FUNCTION = re.compile(r'^(?!.*\bprivate\b).*\bfun\s+(\w+)\s*\(')
-
-
 class Judge:
     """Looks at single tests with the code of one commit in mind."""
 
@@ -280,12 +289,118 @@ class Judge:
             self.seen[path] = text, self.subjects.visible(path, text), shared, chunks
         return self.seen[path]
 
+    def checkers(self, path, cases):
+        """Return the names of the helpers in a test file that check something, themselves or through others."""
+        *_, chunks = self.about(path, cases)
+        found = {name for one in chunks for name in one.names if checks_something(path, one.masked)}
+        while more := {name for one in chunks for name in one.names if one.words & found} - found:
+            found |= more
+        return found
+
+    def used(self, case, cases):
+        """Return the declarations of its file that a test uses."""
+        *_, chunks = self.about(case.path, cases)
+        return closure(NAME.findall(masked_like(case.path, own_head(case.path, case.head))) + NAME.findall(masked_like(case.path, case.body)), chunks)
+
     def whole(self, case, cases):
         """Return (text, masked text) of a test together with whatever it uses of its file."""
+        parts = self.used(case, cases)
+        return "\n".join((case.body, *(part.text for part in parts))), "\n".join((masked_like(case.path, case.body), *(part.masked for part in parts)))
+
+    def borrowed(self, case, cases):
+        """Return the functions and values of other test files that a Kotlin or Java test uses, also through each other or from the class that it extends."""
+        if not case.path.endswith(JVM):
+            return []
+        text, _, _, chunks = self.about(case.path, cases)
+        used = set(NAME.findall(masked_like(case.path, case.body)))
+        used |= {word for one in closure(used, chunks) for word in one.words}
+        used -= {name for one in chunks for name in one.names}
+        # {file: (its text, what it declares, the words that somebody looks up in it)}
+        files, taken, waiting = {}, [], [(self.subjects.lenders(text), used)]
+        while waiting:
+            lenders, wanted = waiting.pop()
+            for path in {home for name in wanted & set(lenders) for home in lenders[name] if home.endswith(JVM) and home != case.path}:
+                if path not in files:
+                    said = self.repository.read(self.commit, path) or ""
+                    files[path] = self.subjects.lenders(said), jvm_chunks(path, said), set(re.findall(r'\bprivate\s+(?:\w+\s+)*fun\s+(?:<[^>]*>\s*)?(?:[\w.<>?]+\.)?(\w+)', said))
+                further, declared, hidden = files[path]
+                # Members of its classes are called without their file
+                asked = wanted - hidden
+                while more := [one for one in declared if one not in taken and asked & set(one.names)]:
+                    taken += more
+                    # A class lends what it extends; its functions are taken by their own names
+                    words = {word for one in more for word in (NAME.findall(one.masked.partition("{")[0]) if TYPE.match(one.masked) else one.words)}
+                    asked |= words
+                    waiting.append((further, words))
+        # What is named like a check or an assumption counts as one by its name
+        return [one for one in taken if not TYPE.match(one.masked) and not any(kind.match(f"{one.names[0]}(") for kind in (jvm.CHECK, jvm.ASSUME))]
+
+    def functions_of(self, case, cases):
+        """Return {name: text} of a test, under the name "", and of the helpers that it uses, also from other test files."""
+        found = {"": case.body}
+        for one in (*self.used(case, cases), *self.borrowed(case, cases)):
+            for name in one.names:
+                found[name] = f"{found[name]}\n{one.text}" if name in found else one.text
+        return found
+
+    def with_borrowed(self, case, cases):
+        """Return a test that is counted together with the helpers that it uses from other test files."""
+        lent = [one for one in self.borrowed(case, cases) if FUNCTION.match(one.masked)] if case.path.endswith(".kt") else []
+        if not lent:
+            return case
+        text = "\n".join((self.about(case.path, cases)[0], *(one.text for one in lent)))
+        return next((replace(other, off=case.off) for other in jvm.jvm_cases(case.path, text) if (other.line, other.name) == (case.line, case.name)), case)
+
+    def only_text(self, case, cases):
+        """Return the problem of a test that searches one source file, also when a helper finds and opens it, which may stand in another test file."""
+        if MANY.search(case.body):
+            return None
         *_, chunks = self.about(case.path, cases)
-        head, body = masked_like(case.path, own_head(case.path, case.head)), masked_like(case.path, case.body)
-        parts = closure(NAME.findall(head) + NAME.findall(body), chunks)
-        return "\n".join((case.body, *(part.text for part in parts))), "\n".join((body, *(part.masked for part in parts)))
+        # A rule or a field that this test does not name has nothing to do with the file that it reads
+        masked = masked_like(case.path, case.body)
+        used = closure(NAME.findall(masked), [replace(one, always=False) for one in chunks])
+        lent = self.borrowed(case, cases)
+        source, _ = self.searched(case, "\n".join((case.body, *(one.text for one in used + lent))), used + lent, "\n".join((masked, *(one.masked for one in used))))
+        return Problem("test-reads-source", f"{case.name} searches the text of {source.rsplit('/', 1)[-1]}") if source else None
+
+    def runs_code(self, case, cases):
+        """Whether a test names something of the code itself or in a helper: next to a search in the source it may check a result as well."""
+        _, visible, _, _ = self.about(case.path, cases)
+        parts = self.used(case, cases) + self.borrowed(case, cases)
+        return bool(EVERYTHING in visible or set(visible) & set(NAME.findall("\n".join((masked_like(case.path, case.body), *(part.masked for part in parts))))))
+
+    def knows(self, case, cases):
+        """Whether the file says where everything comes from that a test calls. A call that nobody can place may well run the code."""
+        if outline.suffix(case.path) not in (*JVM, ".py"):
+            return False
+        text, visible, shared, chunks = self.about(case.path, cases)
+        placed = set(visible) | shared | {name for one in chunks for name in one.names}
+        placed |= {name for line in re.findall(r'^\s*(?:import|from)\b[^\n]*', text, re.MULTILINE) for name in NAME.findall(line)}
+        placed |= set(re.findall(r'\b(?:fun|def|class|va[lr])\s+(\w+)', text))
+        # Pytest hands over fixtures that may stand in another file
+        given = re.search(rf'\bdef\s+{re.escape(case.name)}\s*\(([^)]*)\)', text) if case.path.endswith(".py") else None
+        handed = [one.split(":")[0].split("=")[0].strip() for one in given[1].split(",")] if given else []
+        return all(name in placed or BUILT_IN.fullmatch(name) for name in BARE_CALL.findall(self.whole(case, cases)[1])) and all(
+            name in placed or name in ("", "self", "*", "tmp_path", "monkeypatch", "capsys", "caplog", "request") for name in handed)
+
+    def alarmed(self, case, cases):
+        """Whether a Kotlin test without a check hands callbacks to the code that fail as soon as they run."""
+        masked = masked_like(case.path, case.body)
+        if not case.path.endswith(".kt") or re.search(r'\b(?:runCatching|catch)\b', masked):
+            return False
+        _, visible, shared, _ = self.about(case.path, cases)
+        return any(jvm.label_of(masked, match.start()) in visible.keys() | shared for match in ALARM.finditer(masked))
+
+    def searched(self, case, text, parts, masked=""):
+        """Return the source file whose text a test looks at, or "", and whether it looks through many files."""
+        source, many = reads_source(text, self.code, masked)
+        if not case.path.endswith(JVM) or not source or many and "." not in source:
+            return source, many
+        from .scripts import SCRIPT, looks_at_text, parameters_of
+        if SCRIPT.search(source) and not looks_at_text([masked_like(case.path, case.body), *(part.masked for part in parts)], {part.names[0]: parameters_of(part.masked) for part in parts if part.names}):
+            # It is run, or it is only a name. Another file may still be searched
+            return reads_source(text, {name for name in self.code if not SCRIPT.search(name)}, masked)
+        return source, many
 
     def problem(self, case, cases):
         """Return what makes a test worthless, or None."""
@@ -297,7 +412,7 @@ class Judge:
             case, body = replace(case, body=case.body + "}"), body + "}"
         parts = closure(NAME.findall(head) + NAME.findall(body), chunks)
         whole, masked = ("\n".join((one, other, *more)) for one, other, more in ((case.head, case.body, [part.text for part in parts]), (head, body, [part.masked for part in parts])))
-        source, many = reads_source(whole, self.code)
+        source, many = self.searched(case, whole, parts)
         if source:
             return Problem("test-reads-source", f"{case.name} searches the text of {source.rsplit('/', 1)[-1]}{' and other files' if many and '.' in source else ''}", not many)
         shadow = self.shadowed(chunks, NAME.findall(body)) if case.path.endswith(".kt") else ""
@@ -353,6 +468,8 @@ class Judge:
             asked = sorted(set(NAME.findall(masked)) & set(visible))
             if mocks and asked:
                 return Problem("test-detached", f"{case.name} only asks its own mock of {', '.join(asked[:3])}")
+            if case.path.endswith(JVM) and used & self.subjects.bundled(self.about(case.path, [])[0]):
+                return None
             return Problem("test-detached", f"{case.name} uses nothing that the project ships" + (f", only its own stand-in for {asked[0]}" if asked else ""))
         own = {name for name in set(NAME.findall(masked)) if visible.get(name) == "interface"}
         if own and all(visible[name] for name in reached) and re.search(rf'(?::|\bimplements\b|,)\s*(?:{"|".join(sorted(own))})\b(?:<[^>]*>)?\s*(?:\{{|,|by\b)', masked) or own == reached:
@@ -462,8 +579,9 @@ def compared(case, masked):
             other = arguments(masked, body, matcher.end())[0][:1]
             values = values[:1] + (other or [("true",) * 2 if re.search(r'True|Truthy', matcher[0]) else ("false",) * 2])
         elif re.fullmatch(r'(?:XCTA|a)ssert(?:True|False)?|True|False|#?expect', name):
-            # The message may stand on either side
-            values = [one for one in values if not one[0].strip().startswith(('"', "'"))][:1]
+            # The message may stand on either side, also as the name of a text
+            values = [one for one in values if not one[0].strip().startswith(('"', "'"))]
+            values = values[1:2] if len(values) == 2 and NAME.fullmatch(values[0][0].strip()) and re.search(r'[.(=<>!]', values[1][0]) and name != "#expect" else values[:1]
             pair = re.fullmatch(r'\s*(.+?)\s*(?<![<>=!])(?:===?|\bis\b)(?!=)\s*(.+?)\s*', values[0][0], re.DOTALL) if values else None
             if pair and not re.search(r'&&|\|\|', values[0][0]):
                 values = [(pair[one], values[0][1][pair.start(one):pair.end(one)]) for one in (1, 2)]
@@ -519,6 +637,13 @@ def in_vain(case, masked):
         return ""
     reasons = [void(values, masked, case, re.search(r'Same|Identical|toBe$', name) is not None) for _, name, values in checks]
     return reasons[0] if all(reasons) else ""
+
+
+def checks_something(path, masked):
+    ending = outline.suffix(path)
+    if ending in JVM:
+        return any(not match[0].startswith(("require", "check")) for match in jvm.CHECK.finditer(masked))
+    return ending != ".py" and bool(outline.LANGUAGES[ending].checks(masked, 0, len(masked)))
 
 
 def outline_checks(case, masked):

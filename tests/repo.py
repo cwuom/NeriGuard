@@ -38,7 +38,7 @@ class Repo:
             lines.append(f"from :{parent}\n".encode())
         for path, text in files.items():
             quoted = json.dumps(path)
-            content = (text or "").encode()
+            content = text if isinstance(text, bytes) else (text or "").encode()
             lines.append(f"D {quoted}\n".encode() if text is None
                          else f"M 100644 inline {quoted}\ndata {len(content)}\n".encode() + content + b"\n")
         return b"".join(lines)
