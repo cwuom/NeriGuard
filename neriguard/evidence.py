@@ -761,8 +761,8 @@ def judge(verification):
         if old_on_new.unstable:
             add("unstable", False, "Old tests that already failed before", "They fail on the old code as well, so the change is not to blame.", named(old_on_new.unstable))
     if verification.interrupted:
-        add("interrupted", True, "Runs that broke off", "The reason is not in the change, and nobody knows what these tests would have said. "
-            "Run the check again; when the same happens, the log of the run says more.", list(dict.fromkeys(text for _, text in verification.interrupted)))
+        add("interrupted", True, "Runs that broke off", "Nobody knows what these tests would have said, so this is no pass. Run the check again. "
+            "When a run crashes or does not end a second time, the new code may be the reason; the log says more.", list(dict.fromkeys(text for _, text in verification.interrupted)))
     if verification.not_owned:
         add("not-run", False, "Tests that no runner was configured for", "Add a [[verify.runner]] to neriguard.toml to compare them.", verification.not_owned)
     return found, proof

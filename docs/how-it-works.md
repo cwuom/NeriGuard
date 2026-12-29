@@ -154,7 +154,7 @@ This is where a naive version of the experiment goes wrong.
 | `incomparable` | Old tests that do not fit the new code | |
 | `unstable` | Tests that also fail where they belong | |
 | `not-run` | Tests that no runner is set up for | |
-| `interrupted` | A run broke off for a reason outside of the change | every change, with exit code 2 |
+| `interrupted` | A run broke off, mostly for a reason outside of the change | every change, with exit code 2 |
 
 For a fix the report also states one word, `regression_proof`:
 
@@ -165,7 +165,7 @@ For a fix the report also states one word, `regression_proof`:
 | `unprovable` | none of the above: no failure that the second run confirmed, and something is missing for "all of them passed". Some do not compile, were skipped or fail on both sides, there were more than the limit, a submodule moved, or no runner is set up for a test that is new or asks something else |
 | `text-only` | without the fix only a search in the text of the source fails. A test that does both counts by the line that failed: a wrong result proves the fix, a missing word does not |
 | `unconfirmed` | a test fails without the fix, but `--no-control` left out the run that shows whether it passes with it |
-| `interrupted` | the new tests broke off for a reason outside of the change |
+| `interrupted` | the new tests broke off, see above |
 | `no-test` | no test was changed, or no shipped code |
 
 `proven` is a statement about one test and one change: this test notices when the change is missing. The selected tests are the classes or files that the change touched and those that use a helper that it touched. Whether the failure is the reported bug, and whether the fix is complete, is for a reader to judge.
