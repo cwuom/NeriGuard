@@ -78,19 +78,12 @@ def weakened(repository, config):
     found += now_skipped(repository, config, judge, pairs, old_cases, new_cases) + alone(repository, config) + recorded(repository, config)
     fresh = []
     for case in added:
-        if not case.checked and not case.off:
-            case = judge(repository.head).with_borrowed(case, new_cases)
         if case.off and case.off not in config.switched_off and not SOMETIMES.match(case.off):
             found.append(Finding("test-off", case.path, case.line, switched_off(case)))
-        elif not case.checked:
-            alarmed = judge(repository.head).alarmed(case, new_cases)
-            found.append(Finding("test-empty", case.path, case.line, f"{case.name}{' only fails when a callback runs that should not' if alarmed else ''}", not alarmed))
-        elif case.total("always_true") >= max(1, case.checks):
-            found.append(Finding("test-empty", case.path, case.line, f"{case.name} compares a value with itself"))
-        elif case.hushed:
-            found.append(Finding("test-empty", case.path, case.line, f"{case.name} catches its own failures"))
-        elif case.rows == 0 or case.rows and case.rows_off >= case.rows:
-            found.append(Finding("test-empty", case.path, case.line, f"{case.name} has no row of input{' that is switched on' if case.rows else ''}, so it never runs"))
+            continue
+        case, problem = judge(repository.head).empty(case, new_cases)
+        if problem:
+            found.append(Finding(problem.rule, case.path, case.line, problem.text, problem.decide))
         else:
             fresh.append(case)
     found += worthless(repository, judge, fresh, [(old, new) for old, new in pairs if old.body != new.body], old_cases, new_cases)

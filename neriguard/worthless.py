@@ -408,6 +408,22 @@ class Judge:
         text = "\n".join((self.about(case.path, cases)[0], *(one.text for one in lent)))
         return next((replace(other, off=case.off) for other in jvm.jvm_cases(case.path, text) if (other.line, other.name) == (case.line, case.name)), case)
 
+    def empty(self, case, cases):
+        """Return (a test, counted together with helpers of other files when it has no check of its own, the problem of one that nothing can make fail)."""
+        if not case.checked:
+            case = self.with_borrowed(case, cases)
+        text = ""
+        if not case.checked:
+            alarmed = self.alarmed(case, cases)
+            return case, Problem("test-empty", f"{case.name}{' only fails when a callback runs that should not' if alarmed else ''}", not alarmed)
+        if case.total("always_true") >= max(1, case.checks):
+            text = "compares a value with itself"
+        elif case.hushed:
+            text = "catches its own failures"
+        elif case.rows == 0 or case.rows and case.rows_off >= case.rows:
+            text = f"has no row of input{' that is switched on' if case.rows else ''}, so it never runs"
+        return case, Problem("test-empty", f"{case.name} {text}") if text else None
+
     def only_text(self, case, cases):
         """Return the problem of a test that searches one source file, also when a helper finds and opens it, which may stand in another test file."""
         if MANY.search(case.body):
