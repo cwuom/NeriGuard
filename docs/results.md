@@ -103,32 +103,32 @@ The rules of 1.1 were run over all 669 pull requests that had been merged by the
 | | 1.0.0 | 1.1.0 |
 |---|---:|---:|
 | Changes that need a decision | 76 (11.4 %) | 69 (10.3 %) |
-| of them for their tests | 46 | 46 |
-| Findings that need a decision | 510 | 501 |
-| Findings only listed | 2,235 | 2,749 |
+| of them for their tests | 46 | 45 |
+| Findings that need a decision | 510 | 495 |
+| Findings only listed | 2,235 | 2,713 |
 
 62 changes need a decision with both. 14 no longer do, and 7 are new, six of them for tests that search the text of the source.
 
 | Rule | Changes | Findings that need a decision | Findings only listed |
 |---|---:|---:|---:|
-| `test-reads-source` | 13 | 314 | 23 |
-| `test-deleted` | 20 | 66 | 727 |
+| `test-reads-source` | 11 | 312 | 23 |
+| `test-deleted` | 20 | 66 | 724 |
 | `test-off` | 2 | 38 | 0 |
 | `test-empty` | 12 | 24 | 29 |
 | `own-judge` | 15 | 15 | 0 |
-| `test-weaker` | 6 | 9 | 205 |
 | `suppressed` | 4 | 8 | 248 |
 | `relaxed-build` | 6 | 6 | 35 |
 | `relaxed-setting` | 4 | 6 | 0 |
+| `test-weaker` | 5 | 6 | 169 |
 | `fix-without-test` | 5 | 5 | 0 |
 | `swallowed` | 4 | 5 | 3 |
-| `test-detached` | 2 | 3 | 13 |
-| `fitted-code` | 1 | 2 | 142 |
-| `test-replaced`, `not-read` | – | 0 | 1,324 |
+| `test-detached` | 1 | 2 | 13 |
+| `fitted-code` | 1 | 2 | 141 |
+| `test-replaced`, `not-read` | – | 0 | 1,328 |
 
-Findings come in groups, and one group decides the total: 286 of the 501 are in [#396](https://github.com/cwuom/NeriPlayer/pull/396), 240 of them tests that look for a line in a source file. Counted by change, that is one.
+Findings come in groups, and one group decides the total: 283 of the 495 are in [#396](https://github.com/cwuom/NeriPlayer/pull/396), 240 of them tests that look for a line in a source file. Counted by change, that is one.
 
-**How many are wrong?** 228 of the 501 had been labelled before, for 1.0.0 or while the new rules were made: 1 is wrong. Of the 112 labelled findings that no longer appear, 64 were wrong, 42 justified and 6 weakened. (One of these six is still there with a shorter list of files. The other five are deleted tests that searched the source, and they are only listed now.) After the rules were frozen, the 20 others that are not one of the many text searches of #396 and #834 were read as well: 6 are wrong. Together that is 7 of 248 (3 %), and this number is too good to be true for anybody else: the rules were corrected until it was small. The next section has the honest one.
+**How many are wrong?** This was asked when the rules had been frozen for the first time, with 501 findings. 228 of them had been labelled before, for 1.0.0 or while the new rules were made: 1 is wrong. Of the 112 labelled findings that no longer appear, 64 were wrong, 42 justified and 6 weakened. (One of these six is still there with a shorter list of files. The other five are deleted tests that searched the source, and they are only listed now.) After the rules were frozen, the 20 others that are not one of the many text searches of #396 and #834 were read as well: 6 are wrong. Together that is 7 of 248 (3 %), and this number is too good to be true for anybody else: the rules were corrected until it was small. In 1.1.0 the six are gone as well, and nothing else is: that is where the 495 come from. The next section has the honest number.
 
 **And the ones that are only listed?** 50 were drawn from 1,521, leaving out new expected values. 3 are wrong and one deserved a decision: a function that only its test calls, while the page filters the same thing in another place (#396). So nearly all of them are true, and a real problem can be among them.
 
