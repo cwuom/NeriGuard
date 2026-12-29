@@ -218,7 +218,7 @@ A test is only listed (`indifferent-listed`) when it may be right all the same:
 - Its name says that it only wants the code to get through (`doesNotCrashWithoutItems`), and it compares nothing. The same for one that only measures time.
 - It was edited and not added. Whether it got weaker is the question of the [static check](#tests-weakening).
 
-Nothing is said about a test when one of its functions cannot be changed: functions that are `inline` or `tailrec`, code for several platforms, a result that has no other value which is safe to use. The report counts these tests and gives the reason. A function that does not compile with another inside gets its own back, and the rest is tried again. When the build fails, the time is up, or the test process dies, there is no conclusion at all, and nothing stops.
+Nothing is said about a test when one of its functions cannot be changed: functions that are `inline` or `tailrec`, code for several platforms, a result that has no other value which is safe to use. Nor when it calls a function of the code and nobody could find out which one. The report counts these tests and gives the reason. A function that does not compile with another inside gets its own back, and the rest is tried again. When the build fails, the time is up, or the test process dies, there is no conclusion at all, and nothing stops.
 
 This works for Kotlin, Java and Python. It is not mutation testing, which makes one small mistake after the other and says how many a test suite notices. This makes one big mistake, and a test that does not even notice that notices none.
 
