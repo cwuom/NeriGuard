@@ -26,6 +26,8 @@ JVM_IMPORT = re.compile(r'^[ \t]*import\s+(?:static\s+)?([\w.`*]+)(?:\s+as\s+(\w
 PACKAGE = re.compile(r'^[ \t]*package\s[^\n]*$', re.MULTILINE)
 # A line above a declaration that belongs to it
 BEFORE = re.compile(r'\s*(?:@|(?:(?:public|private|internal|protected|open|override|suspend|inline|static|final|operator|abstract)\s*)+$)')
+# The brackets of a type, but no arrow and no a < b
+ANGLE = re.compile(r'(?<=\w)<|(?<![-=\s])>')
 PARAMETER = re.compile(r'\s*(?:(?:@[\w.:]+(?:\([^()]*\))?|vararg|crossinline|noinline|private|internal|protected|public|override|val|var)\s+)*(\*{0,2}\w+)\s*(?::([^=]*(?:=(?==)[^=]*)*))?(?:=([\s\S]*))?$')
 # A record looks like a method with the type record, and an enum of Java does not call itself a class
 JAVA_RECORD = re.compile(r'\brecord(?=\s+\w+\s*(?:<[^<>{}()]*(?:<[^<>{}()]*>[^<>{}()]*)*>\s*)?\()')
@@ -65,6 +67,19 @@ class Import:
     name: str
     first: int
     end: int
+
+
+def unbroken(parts):
+    """Put the parameters together again that were split at the comma of a Map<String, Int>."""
+    found, held, depth = [], [], 0
+    for part in parts:
+        held.append(part)
+        depth = max(0, depth + sum(1 if match[0] == "<" else -1 for match in ANGLE.finditer(part)))
+        if depth == 0:
+            found.append(",".join(held))
+            held = []
+    # What never closes was a comparison
+    return found + held
 
 
 class Source:
@@ -189,7 +204,7 @@ class Source:
     def parameters_at(self, masked, opening):
         """Return [(name, type, default)] of the parameters in these brackets."""
         found, place = [], opening + 1
-        for part in split(masked, opening):
+        for part in unbroken(split(masked, opening)):
             place = masked.index(part, place)
             said = self.says(place, place + len(part))
             place += len(part)

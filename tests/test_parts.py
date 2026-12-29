@@ -73,6 +73,11 @@ class SlotsTest(unittest.TestCase):
         self.assertEqual(["constructor", "x"], [slot.name for slot in source.slots])
         self.assertEqual((("a", "Int", "3"), ("b", "() -> Long", "{ now() }")), source.classes[0].parameters)
 
+    def test_a_type_with_a_comma_is_one_parameter(self):
+        given = "a: Map<String, List<Pair<Int, Int>>> = emptyMap(), b: (Map<String, Int>) -> Unit, c: Boolean = 2 <3, d: Int"
+        self.assertEqual((("a", "Map<String, List<Pair<Int, Int>>>", "emptyMap()"), ("b", "(Map<String, Int>) -> Unit", ""), ("c", "Boolean", "2 <3"), ("d", "Int", "")), Source(A, f"fun x({given}) = 1\n").slots[0].parameters)
+        self.assertEqual((("a", "Map<String, Integer>", ""), ("b", "int", "")), Source(JAVA, "class Queue {\n    int x(final Map<String, Integer> a, int b) {\n        return 1;\n    }\n}\n").slots[0].parameters)
+
     def test_every_inside_of_a_java_file_is_found(self):
         source = Source(JAVA, '''package a;
 import a.log.Log;
