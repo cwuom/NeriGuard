@@ -7,6 +7,7 @@ from .braces import decorators
 from .certain import Certain, forgotten
 from .echoes import Echoes
 from .expression import LISTS, Unknown, called, evaluate, parts, read
+from .itself import Itself, leaves_when_wrong, left_out_in_ci, skips_when_wrong, swallowed_at_the_end
 from .language import closing
 from .lent import checks_of
 from .outline import SCRIPT
@@ -18,6 +19,10 @@ from .timing import fails_before, thrown_away, too_early
 
 # Nobody hears of a check in here, unless something waits for it
 LATER = re.compile(r'^(?:setTimeout|setInterval|setImmediate|queueMicrotask|nextTick|requestAnimationFrame|Task|detached|asyncAfter|go|Thread|Timer)$')
+# Blocks of Kotlin that wait until somebody wants their value
+UNTIL_ASKED = {"lazy", "sequence", "flow", "channelFlow", "callbackFlow", "iterator"}
+ON_A_THREAD = re.compile(r'^(?:Thread|thread|submit|execute|Timer|schedule)$')
+HEARD = re.compile(r'\.\s*get\s*\(|\binvokeAll\b|[uU]ncaughtExceptionHandler|\bCompletableFuture\b|\bcatch\b|\brunCatching\b|\bError\w*\s*\(')
 WHEN_PRESENT = re.compile(r'^(?:ifPresent|ifLet|onSuccess|if_some)$')
 AFTER_AN_ERROR = re.compile(r'^(?:onFailure|recover\w*|exceptionally|mapError|catchError)$')
 KEEPS = re.compile(r'^(?:add\w*|push|append|insert|put|set\w*|plus|offer|emplace\w*)$')
@@ -55,7 +60,7 @@ class Asked:
         self.scene = Scene(case.path, case.body, self.file)
         self.shipped = shipped_by(judge)
         self.declared = {}
-        self.echoes, self.certain = Echoes(self), Certain(self)
+        self.echoes, self.certain, self.itself = Echoes(self), Certain(self), Itself(self)
 
     def mine(self, name):
         """Return the functions with this name that the test file declares."""
@@ -557,6 +562,12 @@ class Asked:
             return f"only checks something in {name}, and nothing fails when there is no value", True
         if AFTER_AN_ERROR.match(name):
             return "passes as well when no error comes: it only checks something for the error", True
+        if name in UNTIL_ASKED and (kept := re.match(r'\s*va[lr]\s+(\w+)\s*(?::[^=\n]{0,200})?(?:\bby\b|=)', scene.masked[frame.span[0]:frame.first])) and not self.mine(name):
+            return None if re.search(rf'(?<!\w){kept[1]}\b', scene.masked[frame.last:]) else (f"checks something in {kept[1]}, which nobody asks for", True)
+        if name == "withTimeoutOrNull" and re.match(r'\s*(?:[\w.]+\.)?withTimeoutOrNull\b', scene.masked[frame.span[0]:frame.first]):
+            return "passes when the time is up: withTimeoutOrNull gives null in place of failing", True
+        if self.case.path.endswith(JVM) and ON_A_THREAD.match(name) and not self.mine(name) and not HEARD.search(scene.masked) and not self.shipped.functions(self.case.path, name):
+            return "only checks something on another thread, where a failure does not reach the test", True
         if self.waits():
             return None
         if LATER.match(name) or name == "async" and self.case.path.endswith(".swift"):
@@ -679,7 +690,9 @@ class Asked:
             return Problem("test-empty", f"{self.case.name} {sure}", sometimes=True)
         if name := self.echoes.hidden(checks):
             return Problem("test-detached", f"{self.case.name} calls {name}() of the test file instead of the shipped function with this name")
-        if reason := self.no_rows() or forgotten(self) or too_early(self) or fails_before(self) or thrown_away(self):
+        if reason := left_out_in_ci(self):
+            return Problem("test-off", f"{self.case.name} {reason}", sometimes=True)
+        if reason := self.no_rows() or swallowed_at_the_end(self) or skips_when_wrong(self) or leaves_when_wrong(self) or forgotten(self) or too_early(self) or fails_before(self) or thrown_away(self):
             return Problem("test-empty", f"{self.case.name} {reason}", sometimes=True)
         for check in checks:
             if name := self.echoes.copied(check):
@@ -725,7 +738,7 @@ class Asked:
         return "gets no row of input, so nothing in it runs" if any(self.filled(one) is False for one in lists) else ""
 
     def echo(self, check):
-        reason = self.echoes.same(check) or self.echoes.written_first(check)
+        reason = self.echoes.same(check) or self.echoes.written_first(check) or self.itself.reason(check)
         return (reason, True) if reason else None
 
     def helping(self):

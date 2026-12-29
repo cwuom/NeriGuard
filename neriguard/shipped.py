@@ -40,7 +40,7 @@ class Declared:
 
 WORD = r'(?<![\w$]){name}(?![\w$])'
 KOTLIN = re.compile(r'\bfun\s+(?:<[^>]*>\s*)?(?:(?P<owner>[\w.]+)(?:<[^()]*?>)?\??\s*\.\s*)?(?P<name>\w+)\s*(?=\()')
-JAVA = re.compile(r'(?<![\w.])(?P<returns>(?!(?:return|new|else|throw|public|private|protected|static|final|synchronized|abstract|default)\b)[A-Za-z][\w.]*(?:<[^()\n;=]*>)?(?:\[\])*)\s+(?P<name>\w+)\s*(?=\([^;{}()]*(?:\([^()]*\)[^()]*)*\)\s*(?:throws\s[\w.,\s]+)?\{)')
+JAVA = re.compile(r'(?<![\w.])(?P<returns>(?!(?:return|new|else|throw|public|private|protected|static|final|synchronized|abstract|default|record)\b)[A-Za-z][\w.]*(?:<[^()\n;=]*>)?(?:\[\])*)\s+(?P<name>\w+)\s*(?=\([^;{}()]*(?:\([^()]*\)[^()]*)*\)\s*(?:throws\s[\w.,\s]+)?\{)')
 SCRIPTED = re.compile(r'(?:\bfunction\s*\*?\s*|(?:^|(?<=[;{}\n]))[ \t]*(?:(?:public|private|protected|static|async|readonly|override|get)\s+)*)(?P<name>[\w$]+)\s*(?:<[^()]*?>)?\s*(?=\()|\b(?:const|let)\s+(?P<other>[\w$]+)\s*(?::[^=\n]{1,300}?)?=\s*(?:async\s*)?(?=\([^()]*(?:\([^()]*\)[^()]*)*\)\s*(?::[^=\n]*?)?=>)', re.MULTILINE)
 GOLANG = re.compile(r'^func\s+(?:\(\s*\w*\s*\*?(?P<owner>\w+)(?:\[[^\]]*\])?\s*\)\s*)?(?P<name>\w+)\s*(?:\[[^\]\n]*\])?\s*(?=\()', re.MULTILINE)
 SWIFTLY = re.compile(r'\bfunc\s+(?P<name>\w+)\s*(?:<[^>()]*>)?\s*(?=\()')

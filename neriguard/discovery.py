@@ -38,6 +38,8 @@ def passed_over(repository, config, new_cases):
         if looks is None:
             continue
         was = {name for name, *_ in looks(old, known)} if old and known else set()
+        if new.endswith(JVM):
+            found += never_extended(repository, new, text, known)
         if new.endswith("_test.go"):
             found += behind_a_build_tag(repository, new, text, known)
         if new.endswith(".py") and re.search(r'^[ \t]*async\s+def\s+test|\byield\b', text, re.MULTILINE):
@@ -80,6 +82,19 @@ def in_jvm(path, text):
             yield shown, line, f"JUnit passes over {hidden[1]} methods"
         elif jupiter and path.endswith(".kt") and "@TestFactory" not in header and GIVES_BACK.match(masked, jvm.closing(masked, masked.find("(", start)) - 1):
             yield shown, line, "JUnit passes over methods that return something"
+
+
+def never_extended(repository, path, text, known):
+    """Return the findings about tests in an abstract class that no other class extends."""
+    found = []
+    masked = jvm.readable(path, text) if re.search(r'\babstract\s+class\b', text) and not OTHER_RUNNERS.search(text) else ""
+    for match in re.finditer(r'\babstract\s+class\s+(\w+)', masked):
+        opening = masked.find("{", match.end())
+        if opening < 0 or not jvm.TEST.search(masked, opening, jvm.closing(masked, opening)) or re.search(rf'\babstract\s+class\s+{match[1]}\b', known):
+            continue
+        if not any(re.search(rf'(?:\bextends\s+|[:,]\s*)(?:[\w.]+\.)?{match[1]}\b|\bobject\s*:\s*{match[1]}\b|\bnew\s+{match[1]}\b', line) for _, line in repository.lines_with(match[1])):
+            found.append(Finding("test-off", path, masked.count("\n", 0, match.start()) + 1, f"its tests never run: {match[1]} is abstract, and no class extends it"))
+    return found
 
 
 def needs_an_owner(masked, path, opening, title):

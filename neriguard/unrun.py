@@ -34,9 +34,9 @@ def unrun(repository, config, old_cases, new_cases):
             continue
         text, known = repository.after(new) or "", repository.before(old) or ""
         ours = [case for case in new_cases if case.path == new]
-        if new.endswith(JVM) and ours:
+        if new.endswith(JVM) and (ours or BRINGS_TEST.search(text)):
             found += unmarked(repository, new, text, known, before)
-            if not old or old.rsplit("/", 1)[-1] != new.rsplit("/", 1)[-1]:
+            if ours and not old or ours and old.rsplit("/", 1)[-1] != new.rsplit("/", 1)[-1]:
                 found += unknown_to_maven(repository, new, text, ours)
         elif new.endswith("_test.go"):
             found += go_tests(new, text, known)
@@ -45,6 +45,9 @@ def unrun(repository, config, old_cases, new_cases):
             if not old and ours and rust.file_of(new) == new:
                 found += undeclared(repository, new, len(ours))
     return found + passed_over(repository, config, new_cases) + left_out_modules(repository, config) + left_out_targets(repository, config)
+
+
+BRINGS_TEST = re.compile(r'^import\s+(?:org\.junit\.(?:jupiter\.api\.)?|kotlin\.test\.)Test\b', re.MULTILINE)
 
 
 def unmarked(repository, path, text, known, before):
@@ -60,6 +63,9 @@ def unmarked(repository, path, text, known, before):
 
     headers = {start: jvm.header_of(masked, ends, start) for start, *_ in bodies}
     homes = {owner(start) for start, *_ in bodies if jvm.TEST.search(headers[start])}
+    if not homes and BRINGS_TEST.search(text):
+        # It brings @Test along and puts it nowhere
+        homes = {owner(start) for start, *_ in bodies}
     found = []
     for start, name, body, end in bodies:
         if ANNOTATED.search(headers[start]) or HIDDEN.search(headers[start]) or name in before or owner(start) not in homes or owner(start) is None:

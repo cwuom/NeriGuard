@@ -15,7 +15,7 @@ from neriguard.history import summary
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
-from . import certain_cases, fair_cases, hollow_cases, kotlin_cases, language_cases, pair_cases, review_cases, rust_cases, worthless_cases
+from . import certain_cases, fair_cases, hollow_cases, itself_cases, kotlin_cases, language_cases, pair_cases, review_cases, rust_cases, worthless_cases
 from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
 from .repo import Repo
 
@@ -131,7 +131,7 @@ class HollowTest(unittest.TestCase):
             return ({**hollow_cases.BASE, **{name: said for name, said in more.items() if not name.startswith("+")}},
                     {**hollow_cases.BASE, **{name.lstrip("+"): said for name, said in more.items()}, path: text})
 
-        cases_ = {**hollow_cases.CASES, **certain_cases.CASES}
+        cases_ = {**hollow_cases.CASES, **certain_cases.CASES, **itself_cases.CASES}
         repo = Repo(hollow_cases.BASE, {}, {name: files(case) for name, case in cases_.items()})
         self.addCleanup(repo.directory.cleanup)
         with ThreadPoolExecutor(8) as pool:

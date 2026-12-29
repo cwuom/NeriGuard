@@ -16,6 +16,8 @@ MATCHES = {"matches", "test", "match", "fullmatch", "search", "containsMatchIn",
 EVERYTHING = {"", ".*", ".*?", "^.*$", "[\\s\\S]*", "(?s).*", "^", "$", ".{0,}"}
 NOTHING_THROWN = {"toThrow", "toThrowError", "assertDoesNotThrow", "shouldNotThrow", "shouldNotThrowAny", "assertThatNoException", "doesNotThrow", "XCTAssertNoThrow"}
 SWALLOWS = re.compile(r'\{\s*try\s*\{(?:[^{}]|\{[^{}]*\})*\}\s*catch\s*(?:\([^()]*\)\s*)?\{(?![^{}]*\b(?:throw|fail)\b)[^{}]*\}\s*\}')
+MOST = {"Int.MAX_VALUE", "Long.MAX_VALUE", "Integer.MAX_VALUE", "Double.MAX_VALUE", "Float.MAX_VALUE", "Int.max", "Int64.max", "Infinity", "Number.POSITIVE_INFINITY", "Number.MAX_VALUE", "Number.MAX_SAFE_INTEGER", "sys.maxsize", "math.inf", "math.MaxInt", "math.MaxInt64", "Double.POSITIVE_INFINITY"}
+LEAST = {"Int.MIN_VALUE", "Long.MIN_VALUE", "Integer.MIN_VALUE", "Int.min", "Int64.min", "-Infinity", "Number.NEGATIVE_INFINITY", "Number.MIN_SAFE_INTEGER", "-math.inf", "-sys.maxsize", "math.MinInt", "math.MinInt64", "Double.NEGATIVE_INFINITY"}
 TIMES = re.compile(r'elapsed|duration|millis|nanos|time|clock|now\b', re.IGNORECASE)
 
 
@@ -90,8 +92,12 @@ class Certain:
                         continue
                     if isinstance(least, (int, float)) and (least <= 0 if way == ">=" else least < 0):
                         return "only checks that a number of things is not negative"
+                if (way in ("<=", "<") and self.shown(other) in MOST or way in (">=", ">") and self.shown(other) in LEAST) and self.asked.from_code(one):
+                    return "compares with the largest number there is, and every number passes"
                 if sign == "!=" and self.kinds_apart(one, other):
                     return "compares two values of different kinds, which are never equal"
+            if sign == "in" and right[0] == "range" and self.shown(right[1]) in LEAST and self.shown(right[2]) in MOST:
+                return "compares with the largest number there is, and every number passes"
             if sign == "in" and self.empty(left) or sign == "in" and self.larger_text(right) and self.asked.from_code(left):
                 return "is content with an empty text"
             return ""
@@ -109,6 +115,12 @@ class Certain:
             if name in ("isNotEmpty", "isNotBlank") and owner and owner[0] == "call" and called(owner) == "toString" and self.asked.kind(owner[1][1]) not in ("", "a text") and "String" not in {one.returns for one in self.asked.functions(self.asked.resolved(owner[1][1]))}:
                 return "only checks that something can be written as a text"
         return ""
+
+    def shown(self, tree):
+        """Return a name as it is written, with its owner: Int.MAX_VALUE."""
+        if tree[0] == "one" and tree[1] == "-":
+            return f"-{self.shown(tree[2])}"
+        return tree[1] if tree[0] == "name" else f"{self.shown(tree[1])}.{tree[2]}" if tree[0] == "dot" else ""
 
     def type_of(self, one, other):
         """Return why typeof f(x) is always the written type, or ""."""

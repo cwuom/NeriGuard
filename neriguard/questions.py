@@ -89,7 +89,7 @@ class Scene:
     def mask(self, text):
         if self.ending in JVM:
             return jvm.mask(text, templates=self.ending == ".kt", keep_template_code=self.ending == ".kt")
-        return outline.LANGUAGES[self.ending].mask(text)
+        return python_tests.mask_python(text) if self.ending == ".py" else outline.LANGUAGES[self.ending].mask(text)
 
     def read(self, first, last):
         """Return the tree of the expression between two offsets."""
