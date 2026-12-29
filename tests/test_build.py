@@ -226,6 +226,10 @@ CASES = {
         {FLOW: flow(job("tests", "./gradlew :app:lintDebug", more="    name: All tests\n    continue-on-error: true\n"))}),
     "rename a job and filter one of its lanes": (
         STOPPED, {FLOW: lanes(("a", *shard(0, 2)), ("a", *shard(1, 2)))}, {FLOW: lanes(("a", *shard(0, 2)), ("a", *shard(1, 2), NOT_SLOW)).replace("  device:\n", "  device:\n    name: Device tests\n")}),
+    # Errors
+    "take the comment out of an empty handler": (LISTED, {CACHE: HANDLER.format(" /* one file less does not matter */ ", "")}, {CACHE: HANDLER.format("\n        ", "")}),
+    "add an empty handler while another one goes": (STOPPED, {CACHE: HANDLER.format(" /* one file less does not matter */ ", "")}, {CACHE: "class Cache {\n" + READ + "}\n"}),
+    "add an empty handler and take the comment out of another": (STOPPED, {CACHE: HANDLER.format(" /* one file less does not matter */ ", "")}, {CACHE: HANDLER.format(" ", READ)}),
 }
 
 
