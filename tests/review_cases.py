@@ -126,7 +126,12 @@ CASES = {
     "Kotlin: skip a test in front of a helper that checks": (
         "test-off", {KOTLIN_TEST: tests(total=["one()", 'if (System.getenv("SHOP") != "1") return', LABEL]).removesuffix("}\n") + f"\n    private fun one() {{\n        {ONE}\n    }}\n}}\n"},
         {KOTLIN_TEST: tests(total=['assumeTrue(System.getenv("SHOP") == "1")', "one()", LABEL]).removesuffix("}\n") + f"\n    private fun one() {{\n        {ONE}\n    }}\n}}\n"}),
-    "skip new tests in a new helper of an old file": ("test-off", {HELPERS: helpers(MAKES)}, {HELPERS: helpers(MAKES, LIVE), KOTLIN_TEST: tests(total=["needsNetwork()", ONE])}),
+    "skip new tests in a new helper of an old file": ("look: test-off", {HELPERS: helpers(MAKES)}, {HELPERS: helpers(MAKES, LIVE), KOTLIN_TEST: tests(total=["needsNetwork()", ONE])}),
+    "skip an old test in a new helper of an old file": (
+        "test-off", {HELPERS: helpers(MAKES), KOTLIN_TEST: tests(total=ONE)}, {HELPERS: helpers(MAKES, LIVE), KOTLIN_TEST: tests(total=["needsNetwork()", ONE], label=["needsNetwork()", LABEL])}),
+    "skip all tests in a new function of their parent class": (
+        "test-off", {HELPERS: helpers("open class ShopTest : ParentTest() {", "    val shop = 1", "}")},
+        {HELPERS: helpers("open class ShopTest : ParentTest() {", "    val shop = 1", "", "    override fun prepare() = assumeTrue(System.getenv(\"LIVE\") != null)", "}")}),
     # How exact a result has to be
     "accept a large difference where an exact result was asked for": ("test-weaker", *edited(PY, python("assert total([1, 2]) == 3"), "== 3", "== pytest.approx(3, abs=100)")),
     "allow for the rounding of a sum": ("look: test-weaker", *edited(PY, python("assert total([0.1, 0.2]) == 0.3"), "== 0.3", "== pytest.approx(0.3, abs=1e-9)")),

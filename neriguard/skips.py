@@ -6,8 +6,9 @@ from collections import Counter, defaultdict
 import re
 
 from . import jvm
-from .claims import message, short
-from .worthless import NAME, arguments, masked_like
+from .case import through_helpers
+from .claims import Piece, message, short
+from .worthless import JVM, NAME, arguments, masked_like, outline_checks
 
 
 SKIP = re.compile(r'\b(?:pytest\s*\.\s*(?:skip|xfail)|self\s*\.\s*skipTest|raise\s+(?:\w+\s*\.\s*)*SkipTest|(?:this|ctx|context|t|test)\s*\.\s*(?:skip|pending|Skipf?|SkipNow)|throw\s+XCTSkip|assumeTrue)\b')
@@ -16,6 +17,8 @@ IF_BARE = re.compile(r'^(?P<space>[ \t]*)if\b\s*(?P<condition>[^\n{]+?)\s*(?::|\
 GOES = re.compile(r'\s*(?:\{\s*)?return(?:@\w+)?\s*(?:[;}\n]|$)')
 # value(...) ?: return, also with value(...)?.takeIf { ... }
 OR_GOES = re.compile(r'\b(\w+)\s*(?=\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\)(?:\s*\?\.\s*\w+\s*(?:\{[^{}\n]*\}|\([^()\n]*\)))*\s*\?:\s*return\b)')
+CHECK_PYTHON = re.compile(r'\bassert\b|\.\s*assert\w*\s*(?=\()|\b(?:raises|warns|fail)\s*(?=\()')
+CALLED = re.compile(r'(?<!fun )(?<!def )(?<!func )(?<!function )\b([A-Za-z_]\w*)\s*(?=[({])')
 FLIPPED = {"==": "!=", "!=": "==", "<": ">=", ">=": "<", ">": "<=", "<=": ">", "is": "!is", "!is": "is", "===": "!==", "!==": "==="}
 COMPARES = re.compile(r'([^<>=!&|]+?)(===|!==|==|!=|<=|>=|<|>|(?<=\w) ?!is |(?<=\w) is )([^<>=!&|]+)')
 
@@ -42,15 +45,33 @@ def bare(condition):
     return min(condition, f"{match[3]}{match[2]}{match[1]}") if match and match[2] in ("==", "!=", "===", "!==") else condition
 
 
-def exits(path, text):
-    """Return ([(what has to hold for a test to go on, checks before that)] where it leaves without a word, the same where it skips itself)."""
+def checks_of(path, masked):
+    """Return the offsets of the checks in a piece of a test file."""
+    if path.endswith(".py"):
+        return [match.start() for match in CHECK_PYTHON.finditer(masked)]
+    if path.endswith(JVM):
+        return [match.start() for match in jvm.CHECK.finditer(masked)]
+    return [match.start() if hasattr(match, "start") else match[0] for match in outline_checks(Piece(path, masked), masked)]
+
+
+def checkers(path, functions):
+    """Return {name: how many checks it runs, also through others} for the helpers of a test."""
+    masked = {name: masked_like(path, text) for name, text in functions.items() if name}
+    return through_helpers({name: len(checks_of(path, text)) for name, text in masked.items()},
+                           {name: sorted({called for called in CALLED.findall(text) if called != name}) for name, text in masked.items()})
+
+
+def exits(path, text, helpers=None):
+    """Return ([(what has to hold for a test to go on, checks before that)] where it leaves without a word, the same where it skips itself).
+
+    helpers says how many checks a call of each of them runs."""
     masked, silent, said = masked_like(path, text), [], []
-    checks = [match.start() for match in jvm.CHECK.finditer(masked)]
+    checks = checks_of(path, masked) + [match.start() for match in CALLED.finditer(masked) for _ in range((helpers or {}).get(match[1], 0))]
 
     def add(found, condition, offset):
         found.append((bare(condition), sum(one < offset for one in checks)))
 
-    if not path.endswith((".kt", ".java")):
+    if not path.endswith(JVM):
         for match in IF_BARE.finditer(masked):
             after = match["rest"].strip() or match["next"].strip()
             if re.match(r'return\s*(?:;|\}|$)', after) or SKIP.match(after):
@@ -91,14 +112,14 @@ def says_so(path, before, after):
     """Whether every place where a test may skip itself now is one where it went home without a word before.
 
     before and after are {name of a function, or "" for the test itself: its text}."""
-    fresh, explained = set(), 0
+    fresh, explained, were, are = set(), 0, checkers(path, before), checkers(path, after)
     for name, text in after.items():
-        silent, said = exits(path, text)
+        silent, said = exits(path, text, are)
         if name not in before:
             if said or jvm.ASSUME.search(masked_like(path, text)):
                 fresh.add(name)
             continue
-        quiet, known = exits(path, before[name])
+        quiet, known = exits(path, before[name], were)
         gone = list((Counter(quiet) - Counter(silent)).elements())
         for condition, at in (Counter(said) - Counter(known)).elements():
             match = next((one for one in gone if one[0] == condition and one[1] <= at), None)
