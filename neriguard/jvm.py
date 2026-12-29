@@ -201,6 +201,9 @@ def conditional(masked):
         if masked[start:start + 1] == "{":
             return closing(masked, start)
         while start < len(masked) and masked[start] not in "\n;})":
+            # if (known) assertTrue(x) else assertFalse(x) stands on one line
+            if masked.startswith("else", start) and not masked[start - 1].isalnum() and not masked[start + 4:start + 5].isalnum():
+                break
             start = closing(masked, start) if masked[start] in "({[" else start + 1
         return start
 

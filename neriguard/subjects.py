@@ -1,0 +1,218 @@
+"""What the code of a commit declares, and which of it a test file uses: a test that uses none of it checks something else."""
+
+from collections import defaultdict
+import posixpath
+import re
+import subprocess
+
+from .config import CODE
+from .outline import SCRIPT, suffix
+
+
+JVM = (".kt", ".java")
+PACKAGE = re.compile(r'^[\s\ufeff]*package\s+([\w.]+)')
+MODIFIERS = r'(?:(?:public|private|internal|protected|open|final|abstract|sealed|data|enum|value|inline|annotation|suspend|override|operator|infix|const|lateinit|tailrec|static|expect|actual|external|inner|fun|record|strictfp)\s+)*'
+ANNOTATIONS = r'(?:@[\w.:]+(?:\([^()\n]*\))?\s+)*'
+JVM_TYPE = re.compile(rf'^\s*{ANNOTATIONS}(?P<before>{MODIFIERS})(?P<kind>class|interface|object|typealias|enum|record|@interface)\s+(?P<name>\w+)')
+JVM_TOP = re.compile(rf'^{ANNOTATIONS}(?P<before>{MODIFIERS})(?P<kind>fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w<>?, *.]+\.)?(?P<name>\w+)')
+# Only holds values: making one of these runs no logic
+VALUE = re.compile(r'\b(?:data|enum|annotation|const|record|value)\b')
+SWIFT = re.compile(r'^\s*(?:(?:public|open|internal|final|fileprivate|private|indirect|nonisolated|static|mutating|override|convenience|@\w+(?:\([^)]*\))?)\s+)*(?:class|struct|enum|actor|protocol|typealias|func)\s+(\w+)')
+GO = re.compile(r'^(?:func\s+(?:\([^)]*\)\s*)?|type\s+|var\s+|const\s+)(\w+)|^\t(\w+)\s+(?:=|struct\b|interface\b)')
+# What git looks for; the expressions above read the lines that it returns
+WANTED = r'^.{0,3}[[:space:]]*package[[:space:]]|(class|interface|object|typealias|enum|record)[[:space:]]+[A-Za-z_]|^(fun|val|var)[[:space:]]|^[^[:space:]/*].*[[:space:]](fun|val|var)[[:space:]]'
+WANTED_SWIFT = r'(class|struct|enum|actor|protocol|typealias|func)[[:space:]]+[A-Za-z_]'
+WANTED_GO = r'^(func|type|var|const)[[:space:]]|^	[A-Za-z_]+[[:space:]]+(=|struct|interface)'
+IMPORT = re.compile(r'^\s*import\s+(?:static\s+)?([\w.`]+?)(\.\*)?(?:\s+as\s+(\w+))?\s*;?\s*$', re.MULTILINE)
+SCRIPT_IMPORT = re.compile(r'\bimport\s+(?:type\s+)?([^;"\']*?)\s*from\s*["\']([^"\']+)["\']|\bimport\s*["\']([^"\']+)["\']|'
+                           r'(?:\b(?:const|let|var)\s+([^=;]+?)\s*=\s*(?:await\s+)?)?\b(?:require|import)\s*\(\s*["\']([^"\']+)["\']\s*\)')
+GO_IMPORT = re.compile(r'^\s*(?:import\s+)?(?:(\w+|\.)\s+)?"([^"\n]+)"\s*$', re.MULTILINE)
+PYTHON_IMPORT = re.compile(r'^[ \t]*(?:from\s+([.\w]+)\s+import\s+(\([^)]*\)|[^\n#]+)|import\s+([\w., \t]+))', re.MULTILINE)
+EVERYTHING = "*"
+
+
+# {(folder, expression): (commit, {path: lines})}: going through many changes, only the files that differ are read again
+READ = {}
+
+
+def grep(repository, commit, expression, endings):
+    """Return [(path, line)] of the lines in files with these endings that match an extended regular expression."""
+    def search(paths):
+        done = subprocess.run(["git", "-C", str(repository.root), "grep", "--threads=4", "-z", "-I", "-E", "-e", expression, commit, "--", *paths], capture_output=True)
+        found = {}
+        for line in done.stdout.decode("utf-8", "replace").split("\n"):
+            name, separator, text = line.partition("\0")
+            if separator:
+                found.setdefault(name.partition(":")[2], []).append(text)
+        return found
+
+    key = (str(repository.root), expression)
+    known, lines = READ.get(key, (None, {}))
+    changed = [path for path in repository.git("diff", "--no-renames", "--name-only", "-z", known, commit).split("\0") if path.endswith(tuple(endings))] if known else []
+    if known and len(changed) < 1000:
+        lines = {path: said for path, said in lines.items() if path not in set(changed)} if changed else lines
+        if changed:
+            lines.update(search([f":(top,literal){path}" for path in changed]))
+    else:
+        lines = search([f":(top)*{ending}" for ending in endings])
+    READ[key] = commit, lines
+    return [(path, line) for path in sorted(lines) for line in lines[path]]
+
+
+class Subjects:
+    """The names that the code of one commit declares outside of its tests."""
+
+    def __init__(self, repository, commit, config):
+        self.repository, self.commit, self.config, self.known = repository, commit, config, {}
+        self.files = {path for path in repository.tree(commit) if CODE.search(path)}
+        # Code of a submodule is not in the repository; its packages mostly begin like those of the project
+        self.foreign = any(name == ".gitmodules" for name in repository.tree(commit))
+
+    def code(self, path):
+        return not self.config.is_test(path) and not self.config.ignored(path)
+
+    def of(self, language):
+        if language not in self.known:
+            self.known[language] = {"jvm": self.jvm, "swift": self.swift, "go": self.go}[language]()
+        return self.known[language]
+
+    def jvm(self):
+        """Return {package: {name: "interface", "value" when it only holds values, or ""}}, for the code and for what belongs to the tests."""
+        package, ours, theirs = {}, defaultdict(dict), defaultdict(dict)
+        lines = grep(self.repository, self.commit, WANTED, JVM)
+        for path, line in lines:
+            match = PACKAGE.match(line)
+            if match:
+                package.setdefault(path, match[1])
+        for path, line in lines:
+            match = JVM_TYPE.match(line) or JVM_TOP.match(line)
+            if match:
+                names = (ours if self.code(path) else theirs)[package.get(path, "")]
+                kind = "interface" if match["kind"] == "interface" else "value" if VALUE.search(match["before"]) or match["kind"] in ("enum", "record", "typealias") else ""
+                # An interface and a function of the same name: the function has something to test
+                names[match["name"]] = kind if names.get(match["name"], kind) == kind else "value" if kind and names[match["name"]] else ""
+        return ours, theirs
+
+    def swift(self):
+        return {match[1] for path, line in grep(self.repository, self.commit, WANTED_SWIFT, [".swift"]) if self.code(path) for match in [SWIFT.match(line)] if match}
+
+    def go(self):
+        """Return {folder: names that its files declare}."""
+        found = defaultdict(set)
+        for path, line in grep(self.repository, self.commit, WANTED_GO, [".go"]):
+            match = GO.match(line)
+            if match and self.code(path):
+                found[posixpath.dirname(path)].add(match[1] or match[2])
+        return found
+
+    def visible(self, path, text):
+        """Return {name that this test file can use: "interface", "value" or ""}; the name EVERYTHING says that nobody can tell."""
+        ending = suffix(path)
+        if ending in JVM:
+            return self.visible_jvm(text)
+        if ending == ".py":
+            return self.visible_python(path, text)
+        if ending in SCRIPT:
+            return self.visible_script(path, text)
+        if ending == ".go":
+            return self.visible_go(path, text)
+        return dict.fromkeys(self.of("swift"), "") if ending == ".swift" else {EVERYTHING: ""}
+
+    def shared(self, path, text):
+        """Return the names that this test file may take from other test files: helpers, fixtures and base classes."""
+        ending = suffix(path)
+        if ending in JVM:
+            theirs = self.of("jvm")[1]
+            package = next((match[1] for match in map(PACKAGE.match, text.splitlines()) if match), "")
+            found = set(theirs.get(package, {}))
+            for name, star, alias in IMPORT.findall(text):
+                owner, _, last = name.replace("`", "").rpartition(".")
+                if star:
+                    found |= set(theirs.get(name, {}))
+                elif last in theirs.get(owner, {}) or any(last in names for names in [theirs.get(owner.rpartition(".")[0], {})]):
+                    found.add(alias or last)
+            return found
+        if ending == ".py":
+            return {one.split(" as ")[-1].strip() for source, names, _ in PYTHON_IMPORT.findall(text) if source and self.module(source.lstrip(".")) is False
+                    for one in re.split(r'[,\n]', names.strip("() \n"))}
+        if ending in SCRIPT:
+            return {name for names, source, bare, required, asked in SCRIPT_IMPORT.findall(text) if (source or required and asked or "").startswith(".") and not self.script_file(path, source or asked)
+                    for name in re.findall(r'[\w$]+', names or required)}
+        return set()
+
+    def visible_jvm(self, text):
+        ours, _ = self.of("jvm")
+        package = next((match[1] for match in map(PACKAGE.match, text.splitlines()) if match), "")
+        found, roots = dict(ours.get(package, {})), {".".join(name.split(".")[:2]) for name in ours if "." in name}
+        for name, star, alias in IMPORT.findall(text):
+            parts = name.replace("`", "").split(".")
+            if star and name in ours:
+                found.update(ours[name])
+                continue
+            for length in range(len(parts) - 1 + bool(star), 0, -1):
+                owner, first = ".".join(parts[:length]), parts[length] if length < len(parts) else None
+                if first in ours.get(owner, {}):
+                    if star:
+                        found[EVERYTHING] = ""
+                    # A member of an object may well be a function
+                    found[alias or parts[-1]] = ours[owner][first] if length == len(parts) - 1 else ""
+                    break
+            else:
+                if self.foreign and ".".join(parts[:2]) in roots and not any(parts[-1] in names for names in self.of("jvm")[1].values()):
+                    found[alias or parts[-1]] = ""
+        for owner, names in ours.items():
+            if owner and owner in text:
+                found.update((name, value) for name, value in names.items() if f"{owner}.{name}" in text)
+        return found
+
+    def module(self, name, folder=""):
+        """Return whether a dotted Python name belongs to a file of the code, None when the repository has no such file."""
+        inside = name.replace(".", "/")
+        near = [path for path in self.files if path.endswith(".py") and (path.removesuffix("/__init__.py").removesuffix(".py") == inside
+                or path.removesuffix("/__init__.py").removesuffix(".py").endswith("/" + inside))]
+        return any(map(self.code, near)) if near else None
+
+    def visible_python(self, path, text):
+        found = {}
+        for source, names, plain in PYTHON_IMPORT.findall(text):
+            if source:
+                bare = source.lstrip(".")
+                bound = [one.split(" as ") for one in re.split(r'[,\n]', names.strip("() \n")) if one.strip() and not one.strip().startswith("#")]
+                for one in bound:
+                    if source.startswith(".") and not bare or self.module(bare) or self.module(f"{bare}.{one[0].strip()}"):
+                        found[EVERYTHING if one[0].strip() == "*" else one[-1].strip()] = ""
+            for one in plain.split(","):
+                name, _, alias = one.strip().partition(" as ")
+                if name and (self.module(name.strip()) or self.module(name.strip().split(".")[0])):
+                    found[(alias or name.split(".")[0]).strip()] = ""
+        return found
+
+    def visible_script(self, path, text):
+        found = {}
+        for names, source, bare, required, asked in SCRIPT_IMPORT.findall(text):
+            source, names = source or bare or asked, names or required
+            if not self.script_file(path, source):
+                continue
+            bound = re.findall(r'[\w$]+(?=\s*(?:[,}]|$))', re.sub(r'\b(?:type|default)\b', " ", names)) if names else []
+            found.update(dict.fromkeys(bound or [EVERYTHING], ""))
+        return found
+
+    def script_file(self, path, source):
+        """Whether an import of a script leads to a file of the code. A name with an alias in front is searched by its end."""
+        near = source.startswith(".")
+        inside = posixpath.normpath(posixpath.join(posixpath.dirname(path), source)) if near else re.sub(r'^(?:[@~#]/?|src/)', "", source)
+        inside = re.sub(r'\.(?:[cm]?[jt]sx?|vue|svelte)$', "", inside)
+        for name in self.files:
+            stem = re.sub(r'(?:/index)?\.\w+$', "", name)
+            if (stem == inside if near else "/" in inside and stem.endswith("/" + inside) or source[:1] in "@~#" and stem.endswith("/" + inside)) and self.code(name):
+                return True
+        # Resources and data of the project
+        return near and any(name.startswith(inside) and not self.config.is_test(name) for name in self.repository.tree(self.commit))
+
+    def visible_go(self, path, text):
+        folders = self.of("go")
+        found = dict.fromkeys(folders.get(posixpath.dirname(path), ()), "")
+        for alias, name in GO_IMPORT.findall(text):
+            if any(folder and (name == folder or name.endswith("/" + folder)) for folder in folders):
+                found[alias if alias not in ("", "_") else name.rsplit("/", 1)[-1]] = ""
+        return found

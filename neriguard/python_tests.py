@@ -537,3 +537,62 @@ def python_cases(path, text, collected=False):
                           + sum(key in skipping or any(other in skipping for other in reached(calls[key], calls)) for key in setup), scope=".".join(place[:-1]),
                           rows=rows, rows_off=rows_off, table=unknown, asks=frozenset(asked - {"self"} - given(around)), head=head, body=body, signs=signs[place], file=file, helpers=frozenset(".".join(other) for other in helpers)))
     return found
+
+
+PYTHON_TEXT = re.compile(r'(?P<before>\b[rRbBuUfFtT]{1,2})?(?P<quote>"""|\'\'\'|"|\')|#[^\n]*')
+
+
+def mask_python(text):
+    """Blank comments and the contents of strings, also in a piece of a file; the code inside of an f-string stays."""
+    out, index = [], 0
+    while match := PYTHON_TEXT.search(text, index):
+        out.append(text[index:match.start()])
+        if not match["quote"]:
+            out.append(" " * len(match[0]))
+            index = match.end()
+            continue
+        quote = match["quote"]
+        end = re.compile(r'(?:[^\\]|\\[\s\S])*?' + quote if len(quote) == 3 else rf'(?:[^\\\n{quote}]|\\[\s\S])*{quote}').match(text, match.end())
+        last = end.end() if end else len(text) if len(quote) == 3 else match.end()
+        inside = text[match.end():last - len(quote)] if end else text[match.end():last]
+        hidden = re.sub(r'[^\n]', "_", inside)
+        if "f" in (match["before"] or "").lower():
+            for code in re.finditer(r'(?<!\{)\{([^{}]+)\}', inside):
+                hidden = hidden[:code.start()] + " " + code[1] + " " + hidden[code.end():]
+        out.append(match[0] + hidden + (quote if end else ""))
+        index = last
+    return "".join(out) + text[index:]
+
+
+def declarations(text):
+    """Return [(names, source, whether it runs before every test)] of what a file declares outside of its tests, without its imports."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return []
+    lines, found = text.splitlines(), []
+
+    def source(node):
+        return "\n".join(lines[min((one.lineno for one in getattr(node, "decorator_list", ())), default=node.lineno) - 1:node.end_lineno])
+
+    def visit(body, owner):
+        for node in body:
+            if isinstance(node, (ast.Import, ast.ImportFrom)) or isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+                continue
+            if isinstance(node, FUNCTION):
+                if not node.name.startswith("test") or is_fixture(node):
+                    setup = node.name in ("setUp", "setUpClass", "asyncSetUp", "setup_method", "setup_class", "setup_module", "setUpModule", "tearDown")
+                    automatic = is_fixture(node) and any(isinstance(one, ast.Call) and any(word.arg == "autouse" for word in one.keywords) for one in node.decorator_list)
+                    found.append(((node.name,), source(node), setup or automatic))
+            elif isinstance(node, ast.ClassDef):
+                if any(isinstance(one, FUNCTION) and one.name.startswith("test") for one in node.body):
+                    found.append(((node.name,), " ".join(ast.unparse(one) for one in (*node.bases, *node.decorator_list)), True))
+                    visit(node.body, node.name)
+                else:
+                    found.append(((node.name,), source(node), False))
+            else:
+                bound = tuple(sorted({name_of(one) for one in ast.walk(node) if isinstance(getattr(one, "ctx", None), ast.Store)} - {""}))
+                found.append((bound, source(node), not bound or not isinstance(node, (ast.Assign, ast.AnnAssign))))
+
+    visit(tree.body, None)
+    return found

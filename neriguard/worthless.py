@@ -1,0 +1,516 @@
+"""Find tests that stay green when the code is broken: they never run the code of the project, only ask their own mock,
+read the source as text, compare a value with itself, or keep their checks where nothing runs them."""
+
+import ast
+from dataclasses import dataclass, replace
+from functools import lru_cache
+import re
+import textwrap
+
+from . import jvm, outline, python_tests
+from .source import match_braces
+from .subjects import EVERYTHING, Subjects
+
+
+NAME = re.compile(r'[A-Za-z_$][\w$]*')
+TEXT = re.compile(r'"""([\s\S]*?)"""|"((?:[^"\\\n]|\\.)*)"|\'((?:[^\'\\\n]|\\.)*)\'|`([^`]*)`')
+# A test that starts the program or asks a running one needs no name of it
+OUTSIDE = re.compile(
+    r'\bcy\.\w|\bpage\.\w|\bbrowser\.\w|\bXCUIApplication\b|\bUiDevice\b|\bApplicationProvider\b|\bInstrumentationRegistry\b|\bActivityScenario\b|\bcomposeRule\b|\bR\.\w|\bBuildConfig\b|\bGradleRunner\b|'
+    r'\bsubprocess\.|\brunpy\.|\bimportlib\.|\bspec_from_file_location\b|\bexec\.Command|\bProcessBuilder\b|\bRuntime\.getRuntime\(\)\.exec|\bchild_process\b|\bexecFile\w*\(|\bspawn\w*\(|\bfetch\(|\bsupertest\b|\bhttptest\.|'
+    r'\bClass\.forName\b|\bgetDeclared(?:Constructor|Method|Field)s?\b|\bnewInstance\s*\(|\bjavaClass\b|\bServiceLoader\b|\bgetResource\w*\(|\bresources\.\w|\bBundle\.\w|\bSystem\.load\w*\(|\bexternal\s+fun\b')
+READS = re.compile(r'\.(?:readText|readLines|readString|useLines|bufferedReader|read_text|readAllLines|readAllBytes|readBytes)\b|\bFiles\.(?:read|lines)\w*|\breadFileSync\b|\breadFile\b|\bopen\s*\(|\bos\.ReadFile\b|\bioutil\.ReadFile\b|'
+                   r'\bString\s*\(\s*contentsOf\w*|\bgetsource\b|\?raw\b')
+# Looking through many files checks a rule for all of them, such as "nobody calls this directly"
+MANY = re.compile(r'\bwalk\w*\s*\(|\bwalk(?:TopDown|BottomUp)\b|\brglob\b|\bglob\w*\s*\(|\blistFiles\b|\biterdir\b|\breaddir\w*\b|\bos\.walk\b|\bWalkDir\b|\benumerator\s*\(')
+SOURCE_FOLDER = re.compile(r'\bsrc/main\b|"(?:src|main|java|kotlin|Sources)"|"\.?(?:kt|java|swift)"')
+OF_PROJECT = re.compile(r'\bsrc/|\bres/|\bassets/|\.(?:xml|json|toml|ya?ml|gradle(?:\.kts)?|properties|md)\b|\buser\.dir\b|__file__|\b__dirname\b|\bimport\.meta\b')
+SOURCE_FILE = re.compile(r'[\w$./{}-]*\.(?:kt|java|swift|py|go|[cm]?[jt]sx?|vue|svelte|cpp|cc|c|h|m|mm|rs)$')
+# Looking for a word in what was read; a program that is read to be run is no text
+SEARCHES = re.compile(r'\b(?:contains|indexOf|substringAfter\w*|substringBefore\w*|substring|matches|containsMatchIn|Regex|toRegex|find|findAll|lines|includes|match|search|toMatch|toContain|assertIn|Contains|count|startsWith|split)\b|\bin\s+\w+|\bre\.\w+')
+MOCK = re.compile(r'\b(?:mockk|coMockk|mock|Mockito\.mock|mock\s*<[^>()]*>)\s*(?:<[^>()]*>)?\s*\(|\b(?:Magic|Async|NonCallable)?Mock\s*\(|\bcreate_autospec\s*\(|\b(?:jest|vi|sinon)\.(?:fn|mocked|stub|mock|spyOn)\s*(?:<[^>()]*>)?\s*\(')
+MOCKED = re.compile(r'\b(?:(?:va[lr]|const|let|final|private|lateinit|internal)\s+)*(?P<name>\w+)\s*(?::[^=\n()]+)?=\s*(?=(?:(?:\w+\.)*(?:mockk|coMockk|mock|Mock|MagicMock|AsyncMock|create_autospec)|(?:jest|vi|sinon)\.(?:fn|stub))\s*[<(])')
+MARKED_MOCK = re.compile(r'@(?:field:)?(?:Relaxed)?Mock(?:K|Bean)?(?:\([^)]*\))?\s+(?:(?:private|lateinit|var|val|internal|public|protected|final)\s+)*(?:(\w+)\s*:|[\w<>?,. ]+?\s+(\w+)\s*;)')
+# Whoever gets the mocks without being handed them
+INJECTED = re.compile(r'\bInject\w*|\b(?:init|open)Mocks\b|\bMockKAnnotations\b|\bmockk(?:Object|Static|Constructor)\b|\bmockStatic\b|\bpatch\b|\b(?:jest|vi)\.(?:mock|spyOn)\b|\bloadKoinModules\b|\bdeclareMock\b|\bmonkeypatch\b')
+MOCK_LIBRARY = re.compile(r'\bmockk\b|\bmockito\b|\bunittest\.mock\b|\bfrom mock\b|\bimport mock\b|\b(?:jest|vi|sinon)\.|\bMock[A-Z]\w*\b')
+# A mock that runs the real methods
+REAL_CODE = re.compile(r'(\bmock)\s*\((?=[^()]*\bCALLS_REAL_METHODS\b|[^()]*\)\s*\{[^{}]*\bcallRealMethod\b)')
+STUB_BLOCK = re.compile(r'\b(?:every|coEvery|justRun|coJustRun|(?:co)?[vV]erify(?:All|Order|Sequence|NoInteractions|NoMoreInteractions|ZeroInteractions|Count|Blocking)?\b|stub)\s*(?:\([^()]*\))?\s*(?=\{)')
+STUB_CALL = re.compile(r'(?:\b(?:whenever|given|[vV]erify(?:All|Order|Sequence|NoInteractions|NoMoreInteractions|ZeroInteractions|Count|Blocking)?\b|willReturn|doReturn|doThrow|doAnswer|doNothing|lenient)|`when`|\bwhen)\s*(?=\()')
+VERIFIED = re.compile(r'\b(?:co)?[vV]erify(?:All|Order|Sequence|NoInteractions|NoMoreInteractions|ZeroInteractions|Count|Blocking)?\b\s*(?:\([^()]*\))?\s*(?=\{)|\bverify\s*(?=\()')
+CLASS_LITERAL = re.compile(r'\b[A-Z][\w.]*(?:::class(?:\.java)?|\.class|\.self)\b')
+TYPE_AFTER_COLON = re.compile(r':\s*(?:suspend\s+)?[A-Z][\w.]*(?:<[^=\n(){}]*>)?\??(?=\s*(?:[=,){\n;]|by\b))')
+# A test of repeating something may compare a result with a second one
+REPEATED = re.compile(r'twice|again|repeat|determin|stable|same|idempot|cache|memo|pure|consisten|round|reus|immutab|unchang|equal|hash|multiple|random|重复|两次|再次|稳定|相同|一致|缓存', re.IGNORECASE)
+CHECKED = re.compile(r'(?<![\w.])(?:(?:Assert(?:ions)?|Truth|assertions|assert|require)\.)?(?P<name>(?:XCTA|a)ssert\w*|expect|#expect|Equal|True|False|strictEqual|deepEqual|deepStrictEqual|equal)\s*(?:<[^>()]*>)?\s*\(')
+MATCHER = re.compile(r'\s*\.\s*(?:isEqualTo|isSameAs|isSameInstanceAs|toBe|toEqual|toStrictEqual|isTrue|isFalse|toBeTruthy|toBeFalsy)\s*(?=\()')
+CONSTANT = re.compile(r'\s*(?:-?\d[\w.]*|true|false|True|False|null|None|nil|undefined|"_*"|\'_*\'|"""_*""")\s*')
+EQUALS = re.compile(r'(?:assert)?(?:That)?(?:Equals?|Same|ContentEquals|ArrayEquals|Is|CountEqual|ListEqual|DictEqual|IterableEquals|strictEqual|deepEqual|deepStrictEqual|equal)$|XCTAssertEqual$')
+ASSIGNED = r'(?:\b(?:va[lr]|const|let|var|final\s+[\w<>\[\],]+|[A-Z][\w<>\[\],]*|int|long|boolean|double)\s+|^\s*|[;{{]\s*){name}\s*(?::[^=\n]+)?(?::=|=)(?!=)\s*([^\n;]+)'
+FALLBACK = r'(?:\?:|\?\?|\|\||\bor\b)\s*{value}\s*\)?\s*$|\.(?:getOrElse|orElse|getOrDefault|orElseGet|ifNull)\s*(?:\([^{{}}]*?[(,]?\s*{value}\s*\)|\{{\s*(?:\w+\s*->)?\s*{value}\s*\}}|\(\s*{value}\s*\))\s*$'
+WHOLE_RANGE = re.compile(r'(?P<name>[\w.()]+)\s*>=?\s*(?P<low>-?\d+(?:\.\d+)?)\s*(?:\|\||\bor\b)\s*(?P=name)\s*<=?\s*(?P<high>-?\d+(?:\.\d+)?)|(?P<other>[\w.()]+)\s*<=?\s*(?P<top>-?\d+(?:\.\d+)?)\s*(?:\|\||\bor\b)\s*(?P=other)\s*>=?\s*(?P<bottom>-?\d+(?:\.\d+)?)')
+NEVER_NEGATIVE = re.compile(r'(?:\.(?:size|length|count(?:\(\))?)|\blen\([^()]*\))\s*(?:>=\s*0(?![\w.])|>\s*-\d)')
+NEVER_CALLED = r'(?:clearMocks\s*\(\s*(\w+)[^)]*\)|(\w+)\s*\.\s*(?:mock(?:Clear|Reset)|reset_mock)\s*\(\s*\)|(?<![\w.])(?:clearInvocations|reset)\s*\(\s*(\w+)\s*\))\s*;?\s*\n\s*(?:expect\s*\(\s*(?:\2)\s*\)\s*\.\s*not\b|(?:co)?[vV]erify\s*\(\s*exactly\s*=\s*0|verify\s*\(\s*(?:\3)\s*,\s*never|(?:\2)\s*\.\s*assert_not_called|verifyNo\w*|confirmVerified)'
+NEVER_CALLED = re.compile(NEVER_CALLED)
+# Calls that run the code in their brackets before they come back; a coroutine test waits for what it starts itself
+RUNS_NOW = re.compile(r'^(?:run\w*|use|let|also|apply|with\w*|forEach\w*|for|while|if|else|when|try|catch|finally|do|switch|repeat|each|map\w*|filter\w*|flatMap\w*|fold|reduce|all|any|none|count|first\w*|single\w*|sumOf|associate\w*|buildList|'
+                      r'synchronized|assert\w*|coroutineScope|supervisorScope|launch|async|invokeAndWait|measure\w*|test|it|describe|step|subTest|setContent|invoke|call|collect\w*|until|wait\w*|await\w*|eventually|act|'
+                      r'expect\w*|should\w*|check\w*|require\w*|fail\w*|verify\w*|Run|on|autoreleasepool|perform\w*|block\w*|loop|times|function|listOf|setOf|mapOf|arrayOf\w*|lazy|answers|coAnswers|captureLambda|return|transaction|execute\w*|on(?:Activity|Idle|UiThread|Main\w*|View|Element|Parent|Child\w*|All\w*|Node\w*)|scenario)$')
+LISTENS = re.compile(r'^(?:on[A-Z]\w*|(?:set|add)\w*(?:Listener|Callback|Handler|Observer)\w*|listen|observe\w*|subscribe\w*|register\w*|doOn\w+|addEventListener|once|sink|start\w*|connect)$')
+ANOTHER_THREAD = re.compile(r'\b(?:backgroundScope|GlobalScope)\s*\.\s*(?:launch|async)\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])thread\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])Thread\s*(?=[({])')
+# Something fails the test, or waits, when the code in a callback never ran
+NOTICED = re.compile(r'\b(?:done|latch|\w*Latch|fulfill|expectation\w*|wait|await\w*|join|joinAll|advance\w*|runCurrent|hasAssertions|assertions|confirmation|Waiter|receive|poll|take|get|resolve|semaphore|barrier|error|failure|thrown)\b', re.IGNORECASE)
+MACHINE = re.compile(r'\bSDK_INT\b|\bBuild\.|\bgetenv\b|\bgetArguments\b|\benviron\w*|\w*[eE]nvironment\b|\bprocess\.(?:env|platform)\b|\bsys\.platform\b|#available|\bos\.name\b|\bisAvailable\b|\bhasSystemFeature\b')
+LAZY_STEP = re.compile(r'\.\s*(peek|onEach|map|filter)\s*(?=[({])')
+ENDS_CHAIN = re.compile(r'\.\s*(?:collect\w*|toList|toSet|toMap|to[A-Z]\w*|first\w*|last\w*|single\w*|count|launchIn|forEach\w*|reduce|fold|joinToString|sum\w*|any\w*|all\w*|none\w*|find\w*|iterator|get|test|min\w*|max\w*|awaitAll)\b')
+FLOW = re.compile(r'\bimport\s+kotlinx\.coroutines\.flow\.(?:onEach|map|filter|\*)|\basSequence\s*\(')
+
+
+@dataclass(frozen=True)
+class Chunk:
+    """A declaration of a test file outside of its tests."""
+    names: tuple
+    text: str
+    masked: str
+    # Runs before every test, or cannot be told apart from what does
+    always: bool = False
+    words: frozenset = frozenset()
+
+
+@dataclass(frozen=True)
+class Problem:
+    rule: str
+    text: str
+    decide: bool = True
+
+
+def chunk(names, text, masked, always=False):
+    return Chunk(tuple(names), text, masked, always, frozenset(NAME.findall(masked)))
+
+
+def arguments(masked, text, opening):
+    """Return ([(masked, text) of each argument], end) of the brackets that open at an offset."""
+    depth, first, found = 0, opening + 1, []
+    for match in re.compile(r'[(){}\[\],]').finditer(masked, opening):
+        if match[0] in "({[":
+            depth += 1
+        elif match[0] in ")}]":
+            depth -= 1
+            if not depth:
+                found.append((masked[first:match.start()], text[first:match.start()]))
+                return [one for one in found if one[1].strip()], match.end()
+        elif match[0] == "," and depth == 1:
+            found.append((masked[first:match.start()], text[first:match.start()]))
+            first = match.end()
+    return found, len(masked)
+
+
+def cut(masked, text, first, end):
+    return masked[:first] + re.sub(r'[^\n]', " ", masked[first:end]) + masked[end:], text[:first] + re.sub(r'[^\n]', " ", text[first:end]) + text[end:]
+
+
+def without_mocks(masked, text):
+    """Blank whatever only sets up or asks a mock, and return (masked, text, names of the mocks)."""
+    names = {match["name"] for match in MOCKED.finditer(masked)} | {one or other for one, other in MARKED_MOCK.findall(masked)}
+    for pattern in (MOCKED, MARKED_MOCK):
+        for match in list(pattern.finditer(masked)):
+            masked, text = cut(masked, text, *match.span())
+    for pattern in (MOCK, STUB_BLOCK, STUB_CALL):
+        at = 0
+        while match := pattern.search(masked, at):
+            opening = match.end() - 1 if pattern is MOCK else match.end()
+            masked, text = cut(masked, text, match.start(), jvm.closing(masked, opening))
+            at = match.end()
+    for pattern in (CLASS_LITERAL, TYPE_AFTER_COLON):
+        masked = pattern.sub(lambda match: re.sub(r'[^\n]', " ", match[0]), masked)
+    return masked, text, names
+
+
+def closure(words, chunks):
+    """Return the declarations of a test file that a test with these words uses, also through others."""
+    used, taken, waiting = set(words), [], list(chunks)
+    while True:
+        now = [one for one in waiting if one.always or used & set(one.names)]
+        if not now:
+            return taken
+        waiting = [one for one in waiting if one not in now]
+        taken += now
+        for one in now:
+            used |= one.words
+
+
+PROPERTY = re.compile(r'^[ \t]*(?:@[\w:.]+(?:\([^)\n]*\))?[ \t]+)*(?:(?:private|internal|public|protected|lateinit|override|const|final|static)[ \t]+)*(?:va[lr]|[A-Z][\w<>,.?]*)[ \t]+(\w+)\b', re.MULTILINE)
+
+
+def jvm_chunks(path, text):
+    masked = jvm.readable(path, text)
+    pairs = match_braces(masked)
+    functions = sorted(jvm.functions(masked, pairs))
+    if not functions:
+        return []
+    shown = masked_like(path, text)
+    ends = sorted(end for *_, end in functions)
+    found, covered = [], bytearray(len(masked) + 1)
+    headers = {start: jvm.header_of(masked, ends, start) for start, *_ in functions}
+    tests = [start for start, header in headers.items() if jvm.TEST.search(header)]
+    for start, name, body, end in functions:
+        if covered[start]:
+            continue
+        covered[start:end] = b"\1" * (end - start)
+        last = end + (masked[end:end + 1] == "}")
+        if start not in tests:
+            found.append(chunk((name,), text[start:last], shown[start:last], bool(re.search(r'@Before\w*|@Rule|@get:Rule|@Parameter', headers[start]))))
+    for body, end, name in jvm.classes(masked, pairs):
+        first = masked.rfind("\n", 0, body) + 1
+        if any(body < start < end for start in tests):
+            # The head of a test class names the class that it extends and its rules
+            found.append(chunk((name,), re.sub(rf'\b{re.escape(name)}\b', " ", text[first:body], count=1), re.sub(rf'\b{re.escape(name)}\b', " ", shown[first:body], count=1), True))
+        elif not covered[body]:
+            found.append(chunk((name,), text[first:end + 1], shown[first:end + 1]))
+            covered[first:end] = b"\1" * (end - first)
+    for match in PROPERTY.finditer(masked):
+        if covered[match.start(1)]:
+            continue
+        end = masked.find("\n", match.end())
+        end = end if end >= 0 else len(masked)
+        # A value over several lines ends where its brackets do, or where no line goes on with it
+        for _ in range(400):
+            piece = masked[match.start():end]
+            if end < len(masked) and (sum(map(piece.count, "({[")) > sum(map(piece.count, ")}]")) or re.match(r'\s*(?:\??\.|by\b|=)', masked[end:end + 80]) or re.search(r'(?:=|\bby|[+,&|?:])\s*$', piece[-8:])):
+                after = masked.find("\n", end + 1)
+                end = after if after >= 0 else len(masked)
+            else:
+                break
+        above = masked[max(0, masked.rfind("\n", 0, max(0, match.start() - 1))):match.start()]
+        found.append(chunk((match[1],), text[match.start():end], shown[match.start():end], "@" in above and "Rule" in above))
+    return found
+
+
+def chunks_of(path, text, cases):
+    """Return the declarations of a test file outside of its tests, without its imports."""
+    ending = outline.suffix(path)
+    if ending in JVM:
+        return jvm_chunks(path, text)
+    if ending == ".py":
+        return [chunk(names, body, python_tests.mask_python(body), always) for names, body, always in python_tests.declarations(text)]
+    lines, inside = text.splitlines(), set()
+    for case in cases:
+        inside.update(range(case.line, case.line + case.body.count("\n") + 1 + case.head.count("\n")))
+    rest = "\n".join("" if number in inside else line for number, line in enumerate(lines, 1))
+    for pattern in (r'^\s*import\b[^;]*?(?:from\s*)?["\'][^"\']+["\'];?', r'^\s*(?:const|let|var)\s+[^=;]+=\s*require\([^)]*\);?', r'^import\s*\([^)]*\)', r'^\s*(?:@testable\s+)?import\s+\w+\s*$', r'^package\s+\w+'):
+        rest = re.sub(pattern, " ", rest, flags=re.MULTILINE)
+    return [chunk((), rest, masked_like(path, rest), True)]
+
+
+JVM = (".kt", ".java")
+
+
+def masked_like(path, text):
+    ending = outline.suffix(path)
+    if ending in JVM:
+        return jvm.mask(text, templates=ending == ".kt", keep_template_code=ending == ".kt")
+    return python_tests.mask_python(text) if ending == ".py" else outline.LANGUAGES[ending].mask(text)
+
+
+def reads_source(text, code):
+    """Return the source file of the project that a test opens as text, or "", and whether it looks through many files."""
+    if not READS.search(text) or not SEARCHES.search(text):
+        return "", False
+    if MANY.search(text) and SOURCE_FOLDER.search(text):
+        return "source files", True
+    for match in TEXT.finditer(text):
+        said = next((one for one in match.groups() if one is not None), "").split("?")[0].strip()
+        if SOURCE_FILE.search(said) and " " not in said and said.rsplit("/", 1)[-1] in code:
+            return said, MANY.search(text) is not None
+    return "", False
+
+
+class Judge:
+    """Looks at single tests with the code of one commit in mind."""
+
+    def __init__(self, repository, commit, config):
+        self.subjects = Subjects(repository, commit, config)
+        self.repository, self.commit = repository, commit
+        self.code = {path.rsplit("/", 1)[-1] for path in self.subjects.files if self.subjects.code(path)}
+        self.seen = {}
+
+    def about(self, path, cases):
+        if path not in self.seen:
+            text = self.repository.read(self.commit, path) or ""
+            chunks = chunks_of(path, text, [case for case in cases if case.path == path])
+            shared = self.subjects.shared(path, text) - {name for one in chunks for name in one.names}
+            self.seen[path] = text, self.subjects.visible(path, text), shared, chunks
+        return self.seen[path]
+
+    def problem(self, case, cases):
+        """Return what makes a test worthless, or None."""
+        text, visible, shared, chunks = self.about(case.path, cases)
+        head, body = masked_like(case.path, case.head), masked_like(case.path, case.body)
+        if body.count("{") > body.count("}"):
+            # A body is kept without the brace that ends it
+            case, body = replace(case, body=case.body + "}"), body + "}"
+        parts = closure(NAME.findall(head) + NAME.findall(body), chunks)
+        whole, masked = ("\n".join((one, other, *more)) for one, other, more in ((case.head, case.body, [part.text for part in parts]), (head, body, [part.masked for part in parts])))
+        source, many = reads_source(whole, self.code)
+        if source:
+            return Problem("test-reads-source", f"{case.name} searches the text of {source.rsplit('/', 1)[-1]}{' and other files' if many and '.' in source else ''}", not many)
+        vain = in_vain(case, body) or never_runs(case, body, text, {name for one in chunks for name in one.names} | shared)
+        if vain:
+            return vain if isinstance(vain, Problem) else Problem("test-empty", f"{case.name} {vain}")
+        return self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None)
+
+    def detached(self, case, whole, masked, body, visible, shared, mocking):
+        """Return a problem for a test that checks something else than the code of the project."""
+        if EVERYTHING in visible or OUTSIDE.search(whole) or not case.checked:
+            return None
+        if REAL_CODE.search(masked):
+            return None
+        plain, _, mocks = without_mocks(masked, whole) if mocking else (masked, whole, set())
+        used = set(NAME.findall(plain))
+        reached = used & set(visible)
+        if used & shared or READS.search(whole) and OF_PROJECT.search(whole):
+            # A helper of another test file may do anything, and resources and settings are checked where they are
+            return None
+        if not reached:
+            asked = sorted(set(NAME.findall(masked)) & set(visible))
+            if mocks and asked:
+                return Problem("test-detached", f"{case.name} only asks its own mock of {', '.join(asked[:3])}")
+            return Problem("test-detached", f"{case.name} uses nothing that the project ships" + (f", only its own stand-in for {asked[0]}" if asked else ""))
+        if all(visible[name] == "interface" for name in reached):
+            return Problem("test-detached", f"{case.name} only checks its own version of {sorted(reached)[0]}")
+        if mocks and all(visible[name] for name in reached) and only_mocks(mocks, case, body):
+            return Problem("test-detached", f"{case.name} only asks its own mock")
+        if mocks and not INJECTED.search(whole):
+            verified = [set(NAME.findall(body[match.end():jvm.closing(body, match.end())])) & mocks for match in VERIFIED.finditer(body)]
+            # A stub may hand it over as well
+            given = masked
+            for pattern in (MOCKED, MARKED_MOCK):
+                given = pattern.sub(lambda match: " " * len(match[0]), given)
+            for match in list(VERIFIED.finditer(given)):
+                given = given[:match.start()] + " " * (jvm.closing(given, match.end()) - match.start()) + given[jvm.closing(given, match.end()):]
+            if verified and len(verified) >= case.asserts and all(verified) and not set().union(*verified) & set(NAME.findall(given)):
+                return Problem("test-detached", f"{case.name} asks {sorted(set().union(*verified))[0]}, which it never hands to the code")
+        return None
+
+
+def only_mocks(mocks, case, masked):
+    """Whether every check of a test looks at what a mock answered."""
+    def from_mock(expression, depth=0):
+        first = NAME.search(expression)
+        if not first:
+            return False
+        if first[0] in mocks:
+            return True
+        said = re.search(ASSIGNED.format(name=re.escape(first[0])), masked, re.MULTILINE) if depth < 3 else None
+        return bool(said) and from_mock(said[1], depth + 1)
+
+    asked = [arguments(masked, case.body, match.end() - 1)[0] for match in CHECKED.finditer(masked)]
+    return bool(asked) and len(asked) >= case.asserts and all(any(from_mock(one) for one, _ in values) for values in asked)
+
+
+def compared(case, masked):
+    """Return [(offset, name of the check, [(masked, text)] of the values that it compares)] for the checks that are written in a test."""
+    body, found = case.body, []
+    if outline.suffix(case.path) == ".go":
+        for match in re.finditer(r'\bif\s+(?:[^;{}\n]*;\s*)?([^;{}\n]+?)\s*!=\s*([^;{}\n]+?)\s*\{', masked):
+            found.append((match.start(), "if", [(match[one], body[match.start(one):match.end(one)]) for one in (1, 2)]))
+    for match in CHECKED.finditer(masked):
+        values, end = arguments(masked, body, match.end() - 1)
+        name, matcher = match["name"], MATCHER.match(masked, end)
+        if name in ("Equal", "True", "False"):
+            values = values[1:]
+        if matcher:
+            other = arguments(masked, body, matcher.end())[0][:1]
+            values = values[:1] + (other or [("true",) * 2 if re.search(r'True|Truthy', matcher[0]) else ("false",) * 2])
+        elif re.fullmatch(r'(?:XCTA|a)ssert(?:True|False)?|True|False|#?expect', name):
+            # The message may stand on either side
+            values = [one for one in values if not one[0].strip().startswith(('"', "'"))][:1]
+            pair = re.fullmatch(r'\s*(.+?)\s*(?<![<>=!])(?:===?|\bis\b)(?!=)\s*(.+?)\s*', values[0][0], re.DOTALL) if values else None
+            if pair and not re.search(r'&&|\|\|', values[0][0]):
+                values = [(pair[one], values[0][1][pair.start(one):pair.end(one)]) for one in (1, 2)]
+            elif values and CONSTANT.fullmatch(values[0][0]):
+                values = [*values, ("true",) * 2]
+        elif not EQUALS.match(name):
+            values = []
+        else:
+            unquoted = [one for one in values if not one[0].strip().startswith(('"', "'"))]
+            if len(values) > 2 and len(unquoted) > 2 and not re.fullmatch(r'\s*[\d.]+(?:e-?\d+)?[fFdD]?\s*', values[2][0]):
+                # Nobody can tell the message from the values
+                values = []
+            values = unquoted[:2] if len(values) > 2 and len(unquoted) >= 2 and values[0] not in unquoted else values[:2]
+        found.append((match.start(), name, values))
+    return found
+
+
+def python_compared(case):
+    """Do the same for Python, from its syntax tree: [(offset, name, values)] with the text of each value, and the source of local values."""
+    try:
+        tree = ast.parse(textwrap.dedent(case.body))
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return []
+    found = []
+    for node in ast.walk(tree):
+        values, name = [], ""
+        if isinstance(node, ast.Assert):
+            name, asked = "assert", node.test
+        elif isinstance(node, ast.Call) and python_tests.name_of(node.func) in ("assertTrue", "assertFalse") and node.args:
+            name, asked = python_tests.name_of(node.func), node.args[0]
+        elif isinstance(node, ast.Call) and EQUALS.match(python_tests.name_of(node.func)) and len(node.args) > 1:
+            name, asked, values = python_tests.name_of(node.func), None, [ast.unparse(one) for one in node.args[:2]]
+        else:
+            continue
+        if isinstance(asked, ast.Compare) and len(asked.ops) == 1 and isinstance(asked.ops[0], (ast.Eq, ast.Is)):
+            values = [ast.unparse(asked.left), ast.unparse(asked.comparators[0])]
+        elif asked is not None:
+            values = [ast.unparse(asked)]
+        found.append((node.lineno, name, [(python_tests.mask_python(one), one) for one in values]))
+    return found
+
+
+def in_vain(case, masked):
+    """Return why every check of a test holds whatever the code does, or ""."""
+    if NEVER_CALLED.search(masked) and case.asserts <= 1:
+        return "forgets the calls of its mock right before it says that there were none"
+    checks = python_compared(case) if case.path.endswith(".py") else compared(case, masked)
+    written = len(outline_checks(case, masked))
+    if not checks or len(checks) < max(written, case.asserts):
+        return ""
+    reasons = [void(values, masked, case, re.search(r'Same|Identical|toBe$', name) is not None) for _, name, values in checks]
+    return reasons[0] if all(reasons) else ""
+
+
+def outline_checks(case, masked):
+    ending = outline.suffix(case.path)
+    if ending in JVM:
+        return [match for match in jvm.CHECK.finditer(masked) if not match[0].startswith(("require", "check"))]
+    return [] if ending == ".py" else outline.LANGUAGES[ending].checks(masked, 0, len(masked))
+
+
+def void(values, masked, case, same_object):
+    """Return why a check of these values cannot fail, or ""."""
+    body = case.body
+    if len(values) == 1:
+        shown, said = values[0]
+        match = WHOLE_RANGE.search(shown)
+        if match and float(match["low"] or match["bottom"]) <= float(match["high"] or match["top"]) and "&&" not in shown and " and " not in shown:
+            return "asks for a range that holds every number"
+        if NEVER_NEGATIVE.search(shown) and not re.search(r'&&|\band\b', shown):
+            return "only checks that a number of things is not negative"
+        return "checks a constant" if CONSTANT.fullmatch(shown) and case.path.endswith(".py") else ""
+    if len(values) != 2:
+        return ""
+    plain = [" ".join(said.split()) for _, said in values]
+    if plain[0] == plain[1] and not CONSTANT.fullmatch(values[0][0]):
+        if "(" not in values[0][0]:
+            return "compares a value with itself"
+        return "" if REPEATED.search(case.name) or same_object else "compares the result of a call with the same call"
+    resolved = []
+    for shown, said in values:
+        name = shown.strip()
+        # A local value that is written once stands for what was written
+        spots = list(re.finditer(ASSIGNED.format(name=re.escape(name)), masked, re.MULTILINE)) if NAME.fullmatch(name) else []
+        said = " ".join(said.split())
+        written = len(re.findall(rf'(?:\+\+|--)\s*{re.escape(name)}\b|\b{re.escape(name)}\s*(?:\+\+|--|[-+*/%|&^:]?=(?!=))', masked)) if spots else 0
+        resolved.append((name, said, None) if len(spots) != 1 or written > 1 else (spots[0][1].strip(), " ".join(body[spots[0].start(1):spots[0].end(1)].split()), spots[0]))
+    if all(CONSTANT.fullmatch(shown) for shown, _, _ in resolved) and not (plain[0] == "true" or plain[1] == "true") or all(CONSTANT.fullmatch(shown) for shown, _ in values):
+        return "compares constants that it wrote itself"
+    for (_, said, _), other in ((resolved[0], 1), (resolved[1], 0)):
+        for value in {plain[other], resolved[other][1]}:
+            if re.search(FALLBACK.format(value=re.escape(value)), said):
+                return "falls back to the value that it expects"
+    if resolved[0][1] == resolved[1][1] and "(" in resolved[0][0] and not REPEATED.search(case.name) and not same_object:
+        # What happens between the two calls may be the point
+        spots = [spot for *_, spot in resolved if spot]
+        between = masked[max(spot.end() for spot in spots):] if spots else ""
+        between = between[:CHECKED.search(between).start()] if CHECKED.search(between) else between.split("assert ")[0]
+        if all(not line.strip() or re.match(r'\s*(?:va[lr]|const|let|final|var|\w+\s*=(?!=)|#|//)', line) for line in between.splitlines()):
+            return "compares the result of a call with the same call"
+    wrote = re.search(r'\b(\w+)\s*\.\s*(?:writeText|write_text)\s*\(\s*(\w+)\s*\)', masked)
+    if wrote and any(re.match(rf'{wrote[1]}\s*\.\s*(?:readText|read_text)\b', one) for one in (resolved[0][0], resolved[1][0], *plain)) and wrote[2] in (*plain, resolved[0][1], resolved[1][1]):
+        return "writes the file that it compares with"
+    return ""
+
+
+def never_runs(case, masked, text, helpers):
+    """Return why the checks of a test may never run without anybody noticing, or ""."""
+    checks = [match.start() if hasattr(match, "start") else match[0] for match in outline_checks(case, masked)]
+    if case.asserts and not case.sure and not case.throws and not (case.path.endswith(".go")):
+        return "checks something only when a condition holds"
+    if not checks:
+        return ""
+    assumed = [value for match in jvm.ASSUME.finditer(masked) for value, _ in arguments(masked, case.body, match.end() - 1)[0]]
+    asked = [" ".join(shown.split()) for _, _, values in compared(case, masked) for shown, _ in values]
+    if case.path.endswith(JVM) and any(NAME.fullmatch(value.strip()) and value.strip() in asked and not CONSTANT.fullmatch(value) for value in assumed):
+        return "skips itself when the result that it checks is wrong"
+    left = first_leaving(masked)
+    if case.signs.get("leaves") and all(offset > left[0] >= 0 for offset in checks):
+        return Problem("test-empty", f"{case.name} {'does nothing on some machines and passes there; an assumption would show that it was skipped' if left[1] else 'may end before it checks anything'}", not left[1])
+    held = [holding(masked, offset, helpers) for offset in checks]
+    if all(held) and not NOTICED.search(masked) and case.asserts <= len(checks):
+        name = held[0]
+        return f"only checks something in {name}, and nothing fails when that never runs"
+    lazy = lazy_steps(masked, text)
+    if lazy and all(any(first < offset < last for first, last in lazy) for offset in checks):
+        return "only checks something in a chain that nobody runs"
+    return ""
+
+
+def first_leaving(masked):
+    """Return (where a test first leaves without a word, whether it asks the machine before that)."""
+    for match in re.finditer(r'\breturn(?:@(\w+))?(?!\s*[\w("\[])', masked):
+        # return@forEach goes on with the next one
+        if not match[1] or re.match(rf'\s*=\s*(?:\w+\s*\.\s*)*{match[1]}\b', masked):
+            return match.start(), MACHINE.search(masked[max(0, masked.rfind("\n", 0, max(0, masked.rfind("\n", 0, match.start())))):match.start()]) is not None
+    return -1, False
+
+
+def holding(masked, offset, helpers):
+    """Return the callback around an offset whose code runs later or on another thread, or ""."""
+    for match in ANOTHER_THREAD.finditer(masked):
+        if match.end() < offset < jvm.closing(masked, match.end()):
+            return "code that runs on its own"
+    depth, at = 0, offset
+    while at > 0:
+        at -= 1
+        character = masked[at]
+        if character in ")}]":
+            depth += 1
+        elif character in "({[":
+            if depth:
+                depth -= 1
+                continue
+            before = masked[:at].rstrip()
+            if character == "{":
+                name = jvm.label_of(masked, at) if not re.search(r'(?:=>|\)|\belse|\btry|\bfinally|\bdo)$', before) or re.search(r'\w\s*\([^(){}]*\)$', before) and "=>" not in before[-3:] else ""
+            else:
+                name = (re.search(r'([\w$]+)\s*(?:<[^<>()]*>)?$', before) or [None, ""])[1]
+            # Around the whole test stands whatever runs it, and a helper of the tests runs what it is given
+            if re.match(r'\s*=\s*[\w.]+\s*(?:\([^()]*\))?\s*$', masked[:at]) or name in helpers:
+                continue
+            if name and LISTENS.match(name) and not RUNS_NOW.match(name):
+                return f"a callback of {name}"
+    return ""
+
+
+def lazy_steps(masked, text):
+    """Return the spans of code in a stream or flow that no call at its end makes run."""
+    found = []
+    for match in LAZY_STEP.finditer(masked):
+        if match[1] != "peek" and not FLOW.search(text) or match[1] in ("map", "filter") and "asSequence" in text and not re.search(r'coroutines\.flow', text):
+            continue
+        end = jvm.closing(masked, match.end())
+        rest = re.match(r'(?:\s*\.\s*\w+\s*(?:<[^>()]*>)?\s*(?:\([^()]*(?:\([^()]*\)[^()]*)*\))?\s*(?:\{[^{}]*\})?)*', masked[end:])[0]
+        start = masked.rfind("\n", 0, match.start())
+        while start > 0 and re.match(r'\s*\.', masked[start:match.start()]):
+            start = masked.rfind("\n", 0, start)
+        # A chain that somebody keeps may run later
+        if not ENDS_CHAIN.search(rest) and not re.search(r'=|\breturn\b|\w\s*\(\s*$', masked[max(0, start):match.start()].split(".")[0]):
+            found.append((match.end(), end))
+    return found
+
+
+@lru_cache(maxsize=None)
+def surefire(name):
+    """Whether Maven starts a class with this name when nobody says otherwise."""
+    return re.fullmatch(r'Test.*|.*Tests?|.*TestCase|IT.*|.*IT|.*ITCase', name) is not None

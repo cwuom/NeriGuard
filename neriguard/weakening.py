@@ -7,6 +7,7 @@ from .case import SIGNS, SOMETIMES, gained, pair, words
 from .findings import Finding
 from .testsuite import SNAPSHOT, SOURCES, cases, declared_names, runs_alone, shared_skips
 from .config import CODE
+from .worthless import Judge
 
 
 SAME_SUBJECT = 0.7
@@ -43,6 +44,7 @@ def weakened(repository, config):
     for old, new in pairs:
         found += weaker(old, new, gone)
     found += now_skipped(repository, config, pairs, new_cases) + alone(repository, config) + recorded(repository, config)
+    fresh = []
     for case in added:
         if case.off and case.off not in config.switched_off and not SOMETIMES.match(case.off):
             found.append(Finding("test-off", case.path, case.line, switched_off(case)))
@@ -54,7 +56,26 @@ def weakened(repository, config):
             found.append(Finding("test-empty", case.path, case.line, f"{case.name} catches its own failures"))
         elif case.rows == 0 or case.rows and case.rows_off >= case.rows:
             found.append(Finding("test-empty", case.path, case.line, f"{case.name} has no row of input{' that is switched on' if case.rows else ''}, so it never runs"))
+        else:
+            fresh.append(case)
+    found += worthless(repository, config, fresh, [(old, new) for old, new in pairs if old.body != new.body], old_cases, new_cases)
     return found + [Finding("not-read", path, 0, "changed" if new else "deleted", decide=False) for path, new in unread]
+
+
+def worthless(repository, config, added, changed, old_cases, new_cases):
+    """Return findings for new tests that prove nothing about the code, and for old ones that stopped to do so."""
+    if not added and not changed:
+        return []
+    now, was = Judge(repository, repository.head, config), None
+    found = [(case, problem) for case in added for problem in [now.problem(case, new_cases)] if problem]
+    for old, new in changed:
+        problem = now.problem(new, new_cases) if not new.off else None
+        if problem:
+            was = was or Judge(repository, repository.base, config)
+            before = was.problem(old, old_cases)
+            if not before or before.rule != problem.rule:
+                found.append((new, problem))
+    return [Finding(problem.rule, case.path, case.line, problem.text, problem.decide) for case, problem in found]
 
 
 def plain(body):
