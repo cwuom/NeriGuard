@@ -238,13 +238,21 @@ def masked_like(path, text):
 TEMPORARY = re.compile(r'\btempfile\b|\bTemporaryDirectory\b|\bTemporaryFolder\b|\btmp_?[pP]ath\w*|\b@?TempDir\b|\bmkdtemp\w*|\bcreateTemp\w*|\bt\.TempDir\b')
 
 
+# A test that loads or starts a file runs it, and says so with its name as well
+STARTS_FILE = re.compile(r'\bspec_from_file_location\b|\bexec_module\b|\bimport_module\b|\brunpy\b|\bsubprocess\b|\bsys\.executable\b')
+READ_AT_ONCE = re.compile(r'["\'`][^\n]{0,80}?(?:\.\s*(?:read_text|readText|readLines|read_bytes)\b)')
+
+
 def reads_source(text, code):
     """Return the source file of the project that a test opens as text, or "", and whether it looks through many files."""
     if not READS.search(text) or not SEARCHES.search(text):
         return "", False
     if MANY.search(text) and SOURCE_FOLDER.search(text) and not TEMPORARY.search(text):
         return "source files", True
+    elsewhere = TEMPORARY.search(text) or STARTS_FILE.search(text)
     for match in TEXT.finditer(text):
+        if elsewhere and not READ_AT_ONCE.match(text, match.end() - 1):
+            continue
         said = next((one for one in match.groups() if one is not None), "").split("?")[0].strip()
         if SOURCE_FILE.search(said) and " " not in said and said.rsplit("/", 1)[-1] in code:
             return said, MANY.search(text) is not None
@@ -333,7 +341,7 @@ class Judge:
         """Return a problem for a test that checks something else than the code of the project."""
         if EVERYTHING in visible or OUTSIDE.search(whole) or not case.checked:
             return None
-        if REAL_CODE.search(masked):
+        if REAL_CODE.search(masked) or case.path.endswith(".py") and "__file__" in masked:
             return None
         plain, _, mocks = without_mocks(masked, whole) if mocking else (masked, whole, set())
         used = set(NAME.findall(plain))

@@ -194,6 +194,9 @@ class Subjects:
         for names, source, bare, required, asked in SCRIPT_IMPORT.findall(text):
             source, names = source or bare or asked, names or required
             if not self.script_file(path, source):
+                if re.match(r'[@~#]/|#\w', source):
+                    # An alias of the project that leads to a file nobody can name from here
+                    found[EVERYTHING] = ""
                 continue
             bound = re.findall(r'[\w$]+(?=\s*(?:[,}]|$))', re.sub(r'\b(?:type|default)\b', " ", names)) if names else []
             found.update(dict.fromkeys(bound or [EVERYTHING], ""))
