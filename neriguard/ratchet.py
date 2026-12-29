@@ -7,13 +7,17 @@ import re
 import tomllib
 
 from . import rust
+from .collected import narrowed
 from .config import CODE, key_matches, matches
 from .elsewhere import Elsewhere
 from .filters import apart, divided, filtered_before, no_longer_apart, option
 from .findings import Finding
+from .gradle_filters import filtered
 from .gradle_tasks import COMMAND, LITERAL, parts, script_of
+from .modules import lost_modules, other_versions
 from .source import mask
 from .steps import CONDITION, Part, compared, folded
+from .tampered import tampered
 from .testsuite import JVM
 from .workflows import INSTALLED, LEFT_OUT, OUR_ACTION, checks_run, excludes_pull_requests, lost_checks, uncommented, unwrapped
 
@@ -27,10 +31,12 @@ BUILD_FILES = re.compile(
     r'\.gradle(?:\.kts)?$|(?:^|/)(?:build-logic|buildSrc)/.*\.kts?$|gradle\.properties$|(?:^|/)lint[\w-]*\.xml$|(?:^|/)pom\.xml$|\.ya?ml$|'
     r'(?:^|/)(?:package\.json|pyproject\.toml|setup\.cfg|setup\.py|tox\.ini|pytest\.ini|noxfile\.py|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|Cargo\.toml|\.?config/nextest\.toml|\.?clippy\.toml)$|'
     r'(?:^|/)(?:GNUm|M|m)akefile$|(?:^|/)[Jj]ustfile$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|karma|eslint)\.[\w.]*(?:config|conf|workspace)[\w.]*$|(?:^|/)(?:jest|vitest|vite|playwright|cypress|eslint)\.config\.\w+$|'
-    r'(?:^|/)\.(?:eslintrc|mocharc|nycrc|c8rc|stryker\.conf)[\w.]*$|(?:^|/)tsconfig[\w.-]*\.json$|^(?:ci|scripts?|\.github/scripts|\.circleci|\.buildkite)/[\w./-]*\.(?:sh|bash|py|ya?ml)$|(?:^|/)Jenkinsfile$|(?:^|/)Package\.swift$')
+    r'(?:^|/)\.(?:eslintrc|mocharc|nycrc|c8rc|stryker\.conf)[\w.]*$|(?:^|/)tsconfig[\w.-]*\.json$|^(?:ci|scripts?|\.github/scripts|\.circleci|\.buildkite)/[\w./-]*\.(?:sh|bash|py|ya?ml)$|(?:^|/)Jenkinsfile$|(?:^|/)(?:jest|vitest)[.-]?[sS]etup[\w.-]*\.\w+$|(?:^|/)setupTests\.\w+$|(?:^|/)Package\.swift$')
 # Settings that a tool reads by itself as soon as they are there
 FOUND_BY_TOOLS = re.compile(r'(?:^|/)(?:pytest\.ini|tox\.ini|setup\.cfg|pyproject\.toml|\.coveragerc|mypy\.ini|ruff\.toml|\.flake8|\.pylintrc|lint[\w-]*\.xml|tsconfig[\w.-]*\.json|'
                             r'\.(?:eslintrc|mocharc|nycrc|c8rc)[\w.]*|(?:jest|vitest|vite|playwright|cypress|karma|eslint)\.(?:config|conf|workspace)\.\w+)$')
+# Here retries: 3 is about tests
+RETRIES = re.compile(r'(?:^|/)(?:(?:playwright|cypress)[\w.-]*\.\w+|\.mocharc[\w.]*)$')
 CARGO, NEXTEST = re.compile(r'(?:^|/)Cargo\.toml$'), re.compile(r'(?:^|/)\.?config/nextest\.toml$')
 # What clippy allows as long as clippy.toml says nothing else
 CLIPPY = {"cognitive-complexity-threshold": 25, "too-many-arguments-threshold": 7, "too-many-lines-threshold": 100, "type-complexity-threshold": 250, "excessive-nesting-threshold": 0}
@@ -39,9 +45,13 @@ RELAXING = (
     (re.compile(r'\bcontinue-on-error:\s*(?:true|\$\{\{)'), "lets a failing step pass", YAML),
     (re.compile(r'\ballow_failure:\s*true|\bsoft_fail:\s*true'), "lets a failing job pass", YAML),
     (re.compile(r'\|\|\s*(?:true\b|:(?=\s|$|["\'])|exit\s+0\b|echo\b[^)\n]*$)', re.MULTILINE), "hides a failing command", None),
+    (re.compile(r'\b(?:pytest|jest|vitest|tox|unittest|gradlew|mvnw?|(?:go|swift|cargo)\s+test)\b[^\n|;&]*;\s*(?:true|:|exit\s+0)[\s"\',]*$', re.MULTILINE), "hides a failing command", re.compile(r'akefile$|(?:^|/)package\.json$|\.(?:sh|bash)$')),
+    (re.compile(r'\bg?make\b[^\n|;&]*?\s(?:-i|--ignore-errors)(?![\w-])|\bmvnw?\b[^\n|;&]*?\s(?:-fn|--fail-never)(?![\w-])'), "lets a failing check pass", None),
     (re.compile(r'\bset\s+\+e\b'), "goes on after a failing command", None),
+    (re.compile(r'\bignore_outcome\s*=\s*[Tt]rue|(?:^[ \t]*|\bcommands\s*=\s*)-[ \t]*(?:\{envpython\}|python\S*[ \t]+-m[ \t]+)?[ \t]*(?:pytest|unittest|coverage|mypy|ruff|flake8|pylint)\b', re.MULTILINE), "lets a failing check pass", re.compile(r'(?:^|/)tox\.ini$')),
+    (re.compile(r'\bsuccess_codes\s*=\s*[(\[][^)\]\n]*[1-9]'), "lets a failing check pass", re.compile(r'(?:^|/)noxfile\.py$')),
     (re.compile(r'^\s*(?:-\s+)?if:\s*["\']?(?:\$\{\{\s*)?false'), "switches a job or step off", YAML),
-    (re.compile(r'\b(?:isI|i)gnore(?:Failures|ExitValue)\s*(?:=|\.set\(|\s)\s*true'), "lets a failing check pass", GRADLE),
+    (re.compile(r'\b(?:isI|i)gnore(?:Failures|ExitValue)\s*(?:=|\.set\(|\s)\s*true|\bsetIgnore(?:Failures|ExitValue)\s*\(\s*true'), "lets a failing check pass", GRADLE),
     (re.compile(r'--report-only\b|--exit-zero\b|--soft-fail\b|\bneriguard\b[^\n|;&]*\s--no-fail\b|--no-error-on-unmatched-pattern\b'), "only reports instead of failing", None),
     (re.compile(r'\b(?:enabled\s*=\s*false|onlyIf\s*\{\s*false)'), "switches a task off", GRADLE),
     (re.compile(r'\b(?:abortOnError|checkReleaseBuilds|checkTestSources|warningsAsErrors|allWarningsAsErrors|failOnPassedAfterRetry|failOnViolation)'
@@ -53,6 +63,11 @@ RELAXING = (
     (re.compile(r'--excluded(?:Classes|Methods)\b'), "leaves code out of mutation testing", None),
     (re.compile(r'<issue\b[^>]*severity="(?:ignore|informational)"'), "switches lint findings off", None),
     (re.compile(r'<(?:skipTests|maven\.test\.skip|testFailureIgnore|maven\.test\.failure\.ignore)>\s*true'), "skips tests or lets them fail", None),
+    (re.compile(r'\bis?FailOnNo(?:MatchingTests|DiscoveredTests)\s*(?:=|\.set\()\s*false|\bfailOnNo(?:MatchingTests|DiscoveredTests)\s*(?:=|\.set\()\s*false'), "passes without a single test", GRADLE),
+    (re.compile(r'\bdangerouslyIgnoreUnhandledErrors["\']?\s*:\s*true'), "lets a failing check pass", None),
+    (re.compile(r'\bretry["\']?\s*:\s*[1-9]\d*'), "runs a failing test again until it passes", re.compile(r'(?:^|/)(?:vitest|vite)\.[\w.]+$')),
+    (re.compile(r'\b(?:jest|vitest)\b[^\n|;&]*?\s--(?:onlyChanged|changed(?:Since)?|findRelatedTests|onlyFailures)\b'), "runs only some tests", None),
+    (re.compile(r'<excludedGroups>\s*[^<\s][^<]*|<exclude>[^<\n]*Tests?\b[^<\n]*'), "leaves tests out", re.compile(r'(?:^|/)pom\.xml$')),
     (re.compile(r'-D(?:skipTests|maven\.test\.skip|skipITs|maven\.test\.failure\.ignore)\b(?!=false)'), "skips tests or lets them fail", None),
     (re.compile(r'--pass-?[wW]ith-?[nN]o-?[tT]ests\b|\bpassWithNoTests\b["\']?\s*:\s*true'), "passes without a single test", None),
     (re.compile(r'(?<![\w-])--(?:deselect|ignore(?:-glob)?)["\']?[=, ]\s*["\']?[\w./*-]*test[\w./*-]*'), "leaves tests out", None),
@@ -63,7 +78,9 @@ RELAXING = (
      "leaves tests out", None),
     (re.compile(r'(?<![\w-])--testPathIgnorePatterns\b|(?<![\w-])--test-skip-pattern\b'), "leaves tests out", None),
     (re.compile(r'(?<![\w-])-m[= ]?\s*\\?["\']*not\s+\w+'), "leaves tests out", re.compile(r'\.(?:ini|cfg|toml|ya?ml|sh|bash)$|akefile$')),
-    (re.compile(r'\bpytest\b[^\n|;&]*?\s-k[= ]?\s*["\']?[\w(]|\bgo\s+test\b[^\n|;&]*?\s-(?:short|run)\b'), "leaves tests out", None),
+    (re.compile(r'\bpytest\b[^\n|;&]*?\s-k[= ]?\s*["\']?[\w(]|\bgo\s+test\b[^\n|;&]*?\s-(?:short|run|skip)\b'), "leaves tests out", None),
+    (re.compile(r'\b(?:jest|vitest)\b[^\n|;&]*?\s(?:-t[= ]|--test(?:Match|Regex)\b)'), "runs only some tests", None),
+    (re.compile(r'\bexcludedTaskNames\b[^\n]*[tT]est'), "leaves tests out", GRADLE),
     (re.compile(r'(?<![\w-])(?:--testNamePattern|--testPathPatterns?|-only-testing:|-skip-testing:|-Dtest=|--tests\b)|\bswift\s+test\b[^\n|;&]*?\s--(?:filter|skip)\b'), "runs only some tests", YAML),
     (re.compile(r'(?<![\w-])--(?:update-?[sS]napshots?|snapshot-update|update-goldens?)\b|\b(?:jest|vitest|playwright\s+test)\b[^\n|;&]*?\s-u\b|\bUPDATE_(?:SNAPSHOTS?|GOLDENS?)\s*[:=]\s*["\']?(?:1|true|all)|'
                 r'\brecord(?:Paparazzi|Roborazzi)\w*|\broborazzi\.test\.record=true'), "records the expected results anew instead of comparing with them", YAML),
@@ -101,8 +118,14 @@ LEFT_OUT_LIST = re.compile(r'\b(testPathIgnorePatterns|testIgnore)["\']?\s*[:=]\
 EXCLUDE_LIST = re.compile(r'\b(exclude)["\']?\s*:\s*\[([^\]]*)\]')
 EXCLUDES_TESTS = re.compile(r'(?:^|/)(?:Package\.swift|(?:vitest|vite|playwright)\.\w*\.?\w+)$')
 NAMES_TEST = re.compile(r'[tT]est|[sS]pec')
+TESTS_RUN = r'\b(?:pytest|jest|vitest|tox|unittest|gradlew|mvnw?|(?:npm|yarn|pnpm)\s+(?:run\s+)?test|(?:go|swift|cargo)\s+test|make\s+(?:test|check))\b'
 # The shell of a step reports how the last command of a pipe ended, unless somebody asks for more
 PIPED = re.compile(r'\b(?:npm|npx|yarn|pnpm|bun|jest|vitest|pytest|tox|gradlew?|mvnw?|go\s+(?:test|vet)|swift\s+(?:test|build)|cargo|xcodebuild|ctest|make)\b[^\n|;&]*(?:\d?>&\d\s*)?(?<!\|)\|(?!\|)\s*\w')
+# if ! pytest; then echo "failed", and pytest &
+ONLY_ASKED = re.compile(rf'^(?:-\s+)?(?:run:\s*)?(?:if|elif|while|until)\s+(?:!\s*)?[^;]*{TESTS_RUN}')
+IN_BACKGROUND = re.compile(rf'{TESTS_RUN}[^\n|;&]*(?<!&)&\s*(?:wait\s*)?$')
+ENDS_BADLY = re.compile(r'\bexit\s+(?:[1-9]|["\']?\$)|\breturn\s+[1-9$"]|(?<![|\w])false\b|\bkill\b')
+ONLY_ON_REQUEST = re.compile(r'(?<!!)\bcontains\(\s*github\.event\.pull_request\.labels\b|(?<!!)\bcontains\(\s*github\.event\.(?:pull_request\.(?:title|body)|head_commit\.message)\b')
 HARMLESS = re.compile(r'node_modules|\bdist\b|\bbuild\b')
 # Uploads and clients try again too; only a test tool that does so hides a failing test
 GENERAL_RETRY = re.compile(r'\b(?:maxRetries|--retries|--retry-failed)\b|--retries\b|--retry-failed\b')
@@ -234,6 +257,8 @@ def thresholds(path, text):
     text = INSTALLED.sub("", text)
     if not GRADLE.search(path):
         text = "\n".join(line if TEST_TOOL.search(line) else GENERAL_RETRY.sub("", line) for line in text.split("\n"))
+    if RETRIES.search(path):
+        text = re.sub(r'\bretries["\']?\s*:\s*(?=[^,\n]*[1-9])[^,\n\d]{0,60}(\d+)', r'maxRetries: \1', text)
     if NEXTEST.search(path):
         text = re.sub(r'^([ \t]*)retries\s*=\s*(?:\{[^}\n]*?\bcount\s*=\s*)?(?=\d)', r'\1maxRetries = ', text, flags=re.MULTILINE)
     found = {}
@@ -374,6 +399,12 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
         condition = CONDITION.match(text)
         if not meaning and part.checks and condition and excludes_pull_requests(condition[2], after):
             meaning = "no longer runs a check for pull requests"
+        if not meaning and part.checks and condition and ONLY_ON_REQUEST.search(condition[2]):
+            meaning = "runs a check only for pull requests that ask for it"
+        if not meaning and not script and ONLY_ASKED.search(text) and not ENDS_BADLY.search(body):
+            meaning = "goes on after a failing command"
+        if not meaning and not script and IN_BACKGROUND.search(text) and not re.search(r'\bwait\s+(?:-n\b|["\'$%])', body):
+            meaning = "goes on after a failing command in the background"
         if not meaning and part.step and ONLY_REPORTS.match(text) and any(OUR_ACTION.match(line) for line in part.lines.values()):
             meaning = "only reports instead of failing"
         if not meaning and part.step and PIPED.search(text) and not re.search(r'\bpipefail\b|\bPIPESTATUS\b', body) and not re.search(r'^[ \t]*shell:\s*["\']?bash\b', after, re.MULTILINE):
@@ -402,13 +433,14 @@ def settings(repository, config):
         if new:
             folder = new.rpartition("/")[0]
             replaces = old is None and FOUND_BY_TOOLS.search(new) is not None and any(name.startswith(folder and folder + "/") for name in repository.tree(repository.base))
-            found += [Finding("relaxed-build", new, line, problem, decide) for line, problem, decide in relaxed_build(new, before, after, config.checks, elsewhere, replaces)]
+            problems = relaxed_build(new, before, after, config.checks, elsewhere, replaces) + (filtered(repository, config, before, after, elsewhere) if GRADLE.search(new) else [])
+            found += [Finding("relaxed-build", new, line, problem, decide) for line, problem, decide in problems]
         folder = path.rpartition("/")[0]
         if new or not folder or any(name.startswith(folder + "/") for name in repository.tree(repository.head)):
             # A limit that went away together with everything in its folder limits nothing any more
             limits[path] = tuple(thresholds(path, normalized(path, text) or "") for text in (before, after))
     found += [Finding("relaxed-setting", path, 0, problem) for path, problem in loosened(limits)]
-    return found + stopped(repository, config, build, elsewhere) + registers(repository, config)
+    return found + stopped(repository, config, build, elsewhere) + narrowed(repository, config) + tampered(repository, config, build) + lost_modules(repository, config) + other_versions(repository) + registers(repository, config)
 
 
 def stopped(repository, config, build, elsewhere):

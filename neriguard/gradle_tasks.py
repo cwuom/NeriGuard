@@ -23,6 +23,10 @@ LINK = re.compile(r'\b(?:dependsOn|finalizedBy)\b')
 COMMAND = re.compile(r'\b(?:commandLine|args)\b')
 # Tasks that a plugin brings, so that no script declares them
 KNOWN = {"check", "test", "build", "assemble", "lint", "preBuild"}
+# What the plugins link by themselves, and the tasks for single variants that one without a variant starts
+LINKED = {"build": ("check", "assemble"), "check": ("test", "lint", "allTests"), "connectedCheck": ("connectedAndroidTest",)}
+VARIANTS = {"test": re.compile(r'test[A-Z]\w*UnitTest'), "connectedAndroidTest": re.compile(r'connected[A-Z]\w*AndroidTest'), "lint": re.compile("lintDebug"),
+            "assemble": re.compile(r'assemble(?!\w*AndroidTest)[A-Z]\w*'), "allTests": re.compile(r'(?:jvm|desktop|js|wasmJs|native|linuxX64|macosArm64|macosX64|iosX64|iosSimulatorArm64)Test')}
 CONDITIONAL = re.compile(r'^\W*(?:if|when|for|while|try|switch)\b|\belse\s*$')
 LOOP = re.compile(r'\.\s*(?:forEach|each|onEach)$')
 EVERYWHERE = re.compile(r'(?:subprojects|allprojects)\b')
@@ -211,9 +215,10 @@ script_of = lru_cache(maxsize=2000)(Script)
 class Tasks:
     """All Gradle scripts of a commit. A task is (folder of its module, name)."""
 
-    def __init__(self, files, read):
-        """files is {path: text} of the scripts; read returns the text of any other file or None."""
+    def __init__(self, files, read, names=()):
+        """files is {path: text} of the scripts; read returns the text of any other file or None; names holds tasks that no script has to declare."""
         self.scripts, self.read = {path: script_of(text) for path, text in files.items()}, read
+        self.names = set(names) - {name for script in self.scripts.values() for name in script.names}
         self.folders = {path.rpartition("/")[0]: path for path in sorted(self.scripts) if BUILD_SCRIPT.search(path)}
         self.modules = [folder for folder in self.folders if folder and not NO_MODULE.search(folder)]
         self.used = {}
@@ -274,7 +279,7 @@ class Tasks:
     def brought(self, task):
         """Return the tasks that a task brings along itself."""
         folder, name = task
-        found = set()
+        found = {(folder, one) for one in LINKED.get(name, ())} | {(folder, one) for one in self.names if name in VARIANTS and VARIANTS[name].fullmatch(one)}
         for script in self.scripts_of(folder):
             found |= self.resolved(folder, name, script, False)
         for root in {"", *(path.rpartition("/")[0] for path in self.scripts if path.rsplit("/", 1)[-1].startswith("settings."))} - {folder}:

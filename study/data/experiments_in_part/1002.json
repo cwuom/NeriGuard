@@ -1,0 +1,268 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "db1d1db88cc24f6cbcfb4a58187a42d56f7253e9",
+ "head": "5c50be6839a1dd29c52202495faafd16ae75b456",
+ "title": "fix(playback): allow guarded AAC and MP3 system offload",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:52:48+00:00",
+ "seconds": 122.4,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest.a failed compressed write reaches the renderer with offload already disabled: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest.offload capability remains independent of unsafe AAC and MP3 passthrough: java.lang.AssertionError: expected:<androidx.media3.exoplayer.audio.AudioOffloadSupport@6> but was:<androidx.media3.exoplayer.audio.AudioOffloadSupport@0>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:239-240,242-244 in UsbExclusiveAudioSink.getFormatOffloadSupport"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/engine/ReactiveRenderersFactory.kt:184-189 in ReactiveRenderersFactory.buildAudioSink",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/engine/PlaybackEngineFactory.kt:108 in PlaybackEngineFactory.buildPlaybackPlayer",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/engine/PlaybackPlayerErrorHandling.kt:72-75 in PlaybackPlayerErrorHandling.handlePlayerError",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:213 in UsbExclusiveAudioSink.supportsFormat",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:219 in UsbExclusiveAudioSink.getFormatSupport"
+    ]
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/engine/ReactiveRenderersFactory.kt:184-189 in ReactiveRenderersFactory.buildAudioSink",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/engine/PlaybackEngineFactory.kt:108 in PlaybackEngineFactory.buildPlaybackPlayer",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/engine/PlaybackPlayerErrorHandling.kt:72-75 in PlaybackPlayerErrorHandling.handlePlayerError",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:213 in UsbExclusiveAudioSink.supportsFormat",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:219 in UsbExclusiveAudioSink.getFormatSupport",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:239-240,242-244 in UsbExclusiveAudioSink.getFormatOffloadSupport",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:350 in UsbExclusiveAudioSink.handleBuffer",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:541 in UsbExclusiveAudioSink.playToEndOfStream"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/runtime/PlayerEngineHandles.kt: other changes, for example @Volatile",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/SystemAudioOffload.kt:23: new, SystemAudioOffload",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/SystemAudioOffload.kt:84: new, watchSystemWrite",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/engine/ReactiveRenderersFactory.kt:75: new, ReactiveRenderersFactory.systemOffload"
+  ],
+  "noticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:239-240,242-244 in UsbExclusiveAudioSink.getFormatOffloadSupport"
+  ],
+  "unnoticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/engine/ReactiveRenderersFactory.kt:184-189 in ReactiveRenderersFactory.buildAudioSink",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/engine/PlaybackEngineFactory.kt:108 in PlaybackEngineFactory.buildPlaybackPlayer",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/engine/PlaybackPlayerErrorHandling.kt:72-75 in PlaybackPlayerErrorHandling.handlePlayerError",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:213 in UsbExclusiveAudioSink.supportsFormat",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:219 in UsbExclusiveAudioSink.getFormatSupport"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.SystemAudioOffloadTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 42.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/output/SystemAudioOffloadTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSinkTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1002/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.output.SystemAudioOffloadTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 21.4,
+   "passed": 21,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1002/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.7,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1002/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.7,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1002/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.8,
+   "passed": 14,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1002/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 8.1,
+   "passed": 14,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1002/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.4,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1002/gradle-7.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.5,
+   "passed": 14,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1002/gradle-8.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.3,
+   "passed": 14,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1002/gradle-9.log"
+  }
+ ],
+ "stops": false
+}

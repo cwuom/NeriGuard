@@ -1,0 +1,141 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "f2a3cc19433acc7c32edc0b80e5f818ff7acbd33",
+ "head": "47dcfbea6a0de1f95224a1d7181dcfbf06e7e894",
+ "title": "fix(onboarding): sync step glass opacity and drop size transform on step switch",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:39:25+00:00",
+ "seconds": 179.9,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.onboarding.StartupStepTransitionComposeTest.step page stays pinned to the top while the content area grows: java.lang.AssertionError: 内容区变高时步骤页不能被居中下移: [40.0, 40.0, 38.0, 34.0, 30.0, 25.0, 21.0, 17.0, 14.0, 11.0, 8.0, 7.0, 5.0, 4.0, 3.0, 2.0, 2.0, 1.0, 1.0, 1.0, 0.0, 0.0]"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/onboarding/StartupOnboardingMotion.kt:220-221,224,226,229,235 in startupStepContentTransform"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/onboarding/StartupOnboardingMotion.kt:220-221,224,226,229,235 in startupStepContentTransform",
+   "app/src/main/java/moe/ouom/neriplayer/ui/onboarding/StartupOnboardingScreen.kt:867-871,880-882,913-914 in StartupOnboardingScreen"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/onboarding/StartupOnboardingMotion.kt:244: new, rememberStartupStepAlpha"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/onboarding/StartupOnboardingMotion.kt:220-221,224,226,229,235 in startupStepContentTransform"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.onboarding.StartupStepTransitionComposeTest"
+   ],
+   "exit_code": 1,
+   "seconds": 97.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/onboarding/StartupStepTransitionComposeTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/702/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.onboarding.StartupStepTransitionComposeTest"
+   ],
+   "exit_code": 1,
+   "seconds": 40.5,
+   "passed": 1,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/702/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.onboarding.StartupStepTransitionComposeTest"
+   ],
+   "exit_code": 0,
+   "seconds": 20.3,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/702/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.onboarding.StartupStepTransitionComposeTest"
+   ],
+   "exit_code": 1,
+   "seconds": 19.2,
+   "passed": 1,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/702/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

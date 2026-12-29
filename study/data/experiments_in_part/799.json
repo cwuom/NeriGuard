@@ -1,0 +1,181 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "47b294e6aee2b419a63654d756091db036cb40bb",
+ "head": "c04699b1e80a5e92905250a3d511ac32cfc2d9de",
+ "title": "fix(nowplaying): keep monochrome ink for progress bar and active controls",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:39:44+00:00",
+ "seconds": 285.6,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingActiveIconFallbackTest.monochrome palette keeps its neutral ink instead of the seed or blue fallback: java.lang.AssertionError: spec=SPEC_2021 expected:<Color(1.0, 1.0, 1.0, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.32941177, 0.49411765, 0.83137256, 1.0, sRGB IEC61966-2.1)>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingActiveHighlightColor.kt:93-104 in resolveNowPlayingActiveIconColor"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingActiveHighlightColor.kt:93-104 in resolveNowPlayingActiveIconColor",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingActiveHighlightColor.kt:146 in isNowPlayingActiveIconReadable",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingScreen.kt:524 in NowPlayingScreen",
+   "app/src/main/java/moe/ouom/neriplayer/ui/theme/NeriTheme.kt:102-107,109,113,117,140 in NeriTheme"
+  ],
+  "not_compiling": [],
+  "stayed": [],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingActiveHighlightColor.kt:93-104 in resolveNowPlayingActiveIconColor"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingActiveIconFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 184.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingActiveIconFallbackTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/799/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingActiveIconFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 42.1,
+   "passed": 6,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/799/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingActiveIconFallbackTest"
+   ],
+   "exit_code": 0,
+   "seconds": 15.1,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/799/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingActiveIconFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.8,
+   "passed": 6,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/799/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingActiveIconFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 13.1,
+   "passed": 6,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/799/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingActiveIconFallbackTest"
+   ],
+   "exit_code": 0,
+   "seconds": 13.3,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/799/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

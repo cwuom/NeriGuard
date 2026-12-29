@@ -1,0 +1,304 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "5557568b26556a3b2c03b81afecdfb8f9216b65c",
+ "head": "c71482f11b77c3e34c9a74d6237d486dea174bcf",
+ "title": "fix(home): size Continue cards like radar cards on every density",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:29:45+00:00",
+ "seconds": 259.1,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.foldableInnerScreenKeepsPhoneShelfCardsNextToThePhoneGrid: java.lang.AssertionError: 继续播放和雷达歌单必须是同一张卡宽 expected:<452.0> but was:<389.0>",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest.homeCoversRequestTheirLaidOutPixelSizeOnAQhdPhone: java.lang.AssertionError: expected:<518> but was:<384>",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryLocalArtistColumnsTest.tablet artist cards are sized from the list width instead of the window: java.lang.AssertionError: Alpha card width 112.0.dp"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeContinueSection.kt:292 in ContinueCover"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/HomeScreenMappingTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/home/InternationalHomeContentTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 5,
+  "failed": [],
+  "passed": 0,
+  "unclear": 5
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeContinueSection.kt:292 in ContinueCover",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeScreenCards.kt:419,423-424 in RadarPlaylistStrip",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeScreenCards.kt:463 in RadarPlaylistCard",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeScreenCards.kt:571 in PlaylistCard",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/NeteaseHomePlaylistListScreen.kt:150 in NeteaseHomePlaylistListScreen",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryScreenLocalContent.kt:309-312,316,319-320,378,935 in LocalPlaylistList"
+  ],
+  "not_compiling": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/host/HomeHostScreen.kt:458 in HomeHostScreen",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeContinueSection.kt:126-137,140-142 in ContinueSection",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeMajorSectionBlocks.kt:121 in addHomeContinueBlock",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeScreen.kt:323,491 in HomeScreen",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeYouTubeMusicCards.kt:114 in InternationalHomeArtworkCard",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeYouTubeMusicCards.kt:173,175 in InternationalHomeCover",
+   "app/src/main/java/moe/ouom/neriplayer/util/media/ImageUtil.kt:100,104 in fastScrollableImageRequest"
+  ],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/host/HomeHostScreen.kt: other changes, for example var continuePagerPage by mutableIntStateOf(0)",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/host/HomeHostScreen.kt:186: new, HomeHostRuntimeState.continueListState",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeScrollKeys.kt:66: new, isHomeTabletLayout",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeScrollKeys.kt:72: new, homeShelfCardWidth",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryScreenLocalContent.kt:942: new, resolveLocalArtistColumnCount",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/host/HomeHostScreen.kt:458 in HomeHostScreen: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeContinueSection.kt:126-137,140-142 in ContinueSection: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeMajorSectionBlocks.kt:121 in addHomeContinueBlock: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeScreen.kt:323,491 in HomeScreen: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeYouTubeMusicCards.kt:114 in InternationalHomeArtworkCard: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeYouTubeMusicCards.kt:173,175 in InternationalHomeCover: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/util/media/ImageUtil.kt:100,104 in fastScrollableImageRequest: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeContinueSection.kt:292 in ContinueCover"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HomeHostRuntimeStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.HomeScreenMappingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.InternationalHomeContentTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryLocalArtistColumnsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 115.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/host/HomeHostRuntimeStateTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/HomeScreenMappingTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeShelfCardSizingTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/home/InternationalHomeContentTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/library/LibraryLocalArtistColumnsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/887/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HomeHostRuntimeStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.HomeScreenMappingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.InternationalHomeContentTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryLocalArtistColumnsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 4.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/host/HomeHostScreen.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeContinueSection.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeMajorSectionBlocks.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeScreen.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeYouTubeMusicCards.kt",
+    "app/src/main/java/moe/ouom/neriplayer/util/media/ImageUtil.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/887/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HomeHostRuntimeStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.HomeScreenMappingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.InternationalHomeContentTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryLocalArtistColumnsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 48.3,
+   "passed": 28,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/887/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryLocalArtistColumnsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 23.7,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/887/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryLocalArtistColumnsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 22.5,
+   "passed": 6,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/887/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeShelfCardSizingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.library.LibraryLocalArtistColumnsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 22.3,
+   "passed": 7,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/887/gradle-6.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HomeHostRuntimeStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.HomeScreenMappingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.InternationalHomeContentTest"
+   ],
+   "exit_code": 1,
+   "seconds": 8.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/HomeScreenMappingTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/home/InternationalHomeContentTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/887/gradle-7.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HomeHostRuntimeStateTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.3,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/887/gradle-8.log"
+  }
+ ],
+ "stops": false
+}

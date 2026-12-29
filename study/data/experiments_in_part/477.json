@@ -1,0 +1,227 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "8e656e0800eb9ba8dcc58881365270c22a963aa7",
+ "head": "0a0f4787b7181f4f76cc6a8e76fab033deda61ed",
+ "title": "fix(playback): repair background service startup and stale offload callbacks",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:25:00+00:00",
+ "seconds": 172.5,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.policy.offload.PlaybackAudioOffloadPolicyTest.stale reactive callbacks cannot update offload while idle: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.policy.offload.PlaybackAudioOffloadPolicyTest.stale enabling reactive callback cannot update offload during playback: java.lang.AssertionError"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/policy/offload/PlaybackAudioOffloadPolicy.kt:44-45 in shouldUpdateAudioOffloadForReactiveChange"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/policy/offload/PlaybackAudioOffloadPolicy.kt:44-45 in shouldUpdateAudioOffloadForReactiveChange",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/PlayerManagerLifecycleExtensions.kt:610,615-616,623-625 in initializePlaybackEngine"
+  ],
+  "not_compiling": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt:608-616,618,628,641-654,657 in NeriAppContent",
+   "app/src/main/java/moe/ouom/neriplayer/core/startup/player/PlayerStartupServiceSyncCoordinator.kt:94 in PlayerStartupServiceSyncCoordinator.collectLocalPlaybackCommands"
+  ],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/core/startup/player/PlayerStartupServiceSyncCoordinator.kt:26: new, PlayerStartupServiceSyncCoordinator.pendingServiceStartFlow",
+   "app/src/main/java/moe/ouom/neriplayer/core/startup/player/PlayerStartupServiceSyncCoordinator.kt:28: new, PlayerStartupServiceSyncCoordinator.requestServiceStart",
+   "app/src/main/java/moe/ouom/neriplayer/core/startup/player/PlayerStartupServiceSyncCoordinator.kt:41: new, PlayerStartupServiceSyncCoordinator.retryPendingServiceStart",
+   "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt:608-616,618,628,641-654,657 in NeriAppContent: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/core/startup/player/PlayerStartupServiceSyncCoordinator.kt:94 in PlayerStartupServiceSyncCoordinator.collectLocalPlaybackCommands: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/policy/offload/PlaybackAudioOffloadPolicy.kt:44-45 in shouldUpdateAudioOffloadForReactiveChange"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.player.PlayerStartupServiceSyncCoordinatorTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.offload.PlaybackAudioOffloadPolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 135.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/player/PlayerStartupServiceSyncCoordinatorTest.kt",
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/policy/offload/PlaybackAudioOffloadPolicyTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/477/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.player.PlayerStartupServiceSyncCoordinatorTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.offload.PlaybackAudioOffloadPolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.5,
+   "passed": 8,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/core/startup/player/PlayerStartupServiceSyncCoordinator.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/477/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.player.PlayerStartupServiceSyncCoordinatorTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.offload.PlaybackAudioOffloadPolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 4.3,
+   "passed": 8,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/core/startup/player/PlayerStartupServiceSyncCoordinator.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/477/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.player.PlayerStartupServiceSyncCoordinatorTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.offload.PlaybackAudioOffloadPolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 16.2,
+   "passed": 31,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/477/gradle-4.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.offload.PlaybackAudioOffloadPolicyTest"
+   ],
+   "exit_code": 0,
+   "seconds": 2.8,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/477/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.offload.PlaybackAudioOffloadPolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 2.7,
+   "passed": 8,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/477/gradle-6.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.policy.offload.PlaybackAudioOffloadPolicyTest"
+   ],
+   "exit_code": 0,
+   "seconds": 2.8,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/477/gradle-7.log"
+  }
+ ],
+ "stops": false
+}

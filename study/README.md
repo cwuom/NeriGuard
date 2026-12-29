@@ -10,6 +10,9 @@ Scripts and data behind [the results](../docs/results.md) and [the estimate of w
 | `data/samples.json` | the pull requests of the experiments, so that a later change of the tool cannot change them: `fixes` and `deletions` are the first samples (60 and 20), `features` a sample of 40, `tests` a sample of 60 with any title that touch unit tests, and the other 202 fixes follow from the list of pull requests |
 | `data/experiments/*.json` | report of `neriguard verify` for each of these pull requests |
 | `data/proofs.tsv` | for each fix with a proof: does a failing test check the problem in the title, or, where the title is a summary, one from the list in the commit message? The answer of each reviewer, the final one, the test that decided it, and the reason (by gpt-6.3-astra) |
+| `data/experiments_in_part/*.json` | reports of a second run for the fixes in which nothing failed on the old code, [with the fix taken out part by part](#the-second-run) |
+| `data/proofs_in_part.tsv` | the same question for each fix that this run proved in part, once for all insides taken out (`label`) and once for the smallest set (`small`): the answers of both reviewers, the final one, the test, the reason, and for the six disputed fixes the reason of the decision |
+| `data/proofs_in_part/*.tsv` | the answers of the two reviewers as they handed them in |
 | `data/deleted_tests.tsv` | the deleted tests that would fail on the new code, with their successors |
 | `data/versions.json` | seven versions of the original guard, judged with the cases of the last one |
 | `data/ci_jobs.tsv` | durations of the CI jobs of NeriPlayer |
@@ -35,6 +38,14 @@ python3 study/replay.py /tmp/NeriPlayer /tmp/replay.jsonl --jobs 8
 ```
 
 The findings in the second file should be those of `data/replay.jsonl`; the times differ from machine to machine.
+
+## The second run
+
+72 of the 262 fixes were not proven in the first run: 70 with tests that do not compile on the old code, and 2 whose tests pass there. On 29 December 2026 the workflow ran again for 71 of them (run 52453961730), with the commit `830c817`, which can take a fix out of the new code. The reports still say version 1.0.0, because the number had not been raised yet. #1296 was not among them and keeps its result, `unprovable`. The first reports stay where they are; `summarize.py` prints both runs.
+
+The 55 fixes that came out as `proven-in-part` were read by Claude Opus 5.6 and Claude Sonnet 5.6, who did not see each other's answers. The first time it had been Claude and GPT. Both got the same instructions, 263 failing tests with their source, and the parts that were out. The question was the one of `proofs.tsv`, with two more rules: the failure has to be what the old version did as well, and a test that the change did not touch does not count. Claude Opus 5.6 decided the six disputed fixes after reading the code again, for `other` where the code did not settle it.
+
+Commit `830c817` lists every test that fails with all parts out. Later versions list those that fail with the smallest set, which is what `small` is about.
 
 ## What is left to read
 

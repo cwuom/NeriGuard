@@ -9,7 +9,9 @@ import re
 import textwrap
 
 from . import jvm, outline, python_tests, rust, testsuite
+from .hollow import hollow
 from .lent import checks_of, lent
+from .problem import LISTENS, NOTICED, REPEATED, RUNS_NOW, Problem
 from .rust_tests import CHECK as RUST_CHECK, LEAVE
 from .source import match_braces
 from .subjects import EVERYTHING, IMPORT, Subjects
@@ -46,8 +48,6 @@ STUB_CALL = re.compile(r'(?:\b(?:whenever|given|[vV]erify(?:All|Order|Sequence|N
 VERIFIED = re.compile(r'\b(?:co)?[vV]erify(?:All|Order|Sequence|NoInteractions|NoMoreInteractions|ZeroInteractions|Count|Blocking)?\b\s*(?:\([^()]*\))?\s*(?=\{)|\bverify\s*(?=\()')
 CLASS_LITERAL = re.compile(r'\b[A-Z][\w.]*(?:::class(?:\.java)?|\.class|\.self)\b')
 TYPE_AFTER_COLON = re.compile(r':\s*(?:suspend\s+)?[A-Z][\w.]*(?:<[^=\n(){}]*>)?\??(?=\s*(?:[=,){\n;]|by\b))')
-# A test of repeating something may compare a result with a second one
-REPEATED = re.compile(r'twice|again|repeat|determin|stable|same|idempot|cache|memo|pure|consisten|round|reus|immutab|unchang|equal|hash|multiple|random|重复|两次|再次|稳定|相同|一致|缓存', re.IGNORECASE)
 CHECKED = re.compile(r'(?<![\w.])(?:(?:Assert(?:ions)?|Truth|assertions|assert|require)\.)?(?P<name>(?:XCTA|a)ssert\w*|expect|#expect|Equal|True|False|strictEqual|deepEqual|deepStrictEqual|equal)\s*(?:<[^>()]*>)?\s*\(')
 MATCHER = re.compile(r'\s*\.\s*(?:isEqualTo|isSameAs|isSameInstanceAs|toBe|toEqual|toStrictEqual|isTrue|isFalse|toBeTruthy|toBeFalsy)\s*(?=\()')
 CONSTANT = re.compile(r'\s*(?:-?\d[\w.]*|true|false|True|False|null|None|nil|undefined|"_*"|\'_*\'|"""_*""")\s*')
@@ -60,14 +60,7 @@ EITHER = re.compile(r'\s*+(?P<asked>\S(?:.*?\S)?)\s*\.\s*is_(?:ok|some)\s*\(\s*\
 NEVER_NEGATIVE = re.compile(r'(?:\.(?:size|length|len\(\)|count(?:\(\))?)|\blen\([^()]*\))\s*(?:>=\s*0(?![\w.])|>\s*-\d)')
 NEVER_CALLED = r'(?:clearMocks\s*\(\s*(\w+)[^)]*\)|\b(\w++)\s*\.\s*(?:mock(?:Clear|Reset)|reset_mock)\s*\(\s*\)|(?<![\w.])(?:clearInvocations|reset)\s*\(\s*(\w+)\s*\))\s*;?\s*\n\s*(?:expect\s*\(\s*(?:\2)\s*\)\s*\.\s*not\b|(?:co)?[vV]erify\s*\(\s*exactly\s*=\s*0|verify\s*\(\s*(?:\3)\s*,\s*never|(?:\2)\s*\.\s*assert_not_called|verifyNo\w*|confirmVerified)'
 NEVER_CALLED = re.compile(NEVER_CALLED)
-# Calls that run the code in their brackets before they come back; a coroutine test waits for what it starts itself
-RUNS_NOW = re.compile(r'^(?:run\w*|use|let|also|apply|with\w*|forEach\w*|for|while|if|else|when|try|catch|finally|do|switch|repeat|each|map\w*|filter\w*|flatMap\w*|fold|reduce|all|any|none|count|first\w*|single\w*|sumOf|associate\w*|buildList|'
-                      r'synchronized|assert\w*|coroutineScope|supervisorScope|launch|async|invokeAndWait|measure\w*|test|it|describe|step|subTest|setContent|invoke|call|collect\w*|until|wait\w*|await\w*|eventually|act|'
-                      r'expect\w*|should\w*|check\w*|require\w*|fail\w*|verify\w*|Run|on|autoreleasepool|perform\w*|block\w*|loop|times|function|listOf|setOf|mapOf|arrayOf\w*|lazy|answers|coAnswers|captureLambda|return|transaction|execute\w*|on(?:Activity|Idle|UiThread|Main\w*|View|Element|Parent|Child\w*|All\w*|Node\w*)|scenario)$')
-LISTENS = re.compile(r'^(?:on[A-Z]\w*|(?:set|add)\w*(?:Listener|Callback|Handler|Observer)\w*|listen|observe\w*|subscribe\w*|register\w*|doOn\w+|addEventListener|once|sink|start\w*|connect)$')
 ANOTHER_THREAD = re.compile(r'\b(?:backgroundScope|GlobalScope)\s*\.\s*(?:launch|async)\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])thread\s*(?:\([^()]*\))?\s*(?=\{)|(?<![\w.])Thread\s*(?=[({])')
-# Something fails the test, or waits, when the code in a callback never ran
-NOTICED = re.compile(r'\b(?:done|latch|\w*Latch|fulfill|expectation\w*|wait|await\w*|join|joinAll|advance\w*|runCurrent|hasAssertions|assertions|confirmation|Waiter|receive|poll|take|get|resolve|semaphore|barrier|error|failure|thrown)\b', re.IGNORECASE)
 # For root every file can be written, so a test that takes rights away has nothing to see there
 RIGHTS = re.compile(r'\bset_permissions\s*\(')
 MACHINE = re.compile(r'\benv\s*::\s*var\w*|\boption_env\s*!|\bcfg\s*!|\bgeteuid\b|\b(?:\w+_)?(?:available|installed|supported)\b|\bSDK_INT\b|\bBuild\.|\bgetenv\b|\bgetArguments\b|\benviron\w*|\b\w*[eE]nvironment\b|\bprocess\.(?:env|platform)\b|\bsys\.platform\b|#available|\bos\.name\b|\bisAvailable\b|\bhasSystemFeature\b')
@@ -92,15 +85,6 @@ class Chunk:
     # Runs before every test, or cannot be told apart from what does
     always: bool = False
     words: frozenset = frozenset()
-
-
-@dataclass(frozen=True)
-class Problem:
-    rule: str
-    text: str
-    decide: bool = True
-    # Whether it does check the code now and then
-    sometimes: bool = False
 
 
 def chunk(names, text, masked, always=False):
@@ -556,7 +540,8 @@ class Judge:
         vain = in_vain(case, body) or never_runs(case, body, text, masked, {name for one in chunks for name in one.names} | shared, machines)
         if vain:
             return vain if isinstance(vain, Problem) else Problem("test-empty", f"{case.name} {vain}")
-        return not unseen and self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None) or careless(case, body, masked, visible)
+        found = not unseen and self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None)
+        return found or hollow(self, case, cases) or careless(case, body, masked, visible)
 
     def shadowed(self, chunks, used):
         """Return the name of an extension in the test file that takes the place of a shipped function."""

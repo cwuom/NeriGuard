@@ -1,0 +1,299 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "86ad5f820f294349548c5389a7158177fd40d8f2",
+ "head": "42a73eedfae8549629a8cc2064fe9b050b8acb9b",
+ "title": "fix(download): finish directory checks after switching without migration",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:22:06+00:00",
+ "seconds": 178.2,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectorySelectionOwnerTest.cancellation after applying the selected directory keeps its configured grant: java.lang.AssertionError: expected:<[guard, persist, describe, prepare:content://new:New]> but was:<[guard, persist, describe, prepare:content://new:New, release:content://new]>",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerDirectoryRefreshTest.timed out directory caller still completes when its background scan publishes: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.download.ManagedDownloadStorageRootSafetyTest.persisting the selected directory again preserves its rebuilt snapshot: java.lang.AssertionError: expected same:<DownloadLibrarySnapshot(audioEntries=[], audioEntriesByLookupKey={}, metadataEntriesByAudioName={}, metadataByAudioName={}, audioEntriesWithoutMetadata=[], aud"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectorySelectionOwner.kt:76-77,79 in SelectedDownloadDirectoryGrant.releaseIfNeeded"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsDownloadDirectoryApplyOwnerTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsDownloadDirectorySelectionOwnerTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectorySelectionOwner.kt:76-77,79 in SelectedDownloadDirectoryGrant.releaseIfNeeded",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/ManagedDownloadStorage.kt:704 in ManagedDownloadStorage.updateCustomDirectoryUri",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/facade/GlobalDownloadManagerFacadeCatalog.kt:117-118 in shouldCompleteProcessingAfterCatalogPublishImpl"
+  ],
+  "not_compiling": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/operation/lifecycle/ManagedDownloadStorageSettings.kt:36-39 in ManagedDownloadStorageSettings.updateDirectoryUri",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryApplyOwner.kt:61-66 in AndroidDownloadDirectoryApplyGateway.refresh",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryApplyOwner.kt:102-105,111,113,116 in DownloadDirectoryApplyOwner.apply"
+  ],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryApplyOwner.kt: other changes, for example override suspend fun refresh",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/operation/lifecycle/ManagedDownloadStorageSettings.kt: other changes, for example @Synchronized",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryApplyOwner.kt:40: new, AndroidDownloadDirectoryApplyGateway.context",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectorySelectionOwner.kt:49: new, AndroidDownloadDirectorySelectionGateway.isConfiguredDirectory",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/GlobalDownloadManager.kt:925: new, GlobalDownloadManager.refreshDownloadDirectory",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/ManagedDownloadStorage.kt:721: new, ManagedDownloadStorage.isConfiguredDirectoryUri",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/operation/lifecycle/ManagedDownloadStorageSettings.kt:36-39 in ManagedDownloadStorageSettings.updateDirectoryUri: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryApplyOwner.kt:61-66 in AndroidDownloadDirectoryApplyGateway.refresh: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryApplyOwner.kt:102-105,111,113,116 in DownloadDirectoryApplyOwner.apply: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectorySelectionOwner.kt:76-77,79 in SelectedDownloadDirectoryGrant.releaseIfNeeded"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryApplyOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectorySelectionOwnerTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerDirectoryRefreshTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedDownloadStorageRootSafetyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 102.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsDownloadDirectoryApplyOwnerTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsDownloadDirectorySelectionOwnerTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/GlobalDownloadManagerDirectoryRefreshTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/ManagedDownloadStorageRootSafetyTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/473/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryApplyOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectorySelectionOwnerTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerDirectoryRefreshTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedDownloadStorageRootSafetyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/operation/lifecycle/ManagedDownloadStorageSettings.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/473/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryApplyOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectorySelectionOwnerTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerDirectoryRefreshTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedDownloadStorageRootSafetyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 18.1,
+   "passed": 8,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryApplyOwner.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/473/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryApplyOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectorySelectionOwnerTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerDirectoryRefreshTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedDownloadStorageRootSafetyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 24.5,
+   "passed": 31,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/473/gradle-4.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectorySelectionOwnerTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerDirectoryRefreshTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedDownloadStorageRootSafetyTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.7,
+   "passed": 20,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/473/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectorySelectionOwnerTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.GlobalDownloadManagerDirectoryRefreshTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedDownloadStorageRootSafetyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.3,
+   "passed": 19,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/473/gradle-6.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryApplyOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectorySelectionOwnerTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedDownloadStorageRootSafetyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.5,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsDownloadDirectoryApplyOwnerTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsDownloadDirectorySelectionOwnerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/473/gradle-7.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedDownloadStorageRootSafetyTest"
+   ],
+   "exit_code": 0,
+   "seconds": 2.2,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/473/gradle-8.log"
+  }
+ ],
+ "stops": false
+}
