@@ -118,16 +118,22 @@ class Subjects:
         return ours, theirs
 
     def swift(self):
-        return {match[1] for path, line in grep(self.repository, self.commit, WANTED_SWIFT, [".swift"]) if self.code(path) for match in [SWIFT.match(line)] if match}
+        """Return (names in the code, names in the tests)."""
+        ours, theirs = set(), set()
+        for path, line in grep(self.repository, self.commit, WANTED_SWIFT, [".swift"]):
+            match = SWIFT.match(line)
+            if match:
+                (ours if self.code(path) else theirs).add(match[1])
+        return ours, theirs
 
     def go(self):
-        """Return {folder: names that its files declare}."""
-        found = defaultdict(set)
+        """Return ({folder: names that its files declare}, the same for its tests)."""
+        ours, theirs = defaultdict(set), defaultdict(set)
         for path, line in grep(self.repository, self.commit, WANTED_GO, [".go"]):
             match = GO.match(line)
-            if match and self.code(path):
-                found[posixpath.dirname(path)].add(match[1] or match[2])
-        return found
+            if match:
+                (ours if self.code(path) else theirs)[posixpath.dirname(path)].add(match[1] or match[2])
+        return ours, theirs
 
     def visible(self, path, text):
         """Return {name that this test file can use: "interface", "value" or ""}; the name EVERYTHING says that nobody can tell."""
@@ -140,7 +146,7 @@ class Subjects:
             return self.visible_script(path, text)
         if ending == ".go":
             return self.visible_go(path, text)
-        return dict.fromkeys(self.of("swift"), "") if ending == ".swift" else {EVERYTHING: ""}
+        return dict.fromkeys(self.of("swift")[0], "") if ending == ".swift" else {EVERYTHING: ""}
 
     def shared(self, path, text):
         """Return the names that this test file may take from other test files: helpers, fixtures and base classes."""
@@ -157,12 +163,13 @@ class Subjects:
                     found.add(alias or last)
             return found
         if ending == ".py":
-            return {one.split(" as ")[-1].strip() for source, names, _ in PYTHON_IMPORT.findall(text) if source and self.module(source.lstrip(".")) is False
-                    for one in re.split(r'[,\n]', names.strip("() \n"))}
+            return {one.split(" as ")[-1].strip() for source, names, _ in PYTHON_IMPORT.findall(text) if source for one in re.split(r'[,\n]', names.strip("() \n"))
+                    if False in (self.module(source.lstrip(".")), self.module(f"{source}.{one.split(' as ')[0].strip()}".lstrip(".")))}
         if ending in SCRIPT:
             return {name for names, source, bare, required, asked in SCRIPT_IMPORT.findall(text) if (source or required and asked or "").startswith(".") and not self.script_file(path, source or asked)
                     for name in re.findall(r'[\w$]+', names or required)}
-        return set()
+        # Tests of the same Go package or the same Swift target see each other
+        return set(self.of("go")[1].get(posixpath.dirname(path), ())) if ending == ".go" else set(self.of("swift")[1]) if ending == ".swift" else set()
 
     def bundled(self, text):
         """Return the names that a Kotlin or Java test imports from a library that the project keeps as a file, like app/libs/decoder.aar."""
@@ -261,7 +268,7 @@ class Subjects:
         return near and any(name.startswith(inside) and not self.config.is_test(name) for name in self.repository.tree(self.commit))
 
     def visible_go(self, path, text):
-        folders = self.of("go")
+        folders = self.of("go")[0]
         found = dict.fromkeys(folders.get(posixpath.dirname(path), ()), "")
         for alias, name in GO_IMPORT.findall(text):
             if any(folder and (name == folder or name.endswith("/" + folder)) for folder in folders):

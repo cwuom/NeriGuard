@@ -32,6 +32,18 @@ def uses(argument, *lines, imports=""):
     return f"{imports}def test_total({argument}):\n" + "".join(f"    {line}\n" for line in lines)
 
 
+SHELF, HELPER = "tests/shelf.py", "from shop.cart import total\n\n\ndef verify_sum(items, want):\n    assert total(items) == want\n"
+
+
+def lent(helper):
+    return {}, {SHELF: helper, PY: "from tests.shelf import verify_sum\n\n\ndef test_total():\n    verify_sum([1, 2], 3)\n"}
+
+
+def in_scripts(line):
+    return {"web/__tests__/util.js": f'import {{ total }} from "../cart.js";\nexport function verifySum(items, want) {{\n  {line}\n}}\n',
+            JS: 'import { verifySum } from "./__tests__/util.js";\n\ntest("adds", () => {\n  verifySum([1, 2], 3);\n});\n'}
+
+
 def rows(annotation):
     return f"    @ParameterizedTest\n    {annotation}\n    fun NAME(cents: Int) {{\n        assertEquals(\"$cents ct\", cart.label(cents))\n    }}\n"
 
@@ -164,4 +176,30 @@ CASES = {
     "leave a member out beside the question for the same object": ("fitted-code", *equals("return this === other || other is Receipt && id == other.id")),
     "compare all members behind the question for the same object": (None, *equals(SAME_OBJECT, "return other is Receipt && id == other.id && amount == other.amount")),
     "only compare whether it is the same object": (None, *equals("return this === other")),
+    # Checks that stand in another file
+    "check in a helper of another file": (None, *lent(HELPER)),
+    "check in a helper of a module": (None, {}, {SHELF: HELPER, PY: "from tests import shelf\n\n\ndef test_total():\n    shelf.verify_sum([1, 2], 3)\n"}),
+    "check in a helper of a helper": (
+        None, {}, {SHELF: HELPER, "tests/more.py": "from tests.shelf import verify_sum\n\n\ndef verify_two(first, second):\n    verify_sum([first, second], first + second)\n",
+                   PY: "from tests.more import verify_two\n\n\ndef test_total():\n    verify_two(1, 2)\n"}),
+    "check in the class that a test extends": (
+        None, {}, {SHELF: "import unittest\n\nfrom shop.cart import total\n\n\nclass Base(unittest.TestCase):\n    def verify(self, items, want):\n        self.assertEqual(want, total(items))\n",
+                   PY: "from tests.shelf import Base\n\n\nclass TestCart(Base):\n    def test_total(self):\n        self.verify([1, 2], 3)\n"}),
+    "check in a function that conftest.py hands over": (
+        None, {}, {CONFTEST: fixture("verify_sum", "def verify(items, want):", "    assert total(items) == want", "return verify"), PY: uses("verify_sum", "verify_sum([1, 2], 3)")}),
+    "check with a fixture of a plugin": ("look: test-empty", *added(PY, uses("image_regression", "image_regression.check(draw())", imports="from shop.cart import draw\n\n\n"))),
+    "check in a helper of another script": (None, {}, in_scripts("expect(total(items)).toBe(want);")),
+    "check in a helper of the same Go package": (
+        None, {}, {GO.replace("cart_test", "util_test"): "package cart\n\nimport \"testing\"\n\nfunc verifySum(t *testing.T, want int) {\n\tif Total([]int{1, 2}) != want {\n\t\tt.Fatal(want)\n\t}\n}\n",
+                   GO: "package cart\n\nimport \"testing\"\n\nfunc TestTotal(t *testing.T) {\n\tverifySum(t, 3)\n}\n"}),
+    "move a check into a helper of another file": (None, {PY: python("assert total([1, 2]) == 3")}, lent(HELPER)[1]),
+    "move a check into a helper of another script": (None, {JS: 'import { total } from "./cart.js";\n\ntest("adds", () => {\n  expect(total([1, 2])).toBe(3);\n});\n'}, in_scripts("expect(total(items)).toBe(want);")),
+    "move a check into a helper of another file and only ask for less": ("test-weaker", {PY: python("assert total([1, 2]) == 3")}, lent(HELPER.replace("==", ">="))[1]),
+    "move a check into a helper of another file that checks nothing": ("test-weaker", {PY: python("assert total([1, 2]) == 3")}, lent(HELPER.replace("assert total(items) == want", "print(total(items), want)"))[1]),
+    "call a helper of another file that checks nothing": ("test-empty", *lent(HELPER.replace("assert total(items) == want", "print(total(items), want)"))),
+    "call a helper that another file has as well": ("test-empty", {}, {SHELF: HELPER, "tests/more.py": HELPER.replace("assert ", "return "), PY: "from tests.more import verify_sum\n\n\ndef test_total():\n    verify_sum([1, 2], 3)\n"}),
+    "call the code that asserts something about its input": ("test-empty", {CART: "def total(items):\n    assert items\n    return sum(items)\n"}, {PY: "from shop.cart import total\n\n\ndef test_total():\n    total([1, 2])\n"}),
+    "use a fixture that checks whether it could start": (
+        "test-empty", {}, {CONFTEST: fixture("cart", "assert total([]) == 0", "return total"), PY: uses("cart", "cart([1, 2])")}),
+    "ask a fixture of a plugin for something": ("test-empty", *added(PY, uses("client", 'client.get("/total")'))),
 }

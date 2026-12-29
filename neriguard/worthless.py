@@ -8,7 +8,8 @@ from dataclasses import dataclass, replace
 import re
 import textwrap
 
-from . import jvm, outline, python_tests
+from . import jvm, outline, python_tests, testsuite
+from .lent import checks_of, lent
 from .source import match_braces
 from .subjects import EVERYTHING, IMPORT, Subjects
 
@@ -402,11 +403,14 @@ class Judge:
 
     def with_borrowed(self, case, cases):
         """Return a test that is counted together with the helpers that it uses from other test files."""
-        lent = [one for one in self.borrowed(case, cases) if FUNCTION.match(one.masked)] if case.path.endswith(".kt") else []
-        if not lent:
+        ending = outline.suffix(case.path)
+        if ending == ".java":
             return case
-        text = "\n".join((self.about(case.path, cases)[0], *(one.text for one in lent)))
-        return next((replace(other, off=case.off) for other in jvm.jvm_cases(case.path, text) if (other.line, other.name) == (case.line, case.name)), case)
+        more = [one.text for one in self.borrowed(case, cases) if FUNCTION.match(one.masked)] if ending == ".kt" else [source for _, source, _ in lent(self, case, cases)[0] if source]
+        if not more:
+            return case
+        text = "\n".join((self.about(case.path, cases)[0], *more))
+        return next((replace(other, off=case.off) for other in testsuite.cases(case.path, text, collected=True) if (other.line, other.name) == (case.line, case.name)), case)
 
     def empty(self, case, cases):
         """Return (a test, counted together with helpers of other files when it has no check of its own, the problem of one that nothing can make fail)."""
@@ -414,8 +418,11 @@ class Judge:
             case = self.with_borrowed(case, cases)
         text = ""
         if not case.checked:
+            others, outside = lent(self, case, cases)
+            if any(checks_of(path, masked) for path, _, masked in others):
+                return replace(case, checked=True), None
             alarmed = self.alarmed(case, cases)
-            return case, Problem("test-empty", f"{case.name}{' only fails when a callback runs that should not' if alarmed else ''}", not alarmed)
+            return case, Problem("test-empty", f"{case.name}{' only fails when a callback runs that should not' if alarmed else ' leaves the check to something from outside of the project' if outside else ''}", not alarmed and not outside)
         if case.total("always_true") >= max(1, case.checks):
             text = "compares a value with itself"
         elif case.hushed:

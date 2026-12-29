@@ -7,8 +7,9 @@ import re
 
 from . import jvm
 from .case import through_helpers
-from .claims import Piece, message, short
-from .worthless import JVM, NAME, arguments, masked_like, outline_checks
+from .claims import message, short
+from .lent import CALLED, checks_of
+from .worthless import JVM, NAME, arguments, masked_like
 
 
 SKIP = re.compile(r'\b(?:pytest\s*\.\s*(?:skip|xfail)|self\s*\.\s*skipTest|raise\s+(?:\w+\s*\.\s*)*SkipTest|(?:this|ctx|context|t|test)\s*\.\s*(?:skip|pending|Skipf?|SkipNow)|throw\s+XCTSkip|assumeTrue)\b')
@@ -17,8 +18,6 @@ IF_BARE = re.compile(r'^(?P<space>[ \t]*)if\b\s*(?P<condition>[^\n{]+?)\s*(?::|\
 GOES = re.compile(r'\s*(?:\{\s*)?return(?:@\w+)?\s*(?:[;}\n]|$)')
 # value(...) ?: return, also with value(...)?.takeIf { ... }
 OR_GOES = re.compile(r'\b(\w+)\s*(?=\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\)(?:\s*\?\.\s*\w+\s*(?:\{[^{}\n]*\}|\([^()\n]*\)))*\s*\?:\s*return\b)')
-CHECK_PYTHON = re.compile(r'\bassert\b|\.\s*assert\w*\s*(?=\()|\b(?:raises|warns|fail)\s*(?=\()')
-CALLED = re.compile(r'(?<!fun )(?<!def )(?<!func )(?<!function )\b([A-Za-z_]\w*)\s*(?=[({])')
 FLIPPED = {"==": "!=", "!=": "==", "<": ">=", ">=": "<", ">": "<=", "<=": ">", "is": "!is", "!is": "is", "===": "!==", "!==": "==="}
 COMPARES = re.compile(r'([^<>=!&|]+?)(===|!==|==|!=|<=|>=|<|>|(?<=\w) ?!is |(?<=\w) is )([^<>=!&|]+)')
 
@@ -43,15 +42,6 @@ def bare(condition):
     match = COMPARES.fullmatch(condition)
     # 1 == x and x == 1
     return min(condition, f"{match[3]}{match[2]}{match[1]}") if match and match[2] in ("==", "!=", "===", "!==") else condition
-
-
-def checks_of(path, masked):
-    """Return the offsets of the checks in a piece of a test file."""
-    if path.endswith(".py"):
-        return [match.start() for match in CHECK_PYTHON.finditer(masked)]
-    if path.endswith(JVM):
-        return [match.start() for match in jvm.CHECK.finditer(masked)]
-    return [match.start() if hasattr(match, "start") else match[0] for match in outline_checks(Piece(path, masked), masked)]
 
 
 def checkers(path, functions):
