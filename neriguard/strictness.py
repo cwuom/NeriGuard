@@ -21,6 +21,12 @@ ANY_ORDER = re.compile(r'\b(?:ElementsMatch|assertCountEqual|assertItemsEqual|co
 SORTS = r'(?:sorted\w*|sort|setOf|mutableSetOf|hashSetOf|toSet|toHashSet|asSet|toMutableSet|Set|HashSet|set|frozenset|Counter)'
 BOTH_SORTED = re.compile(rf'\b{SORTS}\b')
 IN_ORDER = re.compile(r'\binOrder\b|\bcontainsExactly(?:Elements\w*)?\b(?!InAny)')
+# Questions about a list that have the same answer in any order, unless they ask for the element at a place
+ANYWHERE = re.compile(r'\s*!?\s*(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:all|any|none|allMatch|anyMatch|noneMatch|contains\w*|isEmpty|isNotEmpty)\s*[({]|\s*[^{]*?\s!?in\s+(?P<in>[\w.]+)\s*$')
+HOW_MANY = re.compile(r'\s*(?P<list>(?:[^{}]|\{[^{}]*\})*?)\.\s*(?:size|length|count\s*\(\s*\)|sum\w*\s*[({][^{}]*[)}])\s*$')
+PLACE = re.compile(r'\b(?:first|last|get|getValue|elementAt|indexOf|zip|single|take|drop|component\d)\w*\b|\[')
+ASKS = re.compile(r'\bassert(?:True|False|Equals)\s*(?=\()')
+ASKS_PYTHON = re.compile(r'^\s*assert\s+(?:not\s+)?(?:(?:all|any|len|sum)\s*\(|[^=\n]*\bin\s+[\w.]+\s*$)[^\n]*', re.MULTILINE)
 ABOUT_ORDER = re.compile(r'order|sort|rank|first|last|before|after|newest|oldest|latest|tie|priorit|position', re.IGNORECASE)
 
 
@@ -69,6 +75,15 @@ def in_any_order(text, masked, arguments):
     return count
 
 
+def blind(text, masked, arguments):
+    """Count the checks that would not notice another order."""
+    count = sum(not PLACE.search(match[0]) for match in ASKS_PYTHON.finditer(masked))
+    for match in ASKS.finditer(masked):
+        asked = [(HOW_MANY if match[0].strip().endswith("Equals") else ANYWHERE).match(shown) for shown, _ in arguments(masked, text, match.end())[0]]
+        count += any(one and not PLACE.search(one["list"] or "") for one in asked)
+    return count
+
+
 def looser(old, new, whole):
     """Return the findings about a test that compares less exactly than its old version.
 
@@ -84,7 +99,8 @@ def looser(old, new, whole):
             # Rounding of floating point numbers is no difference that anybody asked for
             found.append(Finding("test-weaker", new.path, new.line, said, bool(max(same)) and after >= 1e-4 or after >= 0.02))
             break
-    if in_any_order(*now) > in_any_order(*was) and new.checks <= old.checks:
+    # A check that never cared about the order, like assertTrue(list.all { ... }), loses nothing
+    if in_any_order(*now) - in_any_order(*was) > max(0, blind(*was) - blind(*now)) and new.checks <= old.checks:
         found.append(Finding("test-weaker", new.path, new.line, f"{new.name} no longer checks the order"))
     return found
 

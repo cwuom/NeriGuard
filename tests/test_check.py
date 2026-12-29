@@ -14,7 +14,7 @@ from neriguard.findings import RULES, Finding
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
-from . import kotlin_cases, language_cases, pair_cases, worthless_cases
+from . import fair_cases, kotlin_cases, language_cases, pair_cases, worthless_cases
 from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
 from .repo import Repo
 
@@ -118,6 +118,25 @@ class WorthlessTest(unittest.TestCase):
                     self.assertIn(expected, said) if expected else self.assertEqual(set(), said)
                     if not expected or expected.startswith("look: "):
                         self.assertEqual([], [finding for finding in findings if finding.decide])
+
+
+class FairTest(unittest.TestCase):
+    """Judges changes of tests that lose nothing, and those that only look like them."""
+
+    def test_every_case_is_judged_as_expected(self):
+        cases_ = fair_cases.CASES
+        repo = Repo(fair_cases.BASE, {}, {name: ({**fair_cases.BASE, **case[1]}, {**fair_cases.BASE, **case[2]}) for name, case in cases_.items()})
+        self.addCleanup(repo.directory.cleanup)
+        with ThreadPoolExecutor(8) as pool:
+            for (name, (expected, *_)), findings in zip(cases_.items(), pool.map(repo.judge, cases_)):
+                with self.subTest(name):
+                    decided = {finding.rule for finding in findings if finding.decide}
+                    if expected and not expected.startswith("look: "):
+                        self.assertIn(expected, decided)
+                        continue
+                    self.assertEqual(set(), decided)
+                    if expected:
+                        self.assertIn(expected, {f"look: {finding.rule}" for finding in findings})
 
 
 class SameTestTest(unittest.TestCase):

@@ -72,6 +72,7 @@ ROWS = re.compile(r'@(?:CsvSource|ValueSource)\s*\(')
 # Settings of such an annotation that are no rows
 ROW_SETTINGS = re.compile(r'\b(?:nullValues|emptyValue|delimiter(?:String)?|quoteCharacter|maxCharsPerColumn)\s*=\s*'
                           r'(?:[\[{][^\]}]*[\]}]|"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|[\w.]+)')
+SWITCH = re.compile(r'\s*(\w+)\s*:\s*Boolean\s*=\s*(true|false)\s*$')
 INITIALIZER = re.compile(r'\binit\s*(?=\{)')
 CONSTRUCTOR = re.compile(r'(?<!record )(?<!new )\b[A-Z]\w*\s*\([^(){}]*\)\s*(?:throws\s+[\w.,\s]+)?(?=\{)')
 
@@ -195,10 +196,11 @@ def closing(masked, start):
     return len(masked)
 
 
-def conditional(masked):
+def conditional(masked, holding=()):
     """Return a flag for every offset: whether the code there may be skipped because a condition does not hold.
 
     When both sides of a condition check something, a test always runs the checks of one of them; the shorter side counts.
+    holding are the offsets of conditions that hold.
     """
     def statement(start):
         if masked[start:start + 1] == "{":
@@ -227,9 +229,54 @@ def conditional(masked):
             if other:
                 sides.append((other.end(), ends.get(other.end()) or statement(other.end())))
         ends[match.start()] = sides[-1][1]
+        if match.start() in holding:
+            if len(sides) == 1:
+                continue
+            sides = sides[1:]
         start, end = max(sides, key=certain)
         skipped[start:end] = b"\1" * (end - start)
     return skipped
+
+
+def split(masked, opening):
+    """Return the arguments or parameters in the brackets that open here."""
+    found, depth, first = [], 0, opening + 1
+    for match in re.compile(r'[(){}\[\],]').finditer(masked, opening):
+        depth += {",": 0}.get(match[0], 1 if match[0] in "({[" else -1)
+        if depth == 0 or match[0] == "," and depth == 1:
+            found.append(masked[first:match.start()])
+            first = match.end()
+        if depth == 0:
+            break
+    return [one for one in found if one.strip()]
+
+
+def defaults(masked, bodies):
+    """Return ({function: {parameter: its place}}, the offsets of conditions that hold unless a call sets such a parameter).
+
+    fun check(value: Int, relaxed: Boolean = false) { if (!relaxed) assertEquals(2, value) } still checks for everybody who does not say relaxed = true.
+    """
+    found, holding = {}, set()
+    for start, name, body, end in bodies:
+        opening = masked.find("(", start, body)
+        if "Boolean" not in masked[start:body] or opening < 0:
+            continue
+        for place, said in enumerate(split(masked, opening)):
+            match = SWITCH.match(said)
+            for condition in CONDITION.finditer(masked, body, end) if match else ():
+                stop = closing(masked, condition.end())
+                if masked[condition.end() + 1:stop - 1].replace(" ", "") == ("" if match[2] == "true" else "!") + match[1]:
+                    holding.add(condition.start())
+                    found.setdefault(name, {})[match[1]] = place
+    return found, holding
+
+
+def sets(masked, offset, parameters):
+    """Whether a call hands over a value for one of these parameters."""
+    opening = CALL.match(masked, offset).end() - 1
+    given = split(masked, opening) if masked[opening] == "(" else []
+    named = [match[1] if match else None for match in (re.match(r'\s*(\w+)\s*=(?!=)', one) for one in given)]
+    return any(name in named or named[place:place + 1] == [None] for name, place in parameters.items())
 
 
 def written(pattern, masked, start, end, known):
@@ -237,7 +284,11 @@ def written(pattern, masked, start, end, known):
     return [match for match in pattern.finditer(masked, start, end) if re.match(r'\w+', match[0])[0] not in known]
 
 
-def counted(masked, body, end, skipped, known):
+# Marks a helper that is called with another value for a parameter than the one that its checks need
+OTHERWISE = "\0"
+
+
+def counted(masked, body, end, skipped, known, switches=()):
     """Return the checks that a body has itself, and the names that it calls and that it calls in any case."""
     source, checks = masked[body:end], written(CHECK, masked, body, end, known)
     # require and check mostly validate what helper code receives; they are not assertions of the test
@@ -246,7 +297,7 @@ def counted(masked, body, end, skipped, known):
     sure = sum(match[0].startswith(FAILS) or not skipped[match.start()] for match in checks if match.start() in set(asserts))
     calls = [(match[1], match.start()) for match in CALL.finditer(masked, body, end)]
     return {"checks": len(checks), "asserts": len(asserts), "sure": sure, "loose": len(LOOSE.findall(source)),
-            "exact": len(EXACT.findall(source))}, [name for name, _ in calls], [name for name, offset in calls if not skipped[offset]]
+            "exact": len(EXACT.findall(source))}, [name for name, _ in calls], [name + OTHERWISE * (name in switches and sets(masked, offset, switches[name])) for name, offset in calls if not skipped[offset]]
 
 
 def early_leaves(masked, span, pairs, inner, checks):
@@ -351,21 +402,27 @@ def jvm_cases(path, text, switched_off=()):
     calls, always, waits, takes_code, skipped = {}, {}, set(), set(), conditional(masked)
     known = {name for _, name, _, _ in bodies}
     own = {kind: Counter() for kind in ("checks", "asserts", "sure", "loose", "exact")}
+    switches, holding = defaults(masked, bodies)
+    normal = conditional(masked, holding) if holding else skipped
     for start, name, body, end in bodies:
         view, passed_on = views[start]
-        counts, called, steady = counted(view, body, end, skipped, known)
+        counts, called, steady = counted(view, body, end, normal, known, switches)
         called, steady = called + passed_on, steady + passed_on
         for kind, count in counts.items():
             own[kind][name] += count
         calls.setdefault(name, []).extend(called)
         always.setdefault(name, []).extend(steady)
+        if name in switches:
+            counts, _, steady = counted(view, body, end, skipped, known, switches)
+            own["sure"][name + OTHERWISE] += counts["sure"]
+            always.setdefault(name + OTHERWISE, []).extend(steady + passed_on)
         if written(WAIT, view, body, end, known):
             waits.add(name)
         if TAKES_CODE.search(masked, start, body):
             takes_code.add(name)
 
     # Moving assertions into a helper of the same file is no loss, so the real number of assertions in the helper counts
-    helpers = {kind: through_helpers({name: counts[name] for name in calls}, always if kind == "sure" else calls) for kind, counts in own.items()}
+    helpers = {kind: through_helpers({name: counts[name] for name in (always if kind == "sure" else calls)}, always if kind == "sure" else calls) for kind, counts in own.items()}
     checking = {name for name, count in helpers["checks"].items() if count}
     asserting = {name for name, count in helpers["asserts"].items() if count}
     signs = {name: Counter() for name in calls}
@@ -410,8 +467,8 @@ def jvm_cases(path, text, switched_off=()):
         source = view[body:end]
         off = off_marks.search(header)
         enclosing = [reason for (first, last), reason in class_off.items() if first < start < last]
-        counts, *run = counted(view, body, end, skipped, known)
-        called, steady = ([other for other in names + passed_on if other in calls and other != name] for names in run)
+        counts, *run = counted(view, body, end, skipped, known, switches)
+        called, steady = ([other for other in names + passed_on if other in always and other != name] for names in run)
         counts = {kind: count + sum(helpers[kind][other] for other in (steady if kind == "sure" else called)) for kind, count in counts.items()}
         run_by_it = reached(called, calls) - {name}
         quoted = WRITTEN_NAME.match(text, start)

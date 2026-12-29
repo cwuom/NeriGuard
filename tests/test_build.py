@@ -208,6 +208,16 @@ CASES = {
     "run a slow test in a job of its own": (NOTHING, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR) + job("slow", f"./gradlew :app:connectedDebugAndroidTest {SLOW}")}),
     "run a slow test in a job that may fail": (
         STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR) + job("slow", f"./gradlew :app:connectedDebugAndroidTest {SLOW}", more="    continue-on-error: true\n")}),
+    "skip the lane of a slow test": (
+        STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR, HOST) + "        if: matrix.lane != 4\n"}),
+    "switch the lanes off while one is added": (
+        STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR, HOST).replace("    strategy:\n", "    if: false\n    strategy:\n")}),
+    "let all lanes fail while one is added": (
+        STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR, HOST).replace("    strategy:\n", "    continue-on-error: true\n    strategy:\n")}),
+    "run a slow test in a job that is switched off": (
+        STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR) + job("slow", f"./gradlew :app:connectedDebugAndroidTest {SLOW}", more="    if: false\n")}),
+    "leave a test out that a job runs which was switched off before": (
+        STOPPED, *({FLOW: lanes(*of) + job("slow", f"./gradlew :app:connectedDebugAndroidTest {SLOW}", more="    if: false\n")} for of in ([("a", *shard(0, 2)), ("a", *shard(1, 2))], OF_TWO))),
     "run a slow test in a job for pushes": (
         STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR) + job("slow", f"./gradlew :app:connectedDebugAndroidTest {SLOW}", more="    if: github.event_name == 'push'\n")}),
     "run a slow test in the wrong module": (STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR) + job("slow", f"./gradlew :local:connectedDebugAndroidTest {SLOW}")}),

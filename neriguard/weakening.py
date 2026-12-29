@@ -1,15 +1,19 @@
 """Compare the tests of two commits: which are gone, switched off, or check less than before."""
 
-from collections import Counter
+from collections import Counter, defaultdict
+from dataclasses import replace
 import re
 
 from .case import LITERAL, SIGNS, SOMETIMES, gained, pair, words
 from .findings import Finding
 from .testsuite import SNAPSHOT, SOURCES, cases, declared_names, runs_alone, shared_skips
 from .config import CODE
+from .jvm import ASSUME
 from .strictness import in_any_order, looser, order_lost, tolerances
+from .successors import Successors
 from .unrun import unrun
-from .worthless import Judge, Problem, arguments, masked_like
+from .skips import says_so
+from .worthless import FUNCTION, Judge, Problem, arguments, jvm_chunks, masked_like
 
 
 SAME_SUBJECT = 0.7
@@ -18,6 +22,7 @@ SAME_INPUT = 0.4
 # A text without spaces is an address, a key or a name, like "/admin"; one with spaces is mostly a message
 KEY = re.compile(r'"[^"\\\s]+"|\'[^\'\\\s]+\'')
 LOOP = re.compile(r'\b(?:for|while|forEach\w*|repeat|map|each|subTest)\b')
+GUARD = re.compile(r'\b(?:check|require)(?:NotNull)?\s*(?:<[^>()]*>)?\s*[({]')
 TEXT = re.compile(r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
 COMMENT = re.compile(r'/\*[\s\S]*?\*/|//.*|(?:^|(?<=\s))#.*', re.MULTILINE)
 EXPECTATION = re.compile(r'\b(?:XCTA|a)ssert\w*(?:\.\w+)*\s*[({][^\n]*|^\s*assert\s[^\n]*|\bexpect(?:\.\w+)*\s*[({<][^\n]*|^\s*\.(?:not\s*\.\s*)?to[A-Z]\w*\s*\([^\n]*|'
@@ -46,16 +51,40 @@ def weakened(repository, config):
     pairs, deleted, added = pair(old_cases, new_cases)
     # A test that got a table may have taken over others
     grown = [new for old, new in pairs if new.table and not old.table or (new.rows or 1) > (old.rows or 1)]
-    found = lost(repository, deleted, added + grown, gone)
+    judges = {}
+
+    def judge(commit):
+        if commit not in judges:
+            judges[commit] = Judge(repository, commit, config)
+        return judges[commit]
+
+    successors = Successors(judge, repository, pairs, added, old_cases, new_cases)
+
+    def proved_nothing(case):
+        return nothing_proved(judge(repository.base), case, old_cases)
+
+    found = lost(repository, deleted, added + grown, gone, successors, proved_nothing)
     for old, new in pairs:
-        found += weaker(old, new, gone)
-    found += now_skipped(repository, config, pairs, new_cases) + alone(repository, config) + recorded(repository, config)
+        less = weaker(old, new, gone)
+        if to_decide(less):
+            less = less if to_decide(more := weaker(old, new, gone, successors.kept(old, new))) else more
+        if to_decide(less):
+            # Some of its checks may stand in a helper of another test file
+            more = weaker(judge(repository.base).with_borrowed(old, old_cases), judge(repository.head).with_borrowed(new, new_cases), gone, successors.kept(old, new))
+            less = less if to_decide(more) else more
+        if to_decide(less) and (reason := proved_nothing(old)):
+            less = [replace(one, text=f"{one.text} (before, it {reason})", decide=False) if one.rule == "test-weaker" else one for one in less]
+        found += less
+    found += now_skipped(repository, config, judge, pairs, old_cases, new_cases) + alone(repository, config) + recorded(repository, config)
     fresh = []
     for case in added:
+        if not case.checked and not case.off:
+            case = judge(repository.head).with_borrowed(case, new_cases)
         if case.off and case.off not in config.switched_off and not SOMETIMES.match(case.off):
             found.append(Finding("test-off", case.path, case.line, switched_off(case)))
         elif not case.checked:
-            found.append(Finding("test-empty", case.path, case.line, case.name))
+            alarmed = judge(repository.head).alarmed(case, new_cases)
+            found.append(Finding("test-empty", case.path, case.line, f"{case.name}{' only fails when a callback runs that should not' if alarmed else ''}", not alarmed))
         elif case.total("always_true") >= max(1, case.checks):
             found.append(Finding("test-empty", case.path, case.line, f"{case.name} compares a value with itself"))
         elif case.hushed:
@@ -64,13 +93,6 @@ def weakened(repository, config):
             found.append(Finding("test-empty", case.path, case.line, f"{case.name} has no row of input{' that is switched on' if case.rows else ''}, so it never runs"))
         else:
             fresh.append(case)
-    judges = {}
-
-    def judge(commit):
-        if commit not in judges:
-            judges[commit] = Judge(repository, commit, config)
-        return judges[commit]
-
     found += worthless(repository, judge, fresh, [(old, new) for old, new in pairs if old.body != new.body], old_cases, new_cases)
     found += less_exact(repository, config, judge, pairs, old_cases, new_cases) + unrun(repository, config, old_cases, new_cases)
     return found + [Finding("not-read", path, 0, "changed" if new else "deleted", decide=False) for path, new in unread]
@@ -121,19 +143,39 @@ def names_in(body):
     return set(words(plain(body)))
 
 
-def lost(repository, deleted, added, gone):
+def lost(repository, deleted, added, gone, successors, nothing_proved):
+    """Return findings for deleted tests; those that others replaced, or that proved nothing, are only listed."""
     found = []
     for case in deleted:
         subject = sorted(gone & names_in(case.body))
-        replaced = not subject and replacement(case, deleted, added, repository)
-        text = case.name + (f" (went together with {', '.join(subject[:3])})" if subject
-                            else " (new tests in this file check the same things)" if replaced else "")
-        found.append(Finding("test-deleted", case.path, case.line, text, decide=not subject and not replaced))
+        reason = f"went together with {', '.join(subject[:3])}" if subject else replacement(case, deleted, added, repository) or successors.find(case) or nothing_proved(case)
+        if not reason:
+            # Checks of the code beside a search in the source
+            other, rest = successors.rest(case)
+            why = nothing_proved(rest) if other else ""
+            reason = f"{other} has its checks of the code, and the rest {why}" if why else ""
+        found.append(Finding("test-deleted", case.path, case.line, f"{case.name} ({reason})" if reason else case.name, decide=not reason))
     return found
 
 
-def weaker(old, new, gone):
-    """Return what a test lost between its old and new version."""
+def nothing_proved(judge, case, cases):
+    """Return why a test proved nothing about the code, or ""."""
+    problem = judge.problem(case, cases)
+    if not problem or not problem.decide or problem.sometimes or problem.rule == "test-detached" and not judge.knows(case, cases):
+        problem = judge.only_text(case, cases)
+    if problem and problem.rule == "test-reads-source" and judge.runs_code(case, cases):
+        return ""
+    return f"proved nothing: it {problem.text.removeprefix(case.name).strip()}" if problem else ""
+
+
+def to_decide(found):
+    return any(one.decide and one.rule == "test-weaker" for one in found)
+
+
+def weaker(old, new, gone, confirmed=(True, True)):
+    """Return what a test lost between its old and new version.
+
+    confirmed says whether looking at single checks also found a value that is no longer compared, and a check that may be left out."""
     found = []
 
     def report(rule, text, decide=True):
@@ -147,12 +189,12 @@ def weaker(old, new, gone):
     # Checks that are gone may have been exact ones; what is left over was loosened
     loosened = new.exact < old.exact and new.loose > old.loose and new.loose - old.loose >= old.exact - new.exact - fewer
     if fewer:
-        report("test-weaker", f"{new.name}: {old.checks} checks before, {new.checks} now", new.checks * 2 < old.checks and not subject)
+        report("test-weaker", f"{new.name}: {old.checks} checks before, {new.checks} now", new.checks * 2 < old.checks and not subject and not only_guards(old, new))
     elif old.checked and not new.checked and not old.throws:
         report("test-weaker", f"{new.name} no longer waits for a result and checks nothing now", not subject)
     # assert price(1) == 2 became assert price(1)
     if loosened or (new.truths - old.truths) & (old.compared - new.compared):
-        report("test-weaker", f"{new.name} no longer compares with an expected value, only checks that there is one")
+        report("test-weaker", f"{new.name} no longer compares with an expected value, only checks that there is one", confirmed[0])
     elif new.checks == old.checks and changed_expectation(old.body, new.body):
         report("test-replaced", new.name, False)
     # Without a table a test runs once, unless it goes through its input by itself
@@ -170,10 +212,15 @@ def weaker(old, new, gone):
     if new.hushed and new.checked and old.checked and not old.hushed and not signs["caught"][0]:
         report("test-weaker", f"{new.name} caught some failures before, and now it catches all of them")
     if new.sure < old.sure and new.asserts - new.sure > old.asserts - old.sure:
-        report("test-weaker", f"{new.name} now checks only when a condition holds")
+        report("test-weaker", f"{new.name} now checks only when a condition holds", confirmed[1])
     if old.throws and not new.throws and new.checks <= old.checks:
         report("test-weaker", f"{new.name} no longer expects the exception")
     return found
+
+
+def only_guards(old, new):
+    """Whether only calls like require() are gone that a helper validates its input with; those of the test itself are checks."""
+    return new.asserts >= old.asserts > 0 and len(GUARD.findall(plain(new.body))) >= len(GUARD.findall(plain(old.body)))
 
 
 def switched_off(case):
@@ -181,16 +228,28 @@ def switched_off(case):
 
 
 def replacement(case, deleted, added, repository):
-    """Whether the new tests of the change check as much as the deleted ones, and about the same things."""
-    ours = [other for other in added if other.path == case.path] or [other for other in added if set(names_in(case.body)) & set(names_in(other.body))]
-    paths = {other.path for other in ours}
+    """Say which new tests of the change check as much as the deleted ones of a file, and about the same things, or ""."""
+    ours = [other for other in added if other.path == case.path]
+    if ours:
+        return "new tests in this file check the same things" if takes_over(case, deleted, ours, repository) else ""
+    # Together the new tests of a large change contain every word, so one file has to be enough
+    named, files = names_in(case.body), defaultdict(list)
+    for other in added:
+        if named & names_in(other.body):
+            files[other.path].append(other)
+    taking = next((path for path, some in sorted(files.items()) if takes_over(case, deleted, some, repository)), "")
+    return f"new tests in {taking.rsplit('/', 1)[-1]} check the same things" if taking else ""
+
+
+def takes_over(case, deleted, ours, repository):
+    """Whether these new tests of one file check as much as the deleted ones, and about the same things."""
     # Every row of a table is a test of its own, and a table that nobody can count has at least two
     checks = sum(max(1, other.checks) * (other.rows or 1 + other.table) for other in ours)
-    if not ours or checks < sum(max(1, other.checks) * (other.rows or 1) for other in deleted if other.path == case.path):
+    if checks < sum(max(1, other.checks) * (other.rows or 1) for other in deleted if other.path == case.path):
         return False
     subject = {word for word in words(case.body) if len(word) > 3}
     # The input of a table stands in front of the test, or somewhere else in the file
-    fresh = "\n".join([line for path in sorted(paths) for line in new_lines(repository, path)] + [f"{other.head}\n{other.body}" for other in ours])
+    fresh = "\n".join([*new_lines(repository, ours[0].path), *(f"{other.head}\n{other.body}" for other in ours)])
     share = len(subject & set(words(fresh))) / max(1, len(subject))
     keys, values = set(KEY.findall(case.body)), set(LITERAL.findall(case.body))
     kept = set(LITERAL.findall(fresh))
@@ -211,22 +270,62 @@ def new_lines(repository, path):
     return found
 
 
-def now_skipped(repository, config, pairs, new_cases):
+def now_skipped(repository, config, judge, pairs, old_cases, new_cases):
     """Conditions of a test or of the helpers it calls skip that test; those of the setup skip every test of the file."""
     was = {old: shared_skips(old, repository.before(old) or "") for old, _ in repository.changes if old and config.is_test(old)}
     now = {new: shared_skips(new, repository.after(new) or "") for _, new in repository.changes if new and config.is_test(new)}
     # A file without tests may hold the parent of other test classes, so it is compared on its own
     files = {new for old, new in repository.changes if old in was and new in now and now[new] > was[old]
              and not any(case.path == new for case in new_cases)}
+
+    def honest(old, new):
+        """Whether the test only says now that it was skipped, where it went home without a word before."""
+        return says_so(new.path, judge(repository.base).functions_of(old, old_cases), judge(repository.head).functions_of(new, new_cases))
+
     found = []
     for old, new in pairs:
         if new.assumptions + now.get(new.path, 0) <= old.assumptions + was.get(old.path, 0):
             continue
         if new.assumptions > old.assumptions:
-            found.append(Finding("test-off", new.path, new.line, f"{new.name} may now skip itself"))
+            fair = honest(old, new)
+            found.append(Finding("test-off", new.path, new.line, f"{new.name} {'says now that it was skipped, where it passed without a check before' if fair else 'may now skip itself'}", not fair))
         else:
             files.add(new.path)
+    # A file that only lends helpers is fine when all of them are new and everybody who uses them says so
+    tested = {case.path for case in new_cases}
+    for path in files - tested:
+        names = new_helpers(repository, path)
+        names = names and passed_on(repository, config, names, tested)
+        if names and all(honest(old, new) for old, new in pairs if names & set(judge(repository.head).functions_of(new, new_cases))):
+            files.remove(path)
+            found.append(Finding("test-off", path, 0, "tests say now that they were skipped, where they passed without a check before", False))
     return found + [Finding("test-off", path, 0, "all tests of this file may now be skipped by a condition") for path in sorted(files)]
+
+
+def new_helpers(repository, path):
+    """Return the functions of a file without tests that may skip whoever calls them, when all of them are new and nothing else in the file skips."""
+    old = next((old for old, new in repository.changes if new == path), None)
+    known = {name for one in jvm_chunks(path, repository.before(old) or "") for name in one.names}
+    skipping = [one for one in jvm_chunks(path, repository.after(path) or "") if ASSUME.search(one.masked)]
+    names = {name for one in skipping for name in one.names}
+    return names if not names & known and sum(len(ASSUME.findall(one.masked)) for one in skipping) == len(ASSUME.findall(masked_like(path, repository.after(path) or ""))) and not any(
+        one.always or not FUNCTION.match(one.masked) for one in skipping) else set()
+
+
+def passed_on(repository, config, names, tested):
+    """Return these new helpers together with the new ones that call them, or nothing when an old helper of other tests calls one now."""
+    known, declared = set(), []
+    for old, new in repository.changes:
+        if new and config.is_test(new) and new.endswith((".kt", ".java")):
+            before = {name for one in jvm_chunks(old, repository.before(old) or "") for name in one.names} if old else set()
+            declared += [(one, bool(set(one.names) & before), new) for one in jvm_chunks(new, repository.after(new) or "") if FUNCTION.match(one.masked)]
+    while more := [(one, was, path) for one, was, path in declared if one.words & names and not set(one.names) <= names | known]:
+        for one, was, path in more:
+            if was and path not in tested:
+                return set()
+            # The tests of its own file are looked at one by one
+            (known if was else names).update(one.names)
+    return names
 
 
 def alone(repository, config):
