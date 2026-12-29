@@ -213,9 +213,9 @@ type Name = String;"""
         for source, caught in {
                 "tokio::spawn(async move { assert!(f()); });": 1, "let _ = tokio::spawn(async move { assert!(f()); }).await;": 1, "let _task = tokio::spawn(looks(f()));": 1, "let _ = catch_unwind(|| assert!(f()));": 1,
                 "catch_unwind(|| assert!(f())).ok();": 1, "tokio::spawn(async move { f(); });": 0, "let task = tokio::spawn(async move { assert!(f()); }); task.await.unwrap();": 0,
-                "tokio::spawn(async move { assert!(f()); }).await?;": 0, "catch_unwind(|| assert!(f())).unwrap();": 0, "let _ = says(f());": 1, "says(f())?;": 0, "let _ = looks(f());": 0}.items():
+                "tokio::spawn(async move { assert!(f()); }).await?;": 0, "catch_unwind(|| assert!(f())).unwrap();": 0, "let _ = says(f());": 1, "says(f())?;": 0, "let _ = looks(f());": 0, "let _ = starts(f());": 0}.items():
             with self.subTest(source):
-                case, = cases("tests/a.rs", f"#[test]\nfn a() -> R {{ {source} }}\nfn looks(x: bool) {{ assert!(x); }}\nfn says(x: bool) -> R {{ if !x {{ return Err(1); }} Ok(()) }}\n")
+                case, = cases("tests/a.rs", f"#[test]\nfn a() -> R {{ {source} }}\nfn looks(x: bool) {{ assert!(x); }}\nfn says(x: bool) -> R {{ if !x {{ return Err(1); }} Ok(()) }}\nfn starts(x: bool) -> R {{ go(x) }}\n")
                 self.assertEqual(caught, case.total("caught"))
 
     def test_the_rows_of_a_test(self):

@@ -342,7 +342,7 @@ def unheard(masked, first, last, offsets):
     for match in DROPPED.finditer(masked, first, last):
         # let _ = validate(x): what a helper hands back as an Err is lost, while an assertion in it would still be heard
         end, inside = closing(masked, masked.find("(", match.end("name"))), body_of(masked, match["name"])
-        if inside and not PANICS.search(inside) and re.compile(r'(?:\s*\.\s*(?:await\b|ok\s*\(\s*\)))*\s*;').match(masked, end):
+        if inside and any(match.start() < offset < end for offset in offsets) and not PANICS.search(inside) and re.compile(r'(?:\s*\.\s*(?:await\b|ok\s*\(\s*\)))*\s*;').match(masked, end):
             found.append((match.start(), end))
     return found
 
