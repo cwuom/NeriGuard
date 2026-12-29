@@ -21,7 +21,7 @@ GOES_ON = re.compile(r'\s*(?:\??\.(?!\.)|\?:|\?(?![.\w])|&&|\|\||[-+*/%](?![-+/*
 OPEN_END = re.compile(r'(?:[-+*/%=,.(\[&|?:<>]|->|=>|\b(?:as|is|in|to|until|and|or|not|return|await|try|new|zip))\s*$')
 BRACKET = re.compile(r'[(){}\[\];\n]')
 NAMES = r'(?:(?:\w+[ \t]*(?::[^=\n(){}]{1,200}?)?[ \t]*,[ \t]*)*\w+)'
-ASSIGNS = re.compile(rf'(?:^|(?<=[;{{}}(\n]))[ \t]*+(?:(?:private|protected|internal|public|static|final|lateinit|readonly|override|@\w+(?:\([^()\n]*\))?|self\.|this\.)[ \t]*)*'
+ASSIGNS = re.compile(rf'(?:^|(?<=[;{{}}(\n]))[ \t]*+(?:(?:private|protected|internal|public|static|final|lateinit|readonly|override|const(?=[ \t]+val\b)|@\w+(?:\([^()\n]*\))?|self\.|this\.)[ \t]*)*'
                      rf'(?P<word>(?:va[lr]|const|let(?:[ \t]+mut)?|var|if[ \t]+(?:let|var)|if(?=[ \t][^=\n{{;]*:=)|(?!return\b|throw\b|else\b|new\b|await\b)[A-Za-z][\w.]*(?:<[^=\n;(){{}}]*>)?(?:\[\])*(?=[ \t]+\w+[ \t]*=))[ \t]+)?'
                      rf'(?P<open>[(\[{{]?)[ \t]*(?P<names>{NAMES})[ \t]*[)\]}}]?[ \t]*(?::[^=\n;{{}}]{{1,200}}?)?[ \t]*(?::=|(?<![=!<>+\-*/%&|^])=(?![=>~]))[ \t\n]*', re.MULTILINE)
 # What may hold a field: a type, a module of Rust, a group of tests
@@ -507,6 +507,10 @@ def matched(tree):
     for name, given in reversed(chain):
         if name in ("not",):
             turned = not turned
+        if name == "rejects":
+            return ()
+        if name == "resolves":
+            subject = "one", "await", subject
         if given is None:
             continue
         if name == "toBeCloseTo" and given:

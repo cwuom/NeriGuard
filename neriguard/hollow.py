@@ -196,6 +196,11 @@ class Asked:
             return None
         if tree[0] in ("list", "object", "text"):
             return any(not (one[0] == "one" and one[1] in ("...", "*")) for one in tree[1]) or None if tree[0] != "text" else bool(tree[1])
+        if tree[0] == "range":
+            try:
+                return bool(evaluate(tree, self.constants(tree)))
+            except Unknown:
+                return None
         if tree[0] == "both" and tree[1] == "+":
             # One more element at the end
             if any(self.functions(one) and all(re.match(r'(?:String|Int|Long|Double|Boolean|[A-Z]\w*)$', two.returns) for two in self.functions(one)) for one in tree[2:4]):

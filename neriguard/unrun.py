@@ -1,16 +1,19 @@
 """Find tests that nobody runs although they stand in a test file, and test programs that end well whatever their tests say."""
 
+from collections import defaultdict
 import posixpath
 import re
 import tomllib
 
 from . import jvm, rust
 from .discovery import passed_over
+from .elsewhere import Elsewhere
 from .findings import Finding
 from .outline import mask_script
 from .rust_tests import attributes_of, checks, switched_off
 from .source import match_braces
 from .testsuite import cases
+from .workflows import CARGO_OPTIONS, CARGO_TESTS, reach
 
 
 JVM = (".kt", ".java")
@@ -129,6 +132,41 @@ def left_out_targets(repository, config):
                 if count := tests_in(repository, config, path):
                     found.append(Finding("test-off", new, 0, f"{path.rsplit('/', 1)[-1]} never runs {its(count)}: autotests is off, and no [[test]] names the file"))
     return found
+
+
+RUNS_IGNORED = re.compile(r'\s--(?:include-)?ignored\b|\s--run-ignored[= ](?:all|only|ignored-only)\b')
+CARGO_VALUES = re.compile(r'\s(?:--(?:target|target-dir|features|profile|jobs|color|config|message-format|test-threads|retries)|-[FjZ])[= ]\s*[^\s-]\S*')
+CARGO_NAMES = re.compile(r'\s(--(?:package|test|bin|skip|exclude|manifest-path)|-p)[= ]\s*(\S+)')
+
+
+def run_as_ignored(repository, case):
+    """Return the command that runs an ignored Rust test for every pull request, or ""."""
+    path = rust.file_of(case.path)
+    manifests = [name for name in repository.tree(repository.head) if name.rsplit("/", 1)[-1] == "Cargo.toml"]
+    ours = max((name for name in manifests if path.startswith(name[:-10])), key=len, default="")
+    package = re.search(r'^\[package\][^\[]*?^name\s*=\s*"([^"]+)"', repository.whole(repository.head, ours) or "", re.MULTILINE)
+    inside = re.fullmatch(r'(src|tests)/(.+?)(?:/main|/mod)?\.rs', path[len(ours) - 10:])
+    if not package or not inside:
+        return ""
+    target = {"--test": inside[2].split("/")[0]} if inside[1] == "tests" else {}
+    own = target or ({"--lib"} if inside[2] != "main" and not inside[2].startswith("bin/") and f"{ours[:-10]}src/lib.rs" in repository.names(repository.head) else {"--bin", "--bins"})
+    whole = "::".join((*inside[2].split("/")[bool(target):], *filter(None, case.scope.split(".")), case.name))
+    for command, started, _ in Elsewhere(repository, anywhere=True).commands:
+        match = CARGO_TESTS.search(CARGO_OPTIONS.sub("cargo", command)) if any(reach(one, [path], ())["files"] for one in started) else None
+        said = CARGO_VALUES.sub(" ", re.sub(r'\$\{\{.*?\}\}', "x", match["rest"])).replace('"', "").replace("'", "") if match else ""
+        if not RUNS_IGNORED.search(said) or "--no-run" in said:
+            continue
+        named = defaultdict(set)
+        for option, value in CARGO_NAMES.findall(said):
+            named["--package" if option == "-p" else option].add(value)
+        flags = {word for word in RUNS_IGNORED.sub(" ", CARGO_NAMES.sub(" ", said)).split()}
+        wanted = {word for word in flags if not word.startswith("-")}
+        kinds = flags & {"--lib", "--bins", "--tests", "--doc", "--examples", "--benches"} | named.keys() & {"--test", "--bin"}
+        if (package[1] in named["--package"] or not named["--package"] and (len(manifests) == 1 or flags & {"--workspace", "--all"} and package[1] not in named["--exclude"])) \
+                and (not kinds or "--tests" in kinds or (target["--test"] in named["--test"] if target else kinds & own)) \
+                and (not wanted or any(one == whole if "--exact" in flags else one in whole for one in wanted)) and not any(one in whole for one in named["--skip"]):
+            return match[0].strip()
+    return ""
 
 
 def its(count):

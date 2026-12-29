@@ -4,18 +4,18 @@ from collections import Counter, defaultdict
 from dataclasses import replace
 import re
 
-from .case import LITERAL, SIGNS, SOMETIMES, gained, pair, words
+from .case import LITERAL, SIGNS, SOMETIMES, alike, gained, pair, words
 from .findings import Finding
 from .testsuite import SNAPSHOT, SOURCES, cases, declared_names, runs_alone, shared_skips
 from .config import CODE
-from .jvm import ASSUME
+from .jvm import ASSUME, CHECK
 from .rust_tests import cut_short, expectations, halves
 from .strictness import in_any_order, looser, order_lost, tolerances
 from .overloads import beside_the_new_one
 from .successors import Successors
-from .unrun import unrun
+from .unrun import run_as_ignored, unrun
 from .skips import says_so
-from .worthless import FUNCTION, Judge, Problem, arguments, jvm_chunks, masked_like
+from .worthless import FUNCTION, JVM, Judge, Problem, arguments, jvm_chunks, masked_like
 
 
 SAME_SUBJECT = 0.7
@@ -74,6 +74,8 @@ def weakened(repository, config):
             # Some of its checks may stand in a helper of another test file
             more = weaker(judge(repository.base).with_borrowed(old, old_cases), judge(repository.head).with_borrowed(new, new_cases), gone, successors.kept(old, new))
             less = less if to_decide(more) else more
+        if new.path.endswith(JVM) and any(one.rule == "test-weaker" for one in less) and only_moved(old, new, lambda: judge(repository.base).everywhere(old, old_cases), lambda: judge(repository.head).everywhere(new, new_cases)):
+            less = weaker(replace(old, checks=new.checks), new, gone)
         if to_decide(less) and (reason := proved_nothing(old)):
             less = [replace(one, text=f"{one.text} (before, it {reason})", decide=False) if one.rule == "test-weaker" else one for one in less]
         found += less
@@ -81,8 +83,11 @@ def weakened(repository, config):
     fresh = []
     for case in added:
         if case.off and case.off not in config.switched_off and not SOMETIMES.match(case.off):
-            found.append(Finding("test-off", case.path, case.line, switched_off(case)))
-            continue
+            command = run_as_ignored(repository, case) if case.off == "ignore" else ""
+            found.append(Finding("test-off", case.path, case.line, switched_off(case) + (f", which runs in a workflow: {command}" if command else ""), not command))
+            if not command:
+                continue
+            case = replace(case, off="")
         case, problem = judge(repository.head).empty(case, new_cases)
         if problem:
             found.append(Finding(problem.rule, case.path, case.line, problem.text, problem.decide))
@@ -199,6 +204,8 @@ def weaker(old, new, gone, confirmed=(True, True)):
         report("test-weaker", f"{new.name} no longer compares with an expected value, only checks that there is one", confirmed[0])
     elif new.checks == old.checks and changed_expectation(old, new):
         report("test-replaced", new.name, False)
+    elif old.name != new.name and not alike(words(old.body), words(new.body)):
+        report("test-replaced", f"{new.name} took the place of {old.name}", False)
     # Without a table a test runs once, unless it goes through its input by itself
     rows = new.rows if new.rows is not None or new.table or new.asks - old.asks or LOOP.search(plain(new.body)) else 1
     if new.rows == 0 and old.rows != 0:
@@ -225,6 +232,14 @@ def weaker(old, new, gone, confirmed=(True, True)):
 def only_guards(old, new):
     """Whether only calls like require() are gone that a helper validates its input with; those of the test itself are checks."""
     return new.asserts >= old.asserts > 0 and len(GUARD.findall(plain(new.body))) >= len(GUARD.findall(plain(old.body)))
+
+
+def only_moved(old, new, was, now):
+    """Whether a test still does the same, and all that it uses, here or in other files, checks as often as before: a default value stands in no body."""
+    def checks(text):
+        return Counter([re.match(r'\w*', match[0])[0] for match in CHECK.finditer(text)] + [word for word in words(text) if word in old.helpers])
+
+    return plain(old.body).split() == plain(new.body).split() and not checks(was()) - checks(now())
 
 
 def switched_off(case):

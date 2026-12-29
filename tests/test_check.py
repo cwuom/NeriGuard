@@ -22,6 +22,7 @@ from . import (
     itself_cases,
     kotlin_cases,
     language_cases,
+    lookalike_cases,
     pair_cases,
     review_cases,
     reworded_cases,
@@ -173,6 +174,8 @@ class FairTest(unittest.TestCase):
                         self.assertIn(expected, decided)
                         continue
                     self.assertEqual(set(), decided)
+                    if expected == "":
+                        self.assertEqual([], findings)
                     if expected:
                         self.assertIn(expected, {f"look: {finding.rule}" for finding in findings})
 
@@ -184,6 +187,9 @@ class FairTest(unittest.TestCase):
 
     def test_every_case_in_rust_is_judged_as_expected(self):
         self.judge(rust_cases.BASE, rust_cases.CASES)
+
+    def test_every_pair_of_lookalikes_is_told_apart(self):
+        self.judge(lookalike_cases.BASE, lookalike_cases.CASES)
 
 
 class SameTestTest(unittest.TestCase):
@@ -200,6 +206,18 @@ class SameTestTest(unittest.TestCase):
         self.assertEqual(1, self.paired(("test_admin", "/admin", 5, 403), ("test_admin_page", "/admin", 5, 403)))
         self.assertEqual(1, self.paired(("test_admin", "/admin", 5, 403), ("test_admin_page", "/admin", 5, 401)))
         self.assertEqual(1, self.paired(("test_admin", "/admin", 5, 403), ("test_admin", "/health", 9, 200)))
+
+    def reworded(self, name, values, code="expect(() => parse(css(name))).not.toThrow()"):
+        """Whether a test that goes through everything is still the same with this name and a list."""
+        both = [cases("web/a.test.ts", f"it('{name}', async () => {{\n  await apply(COVER, true)\n\n  for (const name of {of}) {{\n    {line}\n  }}\n}})\n")
+                for name, of, line in (("takes the whole set of colors so that both are alike", "Object.keys(COLORS[0].dark)", "expect(() => parse(css(name))).not.toThrow()"), (name, values, code))]
+        return len(pair(*both)[0]) == 1
+
+    def test_other_words_and_a_list_make_no_other_test(self):
+        listed = str([f"--{one}-{two}-color" for one in ("primary", "surface", "outline", "accent") for two in ("light", "dark", "pale")])
+        self.assertTrue(self.reworded("takes the same set of colors as the lists so both are alike", listed))
+        self.assertFalse(self.reworded("shows a cover for every song", listed))
+        self.assertFalse(self.reworded("takes the same set of colors as the lists so both are alike", listed, "names.push(name)\n    await tick()\n    size += name.length\n    if (size > 9) break"))
 
 
 class CheckTest(CaseTest):

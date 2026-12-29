@@ -99,6 +99,9 @@ def reached(called, calls):
 LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|(?<![\w.])\d[\w.]*')
 
 
+DENIES = re.compile(r'(?<![a-z])(?:not?|never|without|cannot)(?![a-z])|n\'t\b', re.IGNORECASE)
+
+
 def words(body):
     return re.findall(r'\w+', body)
 
@@ -147,6 +150,16 @@ def renamed_with_helper(old, new):
     return ours == others and likeness(old.name, new.name) >= SAME_SHORT_TEST and likeness(LITERAL.sub(" ", old.body), LITERAL.sub(" ", new.body)) >= SAME_SHORT_TEST
 
 
+def reworded(old, new):
+    """Whether a test got one or two words more in its name, or another name and other values for the same code."""
+    ours, others = parts(old.name), parts(new.name)
+    rest = iter(others)
+    if old.scope != new.scope or DENIES.search(new.name) and not DENIES.search(old.name):
+        return False
+    return len(ours) > 3 and len(others) - len(ours) in (1, 2) and all(one in rest for one in ours) or (
+        likeness(old.name, new.name) >= 0.5 and not about_other_things(old.body, new.body) and bool(alike(*(words(LITERAL.sub(" ", case.body)) for case in (old, new)))))
+
+
 def pair(before, after):
     """Match every old test with its new version: same place, then same name anywhere, then a similar body."""
     pairs, left, right = [], list(before), list(after)
@@ -192,7 +205,7 @@ def take_best(pairs, left, right):
         for second, new in enumerate(right):
             if old.path == new.path:
                 share = alike(texts[id(old)], texts[id(new)])
-                if share and not about_other_things(old.body, new.body) or renamed_with_helper(old, new):
+                if share and not about_other_things(old.body, new.body) or renamed_with_helper(old, new) or not share and reworded(old, new):
                     found.append((-share - likeness(old.name, new.name), first, second, old, new))
     taken = set()
     for *_, old, new in sorted(found, key=lambda one: one[:3]):

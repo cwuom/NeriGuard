@@ -619,7 +619,7 @@ def mask_python(text):
 
 
 def declarations(text):
-    """Return [(names, source, whether it runs before every test)] of what a file declares outside of its tests, without its imports."""
+    """Return [(names, source, whether it runs before every test, of which class)] of what a file declares outside of its tests, without its imports."""
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError, RecursionError, MemoryError):
@@ -637,16 +637,16 @@ def declarations(text):
                 if not node.name.startswith("test") or is_fixture(node):
                     setup = node.name in ("setUp", "setUpClass", "asyncSetUp", "setup_method", "setup_class", "setup_module", "setUpModule", "tearDown")
                     automatic = is_fixture(node) and any(isinstance(one, ast.Call) and any(word.arg == "autouse" for word in one.keywords) for one in node.decorator_list)
-                    found.append(((node.name,), source(node), setup or automatic))
+                    found.append(((node.name,), source(node), setup or automatic, owner))
             elif isinstance(node, ast.ClassDef):
                 if any(isinstance(one, FUNCTION) and one.name.startswith("test") for one in node.body):
-                    found.append(((node.name,), " ".join(ast.unparse(one) for one in (*node.bases, *node.decorator_list)), True))
+                    found.append(((node.name,), " ".join(ast.unparse(one) for one in (*node.bases, *node.decorator_list)), True, node.name))
                     visit(node.body, node.name)
                 else:
-                    found.append(((node.name,), source(node), False))
+                    found.append(((node.name,), source(node), False, owner))
             else:
                 bound = tuple(sorted({name_of(one) for one in ast.walk(node) if isinstance(getattr(one, "ctx", None), ast.Store)} - {""}))
-                found.append((bound, source(node), not bound or not isinstance(node, (ast.Assign, ast.AnnAssign))))
+                found.append((bound, source(node), not bound or not isinstance(node, (ast.Assign, ast.AnnAssign)), owner))
 
-    visit(tree.body, None)
+    visit(tree.body, "")
     return found

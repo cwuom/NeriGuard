@@ -117,6 +117,7 @@ LEFT_OUT_LIST = re.compile(r'\b(testPathIgnorePatterns|testIgnore)["\']?\s*[:=]\
 # In these files a list of this name leaves out tests, and not only files of a package
 EXCLUDE_LIST = re.compile(r'\b(exclude)["\']?\s*:\s*\[([^\]]*)\]')
 EXCLUDES_TESTS = re.compile(r'(?:^|/)(?:Package\.swift|(?:vitest|vite|playwright)\.\w*\.?\w+)$')
+COVERED = r'\bcoverage["\']?\s*:\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}'
 NAMES_TEST = re.compile(r'[tT]est|[sS]pec')
 TESTS_RUN = r'\b(?:pytest|jest|vitest|tox|unittest|gradlew|mvnw?|(?:npm|yarn|pnpm)\s+(?:run\s+)?test|(?:go|swift|cargo)\s+test|make\s+(?:test|check))\b'
 # The shell of a step reports how the last command of a pipe ended, unless somebody asks for more
@@ -131,6 +132,9 @@ HARMLESS = re.compile(r'node_modules|\bdist\b|\bbuild\b')
 GENERAL_RETRY = re.compile(r'\b(?:maxRetries|--retries|--retry-failed)\b|--retries\b|--retry-failed\b')
 TEST_TOOL = re.compile(r'test|jest|mocha|playwright|cypress|cargo|gradle', re.IGNORECASE)
 RUST_FRAME = re.compile(r'#!?\[[^\]]*\](?=\s*(?:mod|use)\b)|\b(?:pub(?:\([^)]*\))?\s+)?(?:mod\s+\w+\s*(?:;|\{(?:\s*\})?)|use\s[^;]*;)|^[ \t]*\}[ \t]*$', re.MULTILINE)
+# node scripts/test-orders.mjs tests something without a framework
+TEST_SCRIPT = re.compile(r'(?:^|/)scripts?/test[-_][^/]+\.(?:[cm]?[jt]s|py|sh)$')
+CHECKS = re.compile(r'^\s*(?:assert|test)\s|\[\[?\s|\b(?:(?:assert|expect|fail)[\w.]*\s*\(|(?:throw|raise)\b|exit\s*\(?\s*[1-9])')
 PROSE = re.compile(r'(?:^|/)(?:README|CHANGELOG|LICENSE)[^/]*$|\.(?:md|rst|adoc)$')
 FILTERS = ("leaves tests out", "runs only some tests", "leaves emulator tests out")
 QUOTED = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
@@ -170,9 +174,8 @@ def statements(text):
 def without_comments(path, text):
     """Blank the comments of a settings file, so that a word in one switches nothing off."""
     if path.endswith((".js", ".mjs", ".cjs", ".ts", ".json")):
-        from .outline import mask_script
-        masked = mask_script(text)
-        return "".join(" " if shown == " " else character for character, shown in zip(text, masked))
+        from . import outline
+        return outline.without_comments(text)
     return "\n".join(map(uncommented, re.sub(r'^[ \t]*[#;].*$', "", text, flags=re.MULTILINE).split("\n")))
 
 
@@ -344,7 +347,9 @@ def excluded(path, text):
     """Return what the lists of a test tool leave out."""
     found = Counter(entry[1:-1] for match in LEFT_OUT_LIST.finditer(text or "") for entry in QUOTED.findall(match[2]) if not HARMLESS.search(entry))
     if EXCLUDES_TESTS.search(path):
-        found += Counter(entry[1:-1] for match in EXCLUDE_LIST.finditer(text or "") for entry in QUOTED.findall(match[2]) if NAMES_TEST.search(entry) and not HARMLESS.search(entry))
+        # What the coverage leaves out still runs
+        text = re.sub(COVERED, "", text or "")
+        found += Counter(entry[1:-1] for match in EXCLUDE_LIST.finditer(text) for entry in QUOTED.findall(match[2]) if NAMES_TEST.search(entry) and not HARMLESS.search(entry))
     return found
 
 
@@ -668,11 +673,20 @@ def substance(path, text):
 
 def tests_something(repository, config, old, new):
     """Whether a change to a test file can show anything: deleting it or a part of it, moving it, or editing a comment or a text in its folder cannot."""
-    if not new or not config.is_test(new) or PROSE.search(new):
+    if not new or PROSE.search(new):
         return False
     before, after = repository.before(old) or "" if old else "", repository.after(new) or ""
+    if not config.is_test(new):
+        # A script may as well only start the tests, so it has to bring a check
+        return not config.tests and TEST_SCRIPT.search(new) is not None and bool(asserted(new, after) - asserted(new, before))
     more = Counter(line.strip() for line in after.splitlines()) - Counter(line.strip() for line in before.splitlines())
     return any(more) and substance(new, after) not in ("", substance(old, before) if old else "")
+
+
+def asserted(path, text):
+    """Count the lines of a script that can make it fail."""
+    text = "\n".join(map(uncommented, text.split("\n"))) if path.endswith((".py", ".sh")) else without_comments("a.js", text)
+    return Counter(line.strip() for line in text.split("\n") if CHECKS.search(line))
 
 
 def together(repository, config, title):
