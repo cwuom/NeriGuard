@@ -141,8 +141,10 @@ class Mixture:
         """Find what differs in one file."""
         pairs, gone, fresh = pair(before.slots, after.slots)
         for was, now in pairs:
-            if before.says(was.start, was.end) != after.says(now.start, now.end):
-                self.parts.append(Part(after.path, after, now, before, was))
+            part = Part(after.path, after, now, before, was)
+            # Another name of a parameter changes nothing
+            if before.says(was.start, was.end) != after.says(now.start, now.end) and part.text.split() != after.inside(now).split():
+                self.parts.append(part)
             if other_default(was.parameters, now.parameters):
                 self.stays.append(f"{after.path}:{after.line(now.first)}: another default in {now.called}")
             elif was.kind == "fun" and was.parameters != now.parameters and not fits(was.parameters, now.parameters):

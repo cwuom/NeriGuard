@@ -126,6 +126,8 @@ class MixtureTest(unittest.TestCase):
             with self.subTest(name):
                 found = mixture(old, declared.replace("last.at)", "last.at + 1)"))
                 self.assertIn(expected, found.texts(found.parts)[A])
+        renamed = new.replace("(at..at", "(index..index").replace("at + 1", "index + 1")
+        self.assertEqual([], mixture(old, renamed).parts)
 
     def test_a_comment_or_another_layout_is_no_part(self):
         found = mixture(QUEUE, QUEUE.replace("        index += 1\n", "        // Goes on\n        index  +=  1\n"))
