@@ -23,7 +23,7 @@ MISSING = re.compile(
     r"\b(?:ImportError|ModuleNotFoundError|NameError|UnboundLocalError)\b|AttributeError: (?!'NoneType')|does not have the attribute|"
     r"TypeError: [\w.<>]+\(\) (?:got an unexpected keyword argument|got multiple values|takes|missing)|fixture '[^']*' not found|"
     r"\bis not a (?:function|constructor)\b|ReferenceError: \w+ is not defined|Cannot find module|does not provide an export named|No \"\w+\" export is defined")
-PYTHON_FRAME = re.compile(r'^(\S[^:\n]*\.py):\d+: ', re.MULTILINE)
+PYTHON_FRAME = re.compile(r'^(\S[^:\n]*\.py):(\d+): ', re.MULTILINE)
 SCRIPT_FRAME = re.compile(r'\bat (?:.*?\()?(?:file://)?((?!node:)[^()\s:]+\.[cm]?[jt]sx?):\d+')
 # Compiled languages name the file they could not compile
 COMPILE_ERROR = re.compile(r'^(?:vet: )?(?:\./)?((?:[\w.@+-]+/)*[\w.@+-]+_test\.go|(?:[\w.@+-]+/)*[\w.@+-]+\.go):\d+:\d+: ', re.MULTILINE)
@@ -57,6 +57,8 @@ class Run:
     results: list = field(default_factory=list)
     # Files that do not compile against this version of the code; the tests next to them did not run either
     broken: set = field(default_factory=set)
+    # (file, line, message) of what this version of the code does not have
+    errors: list = field(default_factory=list)
     problem: str = ""
 
 
@@ -200,15 +202,22 @@ class Pytest(Tool):
                     name = case.get("name", "").replace(".", "/") + ".py"
                 return next((path for path in chosen if name and self.inside(path) == name), "")
 
+            errors = []
+
             def other(text, case):
+                frames = PYTHON_FRAME.findall(text)
+                if MISSING.search(text) and frames:
+                    place = (folder / frames[-1][0]).resolve()
+                    name = place.relative_to(self.root.resolve()).as_posix() if place.is_relative_to(self.root.resolve()) else frames[-1][0]
+                    errors.append((name, int(frames[-1][1]), text.split("\n")[0]))
                 if not case.get("classname") and "collection failure" in text:
                     return True
-                frames = PYTHON_FRAME.findall(text)
+                frames = [name for name, _ in frames]
                 in_a_test = not frames or Path(frames[-1]).name in test_files or "unittest/mock.py" in frames[-1] or frames[-1].endswith("mock.py")
                 return bool(MISSING.search(text)) and in_a_test
 
             results = read_results([report], other, file_of=file_of)
-        run = Run(command, code, seconds, str(log), results)
+        run = Run(command, code, seconds, str(log), results, errors=errors)
         # 5 means that there was no test in these files, for example because all of them were deleted
         if code not in (0, 1, 5) and not results:
             run.problem = "pytest failed before any test ran\n" + "\n".join(output.splitlines()[-30:])

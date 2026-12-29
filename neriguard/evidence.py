@@ -2,6 +2,7 @@
 
 New tests on the old code: a fix is only proven when one of its tests fails without it.
 Old tests on the new code: every failure is behavior that changed, however the test was edited or deleted since.
+New tests that do not compile on the old code: they run on the new code without what is inside of its changed functions.
 A failure only counts when the same test passes where test and code belong together, so a broken or flaky test proves nothing.
 
 The checkout is changed while this runs and put back afterwards, so it has to be clean.
@@ -13,12 +14,14 @@ import hashlib
 import os
 from pathlib import Path
 import re
+import time
 import unicodedata
 
 from .case import SOMETIMES, pair
 from .gitrepo import Repository, run_git
 from .gradle import Gradle, test_scopes
 from .outline import suffix
+from .parts import Mixture
 from .runners import prepare, tools
 from .testsuite import JVM, SOURCES, cases
 from .worthless import Judge
@@ -34,6 +37,13 @@ ROUNDS = 5
 FILE_NAME = re.compile(r'[\w./\\-]*\.(?:[cm]?[jt]sx?|go|swift)\b')
 # What a title of a test with a table leaves open: "adds %i", "adds $a", "adds ${a}"
 PLACEHOLDER = re.compile(r'%[a-zA-Z%#]|\$\{[^}]*\}|\$[\w.]+')
+
+
+class Everywhere:
+    """Holds the name of every file: in a mixture of two versions, something that is missing says nothing, wherever it is missing."""
+
+    def __contains__(self, name):
+        return True
 
 
 @dataclass
@@ -88,6 +98,8 @@ class Workspace:
     def __init__(self, root, changed=(), saved=None):
         self.root, self.saved = root, saved
         self.touched, self.trees = set(), {}
+        # Files that are neither the old nor the new version now
+        self.mixed = set()
         # What this check last left at a path, and the files that had something else there later
         self.left, self.kept = {}, []
         # A file that became a folder or a link takes the place of others: these only move together
@@ -195,7 +207,23 @@ class Workspace:
                     input="\0".join(sorted(present)).encode("utf-8"))
         self.remember(paths)
 
+    def write(self, texts):
+        """Put these texts at their paths; what an earlier call wrote elsewhere becomes the version of HEAD again."""
+        self.swap(self.mixed - set(texts), "HEAD")
+        self.keep_edits(texts)
+        self.touched |= set(texts)
+        self.mixed = set(texts)
+        for path, text in texts.items():
+            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / path).write_text(text, encoding="utf-8")
+        self.remember(texts)
+
+    def plain(self, path):
+        """Whether nothing but a file, or nothing at all, is at a path."""
+        return not self.behind_link(path) and not (self.root / path).is_symlink() and not (self.root / path).is_dir()
+
     def restore(self):
+        self.mixed = set()
         if self.touched:
             self.swap(self.touched, "HEAD")
             self.touched.clear()
@@ -260,6 +288,10 @@ class Verification:
         self.test_files = {Path(path).name for path in self.known if config.is_test(path)}
         self.runs = []
         self.new_on_old = self.old_on_new = None
+        # The new tests on the new code without the inside of its changes, and what was taken out
+        self.taken_out, self.mixture = None, None
+        self.noticed, self.unnoticed = [], []
+        self.no_parts = ""
         # Whether the dependencies of the old commit are installed at the moment
         self.outdated = False
         self.deleted = {"tests": 0, "failed": [], "passed": 0, "unclear": 0}
@@ -296,11 +328,18 @@ class Verification:
             **{status: sum(one.status == status for one in run.results) for status in ("passed", "failed", "skipped", "unusable")},
             "not_compiling": sorted(run.broken), "problem": run.problem, "log": run.log})
 
-    def start(self, experiment, number, chosen):
+    def start(self, experiment, number, chosen, limit=None):
         """Run one tool; its results say which one they come from, for two tools may both have a test of the same name."""
-        run = self.tools[number].run(chosen, self.test_files)
+        tool = self.tools[number]
+        settings = tool.settings
+        try:
+            if limit is not None:
+                tool.settings = replace(settings, timeout=max(1, min(settings.timeout, int(limit))))
+            run = tool.run(chosen, self.test_files if limit is None else Everywhere())
+        finally:
+            tool.settings = settings
         run.results = [replace(one, tool=number) for one in run.results]
-        self.record(experiment, self.tools[number], run)
+        self.record(experiment, tool, run)
         return run
 
     def experiment(self, name, paths, other):
@@ -408,6 +447,8 @@ class Verification:
                     self.new_on_old.distrust(problem)
                 else:
                     self.confirm("new tests on the new code", self.new_on_old, new_tests)
+                    if self.open_for_lack_of_code():
+                        self.take_out(new_tests)
             if self.shipped and old_tests:
                 # Nothing that runs with the wrong dependencies can be trusted
                 self.old_on_new = Side(problems=[problem]) if problem else self.on_the_new_code(old_tests)
@@ -419,7 +460,7 @@ class Verification:
                 if side is not None and problem not in side.problems:
                     side.problems.append(f"the dependencies of the old commit are still installed: {problem}")
         edited = self.workspace.edited()
-        for side in (self.new_on_old, self.old_on_new) if edited else ():
+        for side in (self.new_on_old, self.taken_out, self.old_on_new) if edited else ():
             if side is not None:
                 side.distrust(f"{edited[0]} changed while the tests ran, so nobody knows which version they saw")
         if self.old_on_new is not None:
@@ -460,6 +501,130 @@ class Verification:
         if moved and not side.failed:
             side.problems.append(f"the change also moves {moved[0]}, and this check cannot put a submodule back")
         return side
+
+    def open_for_lack_of_code(self):
+        """Whether the tests of a fix leave it open because they do not fit the old code: then there is another way to ask them."""
+        side = self.new_on_old
+        return bool(side.unusable and not side.failed and self.config.parts and self.control and self.config.intent(self.title) == "fix")
+
+    def take_out(self, new_tests):
+        """Run the new tests on the new code without what is inside of its changed functions."""
+        until, name = time.monotonic() + self.config.parts, "new tests without the inside of the change"
+        self.mixture = Mixture(self.shipped, lambda path, new: (self.repository.after if new else self.repository.before)(path) if self.workspace.plain(path) else None)
+        if not self.mixture.parts:
+            self.no_parts = "Nothing could be taken out to try them without it: no function or value that was there before differs inside."
+            return
+        side, chosen, known = Side(), {}, {(one.tool, one.place, one.file, one.id) for one in self.new_on_old.passed}
+        for number, tool in enumerate(self.tools):
+            everything, left_out = tool.choose({path for path in new_tests if tool.inside(path) is not None})
+            chosen[number] = self.not_passed(number, everything)
+            side.problems += [f"{len(left_out)} more tests use a changed test helper and were not run, for example {one}" for one in left_out[:1]]
+        runs, missing, lasted = [], [], 0
+        for _ in range(ROUNDS):
+            if not self.mixture.active or time.monotonic() + lasted > until:
+                break
+            started = time.monotonic()
+            runs, missing = self.try_out(name, chosen, self.mixture.active, until)
+            lasted = time.monotonic() - started
+            if not missing or not self.mixture.drop(missing, self.line_at):
+                break
+        for run in runs:
+            side.seen += run.results
+            side.passed += [one for one in run.results if one.status == "passed"]
+            # A test that ran on the old code and passed cannot fail for lack of the change, only because the two versions do not fit together
+            side.failed += [one for one in run.results if one.status == "failed" and (one.tool, one.place, one.file, one.id) not in known]
+            side.unusable += [one.id for one in run.results if one.status == "unusable"]
+            side.problems += [run.problem] * bool(run.problem)
+        side.seen += [one for one in self.new_on_old.passed if one not in side.seen]
+        if missing or not self.mixture.active:
+            self.no_parts = "Without the inside of the change, the rest of it does not compile: " + first_lines([f"{path}:{line}{text}" for path, line, text in missing] or ["every part"])[0] + "."
+        self.restore()
+        self.confirm("new tests on the new code", side, new_tests)
+        self.taken_out = side
+        if side.failed:
+            self.narrow(name, side.failed, new_tests, until, lasted)
+            self.restore()
+
+    def try_out(self, name, chosen, parts, until):
+        """Run tests without these parts. Return (runs, what this mixture lacks)."""
+        self.workspace.write(self.mixture.texts(parts))
+        self.say(f"{name}: running them with {len(parts)} parts of the change taken out")
+        runs = [self.start(name, number, tests, until - time.monotonic()) for number, tests in chosen.items() if tests]
+        return runs, [error for run in runs for error in run.errors]
+
+    def narrow(self, name, failed, new_tests, until, lasted):
+        """Look for the part that these tests notice, by halves. Whatever can go without a failure on the way is not noticed by them."""
+        chosen = {number: self.only(tool, ours, new_tests) for number, tool in enumerate(self.tools) if (ours := [one for one in failed if one.tool == number])}
+        wanted, suspects = {(one.tool, one.place, one.id) for one in failed}, list(self.mixture.active)
+
+        def notice(parts):
+            """Return whether the tests fail without these parts, or None when nobody knows."""
+            if time.monotonic() + lasted > until:
+                return None
+            runs, missing = self.try_out(name, chosen, parts, until)
+            if missing or any(run.problem for run in runs):
+                return None
+            return any(one.status == "failed" and (one.tool, one.place, one.id) in wanted for run in runs for one in run.results)
+
+        while len(suspects) > 1:
+            middle = len(suspects) // 2
+            passed = []
+            for half in (suspects[:middle], suspects[middle:]):
+                found = notice(half)
+                if found:
+                    suspects = half
+                    break
+                passed += half if found is False else []
+            else:
+                break
+            self.unnoticed += passed
+        self.noticed = suspects
+
+    def not_passed(self, number, chosen):
+        """Leave out the test classes or files that ran on the old code and passed: they do not miss the change."""
+        def passed(wanted):
+            results = [one for one in self.new_on_old.seen if one.tool == number and wanted(one)]
+            return bool(results) and all(one.status == "passed" for one in results)
+
+        if not isinstance(chosen, dict):
+            return {path for path in chosen if not passed(lambda one: one.file == path)}
+        kept = {module: [name for name in classes if not passed(lambda one: one.place == module and one.owner.split("$")[0] == name)] for module, classes in chosen.items()}
+        return {module: classes for module, classes in kept.items() if classes}
+
+    def line_at(self, path, number):
+        """Return a line of a file as it is in the checkout now."""
+        try:
+            lines = (self.root / path).read_text(encoding="utf-8", errors="replace").split("\n")
+        except OSError:
+            return ""
+        return lines[number - 1] if 0 < number <= len(lines) else ""
+
+    def staying(self):
+        """Say what of the change was still there without its inside, and may be what the tests are about."""
+        tests = set(re.findall(r'\w+', " ".join(self.repository.after(new) or "" for _, new in self.tests if new)))
+
+        def used(names):
+            lines = [set(re.findall(r'\w+', line)) for path, line in self.repository.lines_with(*names) if self.config.is_product(path) or ALWAYS_SHIPPED.search(path)]
+            # One line declares it
+            return {name for name in names if sum(name in line for line in lines) > 1}
+
+        return self.mixture.left(tests, used) + [f"{new or old}: a part of the build" for old, new in self.inputs()]
+
+    def without_the_inside(self):
+        """Return what the tests did without the inside of the change: "covered", "unnoticed", "not-covered" when nothing else of it was left, or "" when that is open."""
+        side = self.taken_out
+        if side is None or side.failed:
+            return "" if side is None or self.text_only(side) else "covered"
+        if self.no_parts or not side.ran or side.problems or side.unusable or side.unstable or side.unconfirmed or self.not_owned or self.open_tests(side):
+            return ""
+        return "unnoticed" if self.staying() else "not-covered"
+
+    def parts(self):
+        """Return what became of the parts of the change, for the report."""
+        if self.mixture is None:
+            return {}
+        return {"taken_out": list(map(str, self.mixture.active if self.taken_out else ())), "not_compiling": list(map(str, self.mixture.dropped)), "stayed": self.staying(),
+                "noticed": list(map(str, self.noticed)), "unnoticed": list(map(str, self.unnoticed)), "problem": self.no_parts}
 
     def on_the_new_code(self, old_tests):
         """Run the old tests on the new code, and those that fail on the old code as well."""
@@ -568,27 +733,27 @@ class Verification:
         self.gone = [entry for entry in left if id(entry.case) in deleted and not switched_off(entry.case)]
         self.fresh = edited + [rest[id(case)] for case in (*added, *(new for _, new in pairs))]
 
-    def text_only(self):
-        """Whether every new test that fails on the old code only searches the text of the source: the text is there now, and nobody has run it."""
+    def text_only(self, side):
+        """Whether every new test that fails without the change only searches the text of the source: the text is there now, and nobody has run it."""
         self.compare_tests()
-        failed, judges = {id(one) for one in self.new_on_old.failed}, Judge(self.repository, self.repository.head, self.config)
+        failed, judges = {id(one) for one in side.failed}, Judge(self.repository, self.repository.head, self.config)
         every = [entry.case for entry in self.fresh]
         for entry in self.fresh:
-            ours = {id(one) for one in results_of(entry, self.new_on_old.failed, self.new_names[name_of(entry)] == 1)}
+            ours = {id(one) for one in results_of(entry, side.failed, self.new_names[name_of(entry)] == 1)}
             problem = judges.problem(entry.case, every) if ours else None
             if problem and problem.rule == "test-reads-source":
                 failed -= ours
         return not failed
 
-    def open_tests(self):
-        """Return the new or edited tests that neither passed nor failed on the old code: any of them may be the one that proves a fix."""
+    def open_tests(self, side):
+        """Return the new or edited tests that neither passed nor failed without the change: any of them may be the one that proves a fix."""
         self.compare_tests()
         found = []
         for entry in self.fresh:
-            results = results_of(entry, self.new_on_old.seen, self.new_names[name_of(entry)] == 1)
+            results = results_of(entry, side.seen, self.new_names[name_of(entry)] == 1)
             statuses = {one.status for one in results}
             # The project says itself which tests never run here
-            if entry.path in self.new_on_old.unusable or entry.case.off and entry.case.off in self.config.switched_off:
+            if entry.path in side.unusable or entry.case.off and entry.case.off in self.config.switched_off:
                 continue
             if not statuses or "skipped" in statuses or not complete(entry, results):
                 found.append(f"{entry.case.name}: {'skipped' if 'skipped' in statuses or switched_off(entry.case) else 'some rows gave no result' if statuses else 'gave no result'}")
@@ -663,13 +828,14 @@ def judge(verification):
     new_on_old, old_on_new = verification.new_on_old, verification.old_on_new
     found, proof = [], "not-a-fix" if intent != "fix" else "no-test"
 
-    def add(kind, blocking, title, explanation, tests):
-        found.append({"kind": kind, "blocking": blocking, "title": title, "explanation": explanation, "tests": tests})
+    def add(kind, blocking, title, explanation, tests, **more):
+        found.append({"kind": kind, "blocking": blocking, "title": title, "explanation": explanation, "tests": tests, **more})
 
     if new_on_old is not None:
-        waiting = verification.open_tests()
+        waiting = verification.open_tests(new_on_old)
+        without, parts = verification.without_the_inside(), verification.parts()
         without_result = first_lines(new_on_old.problems) + new_on_old.unusable + named(new_on_old.unconfirmed) + waiting
-        if new_on_old.failed and verification.text_only():
+        if new_on_old.failed and verification.text_only(new_on_old):
             proof = proof if intent != "fix" else "text-only"
             add("text-only", False, "Only the wording of the source is checked", "These tests fail without the change, but they search the text of the source and run nothing of it. "
                 "Add a test that calls the changed code.", named(new_on_old.failed))
@@ -686,11 +852,26 @@ def judge(verification):
             add("not-covered", intent == "fix", "The changed tests also pass without the change",
                 "They do not show that anything was fixed. Write a test that fails on the old code, at the place where users meet the problem.",
                 [one.id for one in new_on_old.passed])
+        elif without == "covered":
+            proof = "proven-in-part"
+            add("covered-in-part", False, "Covered in part", "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old "
+                "version again. Then these tests fail, and with the change they pass.", named(verification.taken_out.failed),
+                lines={"Taking this out is enough for that:": parts["noticed"], "These tests do not notice when this goes alone:": parts["unnoticed"]})
+        elif without == "unnoticed":
+            proof = "unnoticed"
+            add("unnoticed", False, "These lines can go, and no test notices", "The tests do not fit the old code. So the new declarations stayed, and what is inside of the changed functions became the old "
+                "version again. All of the tests still pass. Either they only check something new by itself, and not that it is used, or nothing of this fix.", parts["taken_out"],
+                lines={"This stayed, and the tests may be about it:": parts["stayed"]})
+        elif without == "not-covered":
+            proof = "refuted"
+            add("not-covered", True, "The changed tests also pass without what the change does", "They do not fit the old code, because of its declarations alone. What is inside of these functions became the "
+                "old version again, and nothing else of the change was left. All of the tests still pass. Write a test that fails without the fix.", parts["taken_out"])
         elif without_result:
             proof = "unprovable" if intent == "fix" else proof
             add("unprovable", False, "Not provable with these tests",
-                "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
-                without_result)
+                " ".join(filter(None, ("They only fit the new code, were skipped or gave no result, so nobody has seen them fail.", verification.no_parts,
+                                       "A test through an entry point that already existed would prove the change."))),
+                without_result + first_lines(verification.taken_out.problems if verification.taken_out else []))
         elif new_on_old.unstable or new_on_old.ran:
             proof = "unprovable" if intent == "fix" else proof
         if new_on_old.unstable:

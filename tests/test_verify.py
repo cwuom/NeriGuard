@@ -995,8 +995,9 @@ report = "out/report.xml"
         cases = {
             "a proven fix": ("fix: price", {PYTEST_CODE: better, PYTEST_TEST: test + "\n\ndef test_a():\n    assert price('a') == 2\n"}, 0, ["covered"]),
             "a test that passes anyway": ("fix: price", {PYTEST_CODE: better, PYTEST_TEST: test + "\n\ndef test_a():\n    assert price('c') == 1\n"}, 1, ["not-covered"]),
-            "a test of a new function": ("fix: price", {PYTEST_CODE: better + "\n\ndef cost():\n    return 3\n", "tests/test_cost.py": "from shop.price import cost\n\n\ndef test_cost():\n    assert cost() == 3\n"}, 0, ["unprovable"]),
-            "a test of a new argument": ("fix: price", {PYTEST_CODE: better.replace("name)", "name, more=0)"), PYTEST_TEST: test + "\n\ndef test_a():\n    assert price('a', more=1) == 2\n"}, 0, ["unprovable"]),
+            "a test of a new function": ("fix: price", {PYTEST_CODE: better + "\n\ndef cost():\n    return 3\n", "tests/test_cost.py": "from shop.price import cost\n\n\ndef test_cost():\n    assert cost() == 3\n"}, 0, ["unnoticed"]),
+            "a test of a new argument": ("fix: price", {PYTEST_CODE: better.replace("name)", "name, more=0)"), PYTEST_TEST: test + "\n\ndef test_a():\n    assert price('a', more=1) == 2\n"}, 0, ["covered-in-part"]),
+            "a test of a new argument and nothing else": ("fix: price", {PYTEST_CODE: better.replace("name)", "name, more=0)"), PYTEST_TEST: test + "\n\ndef test_a():\n    assert price('b', more=1) == 1\n"}, 1, ["not-covered"]),
             "a refactor that changes a result": ("refactor: price", {PYTEST_CODE: "def price(name):\n    return 3\n", PYTEST_TEST: test.replace("== 1", "== 3")}, 1, ["covered", "changed-behavior"]),
             "a deleted test that would fail": ("feat: price", {PYTEST_CODE: "def price(name):\n    return 3\n", PYTEST_TEST: "from shop.price import price\n"}, 1, ["deleted-fails"]),
             # Same size, and written within a second: Python must not take the compiled old file for the new one

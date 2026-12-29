@@ -116,7 +116,7 @@ def run_verify(arguments):
     findings, proof = evidence.judge(verification)
     done = report.document("verify", verification.base, verification.repository.head, arguments.title, config.intent(arguments.title), config, time.monotonic() - started,
                            regression_proof=proof, control=not arguments.no_control, evidence=findings,
-                           deleted_tests={**verification.deleted, "failed": evidence.named(verification.deleted["failed"])}, runs=verification.runs)
+                           deleted_tests={**verification.deleted, "failed": evidence.named(verification.deleted["failed"])}, parts=verification.parts(), runs=verification.runs)
     return finish(arguments, done)
 
 
