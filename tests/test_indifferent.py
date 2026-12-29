@@ -97,6 +97,14 @@ class JavaTest(Shop):
                 self.assertEqual((1, ["indifferent" if functions is None else "never-asked"]), (code, list(found)))
                 self.assertEqual([f"shop.NewTest.asks: {functions or 'Cart.add'}"], *found.values())
 
+    def test_a_mistake_in_this_check_is_no_answer(self):
+        for broken in ("indifferent.Answers.prepare", "indifferent.Called"):
+            with self.subTest(broken), patch(f"neriguard.{broken}", side_effect=OSError("no room")):
+                self.setUp()
+                self.assertEqual((0, {}), self.ask("Cart.twice(4);"))
+                self.assertEqual((0, [], "this check itself failed with OSError: no room"), (self.asked["passed"], self.asked["not_tried"], self.asked["problem"]))
+                self.assertIn("no conclusion, because this check itself failed with OSError: no room.", self.printed)
+
     def test_a_test_that_writes_what_it_compares_with(self):
         # The second one fails by chance when the code answers with nothing at all
         for compared in ("cart.label()", 'cart.label().isEmpty() ? "nothing" : cart.label()'):

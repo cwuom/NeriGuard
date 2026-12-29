@@ -346,7 +346,7 @@ class Verification:
     def worthwhile(self):
         """Whether there is anything to run: shipped code and tests changed together, or new tests call functions that can give wrong answers. In doubt there is."""
         if not self.shipped:
-            return bool(self.config.wrong_answers and self.control and self.wrong.look())
+            return bool(self.config.wrong_answers and self.control and self.wrong.worthwhile())
         if any(tool.owns(path) for tool in self.tools for path in flat(self.tests)):
             return True
         # Which tests used a helper that is gone can only be seen in the old version, which is not checked out here
@@ -515,6 +515,9 @@ class Verification:
         """Ask whether the new tests notice wrong answers. Whatever goes wrong on the way, the other results stay."""
         try:
             self.wrong.run()
+        except Exception as error:
+            # This part reads code of any kind. A mistake in it must not cost what the others found, and nobody may take it for an answer
+            self.wrong.fail(error)
         finally:
             self.restore()
         edited = self.workspace.edited()

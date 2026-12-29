@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 import re
 import time
+import traceback
 
 from .called import FUNCTIONS, PACKAGE, Called, Shipped, ends_well
 from .gitrepo import run_git
@@ -127,6 +128,13 @@ class WrongAnswers:
                 found.setdefault((target.path, target.slot), []).append(target)
         chosen = sorted(found.values(), key=len, reverse=True)
         return [replace(same[0], refused=same[0].refused or "is one of too many functions" * (number >= FUNCTIONS), present=any(one.present for one in same)) for number, same in enumerate(chosen)]
+
+    def worthwhile(self):
+        """Whether there is anything to ask. When this check fails over it there is, for then somebody has to hear about it."""
+        try:
+            return self.look()
+        except Exception:
+            return True
 
     # ---- The runs
 
@@ -368,11 +376,18 @@ class WrongAnswers:
                           "Look whether each of them says what it should.", tests(self.listed)))
         return found
 
+    def fail(self, error):
+        """Forget everything after a mistake in this check itself, and say so."""
+        self.indifferent, self.never, self.listed, self.untried, self.noticed = [], [], [], [], 0
+        self.problem = f"this check itself failed with {type(error).__name__}: {error}"
+        self.verification.say("".join(traceback.format_exception(error)))
+
     def document(self):
         """Return what happened, for the report."""
-        if self.answers is None:
+        if self.answers is None and not self.problem:
             return {}
-        return {"changed": list(map(str, self.answers.active)), "not_compiling": list(map(str, self.answers.dropped)), "noticed": self.noticed, "passed": len(self.indifferent) + len(self.never) + len(self.listed),
+        answers = self.answers or Answers([], "")
+        return {"changed": list(map(str, answers.active)), "not_compiling": list(map(str, answers.dropped)), "noticed": self.noticed, "passed": len(self.indifferent) + len(self.never) + len(self.listed),
                 "not_tried": [f"{name}: {why}" for name, why in self.untried], "problem": self.problem}
 
 
