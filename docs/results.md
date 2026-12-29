@@ -96,6 +96,99 @@ What follows from it:
 - **Deleted tests are the most frequent finding, and in none of the 74 reviewed ones was something lost.** Most described something that had been removed or changed on purpose in the same pull request, others had moved, or lived on under another name. This is what the [replay of deleted tests](#would-the-deleted-tests-fail) is for: it answers by running them.
 - **What was really lost is small and quiet**: "exactly once" became "at least once", a retry that counts as a pass, one more name on a list of exceptions. [The case studies](case-studies.md) show them.
 
+## Version 1.1 on the same history
+
+The rules of 1.1 were run over all 669 pull requests that had been merged by the morning of 29 December 2026 (668 changes), with the settings for NeriPlayer, and 1.0.0 over the same ones:
+
+| | 1.0.0 | 1.1.0 |
+|---|---:|---:|
+| Changes that need a decision | 76 (11.4 %) | 69 (10.3 %) |
+| of them for their tests | 46 | 46 |
+| Findings that need a decision | 510 | 501 |
+| Findings only listed | 2,235 | 2,749 |
+
+62 changes need a decision with both. 14 no longer do, and 7 are new, six of them for tests that search the text of the source.
+
+| Rule | Changes | Findings that need a decision | Findings only listed |
+|---|---:|---:|---:|
+| `test-reads-source` | 13 | 314 | 23 |
+| `test-deleted` | 20 | 66 | 727 |
+| `test-off` | 2 | 38 | 0 |
+| `test-empty` | 12 | 24 | 29 |
+| `own-judge` | 15 | 15 | 0 |
+| `test-weaker` | 6 | 9 | 205 |
+| `suppressed` | 4 | 8 | 248 |
+| `relaxed-build` | 6 | 6 | 35 |
+| `relaxed-setting` | 4 | 6 | 0 |
+| `fix-without-test` | 5 | 5 | 0 |
+| `swallowed` | 4 | 5 | 3 |
+| `test-detached` | 2 | 3 | 13 |
+| `fitted-code` | 1 | 2 | 142 |
+| `test-replaced`, `not-read` | – | 0 | 1,324 |
+
+Findings come in groups, and one group decides the total: 286 of the 501 are in [#396](https://github.com/cwuom/NeriPlayer/pull/396), 240 of them tests that look for a line in a source file. Counted by change, that is one.
+
+**How many are wrong?** 228 of the 501 had been labelled before, for 1.0.0 or while the new rules were made: 1 is wrong. Of the 112 labelled findings that no longer appear, 64 were wrong, 42 justified and 6 weakened. (One of these six is still there with a shorter list of files. The other five are deleted tests that searched the source, and they are only listed now.) After the rules were frozen, the 20 others that are not one of the many text searches of #396 and #834 were read as well: 6 are wrong. Together that is 7 of 248 (3 %), and this number is too good to be true for anybody else: the rules were corrected until it was small. The next section has the honest one.
+
+**And the ones that are only listed?** 50 were drawn from 1,521, leaving out new expected values. 3 are wrong and one deserved a decision: a function that only its test calls, while the page filters the same thing in another place (#396). So nearly all of them are true, and a real problem can be among them.
+
+### Another project
+
+[NeriPlayer-Desktop](https://github.com/cwuom/NeriPlayer-Desktop) has the same maintainer and the same agents, but other languages (TypeScript, Vue and Rust), other tools and other habits. No rule was made with its history. After the rules were frozen (commit `6cbdfa2`), 517 merged changes were judged without any settings:
+
+| | 1.0.0 | 1.1, frozen |
+|---|---:|---:|
+| Changes that need a decision | 234 (45 %) | 160 (31 %) |
+| of them for a fix without a test | 224 | 120 |
+| Findings that need a decision | 256 | 234 |
+
+The first version could not see Rust tests in the file of the code, so it asked for tests that were there.
+
+Then 40 of the 160 changes were drawn at random, with up to three findings each, and 56 more findings of the other rules, because half of the first group is about missing tests. Claude Opus 5.6 and Claude Sonnet 5.6 read them without knowledge of each other. They gave the same label to 102 of 108 (94 %); the six others were decided by reading the code again.
+
+| | Findings | Weakened | Justified | Wrong |
+|---|---:|---:|---:|---:|
+| Random changes | 52 | 11 (21 %) | 25 (48 %) | **16 (31 %, interval 20 to 44 %)** |
+| More findings of the other rules | 56 | 3 | 34 | 19 (34 %, 23 to 47 %) |
+
+In 12 of the 40 changes every finding that was read is wrong, and in 11 something is really missing, each time the test of a fix.
+
+**So about three in ten findings were false in a project that the rules did not know, and not 3 %.** That is worse than the 21 % of 1.0.0 at home, and a warning about every number that comes from the data a tool was made with. The reasons are few and have to do with the language, not with the project:
+
+| Why it was wrong | Findings |
+|---|---:|
+| A module path in `vi.mock("…/Menu.vue")`, or a file that another test in the same file reads, was taken for a search in the source | 9 |
+| `scripts/test-*.mjs` was not recognized as a test | 8 |
+| A helper that throws when nothing appears in time (`until`) was not recognized as a check | 4 |
+| A script that a test reads and then runs was taken for text | 4 |
+| Comparisons that only look like "a value with itself" | 2 |
+| CI runs the ignored tests with `--ignored` | 2 |
+| A renamed test | 2 |
+| Single cases | 4 |
+
+DESKTOP-AFTER
+
+### All tests of the repository
+
+`audit` puts the questions about worthless tests to every test and not only to those of a change. On NeriPlayer at `b6ad8e60ac` (29 December 2026) it read 29,290 tests in 67 seconds:
+
+| | Need a decision | Only listed |
+|---|---:|---:|
+| `test-reads-source` | 41 | 23 |
+| `test-empty` | 26 | 23 |
+| `test-detached` | 0 | 13 |
+| **Together** | **67 (0.23 %)** | **59 (0.20 %)** |
+
+Nobody labelled these one by one with two readers, so there is no share of false alarms for them. The empty ones are mostly tests that say "this does not crash" and nothing else, tests that draw a picture for a person to look at, and tests of a real service that only run on demand; the first kind can be made useful with one line. The searches were the real loss: they stay green when the behavior breaks. After the pull requests that followed from this list, 5 of the 41 searches are left, each with a reason, and the empty ones are still 26: three were repaired, and three others came in, two of them tests that end early without a server to talk to.
+
+### Made-up shortcuts
+
+HELD-RESULTS
+
+### Time
+
+On the machine of the maintainer, with nothing else running, the static check of 1.1 takes about one second for a typical pull request of NeriPlayer, 12 for one with 372 files, and 50 for the largest one in its history, with 779 files and 248,000 new lines.
+
 ## Do the tests of a fix fail without it?
 
 The subject are **all 262 fixes** between 1 October and 29 December 2026 that changed shipped code and tests which run without a device. Nine more fixes changed shipped code and no such test, so there was nothing to run. The new and edited tests were run on the code before the fix, and every failure once more on the code with it.

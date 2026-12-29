@@ -109,18 +109,20 @@ For a repository on GitHub, copy the two files in [`examples/workflows`](example
 
 ## What was measured
 
-On [NeriPlayer](https://github.com/cwuom/NeriPlayer), where coding agents write most of the code:
+On [NeriPlayer](https://github.com/cwuom/NeriPlayer), where coding agents write most of the code, and on its [desktop version](https://github.com/cwuom/NeriPlayer-Desktop):
 
 | Question | Answer |
 |---|---|
-| How many of 610 merged changes weaken tests? | 43 (7.0 %) are flagged for their tests, 71 (11.6 %) for anything. After review 10 (1.6 %) are real |
-| How often is the static check wrong? | 21 % of the 217 findings that ask for a decision; in 14 of the 71 flagged changes all of these are wrong |
+| How many of 610 merged changes weaken tests? | With version 1.0.0, 43 (7.0 %) are flagged for their tests, 71 (11.6 %) for anything. After review 10 (1.6 %) are real |
+| How often is the static check wrong? | With version 1.0.0, 21 % of the 217 findings that ask for a decision; in 14 of the 71 flagged changes all of these are wrong |
+| And in a project that the rules were not tuned on? | About three in ten: 16 of 52 findings in 40 random changes of the desktop version, which is TypeScript, Vue and Rust. It asked about 160 of 517 changes there, without any settings. README-DESKTOP-AFTER |
+| Which shortcuts does it stop? | README-HELD |
 | Do the tests of a fix fail without it? | 262 fixes: yes for 190 (73 %); 2 have only tests that pass without it. For 70 nothing failed and some tests do not compile on the old code; in 55 of these a test fails when parts of the fix are taken out of the new code |
 | And do they show the problem that the title names? | For 160 of the 262 (61 %), according to two AI models that read the proofs; where the title is only a summary, the commit message counted. For 48 more (18 %) a test shows it only on new code with old insides, which is weaker evidence. For 54 (21 %) no test did |
 | Would the deleted tests fail now? | Of 207 that the tool found deleted, 15 would, and for each of the 15 there is a test of the new behavior. 187 no longer compile, so nothing is known about them |
 | What does it cost? | Seconds for `check`; for `verify` 3.1 minutes in the median of 309 pull requests of a large Android project |
 
-These come from one project, and the rules were tuned on part of it. The findings were reviewed by two AI models and not by independent people. [All results, with intervals and what may be wrong with them](docs/results.md)
+Both projects have the same maintainer, and the rules were tuned on part of the first. The findings were reviewed by AI models and not by independent people, and AI models made up the shortcuts. Start with `history` on your own repository, and let the check only report for a while before it may stop anything. [All results, with intervals and what may be wrong with them](docs/results.md)
 
 ## Documentation
 
@@ -154,7 +156,7 @@ The metadata is in [`CITATION.cff`](CITATION.cff); GitHub shows it under *Cite t
   author  = {cwuom},
   title   = {{NeriGuard: Automated Test Integrity Verification for AI-Assisted Software Development}},
   year    = {2026},
-  version = {1.0.0},
+  version = {1.1.0},
   url     = {https://github.com/cwuom/NeriGuard}
 }
 ```

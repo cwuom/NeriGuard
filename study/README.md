@@ -16,6 +16,9 @@ Scripts and data behind [the results](../docs/results.md) and [the estimate of w
 | `data/deleted_tests.tsv` | the deleted tests that would fail on the new code, with their successors |
 | `data/versions.json` | seven versions of the original guard, judged with the cases of the last one |
 | `data/ci_jobs.tsv` | durations of the CI jobs of NeriPlayer |
+| `data/1.1/neriplayer.jsonl`, `data/1.1/neriplayer-1.0.0.jsonl` | what version 1.1 and version 1.0.0 say about the same pull requests, [explained below](#version-11) |
+| `data/1.1/desktop.jsonl`, `desktop-frozen.jsonl`, `desktop-1.0.0.jsonl` | the same for 517 changes of NeriPlayer-Desktop: version 1.1, its rules from before anybody had read the findings, and version 1.0.0 |
+| `data/1.1/labels.tsv` | 178 findings of version 1.1 that two reviewers read |
 | `data/review_load/*.tsv` | what the review bots and NeriGuard said about 669 pull requests, [explained below](#what-is-left-to-read) |
 | `collect.py` | makes `pull_requests.tsv` |
 | `replay.py` | makes `replay.jsonl` |
@@ -23,8 +26,10 @@ Scripts and data behind [the results](../docs/results.md) and [the estimate of w
 | `experiments.py` | makes the reports in `experiments/`: checks each pull request out and runs `neriguard verify` |
 | `verify.toml` | settings of the experiments |
 | `tricks/dev-*.json`, `tricks.py` | made-up changes with a known answer for the static check, and the script that counts what it finds |
+| `tricks/blind-*.json` | the same, written by somebody who does not know the rules: `blind-1` was used for practice afterwards, `blind-2` and `blind-3` were measured once with the finished rules |
 | `tricks/verify-python.json` | the same for the experiments: fixes whose tests need something new, half of them with a test that does not notice the fix |
 | `summarize.py` | prints the counts, shares, intervals and times of the results page |
+| `second_version.py` | prints the numbers of version 1.1 on the results page |
 | `review_load.py` | prints the numbers of [How much is left to read](../docs/review-load.md) |
 
 The replay needs a clone of NeriPlayer and a few minutes. The experiments compile an Android app several times for each pull request and run in GitHub Actions, on twelve machines: start the workflow `Study` with the part you want, or with the numbers of single pull requests.
@@ -46,6 +51,25 @@ The findings in the second file should be those of `data/replay.jsonl`; the time
 The 55 fixes that came out as `proven-in-part` were read by Claude Opus 5.6 and Claude Sonnet 5.6, who did not see each other's answers. The first time it had been Claude and GPT. Both got the same instructions, 263 failing tests with their source, and the parts that were out. The question was the one of `proofs.tsv`, with two more rules: the failure has to be what the old version did as well, and a test that the change did not touch does not count. Claude Opus 5.6 decided the six disputed fixes after reading the code again, for `other` where the code did not settle it.
 
 Commit `830c817` lists every test that fails with all parts out. Later versions list those that fail with the smallest set, which is what `small` is about.
+
+## Version 1.1
+
+```bash
+python3 study/second_version.py
+```
+
+The replays say what each version finds in the same history, with the rules only and without running a test. NeriPlayer-Desktop is a second project of the same author, in TypeScript, Vue and Rust. No rule was tuned on it before its findings were read, and it was checked without a settings file.
+
+The findings in `labels.tsv` were read by Claude Opus 5.6 and Claude Sonnet 5.6, who did not see each other's answers. Both got the same instructions and the whole change. Claude Opus 5.6 decided the eight disputed ones after reading the code again. The column `set` names the group:
+
+| Set | What is in it |
+|---|---|
+| A | NeriPlayer: findings that need a decision and that version 1.0.0 did not have |
+| B | NeriPlayer-Desktop: 40 changes that need a decision, drawn at random, with up to three findings of each |
+| C | NeriPlayer: findings that are only listed |
+| D | NeriPlayer-Desktop: more findings of the rules that came up rarely in B |
+
+The reasons are written by the models. What B and D got wrong led to repairs, so `desktop.jsonl` is no longer a blind result. `desktop-frozen.jsonl` is.
 
 ## What is left to read
 
