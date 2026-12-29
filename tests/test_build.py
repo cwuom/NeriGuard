@@ -158,6 +158,57 @@ CASES = {
     "depend on a check only under a condition": (STOPPED, {}, edited(ROOT, ('dependsOn(verifyScore, ":app:verifyCoverage", verifyLint)', 'dependsOn(verifyScore, verifyLint)\n    if (full) dependsOn(":app:verifyCoverage")'))),
     "move a dependency to another task": (STOPPED, {}, edited(ROOT, ('dependsOn(verifyScore, ":app:verifyCoverage", verifyLint)', "dependsOn(verifyScore, verifyLint)"), (
         "tasks.register(\"verifyAll\")", 'tasks.register("later") {\n    dependsOn(":app:verifyCoverage")\n}\ntasks.register("verifyAll")'))),
+    # Filters that were there before
+    "split a filtered command in two": (NOTHING, {FLOW: flow(job("device", DEVICE + NOT_MANUAL))}, {FLOW: flow(job("device", f"./gradlew :local:connectedDebugAndroidTest {NOT_MANUAL} && ./gradlew :app:connectedDebugAndroidTest {NOT_MANUAL} --stacktrace"))}),
+    "add checks in front of a filtered one": (
+        NOTHING, {FLOW: flow(job("tests", './gradlew :app:testDebugUnitTest --tests "*Queue*"'))}, {FLOW: flow(job("tests", './gradlew :core:lintDebug :app:testDebugUnitTest --tests "*Queue*"'))}),
+    "filter the second command of a step like the first": (
+        STOPPED, {FLOW: flow(job("device", f"./gradlew :local:connectedDebugAndroidTest {NOT_MANUAL} && ./gradlew :app:connectedDebugAndroidTest"))},
+        {FLOW: flow(job("device", f"./gradlew :local:connectedDebugAndroidTest {NOT_MANUAL} && ./gradlew :app:connectedDebugAndroidTest {NOT_MANUAL}"))}),
+    "filter the task in front of a filtered one as well": (
+        STOPPED, {FLOW: flow(job("tests", './gradlew :core:testDebugUnitTest :app:testDebugUnitTest --tests "*Queue*"'))},
+        {FLOW: flow(job("tests", './gradlew :core:testDebugUnitTest --tests "*Queue*" :app:testDebugUnitTest --tests "*Queue*"'))}),
+    "filter something else than before": (STOPPED, {FLOW: flow(job("device", DEVICE + NOT_MANUAL))}, {FLOW: flow(job("device", DEVICE + NOT_MANUAL.replace("Manual", "Network")))}),
+    "take a check into a step with a filter": (
+        STOPPED, {FLOW: flow(job("device", f"./gradlew :app:connectedDebugAndroidTest {NOT_SLOW}", "./gradlew :local:connectedDebugAndroidTest"))}, {FLOW: flow(job("device", DEVICE + NOT_SLOW))}),
+    "leave a larger folder out than before": (STOPPED, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow/disk"))}, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"))}),
+    "take a check of another workflow into a step with a filter": (
+        STOPPED, {FLOW: flow(job("device", f"./gradlew :app:connectedDebugAndroidTest {NOT_MANUAL}")), NIGHTLY: flow(job("local", "./gradlew :local:connectedDebugAndroidTest"))},
+        {FLOW: flow(job("device", DEVICE + NOT_MANUAL)), NIGHTLY: None}),
+    # Filters whose tests another job runs
+    "divide the lanes beside the one of a slow test": (NOTHING, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR, HOST)}),
+    "give a slow test a lane of its own": (NOTHING, {FLOW: lanes(("a", *shard(0, 2)), ("a", *shard(1, 2)))}, {FLOW: lanes(*OF_TWO, HOST)}),
+    "divide the lanes and drop the one of a slow test": (STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR)}),
+    "divide lanes that all left out a slow test": (STOPPED, {FLOW: lanes(*OF_TWO)}, {FLOW: lanes(*OF_FOUR)}),
+    "drop the lane of a slow test": (STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_TWO)}),
+    "drop the lane of a slow test and stop leaving it out": (NOTHING, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(("a", *shard(0, 2)), ("a", *shard(1, 2)))}),
+    "keep only a comment about the lane of a slow test": (STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_TWO, ("b", f"# {SLOW}"))}),
+    "run one method of a slow test in its lane": (STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR, ("b", f"{SLOW}#opens"))}),
+    "run a part of a slow test in its lane": (STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR, ("b", SLOW, *shard(0, 8)))}),
+    "name a slow test where no step reads it": (STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR, ("b",)).replace("            arguments: >-\n    steps", f"            title: {SLOW}\n    steps")}),
+    "let the lane of a slow test fail": (
+        STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR, HOST).replace("gpu: b\n", "gpu: b\n            optional: true\n").replace("    strategy:\n", "    continue-on-error: ${{ matrix.optional == true }}\n    strategy:\n")}),
+    "run a slow test in a job of its own": (NOTHING, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR) + job("slow", f"./gradlew :app:connectedDebugAndroidTest {SLOW}")}),
+    "run a slow test in a job that may fail": (
+        STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR) + job("slow", f"./gradlew :app:connectedDebugAndroidTest {SLOW}", more="    continue-on-error: true\n")}),
+    "run a slow test in a job for pushes": (
+        STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR) + job("slow", f"./gradlew :app:connectedDebugAndroidTest {SLOW}", more="    if: github.event_name == 'push'\n")}),
+    "run a slow test in the wrong module": (STOPPED, {FLOW: lanes(*OF_TWO, HOST)}, {FLOW: lanes(*OF_FOUR) + job("slow", f"./gradlew :local:connectedDebugAndroidTest {SLOW}")}),
+    "run a folder in a job of its own": (NOTHING, {FLOW: flow(job("tests", "pytest tests"))}, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"), job("slow", "pytest tests/slow"))}),
+    "run a part of a folder in a job of its own": (STOPPED, {FLOW: flow(job("tests", "pytest tests"), job("slow", "pytest tests/slow"))}, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"), job("slow", "pytest tests/slow -k fast"))}),
+    "leave a folder out twice": (STOPPED, {FLOW: flow(job("tests", "pytest tests"), job("slow", "pytest tests/slow"))}, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"), job("slow", "pytest --ignore tests/slow"))}),
+    "drop the job of a folder that is left out": (
+        STOPPED, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"), job("slow", "pytest tests/slow"))}, {FLOW: flow(job("tests", "pytest tests --ignore=tests/slow"), job("slow", "pytest tests/fast"))}),
+    "run marked tests in a job of its own": (NOTHING, {FLOW: flow(job("tests", "pytest"))}, {FLOW: flow(job("tests", "pytest -m 'not slow'"), job("slow", "pytest -m slow"))}),
+    "only print the command for marked tests": (STOPPED, {FLOW: flow(job("tests", "pytest"), job("slow", "pytest -m slow"))}, {FLOW: flow(job("tests", "pytest -m 'not slow'"), job("slow", 'echo "pytest -m slow"'))}),
+    "rename a job and let it fail": (
+        STOPPED, {FLOW: flow(job("tests", "./gradlew :app:lintDebug", more="    name: Tests\n"))},
+        {FLOW: flow(job("tests", "./gradlew :app:lintDebug", more="    name: All tests\n    continue-on-error: true\n"))}),
+    "rename a job": (
+        NOTHING, {FLOW: flow(job("tests", "./gradlew :app:lintDebug", more="    name: Tests\n    continue-on-error: true\n"))},
+        {FLOW: flow(job("tests", "./gradlew :app:lintDebug", more="    name: All tests\n    continue-on-error: true\n"))}),
+    "rename a job and filter one of its lanes": (
+        STOPPED, {FLOW: lanes(("a", *shard(0, 2)), ("a", *shard(1, 2)))}, {FLOW: lanes(("a", *shard(0, 2)), ("a", *shard(1, 2), NOT_SLOW)).replace("  device:\n", "  device:\n    name: Device tests\n")}),
 }
 
 

@@ -1,4 +1,4 @@
-"""Take a workflow apart into its jobs and their steps, and tell which steps were there before a change."""
+"""Take a workflow apart into its jobs, their steps and the lanes of a matrix, and tell which steps were there before a change."""
 
 from collections import Counter
 from dataclasses import dataclass, field
@@ -18,6 +18,8 @@ STEP_NAME = re.compile(r'\s*(?:-\s+)?name:\s*(.+?)\s*$')
 UNNAMED = re.compile(r'run:\s*[|>][+-]?\d?$')
 # Commands that many steps begin with
 COMMON_START = re.compile(r'\s*(?:(?:set|cd|export|echo|source|\.)\s|\w+=)')
+# The runs of a matrix that are written out one by one
+INCLUDED = re.compile(r'\s*include:\s*(?:#.*)?$')
 
 
 def folded(text):
@@ -106,6 +108,29 @@ class Part:
         return 2 * (ours & others).total() / max(1, ours.total() + others.total())
 
 
+def lanes(source):
+    """Return [({line number: its key}, {key: value})] for every lane that a job lists below include:."""
+    found, above, column, key = [], None, None, ""
+    for number, line in source.items():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent, item = len(line) - len(line.lstrip()), line.lstrip().startswith("- ")
+        if column is not None and (indent < column or indent == column and not item):
+            column = None
+        if column is None and above is not None and item and indent >= above:
+            column = indent
+        above = indent if INCLUDED.match(line) else None
+        if column is not None:
+            if indent == column:
+                found.append(({}, {}))
+            named = KEY.match(line.replace("- ", "  ", 1) if indent == column else line)
+            if named and len(named[1]) == column + 2:
+                key, line = named[2], line[line.index(":") + 1:]
+            found[-1][0][number] = key
+            found[-1][1][key] = f"{found[-1][1].get(key, '')} {line.strip()}".strip()
+    return found
+
+
 def parts_of(text, checks):
     """Return the steps of a workflow and, for each job, one part with whatever is not in a step."""
     lines, found, jobs = text.splitlines(), [], {}
@@ -129,7 +154,7 @@ def parts_of(text, checks):
 
 
 def compared(before, after, checks):
-    """Return the parts of the new workflow, each with its old version.
+    """Return the parts of the old workflow and those of the new one, each with its old version.
 
     A step that is new as a whole cannot weaken an existing check, unless it took one over: from a step that is gone or was edited.
     """
@@ -144,6 +169,13 @@ def compared(before, after, checks):
         if number not in taken and now[place].old is None:
             taken.add(number)
             now[place].old = was[number]
+    # A job with another name is the one that its steps come from
+    named = {id(part.old) for part in jobs.values()}
+    for part in jobs.values():
+        origins = Counter(step.old.job for step in now if step.step and step.job == part.name and step.old) if part.old is None else ()
+        part.old = part.old or next((other for name in sorted(origins, key=origins.get, reverse=True) for other in was
+                                     if not other.step and other.name == name and id(other) not in named), None)
+        named.add(id(part.old))
     kept = {id(part.old): part for part in now if part.old}
     left = set()
     for other in was:
@@ -152,4 +184,4 @@ def compared(before, after, checks):
         left |= {check for line in other.lines.values() if line not in same for check in checks_run(line, checks)} if other.step else set()
     for part in now:
         part.decide = part.old is not None or bool(part.checks & left)
-    return now
+    return was, now

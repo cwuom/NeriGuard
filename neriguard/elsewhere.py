@@ -5,7 +5,7 @@ import re
 
 from .gradle_tasks import ALL, SCRIPT, UNKNOWN, Tasks
 from .steps import CONDITION, folded, parts_of
-from .workflows import GRADLE_COMMAND, MENTIONS, ONLY_ASKS, PRINTED, USES, branch_names, commands, excludes_pull_requests, holds, narrowed, reach, triggers, uncommented, unwrapped
+from .workflows import GRADLE_COMMAND, MENTIONS, ONLY_ASKS, PRINTED, USES, branch_names, checks_run, commands, excludes_pull_requests, holds, narrowed, reach, triggers, uncommented, unwrapped
 
 
 GITHUB = re.compile(r'^\.github/(?:workflows/[^/]*|actions/.*)\.ya?ml$')
@@ -103,6 +103,10 @@ class Elsewhere:
     def usual(self):
         """Return the conditions that were there before the change and may hold for pull requests."""
         return {one for text in self.workflows(self.repository.base).values() for part in plain_parts(text) for one in conditions_of(part) if not excludes_pull_requests(one, text)}
+
+    def checks_beside(self, path, checks):
+        """Return the checks that other workflows ran before the change."""
+        return set().union(*(checks_run(text, checks) for other, text in self.workflows(self.repository.base).items() if other != path))
 
     @cached_property
     def gradle(self):

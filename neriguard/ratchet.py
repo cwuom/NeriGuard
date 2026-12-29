@@ -8,6 +8,7 @@ import tomllib
 
 from .config import CODE, key_matches, matches
 from .elsewhere import Elsewhere
+from .filters import RUNS_TESTS, apart, filtered_before, no_longer_apart, option
 from .findings import Finding
 from .gradle_tasks import COMMAND
 from .source import mask
@@ -89,7 +90,6 @@ LEFT_OUT_LIST = re.compile(r'\b(testPathIgnorePatterns|testIgnore)["\']?\s*[:=]\
 EXCLUDE_LIST = re.compile(r'\b(exclude)["\']?\s*:\s*\[([^\]]*)\]')
 EXCLUDES_TESTS = re.compile(r'(?:^|/)(?:Package\.swift|(?:vitest|vite|playwright)\.\w*\.?\w+)$')
 NAMES_TEST = re.compile(r'[tT]est|[sS]pec')
-RUNS_TESTS = re.compile(r'\b(?:pytest|go\s+test|swift\s+test|cargo\s+(?:test|nextest)|jest|vitest|playwright\s+test|mvnw?\b[^\n]*\b(?:test|verify)|gradlew?\b[^\n]*[tT]est|(?:npm|yarn|pnpm)\s+(?:run\s+)?test)\b')
 # The shell of a step reports how the last command of a pipe ended, unless somebody asks for more
 PIPED = re.compile(r'\b(?:npm|npx|yarn|pnpm|bun|jest|vitest|pytest|tox|gradlew?|mvnw?|go\s+(?:test|vet)|swift\s+(?:test|build)|cargo|xcodebuild|ctest|make)\b[^\n|;&]*(?:\d?>&\d\s*)?(?<!\|)\|(?!\|)\s*\w')
 HARMLESS = re.compile(r'node_modules|\bdist\b|\bbuild\b')
@@ -97,6 +97,7 @@ HARMLESS = re.compile(r'node_modules|\bdist\b|\bbuild\b')
 GENERAL_RETRY = re.compile(r'\b(?:maxRetries|--retries|--retry-failed)\b|--retries\b|--retry-failed\b')
 TEST_TOOL = re.compile(r'test|jest|mocha|playwright|cypress|cargo|gradle', re.IGNORECASE)
 PROSE = re.compile(r'(?:^|/)(?:README|CHANGELOG|LICENSE)[^/]*$|\.(?:md|rst|adoc)$')
+FILTERS = ("leaves tests out", "runs only some tests", "leaves emulator tests out")
 QUOTED = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
 NUMBER = re.compile(r'\d+(?:\.\d+)?')
 # Statements of a build script that decide how a check runs and when it fails
@@ -275,21 +276,21 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
     before, after = normalized(path, before), normalized(path, after)
 
     def relaxing(text):
-        return [(match[0], meaning) for pattern, meaning, where in RELAXING if where is None or where.search(path) for match in pattern.finditer(text or "")]
+        return [(match, meaning) for pattern, meaning, where in RELAXING if where is None or where.search(path) for match in pattern.finditer(text or "")]
 
     # A statement of a script can be long: an edit elsewhere in it must not make the old part of it new
-    fresh = Counter(part for part, _ in relaxing(after)) - Counter(part for part, _ in relaxing(before))
+    fresh = Counter(match[0] for match, _ in relaxing(after)) - Counter(match[0] for match, _ in relaxing(before))
     # Compare by step: a new step above that reads the same must not turn an old line further down into a new one.
     # A new script cannot weaken a check that was there; a new Gradle file changes the tasks of all the others
-    parts = compared(before or "", after or "", checks) if stepped else [
+    was, now = compared(before or "", after or "", checks) if stepped else [(), [
         Part("", "", False, {number: " ".join(line.split()) for number, line in enumerate((after or "").splitlines())}, set(),
-             Part("", "", False, {number: " ".join(line.split()) for number, line in enumerate((before or "").splitlines())}, set()), before is not None or script or replaces)]
+             Part("", "", False, {number: " ".join(line.split()) for number, line in enumerate((before or "").splitlines())}, set()), before is not None or script or replaces)]]
     # Counted as a whole: wrapping or splitting a command leaves out no further task
     left_out = Counter(LEFT_OUT.findall(after or "")) - Counter(LEFT_OUT.findall(before or "")) if script or "gradle" in (after or "") else Counter()
     lines, found = (after or "").splitlines(), []
     # One run of the tests became several, which together may still run all of them
     split = stepped and len(RUNS_TESTS.findall(after or "")) > len(RUNS_TESTS.findall(before or ""))
-    for number, part in sorted(((number, part) for part in parts for number in part.lines), key=lambda one: one[0]):
+    for number, part in sorted(((number, part) for part in now for number in part.lines), key=lambda one: one[0]):
         text, known = part.lines[number], part.known
         if known[text] > 0:
             known[text] -= 1
@@ -304,8 +305,17 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
                 instead = elsewhere.left_out_here(re.split(r'[ =]+', task)[-1], path)
                 if instead != "for sure":
                     found.append((number + 1, f"leaves out a Gradle task: {text[:160]}", part.decide and not instead))
-        seen, meaning = next((one for one in relaxing(text) if stepped or fresh[one[0]] > 0), (None, None))
-        fresh[seen] -= 1
+        seen, meaning, instead = None, None, ""
+        for match, what in relaxing(text) if stepped else [one for one in relaxing(text) if fresh[one[0][0]] > 0]:
+            argument = option(text, match) if stepped and what in FILTERS else ""
+            if argument and filtered_before(part, argument, was, elsewhere.checks_beside(path, checks), checks):
+                continue
+            instead = apart(after, number, argument, checks, elsewhere.usual) if argument else ""
+            if instead != "for sure":
+                seen, meaning = match, what
+                break
+        if seen:
+            fresh[seen[0]] -= 1
         condition = CONDITION.match(text)
         if not meaning and part.checks and condition and excludes_pull_requests(condition[2], after):
             meaning = "no longer runs a check for pull requests"
@@ -314,8 +324,11 @@ def relaxed_build(path, before, after, checks, elsewhere, replaces=False):
         if not meaning and part.step and PIPED.search(text) and not re.search(r'\bpipefail\b|\bPIPESTATUS\b', body) and not re.search(r'^\s*shell:\s*["\']?bash\b', after, re.MULTILINE):
             meaning = "passes when the check fails, because the shell only looks at the last command of a pipe"
         if meaning:
-            harmless = split and meaning in ("leaves tests out", "runs only some tests")
-            found.append((number + 1, f"{meaning}: {text[:160]}", part.decide and not harmless))
+            harmless = split and meaning in FILTERS[:2]
+            found.append((number + 1, f"{meaning}: {text[:160]}", part.decide and not harmless and not (seen and instead)))
+    if stepped and before and after:
+        found += [(number + 1, f"still leaves out {name}, and nothing runs just that any more", True)
+                  for number, name in no_longer_apart(before, after, elsewhere.repository.tree(elsewhere.repository.head), checks, elsewhere.usual) if number + 1 not in {line for line, *_ in found}]
     more = excluded(path, after) - excluded(path, before)
     found += [(1 + next((number for number, line in enumerate(lines) if entry in line), 0), f"leaves tests out: {entry}", before is not None or replaces) for entry in sorted(more)]
     if script and before and after:
