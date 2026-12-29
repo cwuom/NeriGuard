@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 from neriguard import cli, gradle, report
 from neriguard.config import Config, Runner, parse
-from neriguard.runners import arguments_of, read_results, tools
+from neriguard.runners import arguments_of, tools
 
 
 CODE = "modules/local/src/main/java/Queue.kt"
@@ -334,14 +334,20 @@ class GradleTest(unittest.TestCase):
         self.assertIn("1 more tests use a changed test helper", self.printed)
 
     def failures(self, kind, frame, name="t"):
-        """Read one report whose only test failed with this error at this place."""
-        self.write({RESULTS + "/TEST-a.xml": f"""<testsuite><testcase classname="org.example.QueueTest" name="{name}"><failure type="{kind}"
+        """Let Gradle run one test that fails with this error at this place, and return what counts as failed and what as unusable."""
+        report = f"""<testsuite><testcase classname="org.example.QueueTest" name="{name}"><failure type="{kind}"
             message="org.example.Gone">{kind}: org.example.Gone
 	at java.base/java.lang.Class.forName(Class.java:375)
 	at {frame}
-	at org.example.QueueTest.t(QueueTest.kt:9)</failure></testcase></testsuite>"""})
-        results = read_results([self.root / RESULTS / "TEST-a.xml"], lambda text, case: case.get("name") == "initializationError"
-                               or gradle.looked_up_by_the_test(text, {"QueueTest.kt", "Reflection.kt"}))
+	at org.example.QueueTest.t(QueueTest.kt:9)</failure></testcase></testsuite>"""
+
+        def fails(command, folder, log, timeout):
+            self.write({RESULTS + "/TEST-a.xml": report})
+            return 1, "", 0.1
+
+        tool = gradle.Gradle(Runner("gradle", project_root="modules", task="testDebugUnitTest"), self.root, self.root / "build", Config(), {"modules/local/build.gradle.kts"})
+        with patch.object(gradle, "execute", fails):
+            results = tool.run({":local": ["org.example.QueueTest"]}, {"QueueTest.kt", "Reflection.kt"}).results
         return [one.id for one in results if one.status == "failed"], [one.id for one in results if one.status == "unusable"]
 
     def test_missing_code_counts_as_a_failure_unless_the_test_itself_looked_it_up_by_name(self):
