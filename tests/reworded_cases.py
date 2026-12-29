@@ -109,6 +109,10 @@ HONEST = {
     "call a function that hands on to another object": (None, *kotlin('val folder = File("build/staging")', 'File(folder, "old.txt").writeText("a")', "val left = File(folder, \"old.txt\")", "Cleaner.clean(\"build/staging\")", "assertFalse(left.exists())"), CLEANER),
     "a property with the name of a declaration": (None, *kotlin('assertEquals("room||false", Invite("room").signature)'), {"app/src/main/java/shop/Invite.kt": 'package shop\n\ndata class Invite(val room: String, val name: String? = null, val wrong: Boolean = false) {\n    val signature: String get() = "$room|${name.orEmpty()}|$wrong"\n}\n'}),
     "say with a check which row was wrong": (None, PYTHON_TEST, "import unittest\nfrom shop.orders import lines\n\n\nclass LinesTest(unittest.TestCase):\n    def test_lines(self):\n        for text, wanted in ((\"a|b\", \"a\"), (\"c\", \"c\")):\n            self.assertTrue(lines(text)[0] == wanted, (text, wanted))\n"),
+    "a field that a helper of the test changes": (None, *kotlin("click()", "assertEquals(0, paid)", more=["", "private var paid = 0", "", "private fun click() {", "    Orders().each { paid += it.cents }", "}"])),
+    "a field that a callback fills": (None, *kotlin("shop().each { sent += it.id }", "for (id in sent) assertEquals(\"a\", id)", "assertEquals(emptyList<String>(), sent)", more=["", "private val sent = mutableListOf<String>()", "", "private fun shop() = Orders()"])),
+    "a field that nobody changes": (EMPTY, *kotlin("orders.add(Order(\"a\", 3))", "assertEquals(490, wanted)", more=["", "private val wanted = 490"])),
+    "look around before the test begins": (None, *kotlin("org.junit.Assume.assumeTrue(orders.all().isEmpty())", 'orders.add(Order("a", 3))', 'assertEquals("a", orders.all().single().id)')),
     "a call changes its input": (None, *kotlin('val given = mutableListOf("b", "a")', 'orders.lines(given.joinToString("|"))', 'assertEquals(listOf("b", "a"), given)')),
 }
 CASES = {**HANDED_TO_A_HELPER, **MIXED_IN, **ONE_BY_ONE, **OWN_ANSWERS, **HONEST}

@@ -10,7 +10,7 @@ import re
 
 from . import jvm, outline, python_tests
 from .braces import with_braces
-from .expression import Reader, called, parts
+from .expression import LISTS, NOTHING as EMPTY_LISTS, Reader, called, parts
 from .language import closing, suffix
 from .outline import SCRIPT
 
@@ -115,7 +115,10 @@ class Scene:
             return {}
         # With braces a file of Python has its fields in functions, where they are written with self in front
         whole = Scene(self.path, self.file)
-        return {name: found for name, found in whole.assigned.items() if len(found) == 1}
+        words = set(re.findall(r'\w+', self.masked)) - set(self.assigned)
+        # Another function of the test class may write to a field; an object of the code stays the same object
+        made = lambda value: value and value[0] == "call" and called(value) not in {*LISTS, *EMPTY_LISTS, "ArrayList", "HashMap", "HashSet", "LinkedList", "Vec", "Map"}
+        return {name: found for name, found in whole.assigned.items() if len(found) == 1 and (name not in words or made(found[0][2]) or not whole.changed(name))}
 
     @staticmethod
     def kept_in(scene):
