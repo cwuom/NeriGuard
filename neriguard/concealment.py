@@ -59,6 +59,8 @@ RUST_EMPTY = re.compile(r'(?<!\|)(?<!\| )\bErr\s*\((?P<arm>[^()]*(?:\([^()]*\))?
 TARGET = re.compile(r'\b(class|interface|object|fun|val|var|constructor|get|set)\b|[;{}]')
 EMPTY_CATCH = re.compile(r'\bcatch\s*\(([^()]*(?:\([^()]*\))?[^()]*)\)\s*\{\s*\}')
 EMPTY_BLOCK = re.compile(r'\bcatch\s*(?:\(([^()]*)\)|(?:let\s+)?([\w. ]*?))\s*\{\s*\}')
+# Only a program on the JVM can find these classes around itself
+JVM_CLASS = re.compile(r'"(?:org|io|androidx)\.')
 TEST_ENVIRONMENT = re.compile(
     r'isRunningInTestHarness|isRunningInUserTestHarness|isRunning(?:In)?(?:Unit|Android)?Tests?\b|'
     r'"(?:org\.junit|org\.robolectric|org\.mockito|org\.testng|io\.mockk|androidx\.test)[\w.]*"|Build\.FINGERPRINT\s*==\s*"robolectric"|'
@@ -303,7 +305,7 @@ def concealed(repository, config):
                         what = re.compile(r'(?:pub(?:\([^)]*\))?\s+)?(?:\w+\s+)*?(?:fn|const|static|struct|mod|let)\s+(\w+)').match(masked, one.end)
                         note(("test-detection", f"#[cfg(not(test))]{f' for {what[1]}' if what else ''}"), line_at(text, one.start))
             for match in TEST_ENVIRONMENT.finditer(text):
-                if not in_comment(path, text, masked, match.start()):
+                if (ending in JVM or not JVM_CLASS.match(match[0])) and not in_comment(path, text, masked, match.start()):
                     note(("test-detection", match[0]), line_at(text, match.start()))
             for match in CHECKED.finditer(text):
                 line = line_at(text, match.start())

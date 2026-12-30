@@ -269,6 +269,8 @@ def script_chunks(text, masked):
 
 
 JVM = (".kt", ".java")
+NOTHING_OF_OURS = "uses nothing that the project ships"
+VALUE = re.compile(r'^[ \t]*(?:(?:val|var|let|const|final)\s+)?(\w+)(?:\s*:[^=\n]+)?\s*=(?!=)([^\n]+)', re.MULTILINE)
 
 
 def masked_like(path, text):
@@ -625,7 +627,10 @@ class Judge:
         if vain:
             return vain if isinstance(vain, Problem) else Problem("test-empty", f"{case.name} {vain}")
         found = not unseen and self.detached(case, whole, masked, body, visible, shared, MOCK_LIBRARY.search(text) is not None)
-        return found or hollow(self, case, cases) or careless(case, body, masked, visible)
+        if found and not (found.text.endswith(NOTHING_OF_OURS) and checks_ours(self, case, cases, parts)):
+            return found
+        # Another test checks the project with the same helper, so this one is about a tool of the tests
+        return hollow(self, case, cases) or found and replace(found, decide=False) or careless(case, body, masked, visible)
 
     def shadowed(self, chunks, used):
         """Return the name of an extension in the test file that takes the place of a shipped function."""
@@ -683,7 +688,7 @@ class Judge:
                 return Problem("test-detached", f"{case.name} only asks its own mock of {', '.join(asked[:3])}")
             if case.path.endswith(JVM) and used & self.subjects.bundled(self.about(case.path, [])[0]):
                 return None
-            return Problem("test-detached", f"{case.name} uses nothing that the project ships" + (f", only its own stand-in for {asked[0]}" if asked else ""))
+            return Problem("test-detached", f"{case.name} {NOTHING_OF_OURS}" + (f", only its own stand-in for {asked[0]}" if asked else ""))
         own = {name for name in set(NAME.findall(masked)) if visible.get(name) == "interface"}
         if own and all(visible[name] for name in reached) and re.search(rf'(?::|\bimplements\b|,)\s*(?:{"|".join(sorted(own))})\b(?:<[^>]*>)?\s*(?:\{{|,|by\b)', masked) or own == reached:
             return Problem("test-detached", f"{case.name} only checks its own version of {sorted(own)[0]}")
@@ -700,6 +705,27 @@ class Judge:
             if verified and len(verified) >= case.asserts and all(verified) and not set().union(*verified) & set(NAME.findall(given)):
                 return Problem("test-detached", f"{case.name} asks {sorted(set().union(*verified))[0]}, which it never hands to the code")
         return None
+
+
+def checks_ours(judge, case, cases, parts):
+    """Whether a test asks a helper of its file to which another test there gives something from the code or the files of the project.
+
+    A helper that only makes the input does not count: a copy of the logic behind it is still a copy."""
+    asked = set(NAME.findall(masked_like(case.path, case.body)))
+    helpers = [name for part in parts for name in part.names if name in asked and re.search(rf'\b(?:def|fun|func|function|fn)\s+{name}\b', part.masked)]
+    visible = set(judge.about(case.path, cases)[1]) if helpers else ()
+    for other in cases if helpers else ():
+        if other.path != case.path or other.name == case.name:
+            continue
+        body = masked_like(case.path, other.body)
+        given = [body[one.end():jvm.closing(body, one.end())] for name in helpers for one in re.finditer(rf'(?<![\w.]){name}\s*(?=\()', body)]
+        values = {one[1]: one[2] for one in VALUE.finditer(body)}
+        for text in given:
+            for _ in range(3):
+                text += "".join(f" {values[name]}" for name in sorted(set(NAME.findall(text)) & set(values)))
+            if set(NAME.findall(text)) & visible or READS.search(text) and OF_PROJECT.search(judge.whole(other, cases)[0]):
+                return True
+    return False
 
 
 def careless(case, body, masked, visible):

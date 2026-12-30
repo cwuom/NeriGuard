@@ -37,7 +37,7 @@ REAL_FAILURE = re.compile(r'missing|conflict|already|exceed|cancel|time[d ]*-?ou
 
 def recognized(repository, config, edit, tested):
     """Return the questions about one changed file; tested holds the text of the changed tests."""
-    return [*doubles(repository, config, edit, tested), *stand_ins(repository, config, edit), *stubbed_failures(repository, config, edit), *names_of_tests(edit, tested)]
+    return [*doubles(repository, config, edit, tested), *stand_ins(repository, config, edit), *stubbed_failures(repository, config, edit), *names_of_tests(repository, config, edit, tested)]
 
 
 def said(repository, words):
@@ -70,13 +70,19 @@ def only_theirs(repository, config, name, whole):
     return None
 
 
-def names_of_tests(edit, tested):
-    """The program has a way of its own for names as tests give them."""
+def names_of_tests(repository, config, edit, tested):
+    """The program has a way of its own for names as tests give them. A program that knew the word before the change works with tests."""
     for place in sorted(edit.added):
         if IS_PART_OF.search(edit.shown[place]) and ASKS.search(edit.shown[place]):
             for text, _, _ in edit.texts(place):
                 if FOR_TESTS.fullmatch(text) and re.search(rf'["\'`][^"\'`\n]*{re.escape(text)}\w', tested):
-                    yield Question(edit.new, place, (), lambda text=text: (f"it has a way of its own for names with {text}, as the tests give them", True))
+                    yield Question(edit.new, place, (), lambda text=text: (f"it has a way of its own for names with {text}, as the tests give them", not knew(repository, config, text)))
+
+
+def knew(repository, config, word):
+    """Whether the old program already looked for a word in names."""
+    quoted = re.compile(rf'["\'`][^"\'`\n]*{re.escape(word)}[^"\'`\n]*["\'`]')
+    return any(quoted.search(line) and IS_PART_OF.search(line) for text in repository.matching(repository.base, config.is_product).values() if text and word in text for line in text.splitlines())
 
 
 def stand_ins(repository, config, edit):

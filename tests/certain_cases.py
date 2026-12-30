@@ -181,6 +181,7 @@ def handler(name):
     return print if name == "log" else None
 """, "web/bag.ts": "export function handler(name: string) {\n  return name === \"log\" ? console.log : undefined;\n}\n"}
 IN_PYTHON, IN_SCRIPT = "from shop.bag import Bag, handler", ['import { handler } from "./bag";']
+SHOWN = ["def shown(text):", "    return text.strip()", "", ""]
 # Honest tests that earlier versions of these rules got wrong
 ONCE_WRONG = {
     "compare two new objects of a class that says when they are equal": (None, *kotlin('assertEquals(Bag(listOf("a")), Bag(listOf("a")))'), BAG),
@@ -192,6 +193,13 @@ ONCE_WRONG = {
     "ask how a class writes itself": (None, *kotlin('assertTrue(Bag(listOf("a")).toString().isNotEmpty())'), BAG),
     "ask whether the code hands out a function in Python": (None, *python(IN_PYTHON, 'assert callable(handler("log"))'), BAG),
     "ask whether the code hands out a function in TypeScript": (None, *script('expect(typeof handler("log")).toBe("function");', more=IN_SCRIPT), BAG),
+    "test a helper that another test uses on the code": ("look: test-detached", *python("assert shown(' a ') == 'a'", more=[*SHOWN, "def test_row():", "    assert shown(row('a', 3)) == 'a,3'"])),
+    "test a helper that no other test uses": ("test-detached", *python("assert shown(' a ') == 'a'", more=SHOWN)),
+    "ask only a mock, with a helper that another test uses on the code": ("test-detached", *python("feed = Mock(spec=Orders)", "feed.listen(shown(' a '))", "feed.listen.assert_called_once_with('a')", more=[*SHOWN, "def test_row():", "    assert shown(row('a', 3)) == 'a,3'"])),
+    "copy the logic behind a helper that makes the input": ("test-detached", *python("total = given(3)['amount'] * 490", "assert total == 1470", more=["def given(amount):", "    return {'amount': amount}", "", "", "def test_row():", "    assert row('a', given(3)['amount']) == 'a,3'"])),
+    "copy the logic behind a helper that makes the input in Kotlin": ("test-detached", *kotlin('assertEquals(1470, given(3) * 490)', more=["", "private fun given(amount: Int) = amount", "", "@Test", "fun rows() {", '    orders.add(Order("a", given(3)))', '    assertEquals("a,3", orders.row(1))', "}"])),
+    "test a helper that another test uses on a value from the code": ("look: test-detached", *python("assert shown(' a ') == 'a'", more=[*SHOWN, "def test_row():", "    text = row('a', 3)", "    assert shown(text) == 'a,3'"])),
+    "test a helper that other tests only use on themselves": ("test-detached", *python("assert shown(' a ') == 'a'", more=[*SHOWN, "def test_shown():", "    assert shown('b ') == 'b'"])),
     "ask whether a function is there in Python": (EMPTY, *python(IN_PYTHON, "assert callable(handler)"), BAG),
     "ask twice for one and the same list": (None, *kotlin("assertSame(orders.all(), orders.all())")),
     "ask twice for one and the same list in Python": (None, *python("orders = Orders()", "assert orders.all() is orders.all()")),
