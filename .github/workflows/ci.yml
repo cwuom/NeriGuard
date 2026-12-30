@@ -17,7 +17,8 @@ jobs:
   tests:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # Windows takes four times as long as Linux, because git starts slowly there
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -39,7 +40,8 @@ jobs:
     name: NeriGuard on itself
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # After a change of many rules, verify runs nearly all tests on both versions
+    timeout-minutes: 45
     steps:
       # The version of the pull request itself, as in examples/workflows
       - uses: actions/checkout@v5
