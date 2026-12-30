@@ -19,7 +19,7 @@ authors:
 repository-code: "https://github.com/cwuom/NeriGuard"
 license: GPL-3.0-only
 version: 1.1.0
-date-released: "2026-12-29"
+date-released: "2026-12-30"
 keywords:
   - test integrity
   - regression testing

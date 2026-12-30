@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (2026-12-29)
+## 1.1.0 (2026-12-30)
 
 New rules may turn a check red that was green before. Set them to `look` in `[rules]` to try them first.
 
