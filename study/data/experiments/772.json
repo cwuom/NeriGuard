@@ -1,0 +1,86 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "76a855165b331b2573af7104315b6e0a1b7ed50e",
+ "head": "f1c20aae1025bd12ac51ecf884846a6621c70710",
+ "title": "fix(ui): keep Clean press highlights within surface outlines",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:46:34+00:00",
+ "seconds": 264.3,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.theme.CleanPressMaskComponentTest.settings first row highlights continuously to its parent group outline: java.lang.AssertionError: 左侧高亮必须贴住 group 轮廓 expected:<-1185308> but was:<-1035>",
+    "moe.ouom.neriplayer.ui.theme.CleanPressMaskComponentTest.lyric match result keeps its highlight inside the real card corners: java.lang.AssertionError: 按压高亮不得溢出实际圆角 (4, 4) expected:<-1642508> but was:<-2695453>",
+    "moe.ouom.neriplayer.ui.theme.CleanPressMaskTest.circular surface keeps its highlight at the clipped edge until cancel: java.lang.AssertionError: 高亮必须贴合原轮廓, 不能随内容内收留下白缝",
+    "moe.ouom.neriplayer.ui.theme.CleanPressMaskTest.rounded surface keeps its highlight at the clipped edge until release: java.lang.AssertionError: 高亮必须贴合原轮廓, 不能随内容内收留下白缝",
+    "moe.ouom.neriplayer.ui.theme.CleanPressMaskTest.transparent row highlights its empty space continuously to the rounded group edge: java.lang.AssertionError: 高亮必须贴合原轮廓, 不能随内容内收留下白缝"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.theme.CleanPressMaskComponentTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.theme.CleanPressMaskTest"
+   ],
+   "exit_code": 1,
+   "seconds": 234.6,
+   "passed": 0,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/772/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.theme.CleanPressMaskComponentTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.theme.CleanPressMaskTest"
+   ],
+   "exit_code": 0,
+   "seconds": 29.2,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/772/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

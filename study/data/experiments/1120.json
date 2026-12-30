@@ -1,0 +1,264 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "6404e96ff6d66ca58df039bbb414ef274380032c",
+ "head": "2ba0fde65ecd83e83d8c4f9da92a38fd5003197a",
+ "title": "feat(server): keep favorites in sync with music servers",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:34:29+00:00",
+ "seconds": 247.2,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest.platformSyncSettingsOpenAccountsPage: java.util.NoSuchElementException: Collection contains no element matching the predicate.",
+    "moe.ouom.neriplayer.ui.viewmodel.server.MusicServerViewModelTest.favorites read by a sync in the background appear on the open page: java.lang.AssertionError: expected:<1> but was:<0>",
+    "moe.ouom.neriplayer.ui.viewmodel.server.MusicServerViewModelTest.a favorites page that failed to load shows what a later sync has read: java.lang.AssertionError: expected:<1> but was:<0>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/core/mod/PlaylistModLibraryTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistPendingChangeTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/favorites/ServerFavoriteReconciliationTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/favorites/ServerFavoriteRecordsTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/favorites/ServerFavoriteSyncTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/favorites/SubsonicServerFavoritesTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/AutoSettingsGeneratedTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/subsonic/repository/SubsonicLibraryEditorTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/LocalPlaylistRepositoryGroup2Test.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/LocalPlaylistSongEditingTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest.inheritedPlaybackSectionKeepsEveryGeneratedSetting: java.lang.AssertionError: expected:<57> but was:<58>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 1,
+  "failed": [],
+  "passed": 0,
+  "unclear": 1
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.mod.PlaylistModLibraryTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistPendingChangeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.server.MusicServerViewModelTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistSongEditingTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.ServerFavoriteReconciliationTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.ServerFavoriteRecordsTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.ServerFavoriteSyncTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.favorites.SubsonicServerFavoritesTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.subsonic.repository.SubsonicLibraryEditorTest"
+   ],
+   "exit_code": 1,
+   "seconds": 92.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/mod/PlaylistModLibraryTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistPendingChangeTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/favorites/ServerFavoriteReconciliationTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/favorites/ServerFavoriteRecordsTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/favorites/ServerFavoriteSyncTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/favorites/SubsonicServerFavoritesTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/AutoSettingsGeneratedTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/subsonic/repository/SubsonicLibraryEditorTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1120/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.server.MusicServerViewModelTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistSongEditingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 49.0,
+   "passed": 93,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1120/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.server.MusicServerViewModelTest"
+   ],
+   "exit_code": 0,
+   "seconds": 43.6,
+   "passed": 67,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1120/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.mod.PlaylistModLibraryTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.server.MusicServerViewModelTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepositoryGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistSongEditingTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.subsonic.repository.SubsonicLibraryEditorTest"
+   ],
+   "exit_code": 1,
+   "seconds": 27.2,
+   "passed": 86,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/LocalPlaylistRepositoryGroup2Test.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/LocalPlaylistSongEditingTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1120/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.mod.PlaylistModLibraryTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.server.MusicServerViewModelTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.subsonic.repository.SubsonicLibraryEditorTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.6,
+   "passed": 125,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1120/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.8,
+   "passed": 40,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1120/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

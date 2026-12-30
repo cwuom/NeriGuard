@@ -32,11 +32,11 @@ def once(rows):
     return list({row["commit"]: row for row in reversed(rows)}.values())[::-1]
 
 
-def kappa(rows):
+def kappa(rows, one="claude", other="gpt"):
     """Cohen's kappa: agreement of the two reviewers beyond what chance would give."""
-    labels = {row["claude"] for row in rows} | {row["gpt"] for row in rows}
-    same = sum(row["claude"] == row["gpt"] for row in rows) / len(rows)
-    chance = sum(sum(row["claude"] == label for row in rows) * sum(row["gpt"] == label for row in rows) for label in labels) / len(rows) ** 2
+    labels = {row[one] for row in rows} | {row[other] for row in rows}
+    same = sum(row[one] == row[other] for row in rows) / len(rows)
+    chance = sum(sum(row[one] == label for row in rows) * sum(row[other] == label for row in rows) for label in labels) / len(rows) ** 2
     return (same - chance) / (1 - chance)
 
 
@@ -104,10 +104,10 @@ def reviewed(done):
         print(f"| `{rule}` | {labels['weakened']} | {labels['justified']} | {labels['wrong']} |")
 
 
-def reports_of(chosen):
+def reports_of(chosen, folder="experiments"):
     reports = {}
     for row in chosen:
-        path = DATA / "experiments" / f"{row['number']}.json"
+        path = DATA / folder / f"{row['number']}.json"
         if path.is_file():
             reports[row["number"]] = json.loads(path.read_text(encoding="utf-8"))
     return reports
@@ -115,26 +115,58 @@ def reports_of(chosen):
 
 def experiments(kind):
     chosen = sample(kind)
-    print(f"\n# Experiments: {kind}\n\npopulation {len(population(kind))} since {SINCE}, sample {len(chosen)}")
+    print(f"\n# Experiments: {kind}\n\npopulation {len(population(kind))} since {SINCE}, taken {len(chosen)}")
     reports = reports_of(chosen)
     print("finished:", len(reports), "missing:", [row["number"] for row in chosen if row["number"] not in reports])
     if not reports:
         return
-    proofs = Counter(report["regression_proof"] for report in reports.values())
-    if kind == "fixes":
-        for proof, count in proofs.most_common():
-            print(f"{proof}: {share(count, len(reports))} {interval(count, len(reports))}", [number for number, report in reports.items() if report["regression_proof"] == proof][:70])
-        read = [row for row in table_of("proofs.tsv") if int(row["number"]) in reports]
-        if read:
-            named = sum(row["label"] == "title" for row in read)
-            print("proven, and a failing test checks what the title names (for a summary as title: what the commit message names):", share(named, len(read)), "of the proven,", share(named, len(reports)), interval(named, len(reports)), "of the fixes")
-            print("nothing shows that the named problem is gone:", share(len(reports) - named, len(reports)), interval(len(reports) - named, len(reports)))
-            aside = [int(row["number"]) for row in read if row["label"] == "other"]
-            print("proven, but by something else in the same change:", aside)
-            print("  of these, with a new or edited test file that does not compile on the old code:",
-                  sum(any(run["not_compiling"] for run in reports[number]["runs"] if run["experiment"].startswith("new tests on the old code")) for number in aside))
-            print("both reviewers agreed:", share(sum(row["claude"] == row["gpt"] for row in read), len(read)), f"kappa {kappa(read):.2f}")
+    if kind in ("fixes", "rest"):
+        proven(reports)
     replayed_tests(reports)
+
+
+def proven(reports):
+    proofs = Counter(report["regression_proof"] for report in reports.values())
+    for proof, count in proofs.most_common():
+        print(f"{proof}: {share(count, len(reports))} {interval(count, len(reports))}", [number for number, report in reports.items() if report["regression_proof"] == proof][:70])
+    read = [row for row in table_of("proofs.tsv") if int(row["number"]) in reports]
+    if not read:
+        return
+    named = sum(row["label"] == "title" for row in read)
+    print("proven, and a failing test checks what the title names (for a summary as title: what the commit message names):", share(named, len(read)), "of the proven,", share(named, len(reports)), interval(named, len(reports)), "of the fixes")
+    print("no test shows the named problem on the old code:", share(len(reports) - named, len(reports)), interval(len(reports) - named, len(reports)))
+    aside = [int(row["number"]) for row in read if row["label"] == "other"]
+    print("proven, but by something else in the same change:", aside)
+    print("  of these, with a new or edited test file that does not compile on the old code:",
+          sum(any(run["not_compiling"] for run in reports[number]["runs"] if run["experiment"].startswith("new tests on the old code")) for number in aside))
+    print("both reviewers agreed:", share(sum(row["claude"] == row["gpt"] for row in read), len(read)), f"kappa {kappa(read):.2f}")
+
+
+def in_parts(chosen):
+    """The fixes that say nothing on the old code, with the fix taken out of the new code instead."""
+    first, second = reports_of(chosen), reports_of(chosen, "experiments_in_part")
+    left = [number for number, report in first.items() if report["regression_proof"] != "proven"]
+    print(f"\n# Experiments: the fix taken out part by part\n\nnothing failed on the old code: {len(left)}, tried again: {len(second)}, "
+          f"not tried again: {[number for number in left if number not in second]}")
+    words = {number: report["regression_proof"] for number, report in (first | second).items()}
+    for word, count in Counter(words.values()).most_common():
+        print(f"{word}: {share(count, len(words))} {interval(count, len(words))}", [] if word == "proven" else sorted(number for number in words if words[number] == word))
+    for name, reports in (("first run", [first[number] for number in second]), ("second run", second.values())):
+        minutes = [report["seconds"] / 60 for report in reports]
+        print(f"minutes, {name}: median {statistics.median(minutes):.1f}, at most {max(minutes):.1f}")
+    read = table_of("proofs_in_part.tsv")
+    old = sum(row["label"] == "title" for row in table_of("proofs.tsv"))
+    print("\n| A failing test checks what the title names | Fixes | 95 % |\n|---|---:|---:|")
+    print(f"| on the old code | {share(old, len(words))} | {interval(old, len(words))} |")
+    for column, name in (("label", "with everything taken out"), ("small", "with the smallest set taken out")):
+        part = sum(row[column] == "title" for row in read)
+        print(f"| only on the new code, {name} | {share(part, len(words))} | {interval(part, len(words))} |")
+        print(f"| neither, {name} | {share(len(words) - old - part, len(words))} | {interval(len(words) - old - part, len(words))} |")
+    print()
+    for column, one, other in (("label", "opus", "sonnet"), ("small", "opus_small", "sonnet_small")):
+        print(f"{column}: {dict(Counter(row[column] for row in read))}, both reviewers agreed: {share(sum(row[one] == row[other] for row in read), len(read))} kappa {kappa(read, one, other):.2f}, "
+              f"they disagreed about, with the decision: {[(int(row['number']), row[column]) for row in read if row[one] != row[other]]}")
+    print("proven in part, but not for the title:", [int(row["number"]) for row in read if row["label"] == "other"])
 
 
 def replayed_tests(reports):
@@ -187,10 +219,14 @@ if __name__ == "__main__":
     print("fixes that change shipped code:", len(fixes), "since", SINCE, len(recent), "with a changed JVM test", share(sum(row["jvm_tests"] for row in recent), len(recent)))
     if (DATA / "replay.jsonl").is_file():
         reviewed(replayed())
-        experiments("fixes")
-        experiments("deletions")
-        both = reports_of(sample("fixes")) | reports_of(sample("deletions"))
-        print(f"\n# Experiments: both samples together\n\npull requests: {len(both)}")
-        replayed_tests(both)
+        for kind in ("fixes", "rest", "deletions", "features"):
+            experiments(kind)
+        every = reports_of(sample("fixes")) | reports_of(sample("rest"))
+        print(f"\n# Experiments: all fixes together\n\npull requests: {len(every)}")
+        proven(every)
+        in_parts(sample("fixes") + sample("rest"))
+        together = every | reports_of(sample("deletions")) | reports_of(sample("features"))
+        print(f"\n# Experiments: everything together\n\npull requests: {len(together)}")
+        replayed_tests(together)
     ci()
     versions()

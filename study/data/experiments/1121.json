@@ -1,0 +1,277 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "c6266eba33b14ccbbd71dc053cce0959f69a6a0a",
+ "head": "6404e96ff6d66ca58df039bbb414ef274380032c",
+ "title": "feat(server): play the internet radio stations of a music server",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:30:15+00:00",
+ "seconds": 873.1,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.server.ServerLibraryTabsTest.each category has its own label and search hint: java.lang.AssertionError: expected:<6> but was:<5>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/favorite/FavoriteAutoDownloadTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/identity/SongIdentityExtensionsTest.kt",
+    "modules/model/src/test/java/moe/ouom/neriplayer/data/model/server/ServerRadioTimeTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/subsonic/repository/SubsonicRadioTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/transport/YouTubeHostMatcherTest.kt",
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/runtime/progress/PlaybackProgressOwnerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/dlna/DlnaCastGuardTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/engine/RadioMediaSourceFactoryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/media/PlaybackMediaItemFactoryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/metadata/PlayerLyricsProviderTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/transport/YouTubeHostMatcherTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.server.ServerLibraryTabsTest.each category has its own label and search hint: java.lang.AssertionError: expected:<5> but was:<6>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.server.ServerLibraryTabsTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.favorite.FavoriteAutoDownloadTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.identity.SongIdentityExtensionsTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.server.ServerRadioTimeTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.subsonic.repository.SubsonicRadioTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.transport.YouTubeHostMatcherTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.progress.PlaybackProgressOwnerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.dlna.DlnaCastGuardTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlaybackMediaCacheOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.engine.RadioMediaSourceFactoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.media.PlaybackMediaItemFactoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.metadata.PlayerLyricsProviderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 657.7,
+   "passed": 2,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/favorite/FavoriteAutoDownloadTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/identity/SongIdentityExtensionsTest.kt",
+    "modules/model/src/test/java/moe/ouom/neriplayer/data/model/server/ServerRadioTimeTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/subsonic/repository/SubsonicRadioTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/transport/YouTubeHostMatcherTest.kt",
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/runtime/progress/PlaybackProgressOwnerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/dlna/DlnaCastGuardTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/engine/RadioMediaSourceFactoryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/media/PlaybackMediaItemFactoryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/metadata/PlayerLyricsProviderTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1121/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.server.ServerLibraryTabsTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlaybackMediaCacheOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 38.9,
+   "passed": 27,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1121/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.server.ServerLibraryTabsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 52.1,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1121/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.server.ServerLibraryTabsTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.favorite.FavoriteAutoDownloadTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.identity.SongIdentityExtensionsTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.transport.YouTubeHostMatcherTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.progress.PlaybackProgressOwnerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.dlna.DlnaCastGuardTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlaybackMediaCacheOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.media.PlaybackMediaItemFactoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.metadata.PlayerLyricsProviderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 61.0,
+   "passed": 112,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/transport/YouTubeHostMatcherTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1121/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.server.ServerLibraryTabsTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.favorite.FavoriteAutoDownloadTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.identity.SongIdentityExtensionsTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.progress.PlaybackProgressOwnerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.dlna.DlnaCastGuardTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlaybackMediaCacheOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.media.PlaybackMediaItemFactoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.metadata.PlayerLyricsProviderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 21.8,
+   "passed": 112,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1121/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.server.ServerLibraryTabsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 38.2,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1121/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

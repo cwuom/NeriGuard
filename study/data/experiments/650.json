@@ -1,0 +1,99 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "e68362561701489522861ce1ae720cc827861df6",
+ "head": "3df9ee49de5ef8e4e45563c5461bc77f645ae2e3",
+ "title": "fix(webdav): accept legacy OpenList lock roots",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:00:32+00:00",
+ "seconds": 30.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest.OpenList storage paths keep acquisition renewal and writes on the original DAV URL: java.io.IOException: WebDAV archive requires an exclusive depth infinity collection lock",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest.OpenList storage roots require the exact DAV mount path and a decimal token: java.io.IOException: WebDAV archive requires an exclusive depth infinity collection lock"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.4,
+   "passed": 23,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/650/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest"
+   ],
+   "exit_code": 0,
+   "seconds": 5.0,
+   "passed": 25,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/650/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavArchiveLeaseTest"
+   ],
+   "exit_code": 0,
+   "seconds": 4.9,
+   "passed": 23,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/650/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

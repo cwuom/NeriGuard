@@ -1,0 +1,107 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "f4ed2f00dafbdcfed08cd43e60f7211c56aeb6ea",
+ "head": "3dece3d5a8aff28ce7e2a2505b81394e9c2edccf",
+ "title": "fix(playback): remove the route listener before the track is released",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T04:09:22+00:00",
+ "seconds": 500.6,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorPlaybackTest.the route listener is gone before the player may release the track: java.lang.AssertionError: expected:<[addOnRoutingChangedListener]> but was:<[]>",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorPlaybackTest.the main thread never touches the listener of a playing track: java.lang.AssertionError: expected:<[addOnRoutingChangedListener]> but was:<[addOnRoutingChangedListener, removeOnRoutingChangedListener]>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorPlaybackTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.TimedHighRatePcmOutputProviderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 453.8,
+   "passed": 18,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1309/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorPlaybackTest"
+   ],
+   "exit_code": 0,
+   "seconds": 23.1,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1309/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorPlaybackTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.TimedHighRatePcmOutputProviderTest"
+   ],
+   "exit_code": 0,
+   "seconds": 22.8,
+   "passed": 17,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1309/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

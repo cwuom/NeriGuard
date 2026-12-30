@@ -1,0 +1,184 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "1e46bf8e16733610a9a88d6bd0275f41e1d3827a",
+ "head": "45efcabcffb8a8fe27c0878bf8b4eafafcc26755",
+ "title": "fix(netease): verify playlist sync writes before splitting",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:29:39+00:00",
+ "seconds": 46.9,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest.persistent verified session expiration stops after one refresh and retry: java.lang.AssertionError: expected:<301> but was:<524>",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest.524 obtains verification once and uses verified requests for later batches: java.lang.AssertionError: expected:<Ok> but was:<Rejected(code=524, message=当前环境异常，已取消喜欢)>",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest.empty verification is attempted once and preserves the original rejection: java.lang.AssertionError: expected:<1> but was:<0>",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest.verification cancellation propagates without retrying or sending a request: java.lang.AssertionError: expected java.util.concurrent.CancellationException to be thrown, but nothing was thrown",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest.account switch during verification rejects the write before sending a request: java.lang.AssertionError: expected:<301> but was:<524>",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest.account switch during verified session refresh prevents a second write: java.lang.AssertionError: expected:<301> but was:<524>",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest.rejected verification leaves later healthy batches on the ordinary insertion path: java.lang.AssertionError: expected:<Rejected(code=524, message=verification rejected)> but was:<Rejected(code=524, message=当前环境异常，已取消喜欢)>",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest.verified session expiration refreshes once and retries the same batch: java.lang.AssertionError: expected:<Ok> but was:<Rejected(code=524, message=当前环境异常，已取消喜欢)>",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest.failed verification is attempted once and preserves the original rejection: java.lang.AssertionError: expected:<1> but was:<0>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/request/NeteasePlaylistTrackParamsTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/playlist/NeteasePlaylistBatchAddTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/playlist/NeteasePlaylistBatchAddTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/playlist/NeteasePlaylistSyncRequestsTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.request.NeteasePlaylistTrackParamsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistBatchAddTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistSyncRequestsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.9,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/request/NeteasePlaylistTrackParamsTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/playlist/NeteasePlaylistBatchAddTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/611/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistSyncRequestsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 12.8,
+   "passed": 27,
+   "failed": 9,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/611/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistVerificationTest"
+   ],
+   "exit_code": 0,
+   "seconds": 10.1,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/611/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.request.NeteasePlaylistTrackParamsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistBatchAddTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.playlist.NeteasePlaylistSyncRequestsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/playlist/NeteasePlaylistBatchAddTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/playlist/NeteasePlaylistSyncRequestsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/611/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.request.NeteasePlaylistTrackParamsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 10.3,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/611/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

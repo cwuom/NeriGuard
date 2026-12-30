@@ -5,6 +5,11 @@ tests = ["app/src/test/**", "modules/**/src/test/**", "modules/**/src/testFixtur
 product = ["app/src/main/**", "modules/**/src/main/**", "modules/**/build.gradle.kts", "app/build.gradle.kts", "gradle/libs.versions.toml", "build-logic/**"]
 ignore = ["**.md"]
 
+[verify]
+# Longer than anybody would wait for a pull request: the study measures how long it takes
+parts = 3000
+wrong_answers = 3000
+
 [[verify.runner]]
 kind = "gradle"
 task = "testDebugUnitTest"

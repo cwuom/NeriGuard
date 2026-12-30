@@ -2,21 +2,23 @@
 
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
+from functools import lru_cache
 import hashlib
 import re
 import tomllib
 
+from .rust import file_of
 
 NAME = "neriguard.toml"
 # "decide" fails the check, "look" is only listed, "off" is not reported
 LEVELS = ("decide", "look", "off")
 TESTS = re.compile(
     r'(?:^|/)src/\w*[tT]est\w*/|(?:^|/)(?:tests?|__tests__|specs?|e2e|\w+Tests)/|(?:^|/)(?:test_\w+|\w+_test|conftest)\.py$|'
-    r'_test\.go$|\.(?:test|spec|cy|e2e)\.[cm]?[jt]sx?$|(?:^|/)\w+(?:Tests?|IT|Spec)\.(?:kt|java|swift)$|\.(?:snap|ambr)$')
+    r'_test\.go$|(?:^|/|_)tests?\.rs$|\.(?:test|spec|cy|e2e)\.[cm]?[jt]sx?$|(?:^|/)\w+(?:Tests?|IT|Spec)\.(?:kt|java|swift)$|\.(?:snap|ambr)$')
 CODE = re.compile(r'\.(?:kt|java|swift|py|go|rs|c|cc|cpp|cxx|m|mm|h|hpp|cs|rb|php|scala|dart|[cm]?[jt]sx?|vue|svelte)$')
 # Folders of tools and texts only count at the top: com/example/tools below src/main is shipped code
 NOT_SHIPPED = re.compile(r'^(?:docs?|examples?|scripts?|tools?|benchmarks?|\.github)/|(?:^|/)(?:node_modules|vendor|third_party|build-logic|buildSrc|testdata|fixtures|__mocks__)/|'
-                         r'(?:^|/)(?:setup|noxfile|conftest)\.py$|\.config\.[cm]?[jt]s$|\.gradle(?:\.kts)?$|\.d\.ts$')
+                         r'^(?:(?!src/)[^/]+/)*(?:benches|examples|fuzz)/.*\.rs$|(?:^|/)build\.rs$|(?:^|/)(?:setup|noxfile|conftest)\.py$|\.config\.[cm]?[jt]s$|\.gradle(?:\.kts)?$|\.d\.ts$')
 FIX = r'^\s*(?:\[[^]]*\]\s*)?(?:hot|bug)?fix(?:e[sd])?\b(?!\((?:lint|ci|docs?|build|i18n|tests?|style|deps)\))'
 REFACTOR = r'^\s*(?:\[[^]]*\]\s*)?refactor(?:ing|ed)?\b'
 
@@ -25,10 +27,14 @@ class ConfigError(ValueError):
     pass
 
 
+@lru_cache(maxsize=1000)
+def expression_of(pattern):
+    return re.compile(re.escape(pattern).replace(r'\*\*/', "(?:.*/)?").replace(r'\*\*', ".*").replace(r'\*', "[^/]*"))
+
+
 def matches(path, pattern):
     """"*" stays in one directory, "**/" covers any number of them."""
-    expression = re.escape(pattern).replace(r'\*\*/', "(?:.*/)?").replace(r'\*\*', ".*").replace(r'\*', "[^/]*")
-    return re.fullmatch(expression, path) is not None
+    return expression_of(pattern).fullmatch(path) is not None
 
 
 @dataclass(frozen=True)
@@ -64,6 +70,12 @@ class Runner:
     arguments: tuple = ()
     timeout: int = 3600
 
+    def takes(self, path):
+        """Whether a file is in the folder of this runner and has a name that it asks for."""
+        folder = self.root.strip("/.")
+        inside = path.removeprefix(folder + "/") if folder else path
+        return (not folder or inside != path) and (not self.tests or any(matches(inside, pattern) for pattern in self.tests))
+
 
 @dataclass(frozen=True)
 class Config:
@@ -82,26 +94,45 @@ class Config:
     lists: tuple = ()
     runners: tuple = ()
     setup: tuple = ()
+    # Seconds that taking a fix out part by part may last
+    parts: int = 600
+    # Seconds that running the new tests with wrong answers of the code may last
+    wrong_answers: int = 600
     fix: re.Pattern = re.compile(FIX, re.IGNORECASE)
     refactor: re.Pattern = re.compile(REFACTOR, re.IGNORECASE)
+    # {(question, path): answer}: the rules ask the same about a file for every line that mentions a name
+    answers: dict = field(default_factory=dict, init=False, compare=False, repr=False)
+
+    def once(self, question, path):
+        key = question.__name__, path
+        if key not in self.answers:
+            self.answers[key] = question(path)
+        return self.answers[key]
 
     def ignored(self, path):
-        return any(matches(path, pattern) for pattern in self.ignore)
+        return any(matches(file_of(path), pattern) for pattern in self.ignore)
+
+    def mixed(self, path):
+        """Whether a file may hold its tests beside its code, see rust.py."""
+        return path.endswith(".rs") and not self.is_test(path)
 
     def is_test(self, path):
-        return not self.ignored(path) and (any(matches(path, one) for one in self.tests) if self.tests else TESTS.search(path) is not None)
+        return self.once(self.tests_something, path)
+
+    def tests_something(self, path):
+        if self.ignored(path):
+            return False
+        return file_of(path) != path or (any(matches(path, one) for one in self.tests) if self.tests else TESTS.search(path) is not None)
 
     def collected(self, path):
         """Whether a runner of the project names this file, so that its own name says nothing about it."""
-        for runner in self.runners:
-            folder = runner.root.strip("/.")
-            inside = path.removeprefix(folder + "/") if folder else path
-            if runner.tests and (not folder or inside != path) and any(matches(inside, pattern) for pattern in runner.tests):
-                return True
-        return False
+        return any(runner.tests and runner.takes(path) for runner in self.runners)
 
     def is_product(self, path):
         """Whether a file is part of what the project ships, as opposed to tests, tools and build code."""
+        return self.once(self.ships, path)
+
+    def ships(self, path):
         if self.is_test(path) or self.ignored(path) or any(matches(path, one) for one in self.build_code):
             return False
         return any(matches(path, one) for one in self.product) if self.product else bool(CODE.search(path)) and not NOT_SHIPPED.search(path)
@@ -155,7 +186,10 @@ def parse(text, source=NAME, rules=()):
     title = table(data.get("title", {}), "title", ("fix", "refactor"))
     checks = table(data.get("checks", {}), "checks", ("names",))
     ratchet = table(data.get("ratchet", {}), "ratchet", ("limits", "lists"))
-    verify = table(data.get("verify", {}), "verify", ("runner", "setup"))
+    verify = table(data.get("verify", {}), "verify", ("runner", "setup", "parts", "wrong_answers"))
+    for name in ("parts", "wrong_answers"):
+        if not isinstance(verify.get(name, 0), int) or isinstance(verify.get(name, 0), bool) or verify.get(name, 0) < 0:
+            raise ConfigError(f"verify.{name} must be a number of seconds")
     levels = data.get("rules", {})
     if rules:
         table(levels, "rules", rules)
@@ -198,6 +232,7 @@ def parse(text, source=NAME, rules=()):
         build_code=texts(paths, "build_code", "paths"), switched_off=texts(tests, "switched_off", "tests"),
         dangerous=texts(suppressed, "dangerous", "suppressed"), gates=texts(gates, "paths", "gates"), checks=texts(checks, "names", "checks"),
         levels=dict(levels), limits=tuple(limits), lists=tuple(lists), runners=tuple(runners), setup=texts(verify, "setup", "verify"),
+        parts=verify.get("parts", Config.parts), wrong_answers=verify.get("wrong_answers", Config.wrong_answers),
         fix=pattern(title.get("fix", FIX), "title.fix", re.IGNORECASE), refactor=pattern(title.get("refactor", REFACTOR), "title.refactor", re.IGNORECASE))
 
 

@@ -1,0 +1,235 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "fc259c33b043dfbbeb88262fe4b9f96d59679749",
+ "head": "5cdb585f584548b1b53c95d36d91e70c3bd76a3a",
+ "title": "feat(home): 支持首页模块排序、可见性配置与榜单卡片样式",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:29:13+00:00",
+ "seconds": 534.9,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppSettingsRouteStateTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/host/HostSelectedItemSaversTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsHomeStartPresentationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeRadarSubSectionOrderTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/home/NeteaseHomeSongListScreenTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/SettingsHomeCardInternationalizationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/SettingsHomeCardLayoutTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/SettingsHomeSectionControlsTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/viewmodel/tab/HomeBilibiliInternationalizationTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/AutoSettingsGeneratedTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/HomeSectionSettingsAtomicWriteTest.kt",
+    "modules/model/src/test/java/moe/ouom/neriplayer/data/model/settings/home/HomeSectionOrderTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppSettingsRouteStateTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsHomeStartPresentationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/SettingsHomeCardInternationalizationTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.viewmodel.tab.HomeBilibiliInternationalizationTest.international mode clears both sections and leaving it restores the saved enabled switch: java.lang.NullPointerException: Cannot invoke \"kotlinx.coroutines.flow.Flow.collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation)\" because \"this.$flows[this.$i]\" is null",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.HomeBilibiliInternationalizationTest.international startup blocks Bilibili requests even when YouTube is disabled: java.lang.NullPointerException: Cannot invoke \"kotlinx.coroutines.flow.Flow.collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation)\" because \"this.$flows[this.$i]\" is null",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.HomeBilibiliInternationalizationTest.leaving international mode keeps a saved disabled switch disabled: java.lang.NullPointerException: Cannot invoke \"kotlinx.coroutines.flow.Flow.collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation)\" because \"this.$flows[this.$i]\" is null",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.HomeBilibiliInternationalizationTest.international switch cancels running loads and rejects their late success and failure: java.lang.NullPointerException: Cannot invoke \"kotlinx.coroutines.flow.Flow.collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation)\" because \"this.$flows[this.$i]\" is null"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppSettingsRouteStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostSelectedItemSaversTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsHomeStartPresentationTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.HomeRadarSubSectionOrderTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.home.NeteaseHomeSongListScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.appearance.SettingsHomeCardInternationalizationTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.appearance.SettingsHomeCardLayoutTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.appearance.SettingsHomeSectionControlsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.HomeBilibiliInternationalizationTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseHomeResponseShapeTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.HomeSectionSettingsAtomicWriteTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.settings.home.HomeSectionOrderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 180.9,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppSettingsRouteStateTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/host/HostSelectedItemSaversTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsHomeStartPresentationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeRadarSubSectionOrderTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/home/NeteaseHomeSongListScreenTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/SettingsHomeCardInternationalizationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/SettingsHomeCardLayoutTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/SettingsHomeSectionControlsTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/viewmodel/tab/HomeBilibiliInternationalizationTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/AutoSettingsGeneratedTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/HomeSectionSettingsAtomicWriteTest.kt",
+    "modules/model/src/test/java/moe/ouom/neriplayer/data/model/settings/home/HomeSectionOrderTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/689/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseHomeResponseShapeTest"
+   ],
+   "exit_code": 0,
+   "seconds": 34.6,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/689/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppSettingsRouteStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostSelectedItemSaversTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsHomeStartPresentationTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.appearance.SettingsHomeCardInternationalizationTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.HomeBilibiliInternationalizationTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseHomeResponseShapeTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest"
+   ],
+   "exit_code": 1,
+   "seconds": 182.3,
+   "passed": 30,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppSettingsRouteStateTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsHomeStartPresentationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/SettingsHomeCardInternationalizationTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/689/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.host.HostSelectedItemSaversTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.HomeBilibiliInternationalizationTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseHomeResponseShapeTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest"
+   ],
+   "exit_code": 1,
+   "seconds": 42.8,
+   "passed": 45,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/689/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.HomeBilibiliInternationalizationTest"
+   ],
+   "exit_code": 0,
+   "seconds": 92.5,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/689/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

@@ -1,0 +1,228 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "5eec6ee8417ebe2826565a14e00f0736d8988ca2",
+ "head": "c2e7e4a061bd09d633a38ad8be983f949d23df60",
+ "title": "fix(playback): remove freeze and crash risks found in the playback audit",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:40:22+00:00",
+ "seconds": 564.3,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.lifecycle.PlaybackMediaCacheOwnerTest.closing while the store is still opening returns without waiting for the open: java.lang.AssertionError: close waited 5012ms for a slow open",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlaybackMediaCacheOwnerTest.a replacement owner waits for a deferred release instead of backing off: java.lang.AssertionError: the replacement waits for the old store",
+    "moe.ouom.neriplayer.core.player.lyrics.FloatingLyricsOverlayRefusedWindowTest.a refused overlay window does not crash and is retried on the next show: android.view.WindowManager$BadTokenException: overlay permission revoked",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerCurrentSongCommandsTest.bili audio playback is ignored before initialization and with an empty selection: java.lang.IllegalStateException: Call PlayerManager.initialize(application) first.",
+    "moe.ouom.neriplayer.core.player.persistence.stats.PlaybackStatsJournalCursorValidationTest.an empty cursor next to frames stays untrusted: org.junit.ComparisonFailure: expected:<[Playback journal frames have no trusted] cursor> but was:<[Malformed playback journal] cursor>",
+    "moe.ouom.neriplayer.core.player.persistence.stats.PlaybackStatsJournalCursorValidationTest.an empty cursor left by a lost write is rebuilt when no frames remain: java.io.IOException: Malformed playback journal cursor",
+    "moe.ouom.neriplayer.core.player.playback.start.PlaybackStartReadinessTest.a play tap while the player cannot start is ignored instead of crashing: java.lang.IllegalStateException: Call PlayerManager.initialize(application) first.",
+    "moe.ouom.neriplayer.core.player.service.presentation.AndroidPlaybackSessionReleaseTest.updates before any session exists are ignored: java.lang.IllegalStateException: Required value was null.",
+    "moe.ouom.neriplayer.core.player.service.presentation.AndroidPlaybackSessionReleaseTest.a session released after a foreground failure is dropped and late updates are ignored: java.lang.AssertionError: expected null, but was:<android.media.session.MediaSession@6d1d8ac3>",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServiceMetadataPublicationTest.a rebuilt session receives the unchanged paused state again: java.lang.AssertionError: expected:<2> but was:<1>",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServiceMetadataPublicationTest.a rebuilt session receives unchanged metadata again: java.lang.AssertionError: expected:<2> but was:<1>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/runtime/service/MediaSessionPlaybackStateThrottlerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/dlna/session/DlnaCastStateOwnersTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/AudioPlayerServiceColorOsLyricsTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerCurrentSongCommandsTest.bili audio playback requires initialization and ignores an empty selection: java.lang.AssertionError: expected java.lang.IllegalStateException to be thrown, but nothing was thrown"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.service.MediaSessionPlaybackStateThrottlerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.dlna.session.DlnaCastStateOwnersTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlaybackMediaCacheOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.FloatingLyricsOverlayRefusedWindowTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerCurrentSongCommandsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.stats.PlaybackStatsJournalCursorValidationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.playback.start.PlaybackStartReadinessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceColorOsLyricsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.AndroidPlaybackSessionReleaseTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServiceMetadataPublicationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 390.9,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/runtime/service/MediaSessionPlaybackStateThrottlerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/dlna/session/DlnaCastStateOwnersTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/AudioPlayerServiceColorOsLyricsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/948/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlaybackMediaCacheOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.FloatingLyricsOverlayRefusedWindowTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerCurrentSongCommandsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.stats.PlaybackStatsJournalCursorValidationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.playback.start.PlaybackStartReadinessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.AndroidPlaybackSessionReleaseTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServiceMetadataPublicationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 79.7,
+   "passed": 45,
+   "failed": 11,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/948/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlaybackMediaCacheOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.FloatingLyricsOverlayRefusedWindowTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerCurrentSongCommandsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.stats.PlaybackStatsJournalCursorValidationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.playback.start.PlaybackStartReadinessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.AndroidPlaybackSessionReleaseTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServiceMetadataPublicationTest"
+   ],
+   "exit_code": 0,
+   "seconds": 43.9,
+   "passed": 56,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/948/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.runtime.service.MediaSessionPlaybackStateThrottlerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.dlna.session.DlnaCastStateOwnersTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlaybackMediaCacheOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerCurrentSongCommandsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.stats.PlaybackStatsJournalCursorValidationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.AudioPlayerServiceColorOsLyricsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServiceMetadataPublicationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 33.9,
+   "passed": 57,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/948/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerCurrentSongCommandsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 14.4,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/948/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

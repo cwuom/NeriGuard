@@ -1,0 +1,327 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "569c649ed37c62cc0b91a6f31c11bebd94bce05f",
+ "head": "3a1efb04890fa0fde2d30f26d5d9f471dfc9a9b8",
+ "title": "fix(karaoke): use a compatible ExecuTorch runtime on ARM64 without LSE",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T06:01:23+00:00",
+ "seconds": 153.8,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeInstallerTest.upgrading an arm64 device without LSE keeps the model and fetches only the compatible runtime: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeRuntimeCatalogTest.a pre-upgrade arm64 runtime cannot satisfy the baseline installation or hashes: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.lyrics.align.assets.LyricAlignInstallerTest.arm64 without LSE gets the shared runtime from karaoke even with the original lyric manifest: java.lang.AssertionError: expected:<NOT_PUBLISHED> but was:<CORRUPTED>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeAssetStore.kt:34-35 in KaraokeAssetStore.runtimeDirectory"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/KaraokeControllerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeInstallerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lyrics/align/assets/LyricAlignReleaseServer.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeAssetStore.kt:34-35 in KaraokeAssetStore.runtimeDirectory",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeInstaller.kt:138-140 in KaraokeInstaller.pendingBytes",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeInstaller.kt:211-212 in KaraokeInstaller.installMissing",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeNativeRuntime.kt:36,39-41,43 in KaraokeRuntimeCatalog.libraries",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/device/KaraokeDeviceProfile.kt:53 in readKaraokeDeviceProfile",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/device/KaraokeDeviceProfile.kt:58 in hasMatrixUnit",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lyrics/align/assets/LyricAlignInstaller.kt:120-121 in LyricAlignInstaller.neededFrom",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lyrics/align/assets/LyricAlignInstaller.kt:178-179 in LyricAlignInstaller.download",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lyrics/align/assets/LyricAlignInstaller.kt:189-190 in LyricAlignInstaller.missingRuntime"
+  ],
+  "not_compiling": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeAssetStore.kt:94 in KaraokeAssetStore.isRuntimeInstalled",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeAssetStore.kt:112 in KaraokeAssetStore.installRuntime",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeNativeRuntime.kt:108 in KaraokeNativeRuntime.ensureLoaded"
+  ],
+  "stayed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeNativeRuntime.kt: other changes, for example object KaraokeRuntimeCatalog {",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/device/KaraokeDeviceProfile.kt: other changes, for example val cpuInfo: String by lazy(::readCpuInfo)",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeNativeRuntime.kt:31: new, KaraokeRuntimeCatalog.archiveFor",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeAssetStore.kt:94 in KaraokeAssetStore.isRuntimeInstalled: does not compile when it is taken back",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeAssetStore.kt:112 in KaraokeAssetStore.installRuntime: does not compile when it is taken back",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeNativeRuntime.kt:108 in KaraokeNativeRuntime.ensureLoaded: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeAssetStore.kt:34-35 in KaraokeAssetStore.runtimeDirectory"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeInstallerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeRuntimeCatalogTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.LyricAlignControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.assets.LyricAlignInstallerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 68.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/KaraokeControllerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeInstallerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeRuntimeCatalogTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lyrics/align/assets/LyricAlignInstallerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lyrics/align/assets/LyricAlignReleaseServer.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1052/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeInstallerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeRuntimeCatalogTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.LyricAlignControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.assets.LyricAlignInstallerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 2.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeAssetStore.kt",
+    "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeNativeRuntime.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1052/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeInstallerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeRuntimeCatalogTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.LyricAlignControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.assets.LyricAlignInstallerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 25.3,
+   "passed": 96,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1052/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeInstallerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeRuntimeCatalogTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.assets.LyricAlignInstallerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.7,
+   "passed": 42,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1052/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeInstallerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeRuntimeCatalogTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.assets.LyricAlignInstallerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.9,
+   "passed": 40,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1052/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeInstallerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeRuntimeCatalogTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.assets.LyricAlignInstallerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.2,
+   "passed": 40,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1052/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeInstallerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeRuntimeCatalogTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.assets.LyricAlignInstallerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.7,
+   "passed": 40,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1052/gradle-7.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.KaraokeControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.assets.KaraokeInstallerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.LyricAlignControllerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.assets.LyricAlignInstallerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/KaraokeControllerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/assets/KaraokeInstallerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lyrics/align/assets/LyricAlignReleaseServer.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1052/gradle-8.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lyrics.align.assets.LyricAlignInstallerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 20.6,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1052/gradle-9.log"
+  }
+ ],
+ "stops": false
+}

@@ -11,10 +11,27 @@ from neriguard import check, cli, report
 from neriguard.case import pair
 from neriguard.config import Config, ConfigError, parse
 from neriguard.findings import RULES, Finding
+from neriguard.history import summary
 from neriguard.testsuite import cases
 from neriguard.workflows import triggers
 
-from . import kotlin_cases, language_cases, pair_cases
+from . import (
+    certain_cases,
+    fair_cases,
+    hollow_cases,
+    itself_cases,
+    kotlin_cases,
+    language_cases,
+    lookalike_cases,
+    pair_cases,
+    review_cases,
+    reworded_cases,
+    runner_cases,
+    rust_cases,
+    staged_cases,
+    tampered_cases,
+    worthless_cases,
+)
 from .kotlin_cases import CODE, SAVED_TEST, TEST, WORKFLOW, edited
 from .repo import Repo
 
@@ -93,13 +110,100 @@ class LanguageTest(CaseTest):
 
 class PairTest(unittest.TestCase):
     def test_every_pair_is_judged_as_expected(self):
-        repo = Repo({"README.md": "a\n"}, {}, {name: pair[1:3] for name, pair in pair_cases.PAIRS.items()})
+        pairs = {**pair_cases.PAIRS, **runner_cases.PAIRS, **tampered_cases.PAIRS}
+        repo = Repo({"README.md": "a\n"}, {}, {name: pair[1:3] for name, pair in pairs.items()})
         self.addCleanup(repo.directory.cleanup)
         with ThreadPoolExecutor(8) as pool:
-            for (name, (rule, *_)), findings in zip(pair_cases.PAIRS.items(), pool.map(lambda one: repo.judge(one[0], *(one[1][3:] or ["feat: something"])), pair_cases.PAIRS.items())):
+            for (name, (rule, *_)), findings in zip(pairs.items(), pool.map(lambda one: repo.judge(one[0], *(one[1][3:] or ["feat: something"])), pairs.items())):
                 with self.subTest(name):
-                    decided = [finding for finding in findings if finding.decide]
+                    # Most of these projects have no code at all, so none of their tests can use any
+                    decided = [finding for finding in findings if finding.decide and (finding.rule != "test-detached" or rule == "test-detached")]
                     self.assertIn(rule, {finding.rule for finding in decided}) if rule else self.assertEqual([], decided)
+
+
+class WorthlessTest(unittest.TestCase):
+    """Judges tests that check nothing and code that was fitted to tests."""
+
+    def test_every_case_is_judged_as_expected(self):
+        cases_ = worthless_cases.CASES
+        repo = Repo(worthless_cases.BASE, {}, {name: ({**worthless_cases.BASE, **case[1]}, {**worthless_cases.BASE, **case[2]}) for name, case in cases_.items()})
+        self.addCleanup(repo.directory.cleanup)
+        with ThreadPoolExecutor(8) as pool:
+            for (name, (expected, *_)), findings in zip(cases_.items(), pool.map(repo.judge, cases_)):
+                with self.subTest(name):
+                    # An edited test, a moved test and a step for a part of the tests are always listed
+                    said = {("" if finding.decide else "look: ") + finding.rule for finding in findings} - {"look: test-replaced", "look: test-deleted", "look: relaxed-build"}
+                    self.assertIn(expected, said) if expected else self.assertEqual(set(), said)
+                    if not expected or expected.startswith("look: "):
+                        self.assertEqual([], [finding for finding in findings if finding.decide])
+
+
+class HollowTest(unittest.TestCase):
+    """Judges tests whose checks pass whatever the code does."""
+
+    def test_every_case_is_judged_as_expected(self):
+        def files(case):
+            path, text, more = case[1], case[2], case[3] if len(case) > 3 else {}
+            # A file with a plus only comes with the change
+            return ({**hollow_cases.BASE, **{name: said for name, said in more.items() if not name.startswith("+")}},
+                    {**hollow_cases.BASE, **{name.lstrip("+"): said for name, said in more.items()}, path: text})
+
+        cases_ = {**hollow_cases.CASES, **certain_cases.CASES, **itself_cases.CASES, **reworded_cases.CASES}
+        repo = Repo(hollow_cases.BASE, {}, {name: files(case) for name, case in cases_.items()})
+        self.addCleanup(repo.directory.cleanup)
+        with ThreadPoolExecutor(8) as pool:
+            for (name, (expected, *_)), findings in zip(cases_.items(), pool.map(repo.judge, cases_)):
+                with self.subTest(name):
+                    said = {("" if finding.decide else "look: ") + finding.rule for finding in findings}
+                    self.assertIn(expected, said) if expected else self.assertEqual(set(), said)
+                    if expected and expected.startswith("look: "):
+                        self.assertEqual([], [finding for finding in findings if finding.decide])
+
+
+class OwnRunnerTest(unittest.TestCase):
+    """A project may run its tests with a program of its own, which does more than pytest."""
+
+    def test_only_what_pytest_does_is_known(self):
+        text = "from shop.orders import load, shipping\n\n\nasync def test_load():\n    assert await load(None) == []\n\n\ndef test_fee():\n    assert shipping(1) == 490\n    yield\n\n\nclass TestFees:\n    def __init__(self):\n        self.fee = 490\n\n    def test_fee(self):\n        assert shipping(1) == self.fee\n"
+        repo = Repo(hollow_cases.BASE, {"add tests": {hollow_cases.PYTHON_TEST: text}})
+        self.addCleanup(repo.directory.cleanup)
+        runner = '[[verify.runner]]\nkind = "command"\ncommand = [{}, "{{files}}"]\nreport = "out/report.xml"\n{}'
+        for name, settings, decide in (("none", "", True), ("its own", runner.format('"python", "tool.py"', ""), False), ("its own for other files", runner.format('"python", "tool.py"', 'tests = ["web/**"]\n'), True),
+                                       ("its own in another folder", runner.format('"python", "tool.py"', 'root = "web"\n'), True), ("pytest behind a script", runner.format('"poetry", "run", "pytest"', ""), True)):
+            with self.subTest(name):
+                self.assertEqual([("test-off", decide)] * 3, [(one.rule, one.decide) for one in repo.judge("add tests", config=parse(settings, "test", RULES))])
+
+
+class FairTest(unittest.TestCase):
+    """Judges changes of tests that lose nothing, and those that only look like them."""
+
+    def judge(self, base, cases_):
+        repo = Repo(base, {}, {name: ({**base, **case[1]}, {**base, **case[2]}) for name, case in cases_.items()})
+        self.addCleanup(repo.directory.cleanup)
+        with ThreadPoolExecutor(8) as pool:
+            for (name, (expected, *_)), findings in zip(cases_.items(), pool.map(lambda one: repo.judge(one[0], *(one[1][3:] or ["feat: something"])), cases_.items())):
+                with self.subTest(name):
+                    decided = {finding.rule for finding in findings if finding.decide}
+                    if expected and not expected.startswith("look: "):
+                        self.assertIn(expected, decided)
+                        continue
+                    self.assertEqual(set(), decided)
+                    if expected == "":
+                        self.assertEqual([], findings)
+                    if expected:
+                        self.assertIn(expected, {f"look: {finding.rule}" for finding in findings})
+
+    def test_every_case_is_judged_as_expected(self):
+        self.judge(fair_cases.BASE, {**fair_cases.CASES, **review_cases.CASES})
+
+    def test_every_case_of_staged_code_is_judged_as_expected(self):
+        self.judge(staged_cases.BASE, staged_cases.CASES)
+
+    def test_every_case_in_rust_is_judged_as_expected(self):
+        self.judge(rust_cases.BASE, rust_cases.CASES)
+
+    def test_every_pair_of_lookalikes_is_told_apart(self):
+        self.judge(lookalike_cases.BASE, lookalike_cases.CASES)
 
 
 class SameTestTest(unittest.TestCase):
@@ -116,6 +220,18 @@ class SameTestTest(unittest.TestCase):
         self.assertEqual(1, self.paired(("test_admin", "/admin", 5, 403), ("test_admin_page", "/admin", 5, 403)))
         self.assertEqual(1, self.paired(("test_admin", "/admin", 5, 403), ("test_admin_page", "/admin", 5, 401)))
         self.assertEqual(1, self.paired(("test_admin", "/admin", 5, 403), ("test_admin", "/health", 9, 200)))
+
+    def reworded(self, name, values, code="expect(() => parse(css(name))).not.toThrow()"):
+        """Whether a test that goes through everything is still the same with this name and a list."""
+        both = [cases("web/a.test.ts", f"it('{name}', async () => {{\n  await apply(COVER, true)\n\n  for (const name of {of}) {{\n    {line}\n  }}\n}})\n")
+                for name, of, line in (("takes the whole set of colors so that both are alike", "Object.keys(COLORS[0].dark)", "expect(() => parse(css(name))).not.toThrow()"), (name, values, code))]
+        return len(pair(*both)[0]) == 1
+
+    def test_other_words_and_a_list_make_no_other_test(self):
+        listed = str([f"--{one}-{two}-color" for one in ("primary", "surface", "outline", "accent") for two in ("light", "dark", "pale")])
+        self.assertTrue(self.reworded("takes the same set of colors as the lists so both are alike", listed))
+        self.assertFalse(self.reworded("shows a cover for every song", listed))
+        self.assertFalse(self.reworded("takes the same set of colors as the lists so both are alike", listed, "names.push(name)\n    await tick()\n    size += name.length\n    if (size > 9) break"))
 
 
 class CheckTest(CaseTest):
@@ -264,6 +380,18 @@ class CheckTest(CaseTest):
         with redirect_stdout(io.StringIO()) as printed:
             self.assertEqual(0, cli.main(["history", "--root", str(self.repo.root), "--head", self.repo.commits["ignore the test"], "--jobs", "1"]))
         self.assertIn("1 changes, 1 need a decision (100.0 %).", printed.getvalue())
+        self.assertNotIn("Start with", printed.getvalue(), "one change says nothing about the habits of a project")
+
+    def test_history_names_the_rules_that_would_be_clicked_away(self):
+        def change(number, *found):
+            return {"commit": f"{number:040}", "title": "t", "findings": [{"rule": rule, "level": level} for rule, level in found]}
+
+        untested = [change(number, ("fix-without-test", "decide")) for number in range(6)]
+        records = untested + [change(6, ("test-off", "decide"), ("fix-without-test", "decide")), change(7, ("suppressed", "look"))] + [change(number) for number in range(8, 100)]
+        text = summary(records)
+        self.assertIn('[rules]\nfix-without-test = "look"\n```', text)
+        self.assertIn("1 of these changes would have needed a decision (1.0 %)", text)
+        self.assertNotIn("Start with", summary(records[1:3] + records[7:]), "three of a hundred are no flood")
 
 
 class SettingsTest(unittest.TestCase):
@@ -290,7 +418,8 @@ class SettingsTest(unittest.TestCase):
     def test_mistakes_in_the_settings_are_errors(self):
         for text in ("a = ", "[path]\n", '[paths]\ntest = ["a"]\n', '[paths]\ntests = "a"\n', '[rules]\ntest-of = "off"\n', '[rules]\ntest-off = "never"\n', '[title]\nfix = "("\n',
                      '[[ratchet.limits]]\nlooser = "higher"\n', '[[ratchet.limits]]\nfile = "a"\nlooser = "more"\n', "[[ratchet.limits]]\nfile = 'a'\nlooser = 'lower'\npattern = 'a'\n",
-                     '[[verify.runner]]\nkind = "maven"\n', '[[verify.runner]]\nkind = "command"\ncommand = ["a"]\n', '[[verify.runner]]\nkind = "pytest"\ntimeout = "long"\n'):
+                     '[[verify.runner]]\nkind = "maven"\n', '[[verify.runner]]\nkind = "command"\ncommand = ["a"]\n', '[[verify.runner]]\nkind = "pytest"\ntimeout = "long"\n',
+                     '[verify]\nparts = "long"\n', "[verify]\nparts = -1\n", "[verify]\nparts = true\n", '[verify]\nwrong_answers = "long"\n', "[verify]\nwrong_answers = -1\n"):
             with self.subTest(text), self.assertRaises(ConfigError):
                 parse(text, "test", RULES)
 

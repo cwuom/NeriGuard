@@ -1,0 +1,80 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "b0d98c285f05abda02bff025f5347a40e24b3f7c",
+ "head": "6ed55e18181111574aaafdf61b183cc47da85d24",
+ "title": "feat(settings): enable preempt audio focus by default",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:10:45+00:00",
+ "seconds": 93.8,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.settings.playback.PreemptAudioFocusPreferenceTest.missing preference enables preempt audio focus in startup snapshots: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.settings.playback.PreemptAudioFocusPreferenceTest.current cache without preference enables preempt audio focus: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.settings.playback.PreemptAudioFocusPreferenceTest.repository enables missing preference and retains opt out after recreation: java.lang.AssertionError"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.playback.PreemptAudioFocusPreferenceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 81.7,
+   "passed": 2,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/587/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.playback.PreemptAudioFocusPreferenceTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.8,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/587/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

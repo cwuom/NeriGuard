@@ -1,0 +1,103 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "693842c8d79e52215f0dd53d2f17fa01b66d8971",
+ "head": "5de117ca4ddf42c8d1f8c473c3f0c3ad5c08e071",
+ "title": "fix(nowplaying): raise horizontal page swipe threshold to avoid mis-touches",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:43:39+00:00",
+ "seconds": 248.3,
+ "regression_proof": "unnoticed",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unnoticed",
+   "blocking": false,
+   "title": "These lines can go, and no test notices",
+   "explanation": "The tests do not fit the old code. So the new declarations stayed, and what is inside of the changed functions became the old version again. All of the tests still pass. Either they only check something new by itself, and not that it is used, or nothing of this fix.",
+   "tests": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/lyrics/LyricsScreen.kt:449-452 in LyricsScreen",
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingScreen.kt:1264-1269,1271,1273-1276 in NowPlayingScreen"
+   ],
+   "lines": {
+    "This stayed, and the tests may be about it:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPageSwipe.kt:11: new, NowPlayingPageSwipeDirection",
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPageSwipe.kt:9: new, NowPlayingPageSwipeThreshold",
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPageSwipe.kt:13: new, isNowPlayingPageSwipe"
+    ]
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/lyrics/LyricsScreen.kt:449-452 in LyricsScreen",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingScreen.kt:1264-1269,1271,1273-1276 in NowPlayingScreen"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPageSwipe.kt:11: new, NowPlayingPageSwipeDirection",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPageSwipe.kt:9: new, NowPlayingPageSwipeThreshold",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPageSwipe.kt:13: new, isNowPlayingPageSwipe"
+  ],
+  "noticed": [],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingPageSwipeTest"
+   ],
+   "exit_code": 1,
+   "seconds": 205.9,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPageSwipeTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/736/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingPageSwipeTest"
+   ],
+   "exit_code": 0,
+   "seconds": 40.1,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/736/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

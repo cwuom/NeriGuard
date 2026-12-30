@@ -1,0 +1,112 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "5537d0e3caea6b1800fa661af08ae8f9ce71f2ec",
+ "head": "f9b54b10a7a8ad5e102a507dfb7e3d7d79ad76f7",
+ "title": "fix(playlist): stop the IME from panning the two-pane playlist page",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:30:06+00:00",
+ "seconds": 643.6,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.playlist.PlaylistTwoPaneImeWindowTest.two pane playlist resizes for the ime and restores pan when it leaves: java.lang.AssertionError: expected:<16> but was:<0>",
+    "moe.ouom.neriplayer.ui.screen.playlist.PlaylistTwoPaneImeWindowTest.overlapping playlist pages keep resize until the last one leaves: java.lang.AssertionError: expected:<16> but was:<0>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/util/SoftInputAdjustOverrideTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.PlaylistTwoPaneImeWindowTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.SoftInputAdjustOverrideTest"
+   ],
+   "exit_code": 1,
+   "seconds": 537.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/util/SoftInputAdjustOverrideTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/749/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.PlaylistTwoPaneImeWindowTest"
+   ],
+   "exit_code": 1,
+   "seconds": 78.2,
+   "passed": 1,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/749/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.PlaylistTwoPaneImeWindowTest"
+   ],
+   "exit_code": 0,
+   "seconds": 26.8,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/749/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

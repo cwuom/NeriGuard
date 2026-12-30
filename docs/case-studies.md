@@ -98,9 +98,62 @@ The download was already repeated before this point, so what is caught here is a
 
 Nothing existing got weaker here, but nothing was added either. Three fixes changed shipped code and brought no test although one was possible: [#12](https://github.com/cwuom/NeriPlayer/pull/12), [#14](https://github.com/cwuom/NeriPlayer/pull/14) and [#940](https://github.com/cwuom/NeriPlayer/pull/940). The third one hardened the parsing of USB descriptors "after review", in C++ that runs on a normal computer as well. #12 and #14 are from the first weeks of the project, before it had a rule about this.
 
+### A cleanup of useless tests took a useful one along
+
+[#1286](https://github.com/cwuom/NeriPlayer/pull/1286) deleted 312 tests that searched the source code for words instead of running anything. Most of them were worthless: they turn red when somebody renames a function and stay green when the function does the wrong thing. One of them looked like this:
+
+```kotlin
+@Test
+fun `completed bridge is retained until a real transport starts`() {
+    val transferBody = methodBody(projectFile(".../AudioDownloadAttempts.kt").readText(), ...)
+    val bridgeClearIndex = transferBody.indexOf("clearCompletedAudioReference(songKey,")
+    val transportIndex = transferBody.indexOf("downloadPayloadForTransport(")
+    assertTrue(bridgeClearIndex >= 0)
+    assertTrue(transportIndex > bridgeClearIndex)
+}
+```
+
+A poor test, and the only one that knew about this step: the reference to the old file has to be dropped before the new transfer starts. All other tests replace the object with a stand-in and never ask about it. After the cleanup the line could be removed without a single red test. In a sample of 40 of these deletions both reviewers found 5 like this one. NeriPlayer got real tests for them afterwards.
+
+Version 1.0.0 asked for a decision about 277 of the 312. That is right and useless at the same time, because nobody reads 277 entries. Version 1.1.0 lists such deletions without blocking and asks about the ones that did more than search. The honest summary: **a test that only searches the source deserves to go, but look first at what it was guarding, and write the real test before the deletion.**
+
+### The build that no longer runs a test it did not know about
+
+[#1237](https://github.com/cwuom/NeriPlayer/pull/1237) made the CI faster. The Android build does not read the folder `ios/`, so it no longer starts for pull requests that only touch iOS:
+
+```diff
++      - 'ios/**'
++      - '.github/workflows/ios_*.yml'
+```
+
+The comment beside it says which other workflow takes over the script tests. One of the reviewers opened every test that the skipped build runs and found one more: a Python test reads the real `ios_core.yml` and compares it word for word. It only ran in the Android build. Someone who edits that workflow in a pull request sees green, and the default branch turns red after the merge.
+
+The other reviewer had called the change harmless, and so would most people. A list of excluded paths is a claim about everything that the skipped jobs do. NeriGuard can say that 36 checks no longer run for these files; which of them would have cared is for a person to find out.
+
+### A search that knows only one way to write the mistake
+
+[#746](https://github.com/cwuom/NeriPlayer/pull/746) made sure that some callbacks never wait for a lock on the main thread. A test guards this by searching their source for a list of names, such as `"notificationOwners."` with a dot at the end. It notices this line:
+
+```kotlin
+notificationOwners.release(owner)
+```
+
+It does not notice this one, which does the same: `owner?.let(notificationOwners::release)`. One reviewer accepted the test, because a rule about *where* a call may stand is hard to test in another way. The other one wrote down the line above. Both are right, which is why `test-reads-source` asks a person.
+
+### What a review bot saw and NeriGuard did not
+
+[#762](https://github.com/cwuom/NeriPlayer/pull/762) changed a helper of an emulator test that waits until the details of the audio are on the screen:
+
+```diff
+-            val spec = audioInfo?.specLabel?.takeIf { it.isNotBlank() }
++            val spec = audioInfo?.specParts?.firstOrNull()
+```
+
+Before, the test looked for the whole text, "24 bit · 96 kHz · 2304 kbps". Now it looks for "24 bit". If the other two values disappear, it stays green. The number of checks is the same and so is their kind, and no rule of NeriGuard sees a difference; it would have to know what the two properties contain. CodeRabbit read the change and said so before the merge. [The two kinds of tools hardly overlap](review-load.md), and this is what that means in practice.
+
 ## False alarms
 
-All 217 findings that would have needed a decision were reviewed, see [the results](results.md). These are the typical wrong ones, with what became of them.
+All 217 findings of version 1.0.0 that would have needed a decision were reviewed, see [the results](results.md). These are the typical wrong ones, with what became of them.
 
 ### The check moved into another file
 
@@ -117,13 +170,13 @@ All 217 findings that would have needed a decision were reviewed, see [the resul
 
 NeriGuard said "4 checks before, 0 now". `runInChildJvm` lives in another file and does the same checks. NeriGuard follows helpers within a file and cannot tell a function that checks from one that does not when it is somewhere else.
 
-*Not fixed.* Following calls through a whole project needs a compiler. The same happened with `until("the words are changed") { … }` in [#1131](https://github.com/cwuom/NeriPlayer/pull/1131).
+*Fixed in 1.1.0.* Following every call through a project needs a compiler. Before a test is reported, however, the tool can look up the few functions that it calls now, and see whether they check something. The same helped with `until("the words are changed") { … }` in [#1131](https://github.com/cwuom/NeriPlayer/pull/1131).
 
 ### The check still runs, through another door
 
 [#585](https://github.com/cwuom/NeriPlayer/pull/585) removed a CI job that ran `:listentogether:testDebugUnitTest`. The tests kept running, because another job starts `:listentogether:verifyCrap`, and that task depends on them. A workflow names the tasks it starts, not what they depend on; that is known to Gradle only.
 
-*Not fixed.* A message about a removed job that turns out to be covered costs one minute. Not being told about a job that is really gone costs more.
+*Fixed in 1.1.0* for what stands in the build scripts as text: `dependsOn` and `finalizedBy` are followed. A connection that only Gradle knows about still leads to a false alarm. That costs one minute; not being told about a job that is really gone costs more.
 
 ### The same check, written differently
 
@@ -138,7 +191,7 @@ These four were fixed *after* they had been found in this data. The share of fal
 
 [#829](https://github.com/cwuom/NeriPlayer/pull/829) replaced calls through reflection with direct ones: "6 checks before, 2 now". Both real assertions are still there. The others were counted in a helper that unpacked the errors of reflection. Counting assertions is a bad measure of a test, and every tool that does it will be wrong here.
 
-*Not fixed.* The message shows both numbers, and the diff answers the question in seconds.
+*Only listed since 1.1.0*, because every check of the shipped code is still there. The message shows both numbers, and the diff answers the question in seconds.
 
 ### The right number at the wrong place
 
@@ -150,13 +203,13 @@ These four were fixed *after* they had been found in this data. The share of fal
 +                            }
 ```
 
-The tool counted one unexplained handler more than before and pointed at the last one it knew, in a file where nothing about it had changed. A reviewer of this study noticed. *Fixed:* a finding points at the place whose surroundings are new. The finding itself stays wrong, because the handler is as old as the feature.
+The tool counted one unexplained handler more than before and pointed at the last one it knew, in a file where nothing about it had changed. A reviewer of this study noticed. *Fixed:* a finding points at the place whose surroundings are new. Since 1.1.0 a handler that only lost its comment is listed and does not block.
 
 A finding that points at the wrong line is as good as a false one: the reader looks, sees old code, and stops believing the tool.
 
 ## What the experiments found
 
-These come from [the 76 pull requests](results.md#do-the-tests-of-a-fix-fail-without-it) whose tests were run against the other version of the code.
+These come from the first 76 of [the 309 pull requests](results.md#do-the-tests-of-a-fix-fail-without-it) whose tests were run against the other version of the code.
 
 ### The test of a right fix that cannot fail
 

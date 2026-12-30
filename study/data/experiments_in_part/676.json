@@ -1,0 +1,175 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "1df9a8fa2df675d3a33f847a0f76cb8328043b81",
+ "head": "20df990980b2a2af0c4e14ca1562865ed18ce84f",
+ "title": "fix(bilibili): restore multipart fallback and pass dependency checks",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:28:30+00:00",
+ "seconds": 211.0,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistBiliPartsPickerTest.valid video with no pages uses the original playlist playback action: java.lang.AssertionError"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/BiliVideoPartsPicker.kt:67,81-82,84 in LocalPlaylistBiliPartsPicker"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistBiliPartsPickerTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/BiliVideoPartsPicker.kt:67,81-82,84 in LocalPlaylistBiliPartsPicker"
+  ],
+  "not_compiling": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistDetailScreen.kt:1712 in LocalPlaylistDetailScreen"
+  ],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistDetailScreen.kt:1712 in LocalPlaylistDetailScreen: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/BiliVideoPartsPicker.kt:67,81-82,84 in LocalPlaylistBiliPartsPicker"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistBiliPartsPickerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 125.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistBiliPartsPickerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/676/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistBiliPartsPickerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistDetailScreen.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/676/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistBiliPartsPickerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 47.0,
+   "passed": 4,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/676/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistBiliPartsPickerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 21.3,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/676/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistBiliPartsPickerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistBiliPartsPickerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/676/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

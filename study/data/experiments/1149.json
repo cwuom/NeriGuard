@@ -1,0 +1,151 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "f6953c5f4048c28bf5f5d3128d21bfd950a4e589",
+ "head": "4f18bbfde0dc071478db8cdb7110ab26f4a56b20",
+ "title": "fix(local): keep title and artist the right way round in large scans",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:59:24+00:00",
+ "seconds": 385.4,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportManagerTest.large folder scans keep media store tags when files are named title first: org.junit.ComparisonFailure: expected:<[倒数]> but was:<[G.E.M.邓紫棋]>",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioFolderScanMergeTest.identities guessed from file names do not replace the tags media store has read: org.junit.ComparisonFailure: expected:<[倒数]> but was:<[G.E.M.邓紫棋]>",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioFolderScanMergeTest.plain file names do not replace the title and album media store has read: org.junit.ComparisonFailure: expected:<[倒数]> but was:<[track01]>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/audioimport/LocalAudioImportGuessedIdentityTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportManagerTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioFolderScanMergeTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportGuessedIdentityTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistScannedIdentityPersistenceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 269.7,
+   "passed": 70,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/audioimport/LocalAudioImportGuessedIdentityTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1149/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportManagerTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioFolderScanMergeTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistScannedIdentityPersistenceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 48.6,
+   "passed": 80,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1149/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportManagerTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioFolderScanMergeTest"
+   ],
+   "exit_code": 0,
+   "seconds": 33.6,
+   "passed": 77,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1149/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportManagerTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.audioimport.LocalAudioFolderScanMergeTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.LocalPlaylistScannedIdentityPersistenceTest"
+   ],
+   "exit_code": 0,
+   "seconds": 31.2,
+   "passed": 78,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1149/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

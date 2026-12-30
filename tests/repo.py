@@ -7,15 +7,24 @@ import subprocess
 import tempfile
 
 from neriguard.check import compare
+from neriguard.gitrepo import Reader
 
 
 CLEAN = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
 
 
+class Folder(tempfile.TemporaryDirectory):
+    """A temporary folder. Windows does not delete one in which git still runs."""
+
+    def cleanup(self):
+        Reader.end_all()
+        super().cleanup()
+
+
 class Repo:
     def __init__(self, base, cases, pairs=None):
         """pairs holds {name: (files before, files after)} for cases that start from files of their own."""
-        self.directory = tempfile.TemporaryDirectory()
+        self.directory = Folder()
         self.root = Path(self.directory.name)
         subprocess.run(["git", "init", "-q", str(self.root)], check=True, env=CLEAN)
         # Write all commits in one go: adding and committing one by one takes ten times as long
@@ -38,7 +47,7 @@ class Repo:
             lines.append(f"from :{parent}\n".encode())
         for path, text in files.items():
             quoted = json.dumps(path)
-            content = (text or "").encode()
+            content = text if isinstance(text, bytes) else (text or "").encode()
             lines.append(f"D {quoted}\n".encode() if text is None
                          else f"M 100644 inline {quoted}\ndata {len(content)}\n".encode() + content + b"\n")
         return b"".join(lines)

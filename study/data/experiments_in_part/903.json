@@ -1,0 +1,336 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "05b0f85e4a9cfbe5c27f381fe37f52bad9d3b2a4",
+ "head": "f1866fa646ac211972e24e37fcefbd3007047bf0",
+ "title": "fix(download): tell VIP-only NetEase refusals apart from missing licences",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:18:18+00:00",
+ "seconds": 390.9,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.download.DownloadFailureReasonTest.restarted failed card keeps the source failure reason: java.lang.AssertionError: expected:<REQUIRES_PURCHASE> but was:<null>",
+    "moe.ouom.neriplayer.core.download.DownloadFailureReasonTest.source failure reasons survive the persisted operation error code: java.lang.AssertionError: expected:<REQUIRES_PURCHASE> but was:<null>",
+    "moe.ouom.neriplayer.core.player.download.AudioDownloadManagerGroup2Test.netease download lookup keeps explicit no permission separate from transient misses: java.lang.AssertionError: expected:<RequiresPurchase> but was:<ExplicitlyUnavailable>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/policy/GlobalDownloadPolicies.kt:517-518 in downloadFailureReasonForErrorCode"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/player/download/source/AudioDownloadSourceResolverQualityTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.netease.api.playback.parser.NeteasePlaybackResponseFieldTest.playback failures distinguish login, permission and missing urls: java.lang.AssertionError: expected:<Failure(reason=NO_PERMISSION, requiresPurchase=false)> but was:<Failure(reason=NO_PERMISSION, requiresPurchase=true)>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/policy/GlobalDownloadPolicies.kt:517-518 in downloadFailureReasonForErrorCode",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/source/AudioDownloadSourceResolver.kt:188-189,191-192 in AudioDownloadSourceResolver.parseNeteaseDownloadLookup"
+  ],
+  "not_compiling": [
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/playback/parser/NeteasePlaybackResponseParser.kt:60 in NeteasePlaybackResponseParser.parsePlayback",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/playback/parser/NeteasePlaybackResponseParser.kt:105-108 in NeteasePlaybackResponseParser.classifyFailure",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/runtime/DownloadOperationSettlement.kt:357 in DownloadOperationSettlement.settleConfirmedDownloadSourceUnavailable",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/policy/GlobalDownloadPolicies.kt:507-508 in downloadSourceUnavailableErrorCode",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/presentation/DownloadTaskPresentation.kt:605 in downloadFailureReasonMessageRes",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/source/AudioDownloadSourceResolver.kt:119-124,126-127,129 in AudioDownloadSourceResolver.throwIfNeteaseSourceRefused"
+  ],
+  "stayed": [
+   "modules/common/src/main/res/values-en/strings_downloads.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values-zh/strings_downloads.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values/strings_downloads.xml: not taken back, since this kind of file is not read",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/source/AudioDownloadSourceResolver.kt: other changes, for example : NeteaseDownloadLookup",
+   "modules/model/src/main/java/moe/ouom/neriplayer/data/model/download/DownloadFailureReason.kt: other changes, for example REQUIRES_PURCHASE,",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/policy/GlobalDownloadPolicies.kt:53: new, DOWNLOAD_SOURCE_REQUIRES_PURCHASE_ERROR_CODE",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/source/AudioDownloadSourceResolver.kt:67: new, AudioDownloadSourceResolver.NeteaseDownloadLookup.RequiresPurchase",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/playback/parser/NeteasePlaybackResponseParser.kt:60 in NeteasePlaybackResponseParser.parsePlayback: does not compile when it is taken back",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/playback/parser/NeteasePlaybackResponseParser.kt:105-108 in NeteasePlaybackResponseParser.classifyFailure: does not compile when it is taken back",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/runtime/DownloadOperationSettlement.kt:357 in DownloadOperationSettlement.settleConfirmedDownloadSourceUnavailable: does not compile when it is taken back",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/policy/GlobalDownloadPolicies.kt:507-508 in downloadSourceUnavailableErrorCode: does not compile when it is taken back",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/presentation/DownloadTaskPresentation.kt:605 in downloadFailureReasonMessageRes: does not compile when it is taken back",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/source/AudioDownloadSourceResolver.kt:119-124,126-127,129 in AudioDownloadSourceResolver.throwIfNeteaseSourceRefused: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/policy/GlobalDownloadPolicies.kt:517-518 in downloadFailureReasonForErrorCode"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.DownloadFailureReasonTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.AudioDownloadManagerGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.source.AudioDownloadSourceResolverQualityTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.playback.parser.NeteasePlaybackResponseFieldTest"
+   ],
+   "exit_code": 1,
+   "seconds": 296.9,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/DownloadFailureReasonTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/player/download/AudioDownloadManagerGroup2Test.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/player/download/source/AudioDownloadSourceResolverQualityTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/playback/parser/NeteasePlaybackResponseFieldTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/903/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.DownloadFailureReasonTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.AudioDownloadManagerGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.source.AudioDownloadSourceResolverQualityTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.playback.parser.NeteasePlaybackResponseFieldTest"
+   ],
+   "exit_code": 1,
+   "seconds": 12.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/playback/parser/NeteasePlaybackResponseParser.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/903/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.DownloadFailureReasonTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.AudioDownloadManagerGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.source.AudioDownloadSourceResolverQualityTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.playback.parser.NeteasePlaybackResponseFieldTest"
+   ],
+   "exit_code": 1,
+   "seconds": 25.5,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/runtime/DownloadOperationSettlement.kt",
+    "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/policy/GlobalDownloadPolicies.kt",
+    "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/presentation/DownloadTaskPresentation.kt",
+    "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/source/AudioDownloadSourceResolver.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/903/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.DownloadFailureReasonTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.AudioDownloadManagerGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.source.AudioDownloadSourceResolverQualityTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.playback.parser.NeteasePlaybackResponseFieldTest"
+   ],
+   "exit_code": 1,
+   "seconds": 21.3,
+   "passed": 69,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/903/gradle-4.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.DownloadFailureReasonTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.AudioDownloadManagerGroup2Test"
+   ],
+   "exit_code": 0,
+   "seconds": 6.8,
+   "passed": 58,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/903/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.DownloadFailureReasonTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.AudioDownloadManagerGroup2Test"
+   ],
+   "exit_code": 1,
+   "seconds": 6.7,
+   "passed": 56,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/903/gradle-6.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.DownloadFailureReasonTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.AudioDownloadManagerGroup2Test",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.source.AudioDownloadSourceResolverQualityTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.playback.parser.NeteasePlaybackResponseFieldTest"
+   ],
+   "exit_code": 1,
+   "seconds": 5.6,
+   "passed": 4,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/player/download/source/AudioDownloadSourceResolverQualityTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/903/gradle-7.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.DownloadFailureReasonTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.download.AudioDownloadManagerGroup2Test",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.playback.parser.NeteasePlaybackResponseFieldTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.5,
+   "passed": 62,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/903/gradle-8.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.playback.parser.NeteasePlaybackResponseFieldTest"
+   ],
+   "exit_code": 0,
+   "seconds": 5.3,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/903/gradle-9.log"
+  }
+ ],
+ "stops": false
+}

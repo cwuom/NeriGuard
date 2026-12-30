@@ -5,16 +5,17 @@ from pathlib import Path
 import re
 
 from .jvm import TEST, readable
-from .runners import HELPER_LIMIT, STOPPED, Run, Tool, execute, read_results, suites
+from .interrupted import STOPPED, interruption
+from .runners import HELPER_LIMIT, Run, Tool, execute, read_results, suites
 from .source import IDENTIFIER, SCOPE, find_body, match_braces
 
 
-COMPILE_ERROR = re.compile(r'^e: (?:file://)?(/?[^:\n]+(?::[\\/][^:\n]+)?\.(?:kt|java)):\d+', re.MULTILINE)
-JAVA_ERROR = re.compile(r'^(/[^:\n]+\.java|[A-Za-z]:\\[^:\n]+\.java):\d+: error:', re.MULTILINE)
+COMPILE_ERROR = re.compile(r'^e: (?:file://)?(/?[^:\n]+(?::[\\/][^:\n]+)?\.(?:kt|java)):(\d+)(.*)', re.MULTILINE)
+JAVA_ERROR = re.compile(r'^(/[^:\n]+\.java|[A-Za-z]:\\[^:\n]+\.java):(\d+): error:(.*)', re.MULTILINE)
 # A test that looks a class or method up by name only learns at run time that the other version has none
 MISSING = re.compile(r'NoSuchMethodE(?:rror|xception)|NoSuchFieldE(?:rror|xception)|NoClassDefFoundError|ClassNotFoundException')
-FRAME = re.compile(r'\n\s*at (?:\S+/)?(?!java\.|javax\.|jdk\.|sun\.|kotlin\.|kotlinx\.|org\.junit|org\.gradle|org\.robolectric|junit\.)[^(\n]+\(([\w$-]+\.(?:kt|java)):\d+\)')
-PACKAGE = re.compile(r'^\s*package\s+([\w.`]+)', re.MULTILINE)
+FRAME = re.compile(r'\n[ \t]*at (?:\S+/)?(?!java\.|javax\.|jdk\.|sun\.|kotlin\.|kotlinx\.|org\.junit|org\.gradle|org\.robolectric|junit\.)[^(\n]+\(([\w$-]+\.(?:kt|java)):\d+\)')
+PACKAGE = re.compile(r'^[ \t]*package\s+([\w.`]+)', re.MULTILINE)
 TOP_LEVEL = re.compile(
     r'^(?:(?:public|internal|private|open|final|abstract|sealed|data|enum|value|inline|suspend|operator|infix|const|'
     r'annotation|fun)\s+)*(?:class|interface|object|typealias|fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w<>?, *]+\.)?(\w+)', re.MULTILINE)
@@ -139,15 +140,10 @@ class Gradle(Tool):
         return {module: sorted(classes) for module, classes in selected.items() if classes}, [name for _, name in users[HELPER_LIMIT:]]
 
     def uncompiled(self, output):
-        """Return the files that did not compile, relative to the checkout where possible."""
-        broken = set()
-        for name in COMPILE_ERROR.findall(output) + JAVA_ERROR.findall(output):
-            # Windows prints /D:/...; without the first slash it is a path
-            absolute = Path(re.sub(r'^/(?=[A-Za-z]:)', "", name.replace("%20", " ")))
-            try:
-                broken.add(absolute.resolve().relative_to(self.root.resolve()).as_posix())
-            except ValueError:
-                broken.add(absolute.as_posix())
+        """Return (file, line, message) of whatever did not compile, as Gradle prints it."""
+        broken = []
+        for name, line, message in COMPILE_ERROR.findall(output) + JAVA_ERROR.findall(output):
+            broken.append((self.placed(name), int(line), message.strip()))
         return broken
 
     def start(self, command, folder, log):
@@ -166,7 +162,8 @@ class Gradle(Tool):
                 report.unlink(missing_ok=True)
         log = self.next_log()
         code, output, seconds = self.start(command, folder, log)
-        run = Run(command, code, seconds, str(log), broken=self.uncompiled(output) if code else set())
+        errors = self.uncompiled(output) if code else []
+        run = Run(command, code, seconds, str(log), broken={path for path, _, _ in errors}, errors=errors)
         for module in chosen:
             run.results += read_results(self.reports(module), lambda text, case: case.get("name") == "initializationError" or looked_up_by_the_test(text, test_files),
                                         place=module)
@@ -178,6 +175,7 @@ class Gradle(Tool):
                 run.problem = f"{len(missing)} test classes gave no result, for example {missing[0]}"
             elif code == STOPPED:
                 run.problem = f"Gradle was stopped after {self.settings.timeout} seconds"
+        run.interrupted = interruption(code, output) if code and run.problem else ""
         return run
 
     def silent(self, chosen):

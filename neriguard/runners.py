@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 import glob
+import locale
 import os
 from pathlib import Path
 import re
@@ -14,6 +15,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from .config import Runner, matches
+from .interrupted import STOPPED, interruption
 
 
 # A helper can be used by hundreds of test files; running all of them twice takes too long. What was left out is reported
@@ -23,10 +25,16 @@ MISSING = re.compile(
     r"\b(?:ImportError|ModuleNotFoundError|NameError|UnboundLocalError)\b|AttributeError: (?!'NoneType')|does not have the attribute|"
     r"TypeError: [\w.<>]+\(\) (?:got an unexpected keyword argument|got multiple values|takes|missing)|fixture '[^']*' not found|"
     r"\bis not a (?:function|constructor)\b|ReferenceError: \w+ is not defined|Cannot find module|does not provide an export named|No \"\w+\" export is defined")
-PYTHON_FRAME = re.compile(r'^(\S[^:\n]*\.py):\d+: ', re.MULTILINE)
+PYTHON_FRAME = re.compile(r'^(\S[^:\n]*\.py):(\d+): ', re.MULTILINE)
 SCRIPT_FRAME = re.compile(r'\bat (?:.*?\()?(?:file://)?((?!node:)[^()\s:]+\.[cm]?[jt]sx?):\d+')
 # Compiled languages name the file they could not compile
 COMPILE_ERROR = re.compile(r'^(?:vet: )?(?:\./)?((?:[\w.@+-]+/)*[\w.@+-]+_test\.go|(?:[\w.@+-]+/)*[\w.@+-]+\.go):\d+:\d+: ', re.MULTILINE)
+# src/Cart.java:12: error: ..., [ERROR] /a/Cart.java:[12,34] ... and e: file:///a/Cart.kt:12:34 ...: javac says it in the language of the machine, Maven and Gradle only put a mark in front
+JVM_ERROR = re.compile(r'^(?P<mark>\[ERROR\]\s+|e:\s+)?(?:file://)?(?P<file>/?(?:[A-Za-z]:)?[^:\n\[\]()"\']+\.(?:kt|java))(?::(?P<line>\d+)(?::\d+)?:?|:?\s?[\[(](?P<row>\d+),\s?\d+[\])]:?)(?:\s+(?P<said>[^\n]*))?$', re.MULTILINE)
+SAYS_ERROR = re.compile(r'(?:error|错误|エラー|Fehler)\s*[:：]')
+RUST_ERROR = re.compile(r'^error(?:\[E\d+\])?:[^\n]*\n\s*--> ([^\n:]+\.rs):\d+:\d+', re.MULTILINE)
+# tests/test_cart.py:12: AssertionError, at shop.CartTest.total(CartTest.kt:12) and cart_test.go:12: got 3
+PLACE = re.compile(r'(?<![\w$@+.-])([\w$@+.-]+\.(?:kt|java|py|go|swift|rs|[cm]?[jt]sx?))(?::|", line )(\d+)')
 
 
 @dataclass(frozen=True)
@@ -41,6 +49,8 @@ class Result:
     file: str = ""
     # Position of the tool that ran it
     tool: int = 0
+    # (name of a file, line) of the places that a failure names
+    places: tuple = ()
 
     @property
     def id(self):
@@ -57,10 +67,11 @@ class Run:
     results: list = field(default_factory=list)
     # Files that do not compile against this version of the code; the tests next to them did not run either
     broken: set = field(default_factory=set)
+    # (file, line, message) of what this version of the code does not have
+    errors: list = field(default_factory=list)
     problem: str = ""
-
-
-STOPPED = 124
+    # Why there is no full answer, when the reason lies outside of the code
+    interrupted: str = ""
 
 
 def execute(command, root, log, timeout, environment=None):
@@ -81,12 +92,24 @@ def execute(command, root, log, timeout, environment=None):
                 raise
             code = STOPPED
             output.write(f"\nstopped after {timeout} seconds\n")
-    return code, log.read_text(encoding="utf-8", errors="replace"), time.monotonic() - started
+    return code, text_of(log.read_bytes()), time.monotonic() - started
+
+
+def text_of(output):
+    """Read what a command printed. On Windows some tools print in the encoding of the system, javac in Chinese for example."""
+    lines = []
+    for line in output.replace(b"\r\n", b"\n").replace(b"\r", b"\n").split(b"\n"):
+        try:
+            lines.append(line.decode("utf-8"))
+        except UnicodeDecodeError:
+            lines.append(line.decode(locale.getpreferredencoding(False), "replace"))
+    return "\n".join(lines)
 
 
 def stop(process):
     """End a command together with everything it started."""
     if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True)
         process.kill()
     else:
         os.killpg(process.pid, signal.SIGKILL)
@@ -110,14 +133,15 @@ def read_results(paths, only_fits_the_other, place="", file_of=lambda case: "", 
         for case in suite.iter("testcase"):
             owner, name = case.get("classname") or "", case.get("name") or ""
             problem = next((one for one in (case.find("failure"), case.find("error")) if one is not None), None)
-            status, message = "passed", ""
+            status, message, places = "passed", "", ()
             if case.find("skipped") is not None:
                 status = "skipped"
             elif problem is not None:
                 text = f"{problem.get('type') or ''} {problem.get('message') or ''}\n{problem.text or ''}"
                 status = "unusable" if only_fits_the_other(text, case) else "failed"
                 message = (problem.get("message") or problem.get("type") or "").strip().split("\n")[0][:200]
-            found.append(Result(owner, name, status, message, place, file_of(case)))
+                places = tuple((file, int(line)) for file, line in PLACE.findall(text))
+            found.append(Result(owner, name, status, message, place, file_of(case), places=places))
     return found
 
 
@@ -174,6 +198,23 @@ class Tool:
         """Like choose(), but rather one test too many: whatever may use one of these helpers."""
         return self.choose(helpers)
 
+    def placed(self, name):
+        """Return the path that a compiler prints relative to the checkout where possible."""
+        # Windows prints /D:/...; without the first slash it is a path
+        place = Path(re.sub(r'^/(?=[A-Za-z]:)', "", name.replace("%20", " ")))
+        place = place if place.is_absolute() else self.root / self.settings.root / place
+        try:
+            place = place.resolve().relative_to(self.root.resolve())
+        except ValueError:
+            pass
+        return place.as_posix()
+
+    def uncompiled(self, output):
+        """Return (file, line, message) of whatever did not compile in Kotlin or Java."""
+        found = [(match["mark"], self.placed(match["file"]), int(match["line"] or match["row"]), (match["said"] or "").strip()) for match in JVM_ERROR.finditer(output)]
+        # A test of a compiler prints errors as well, about files that are not here
+        return [(path, line, said) for mark, path, line, said in found if (mark or SAYS_ERROR.match(said)) and (self.root / path).is_file()]
+
     def run(self, chosen, test_files):
         raise NotImplementedError
 
@@ -200,21 +241,29 @@ class Pytest(Tool):
                     name = case.get("name", "").replace(".", "/") + ".py"
                 return next((path for path in chosen if name and self.inside(path) == name), "")
 
+            errors = []
+
             def other(text, case):
+                frames = PYTHON_FRAME.findall(text)
+                if MISSING.search(text) and frames:
+                    place = (folder / frames[-1][0]).resolve()
+                    name = place.relative_to(self.root.resolve()).as_posix() if place.is_relative_to(self.root.resolve()) else frames[-1][0]
+                    errors.append((name, int(frames[-1][1]), text.split("\n")[0]))
                 if not case.get("classname") and "collection failure" in text:
                     return True
-                frames = PYTHON_FRAME.findall(text)
+                frames = [name for name, _ in frames]
                 in_a_test = not frames or Path(frames[-1]).name in test_files or "unittest/mock.py" in frames[-1] or frames[-1].endswith("mock.py")
                 return bool(MISSING.search(text)) and in_a_test
 
             results = read_results([report], other, file_of=file_of)
-        run = Run(command, code, seconds, str(log), results)
+        run = Run(command, code, seconds, str(log), results, errors=errors)
         # 5 means that there was no test in these files, for example because all of them were deleted
-        if code not in (0, 1, 5) and not results:
+        if code not in (0, 5) and not results:
             run.problem = "pytest failed before any test ran\n" + "\n".join(output.splitlines()[-30:])
         elif code not in (0, 1, 5):
             # 2 is an interruption: files that cannot be collected alone do not end like that
             run.problem = f"pytest ended with code {code}, so some tests may not have run"
+        run.interrupted = interruption(code, "" if results else output) if run.problem else ""
         return run
 
 
@@ -262,7 +311,9 @@ class Command(Tool):
         written, unreadable = sorted(path for path, known in self.reports().items() if old.get(path) != known), []
         run = Run(command, code, seconds, str(log), read_results(written, other, file_of=file_of, unreadable=unreadable))
         prefix = "" if self.settings.root in (".", "") else self.settings.root.strip("/") + "/"
-        run.broken = {prefix + name for name in COMPILE_ERROR.findall(output)} if code else set()
+        output = re.sub(r'\x1b\[[\d;]*m', "", output)
+        run.errors = self.uncompiled(output) if code else []
+        run.broken = {prefix + name for name in COMPILE_ERROR.findall(output) + RUST_ERROR.findall(output)} | {path for path, _, _ in run.errors} if code else set()
         for path in written:
             if path not in old:
                 path.unlink(missing_ok=True)
@@ -274,6 +325,7 @@ class Command(Tool):
         elif code == STOPPED or code and not run.broken and not any(one.status in ("failed", "unusable") for one in run.results):
             # A file whose tests could not even be loaded is missing from many reports; only the exit code tells
             run.problem = ended if code == STOPPED else f"{ended} although no test in its report failed"
+        run.interrupted = interruption(code, "" if run.results else output) if run.problem else ""
         return run
 
 
@@ -302,9 +354,9 @@ def arguments_of(line, windows=os.name == "nt"):
 
 
 def prepare(config, root, logs):
-    """Run the setup commands of a project, for example to install the dependencies of the commit that is checked out now. Return a problem or ""."""
+    """Run the setup commands of a project, for example to install the dependencies of the commit that is checked out now. Return (problem, what interrupted them), both may be ""."""
     for number, line in enumerate(config.setup, 1):
         code, output, _ = execute(arguments_of(line), root, logs / f"setup-{number}.log", 1800)
         if code:
-            return f"`{line}` failed with code {code}: " + " ".join(output.splitlines()[-3:])[:300]
-    return ""
+            return f"`{line}` failed with code {code}: " + " ".join(output.splitlines()[-3:])[:300], interruption(code, output)
+    return "", ""

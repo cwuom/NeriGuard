@@ -13,10 +13,10 @@ import tempfile
 import time
 
 from . import __version__
-from . import check, evidence, history, report
+from . import audit, check, evidence, history, report
 from .config import NAME, ConfigError, parse
-from .findings import RULES
-from .gitrepo import GitError, commit_of, merge_base, run_git
+from .findings import LEVELED
+from .gitrepo import GitError, Reader, commit_of, merge_base, run_git
 
 
 def arguments_of(argv):
@@ -51,6 +51,11 @@ def arguments_of(argv):
     past.add_argument("--last", type=int, default=100, help="number of commits on the first-parent line")
     past.add_argument("--jobs", type=int, default=2)
     past.add_argument("--json", type=Path, metavar="FILE")
+    whole = command("audit", "Look through all tests of a commit for those that check nothing.")
+    whole.add_argument("--head", default="HEAD")
+    whole.add_argument("--jobs", type=int, default=4)
+    whole.add_argument("--json", type=Path, metavar="FILE")
+    whole.add_argument("--fail", action="store_true", help="exit with 1 when a test needs a decision")
     merge = commands.add_parser("report", help="Merge JSON reports into one Markdown report.")
     merge.add_argument("files", nargs="+", type=Path)
     merge.add_argument("--output", type=Path, help="write to this file instead of the terminal")
@@ -58,7 +63,7 @@ def arguments_of(argv):
 
 
 def chosen_config(arguments):
-    return parse(arguments.config.read_text(encoding="utf-8"), str(arguments.config), RULES) if arguments.config else None
+    return parse(arguments.config.read_text(encoding="utf-8"), str(arguments.config), LEVELED) if arguments.config else None
 
 
 def top_of(root):
@@ -97,8 +102,7 @@ def run_verify(arguments):
     unsaved = run_git(root, "status", "--porcelain", "--untracked-files=no").strip() or "\n".join(
         evidence.in_the_way(root, verification.workspace, evidence.flat(verification.repository.changes)))
     # git keeps quiet about edits in files that somebody marked with update-index --assume-unchanged or --skip-worktree
-    marked = {line[2:] for line in run_git(root, "ls-files", "-v", "-z").split("\0") if line[:1].islower() or line[:1] == "S"}
-    unsaved = unsaved or "\n".join(f"{path} (marked with git update-index)" for path in sorted(marked & evidence.flat(verification.repository.changes)))
+    unsaved = unsaved or "\n".join(f"{path} (marked with git update-index)" for path in sorted(verification.marked() & evidence.flat(verification.repository.changes)))
     if unsaved:
         print("Commit or move your own changes first: this check swaps files of the checkout. If an earlier run was killed, these may be its "
               f"leftovers: `git restore .` puts tracked files back, the others can go.\n{unsaved}", file=sys.stderr)
@@ -111,13 +115,16 @@ def run_verify(arguments):
     findings, proof = evidence.judge(verification)
     done = report.document("verify", verification.base, verification.repository.head, arguments.title, config.intent(arguments.title), config, time.monotonic() - started,
                            regression_proof=proof, control=not arguments.no_control, evidence=findings,
-                           deleted_tests={**verification.deleted, "failed": evidence.named(verification.deleted["failed"])}, runs=verification.runs)
+                           deleted_tests={**verification.deleted, "failed": evidence.named(verification.deleted["failed"])}, parts=verification.parts(), wrong_answers=verification.wrong.document(), runs=verification.runs)
     return finish(arguments, done)
 
 
 def finish(arguments, done):
     done["stops"] = report.stops(done)
     report.publish(done, report.markdown([done]), arguments.json)
+    # Nothing was found out, which is neither a pass nor something to decide
+    if any(one["kind"] == "interrupted" for one in done.get("evidence", ())):
+        return 2
     return 1 if done["stops"] and not arguments.no_fail else 0
 
 
@@ -127,6 +134,19 @@ def run_history(arguments):
         history.dump(records, arguments.json)
     print(history.summary(records))
     return 2 if records and all("error" in record for record in records) else 0
+
+
+def run_audit(arguments):
+    started = time.monotonic()
+    root = top_of(arguments.root)
+    config = chosen_config(arguments) or check.settings_at(root, arguments.head)
+    count, findings = audit.audit(root, arguments.head, config, arguments.jobs)
+    commit = commit_of(root, arguments.head)
+    done = report.document("audit", commit, commit, "", "", config, time.monotonic() - started, tests=count, findings=report.from_findings(findings))
+    done["stops"] = arguments.fail and report.stops(done)
+    print(audit.summary(count, findings) + "\n")
+    report.publish(done, report.markdown([done]), arguments.json)
+    return 1 if done["stops"] else 0
 
 
 def run_report(arguments):
@@ -146,8 +166,10 @@ def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
     try:
-        return {"check": run_check, "verify": run_verify, "history": run_history, "report": run_report}[arguments.command](arguments)
+        return {"check": run_check, "verify": run_verify, "history": run_history, "audit": run_audit, "report": run_report}[arguments.command](arguments)
     except (ConfigError, GitError, OSError, ValueError, RecursionError) as error:
         text = report.message(f"{type(error).__name__}: {error}")
         print(f"::error title=NeriGuard::the check could not run: {text}" if os.environ.get("GITHUB_ACTIONS") else f"neriguard: the check could not run: {text}", file=sys.stderr)
         return 2
+    finally:
+        Reader.end_all()

@@ -1,0 +1,153 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "7f776f1475aeb0798760d6eaf5ee6252f8431876",
+ "head": "a6755b8a2a7d68efb32cec619496ce3ecf9621a0",
+ "title": "feat(car): add a driving mode with a few large buttons",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:55:40+00:00",
+ "seconds": 191.1,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/bigscreen/search/BigVoiceTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarAppReturnTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarMetricsTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarPlayerFitTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarTabsFitTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarTabsFocusTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/drive/CarDriveModeTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/drive/CarDrivePageTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/drive/CarDrivePagingTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/drive/CarDrivePicturesTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/drive/CarDriveRulesTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarTabsFocusTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.bigscreen.search.BigVoiceTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.CarAppReturnTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.CarMetricsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.CarPlayerFitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.CarTabsFitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.CarTabsFocusTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.drive.CarDriveModeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.drive.CarDrivePageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.drive.CarDrivePagingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.drive.CarDrivePicturesTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.drive.CarDriveRulesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 109.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/bigscreen/search/BigVoiceTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarAppReturnTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarMetricsTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarPlayerFitTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarTabsFitTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarTabsFocusTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/drive/CarDriveModeTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/drive/CarDrivePageTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/drive/CarDrivePagingTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/drive/CarDrivePicturesTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/drive/CarDriveRulesTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1222/gradle-1.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.CarMetricsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.CarTabsFocusTest"
+   ],
+   "exit_code": 1,
+   "seconds": 38.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/car/CarTabsFocusTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1222/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.car.CarMetricsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 42.0,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1222/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

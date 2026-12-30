@@ -1,0 +1,215 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "47d55c69fa791a9e2562dee5cc0aa3c2439b7180",
+ "head": "476f2eb27dfa5514e934720db4f6d6bce6b922e1",
+ "title": "fix(download): 等 WIFI 的自动下载不再挡住手动下载",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:44:26+00:00",
+ "seconds": 184.2,
+ "regression_proof": "unprovable",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/execution/persistence/DownloadExecutionRoomOperationTransitionTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/execution/persistence/DownloadExecutionRoomReadStoreTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/favorite/AutomaticDownloadQueueTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/favorite/FavoriteAutoDownloadTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/task/DownloadTaskStoreOwnershipTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/NeteaseLibraryCopiesTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/favorite/FavoriteAutoDownloadTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/batch/GlobalDownloadManagerTrafficRiskBatchTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.download.BatchDownloadOperationRecoveryTest.new user request promotes reused inflight operation intent: java.lang.AssertionError"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 1,
+  "failed": [],
+  "passed": 0,
+  "unclear": 1
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.BatchDownloadOperationRecoveryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.persistence.DownloadExecutionRoomOperationTransitionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.persistence.DownloadExecutionRoomReadStoreTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.favorite.AutomaticDownloadQueueTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.favorite.FavoriteAutoDownloadTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.task.DownloadTaskStoreOwnershipTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.NeteaseLibraryCopiesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 75.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/execution/persistence/DownloadExecutionRoomOperationTransitionTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/execution/persistence/DownloadExecutionRoomReadStoreTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/favorite/AutomaticDownloadQueueTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/favorite/FavoriteAutoDownloadTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/task/DownloadTaskStoreOwnershipTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/playlist/NeteaseLibraryCopiesTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1100/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.BatchDownloadOperationRecoveryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest"
+   ],
+   "exit_code": 0,
+   "seconds": 30.3,
+   "passed": 41,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1100/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.BatchDownloadOperationRecoveryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.persistence.DownloadExecutionRoomOperationTransitionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.persistence.DownloadExecutionRoomReadStoreTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.favorite.AutomaticDownloadQueueTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.favorite.FavoriteAutoDownloadTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.batch.GlobalDownloadManagerTrafficRiskBatchTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.task.DownloadTaskStoreOwnershipTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.NeteaseLibraryCopiesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 35.0,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/favorite/FavoriteAutoDownloadTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/batch/GlobalDownloadManagerTrafficRiskBatchTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1100/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.BatchDownloadOperationRecoveryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.persistence.DownloadExecutionRoomOperationTransitionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.persistence.DownloadExecutionRoomReadStoreTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.favorite.AutomaticDownloadQueueTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.task.DownloadTaskStoreOwnershipTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.playlist.NeteaseLibraryCopiesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 27.4,
+   "passed": 94,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1100/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.BatchDownloadOperationRecoveryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 15.1,
+   "passed": 34,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1100/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

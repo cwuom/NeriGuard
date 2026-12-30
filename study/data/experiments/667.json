@@ -1,0 +1,182 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "bb93fa4ae4ace71c377fda8f0ee45161f64dda4a",
+ "head": "4bb75b7d009cbd359851215b56c395a6e50a12a5",
+ "title": "fix(download): stream startup library snapshots and catalog backups",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:02:34+00:00",
+ "seconds": 121.8,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.download.storage.snapshot.ManagedDownloadSnapshotLargePayloadTest.disk store persists and restores a large lyrics library with a 256 MiB heap: java.lang.AssertionError: Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as d"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/common/src/test/java/moe/ouom/neriplayer/common/io/AtomicFileWriteTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/ManagedDownloadStorageSnapshotCacheTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/ManagedDownloadStorageSnapshotCacheTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/catalog/DownloadedSongCatalogDurableBackupTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":common:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.common.io.AtomicFileWriteTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedDownloadStorageSnapshotCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.catalog.DownloadedSongCatalogDurableBackupTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.snapshot.ManagedDownloadSnapshotDiskCacheCompatibilityTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.snapshot.ManagedDownloadSnapshotLargePayloadTest"
+   ],
+   "exit_code": 1,
+   "seconds": 79.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/common/src/test/java/moe/ouom/neriplayer/common/io/AtomicFileWriteTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/ManagedDownloadStorageSnapshotCacheTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/667/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.catalog.DownloadedSongCatalogDurableBackupTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.snapshot.ManagedDownloadSnapshotDiskCacheCompatibilityTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.snapshot.ManagedDownloadSnapshotLargePayloadTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.2,
+   "passed": 15,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/667/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.storage.snapshot.ManagedDownloadSnapshotLargePayloadTest"
+   ],
+   "exit_code": 0,
+   "seconds": 15.5,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/667/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":common:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.common.io.AtomicFileWriteTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.ManagedDownloadStorageSnapshotCacheTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.catalog.DownloadedSongCatalogDurableBackupTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.9,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/ManagedDownloadStorageSnapshotCacheTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/catalog/DownloadedSongCatalogDurableBackupTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/667/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":common:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.common.io.AtomicFileWriteTest"
+   ],
+   "exit_code": 0,
+   "seconds": 1.9,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/667/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

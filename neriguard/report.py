@@ -14,8 +14,12 @@ from .findings import RULES
 SCHEMA = 1
 VERDICTS = {
     "check": {True: "needs a decision", False: "no check was relaxed, switched off or hidden"},
+    "audit": {True: "some tests check nothing", False: "no test was found that checks nothing"},
     "verify": {True: "stopped", False: "nothing speaks against the change"},
 }
+
+
+HEADINGS = {"check": "Static check", "audit": "All tests", "verify": "Tests against the other version"}
 
 
 def plain(text):
@@ -81,12 +85,30 @@ def static_part(report):
             if len(entries) > 15:
                 lines.append(f"- … and {len(entries) - 15} more")
             lines.append("")
-    return lines or ["No check was relaxed, switched off or hidden.", ""]
+    return lines or [f"{VERDICTS[report['command']][False].capitalize()}.", ""]
 
 
 PROOF = {
     "proven": "a test fails without the fix and passes with it", "refuted": "the tests of this fix also pass without it",
-    "unprovable": "not provable with these tests", "unconfirmed": "a test fails without the fix; nobody checked that it passes with it", "no-test": "there is no test to try without the fix"}
+    "proven-in-part": "a test fails when the fix is taken out of the functions that were there before; without its new declarations the tests do not compile",
+    "unnoticed": "the fix can be taken out of the functions that were there before, and no test notices",
+    "unprovable": "not provable with these tests", "unconfirmed": "a test fails without the fix; nobody checked that it passes with it", "no-test": "there is no test to try without the fix",
+    "interrupted": "nobody knows, the tests broke off before they had said it",
+    "text-only": "without the fix only tests fail that search the text of the source, and they run nothing of it"}
+
+
+def number_of(count, name):
+    return f"{count} {name}{'' if count == 1 else 's'}"
+
+
+def wrong_part(asked):
+    """Say in one paragraph what came out when the code gave wrong answers to the new tests."""
+    if asked["problem"]:
+        return f"**Wrong answers of the code:** no conclusion, because {plain(asked['problem'])}."
+    said = [f"{number_of(len(asked['changed']), 'function')} {'was' if len(asked['changed']) == 1 else 'were'} made to give the new and edited tests wrong answers. {number_of(asked['noticed'], 'test')} failed then, as {'it' if asked['noticed'] == 1 else 'they'} should, and {asked['passed']} still passed."]
+    if asked["not_tried"]:
+        said.append(f"Nobody knows about {number_of(len(asked['not_tried']), 'more test')}, for example {code(asked['not_tried'][0])}.")
+    return f"**Wrong answers of the code:** {' '.join(said)}"
 
 
 def dynamic_part(report):
@@ -95,7 +117,12 @@ def dynamic_part(report):
         lines += [f"**Regression proof:** {PROOF[report['regression_proof']]}.", ""]
     for one in report["evidence"]:
         lines += [f"## {'❌ ' if one['blocking'] else ''}{one['title']}", "", one["explanation"], "", *grouped(one["tests"]), ""]
-    if not report["evidence"]:
+        for heading, entries in one.get("lines", {}).items():
+            lines += [heading, "", *(f"- {code(entry)}" for entry in entries[:15]), *([f"- … and {len(entries) - 15} more"] if len(entries) > 15 else []), ""] if entries else []
+    asked = report.get("wrong_answers")
+    if asked:
+        lines += [wrong_part(asked), ""]
+    elif not report["evidence"]:
         lines += ["No runnable test and shipped code changed together, so there is nothing to compare.", ""]
     deleted = report.get("deleted_tests", {})
     if deleted.get("tests"):
@@ -116,9 +143,10 @@ def markdown(reports):
         if report.get("schema") != SCHEMA or report.get("tool") != "NeriGuard":
             raise ValueError("this is not a report of this version of NeriGuard")
         if len(reports) > 1:
-            lines += [f"# {'Static check' if report['command'] == 'check' else 'Tests against the other version'}: {VERDICTS[report['command']][stops(report)]}", ""]
-        lines += static_part(report) if report["command"] == "check" else dynamic_part(report)
-        lines += [f"<sub>NeriGuard {plain(report['version'])} compared {code(report['base'][:12])} with {code(report['head'][:12])} in {report['seconds']:.0f} s, "
+            lines += [f"# {HEADINGS[report['command']]}: {VERDICTS[report['command']][stops(report)]}", ""]
+        lines += dynamic_part(report) if report["command"] == "verify" else static_part(report)
+        did = "looked at" if report["command"] == "audit" else f"compared {code(report['base'][:12])} with"
+        lines += [f"<sub>NeriGuard {plain(report['version'])} {did} {code(report['head'][:12])} in {report['seconds']:.0f} s, "
                   f"settings: {code(report['config']['source'])}.</sub>", ""]
     return "\n".join(lines)
 

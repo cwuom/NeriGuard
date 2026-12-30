@@ -1,0 +1,118 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "0580ff890b39858c7df25b7232a67e2df09bc263",
+ "head": "ed45b10cce1ecfefd16cf763a43808f70d4d0a93",
+ "title": "fix(sync): make every device settle on the same playlist order",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:47:09+00:00",
+ "seconds": 91.1,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.sync.change.SyncDataChangeDetectorTest.a later playlist deletion is uploaded while newer edit times alone are not: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.sync.change.SyncDataChangeDetectorTest.only the order of playlists that still exist is compared: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest.editing one playlist does not undo a drag made on another device: java.lang.AssertionError: expected:<[2, 1]> but was:<[1, 2]>",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest.deleted playlists get the same order on every device: java.lang.AssertionError: expected:<[10, 2, 9]> but was:<[9, 10, 2]>",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest.playlists created on both sides keep the order of the later drag: java.lang.AssertionError: expected:<[3, 1, 2, 4]> but was:<[1, 2, 4, 3]>",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest.a device that dragged nothing follows the shared order and uploads nothing: java.lang.AssertionError: expected:<[2, 1]> but was:<[1, 2]>",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest.an order taken over from another sync target is settled by the same choice on every device: java.lang.AssertionError: expected:<[1, 2]> but was:<[2, 1]>",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest.edits of songs reach every device and removed songs stay removed: java.lang.AssertionError: seed 0, 2 devices, 1 targets: devices disagree: [[(101, [(1, [SyncCausalToken(deviceId=device-0, counter=1)])]), (100, [(5, [SyncCausalToken(deviceId=device-1, counter=1)])])",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest.lost upload races and interrupted syncs lose nothing: java.lang.AssertionError: seed 2, 3 devices, 1 targets: devices disagree: [[(100, [(3, [SyncCausalToken(deviceId=device-2, counter=1)])]), (102, [(2, [SyncCausalToken(deviceId=device-1, counter=1)])])",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest.deleted and renamed playlists do not disturb the rest of the library: java.lang.AssertionError: seed 0, 2 devices, 1 targets: devices disagree: [[(102, [(1, [SyncCausalToken(deviceId=device-0, counter=1)])]), (100, [(5, [SyncCausalToken(deviceId=device-1, counter=1)])])",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest.two sync targets on the same devices settle on one library: java.lang.AssertionError: seed 0, 2 devices, 2 targets: devices disagree: [[(102, [(1, [SyncCausalToken(deviceId=device-0, counter=1)])]), (100, [(5, [SyncCausalToken(deviceId=device-1, counter=1)])])"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.change.SyncDataChangeDetectorTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 60.5,
+   "passed": 35,
+   "failed": 11,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1180/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.change.SyncDataChangeDetectorTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 24.1,
+   "passed": 46,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1180/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.change.SyncDataChangeDetectorTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.engine.SyncDataMergerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 5.7,
+   "passed": 32,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1180/gradle-3.log"
+  }
+ ],
+ "stops": false
+}

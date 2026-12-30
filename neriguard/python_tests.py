@@ -4,6 +4,7 @@ import ast
 from collections import Counter, defaultdict
 from math import prod
 import re
+import textwrap
 
 from .case import SOMETIMES, Case, reached, through_helpers
 
@@ -15,7 +16,7 @@ EXACT_NAME = re.compile(r'assert(?!Not|Almost|Greater|Less)\w*Equals?$|assertIs(
 LOOSE_NAME = re.compile(r'assert(?:IsNotNone|NotEquals?|IsNot|Greater(?:Equal)?|Less(?:Equal)?)$')
 # pytest functions that fail the test when the expected exception or warning does not come
 RAISES = ("raises", "warns", "deprecated_call")
-NAME = re.compile(r'^\s*(?:async\s+)?(?:def|class)\s+(\w{4,})', re.MULTILINE)
+NAME = re.compile(r'^[ \t]*(?:async\s+)?(?:def|class)\s+(\w{4,})', re.MULTILINE)
 # What pytest and unittest collect; conftest.py is read because its helpers belong to the tests
 COLLECTED = re.compile(r'^(?:test.*|.*_tests?|conftest)\.py$')
 DATA = re.compile(r'^test_?data\w*\.py$')
@@ -269,7 +270,11 @@ def certain(node, worth, declared):
     if isinstance(node, ast.BoolOp):
         return run(node.values[:1])
     if isinstance(node, ast.Try):
-        return run([*node.body, *node.orelse, *node.finalbody])
+        found = run([*node.body, *node.orelse, *node.finalbody])
+        if node.handlers and any(fails(one) or isinstance(one, ast.Expr) and fails(one.value) for one in [*node.body, *node.orelse]):
+            # try, expect the error, and fail when none came: one of the handlers has to run
+            found += min((run(handler.body) for handler in node.handlers), key=len)
+        return found
     if isinstance(node, ast.If):
         first, sides = [node.test], [run(node.body), run(node.orelse)]
     elif isinstance(node, ast.IfExp):
@@ -445,6 +450,14 @@ def given(nodes):
             if isinstance(one, ast.Constant) and isinstance(one.value, str) for part in one.value.split(",")}
 
 
+def handed_to(text):
+    """Return the arguments of the functions in a piece of a file."""
+    try:
+        return {name for node in ast.walk(ast.parse(textwrap.dedent(text))) if isinstance(node, FUNCTION) for name in arguments_of(node)}
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return set()
+
+
 def named_fixtures(nodes):
     """Return the names in pytest.mark.usefixtures("db")."""
     return {argument.value for node in nodes for decorator in node.decorator_list if isinstance(decorator, ast.Call) and name_of(decorator.func) == "usefixtures"
@@ -536,4 +549,104 @@ def python_cases(path, text, collected=False):
                           assumptions=file_skips + (place in skipping) + sum(other in skipping for other in helpers)
                           + sum(key in skipping or any(other in skipping for other in reached(calls[key], calls)) for key in setup), scope=".".join(place[:-1]),
                           rows=rows, rows_off=rows_off, table=unknown, asks=frozenset(asked - {"self"} - given(around)), head=head, body=body, signs=signs[place], file=file, helpers=frozenset(".".join(other) for other in helpers)))
+    return found
+
+
+SOURCE_OF = ("getsource", "getsourcelines", "findsource")
+
+
+def source_asked(head, body, declared):
+    """Return the names and texts that lead to what a test asks the source of, as in inspect.getsource(total); nothing when it runs that source.
+
+    head is the text in front of the test, and declared holds the texts of the declarations that it uses."""
+    try:
+        trees = [ast.parse(textwrap.dedent(one)) for one in (body, *declared)]
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return set()
+
+    def said(node):
+        return {part.id if isinstance(part, ast.Name) else part.value for part in ast.walk(node) if isinstance(part, ast.Name) or isinstance(part, ast.Constant) and isinstance(part.value, str)}
+
+    nodes = [node for tree in trees for node in ast.walk(tree)]
+    calls = [node for node in nodes if isinstance(node, ast.Call)]
+    if any(name_of(node.func) in ("exec", "eval", "compile") for node in calls):
+        return set()
+    # {name: what it was made from}
+    made = defaultdict(set)
+    for node in nodes:
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr, ast.For, ast.AsyncFor, ast.comprehension)):
+            value = node.iter if hasattr(node, "iter") else node.value
+            for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
+                for one in said(target) if value is not None else ():
+                    made[one] |= said(value)
+        elif isinstance(node, FUNCTION):
+            for argument in arguments_of(node):
+                made[argument].update(*(said(call) for call in calls if name_of(call.func) == node.name))
+    found, waiting = set(), [one for node in calls if name_of(node.func) in SOURCE_OF for argument in node.args[:1] for one in said(argument)]
+    while waiting:
+        one = waiting.pop()
+        if one not in found:
+            found.add(one)
+            waiting += made.get(one, ())
+    # A table in front of the test fills in its arguments
+    inside = set(re.findall(r'\w+', head))
+    return found | inside if found & inside else found
+
+
+PYTHON_TEXT = re.compile(r'(?P<before>\b[rRbBuUfFtT]{1,2})?(?P<quote>"""|\'\'\'|"|\')|#[^\n]*')
+
+
+def mask_python(text):
+    """Blank comments and the contents of strings, also in a piece of a file; the code inside of an f-string stays."""
+    out, index = [], 0
+    while match := PYTHON_TEXT.search(text, index):
+        out.append(text[index:match.start()])
+        if not match["quote"]:
+            out.append(" " * len(match[0]))
+            index = match.end()
+            continue
+        quote = match["quote"]
+        end = re.compile(r'(?:[^\\]|\\[\s\S])*?' + quote if len(quote) == 3 else rf'(?:[^\\\n{quote}]|\\[\s\S])*{quote}').match(text, match.end())
+        last = end.end() if end else len(text) if len(quote) == 3 else match.end()
+        inside = text[match.end():last - len(quote)] if end else text[match.end():last]
+        hidden = re.sub(r'[^\n]', "_", inside)
+        if "f" in (match["before"] or "").lower():
+            for code in re.finditer(r'(?<!\{)\{([^{}]+)\}', inside):
+                hidden = hidden[:code.start()] + " " + code[1] + " " + hidden[code.end():]
+        out.append(match[0] + hidden + (quote if end else ""))
+        index = last
+    return "".join(out) + text[index:]
+
+
+def declarations(text):
+    """Return [(names, source, whether it runs before every test, of which class)] of what a file declares outside of its tests, without its imports."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return []
+    lines, found = text.splitlines(), []
+
+    def source(node):
+        return "\n".join(lines[min((one.lineno for one in getattr(node, "decorator_list", ())), default=node.lineno) - 1:node.end_lineno])
+
+    def visit(body, owner):
+        for node in body:
+            if isinstance(node, (ast.Import, ast.ImportFrom)) or isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+                continue
+            if isinstance(node, FUNCTION):
+                if not node.name.startswith("test") or is_fixture(node):
+                    setup = node.name in ("setUp", "setUpClass", "asyncSetUp", "setup_method", "setup_class", "setup_module", "setUpModule", "tearDown")
+                    automatic = is_fixture(node) and any(isinstance(one, ast.Call) and any(word.arg == "autouse" for word in one.keywords) for one in node.decorator_list)
+                    found.append(((node.name,), source(node), setup or automatic, owner))
+            elif isinstance(node, ast.ClassDef):
+                if any(isinstance(one, FUNCTION) and one.name.startswith("test") for one in node.body):
+                    found.append(((node.name,), " ".join(ast.unparse(one) for one in (*node.bases, *node.decorator_list)), True, node.name))
+                    visit(node.body, node.name)
+                else:
+                    found.append(((node.name,), source(node), False, owner))
+            else:
+                bound = tuple(sorted({name_of(one) for one in ast.walk(node) if isinstance(getattr(one, "ctx", None), ast.Store)} - {""}))
+                found.append((bound, source(node), not bound or not isinstance(node, (ast.Assign, ast.AnnAssign)), owner))
+
+    visit(tree.body, "")
     return found

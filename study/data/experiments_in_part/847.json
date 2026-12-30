@@ -1,0 +1,297 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "93470a94a201e73f7a28236c6710d5a933f4536d",
+ "head": "45542ccae910214709e8caead38312a305a0aba9",
+ "title": "fix(netease): decrypt overseas search results and report risk control",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:34:43+00:00",
+ "seconds": 218.3,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchSongParserTest.non success response is reported instead of an empty result: java.lang.AssertionError: expected moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiException to be thrown, but nothing was thrown",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchSongParserTest.risk control response is reported with its code: java.lang.AssertionError: expected moe.ouom.neriplayer.platform.netease.api.client.NeteaseRiskControlException to be thrown, but nothing was thrown",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiErrorsTest.web search that requires login falls back to the PC search: org.json.JSONException: JSONObject[\"result\"] not found.",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiErrorsTest.client search methods return the decrypted structure: org.json.JSONException: JSONObject[\"result\"] is not a JSONObject (class java.lang.String : 35b1748964af8a7c1d883e3abf4d0338b10b0b6eead0f4a88695890d3b81b3e8427b50cbdeded4bb8a910d0a6735b162133bbaddffc4d",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiErrorsTest.a PC search that also requires login is an error, not an empty result: java.lang.AssertionError: expected moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiException to be thrown, but nothing was thrown",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiErrorsTest.only the login required code switches to the PC search: java.lang.AssertionError: expected moe.ouom.neriplayer.platform.netease.api.client.NeteaseRiskControlException to be thrown, but nothing was thrown",
+    "moe.ouom.neriplayer.platform.search.api.client.CloudMusicSearchApiTest.search reports risk control instead of an empty list: java.lang.AssertionError: unexpected exception type thrown; expected:<moe.ouom.neriplayer.platform.netease.api.client.NeteaseRiskControlException> but was:<kotlinx.serialization.MissingFieldException>",
+    "moe.ouom.neriplayer.platform.search.api.client.CloudMusicSearchApiTest.search decrypts results returned to overseas networks: kotlinx.serialization.json.JsonDecodingException: Unexpected JSON token at offset 10: Expected start of the object '{', but had '\"' instead at path: $.result"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/tab/NeteaseSearchSongParser.kt:21 in parseNeteaseSearchResults"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/tab/ExploreViewModel.kt:828 in ExploreViewModel.searchNetease",
+     "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/tab/ExploreViewModel.kt:1409 in ExploreViewModel.searchErrorMessage"
+    ]
+   }
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchSongParserTest.non success response returns no search results: moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiException: NetEase API returned code=500"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/tab/ExploreViewModel.kt:828 in ExploreViewModel.searchNetease",
+   "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/tab/ExploreViewModel.kt:1409 in ExploreViewModel.searchErrorMessage",
+   "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/tab/NeteaseSearchSongParser.kt:21 in parseNeteaseSearchResults",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseClient.kt:831-833,835-838 in NeteaseClient.searchSongs",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseClient.kt:850-852,854-855,857-858 in NeteaseClient.searchSongsCancellable"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "modules/common/src/main/res/values-en/strings_errors.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values-zh/strings_errors.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values/strings_errors.xml: not taken back, since this kind of file is not read",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseClient.kt: other changes, for example @Throws(IOException::class)",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseApiErrors.kt:9: new, NeteaseApiException",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseApiErrors.kt:17: new, NeteaseRiskControlException",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseApiErrors.kt:23: new, NeteaseThrottledException",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseApiErrors.kt:34: new, neteaseApiFailureOrNull",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseApiErrors.kt:52: new, decodeNeteaseAbroadSearchResponse",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseApiErrors.kt:76: new, isNeteaseWebSearchLoginRequired",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/crypto/NeteaseAbroadCipher.kt:13: new, NeteaseAbroadCipher",
+   "modules/platform/src/main/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseClient.kt:129: new, buildNeteaseSearchParams"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/tab/NeteaseSearchSongParser.kt:21 in parseNeteaseSearchResults"
+  ],
+  "unnoticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/tab/ExploreViewModel.kt:828 in ExploreViewModel.searchNetease",
+   "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/tab/ExploreViewModel.kt:1409 in ExploreViewModel.searchErrorMessage"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchSongParserTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiErrorsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.crypto.NeteaseAbroadCipherTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.search.api.client.CloudMusicSearchApiTest"
+   ],
+   "exit_code": 1,
+   "seconds": 70.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/viewmodel/tab/NeteaseSearchSongParserTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/client/NeteaseApiErrorsTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/netease/api/crypto/NeteaseAbroadCipherTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/search/api/client/CloudMusicSearchApiTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/847/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchSongParserTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiErrorsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.crypto.NeteaseAbroadCipherTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.search.api.client.CloudMusicSearchApiTest"
+   ],
+   "exit_code": 1,
+   "seconds": 40.4,
+   "passed": 20,
+   "failed": 8,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/847/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchSongParserTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiErrorsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.search.api.client.CloudMusicSearchApiTest"
+   ],
+   "exit_code": 0,
+   "seconds": 23.5,
+   "passed": 24,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/847/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchSongParserTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiErrorsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.search.api.client.CloudMusicSearchApiTest"
+   ],
+   "exit_code": 0,
+   "seconds": 10.9,
+   "passed": 24,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/847/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchSongParserTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiErrorsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.search.api.client.CloudMusicSearchApiTest"
+   ],
+   "exit_code": 1,
+   "seconds": 18.7,
+   "passed": 16,
+   "failed": 8,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/847/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchSongParserTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.netease.api.client.NeteaseApiErrorsTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.search.api.client.CloudMusicSearchApiTest"
+   ],
+   "exit_code": 1,
+   "seconds": 16.1,
+   "passed": 22,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/847/gradle-6.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchSongParserTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.search.api.client.CloudMusicSearchApiTest"
+   ],
+   "exit_code": 1,
+   "seconds": 12.3,
+   "passed": 6,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/847/gradle-7.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchSongParserTest"
+   ],
+   "exit_code": 0,
+   "seconds": 22.6,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/847/gradle-8.log"
+  }
+ ],
+ "stops": false
+}

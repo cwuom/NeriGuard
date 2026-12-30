@@ -1,0 +1,350 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "69f9773e9e23781872eac822667f06003d003936",
+ "head": "496d2dcfaf191fe6df3f87028729207b05641c06",
+ "title": "fix(car): 修复蓝牙歌词在车机上丢行与翻译开关失效",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:36:22+00:00",
+ "seconds": 274.0,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.disabling the bluetooth translation switch keeps the display fields translated[28]: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.disabling the bluetooth translation switch strips the translation from the metadata[28]: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.disabling the bluetooth translation switch keeps the display fields translated: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.disabling the bluetooth translation switch strips the translation from the metadata: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest.bluetooth translation follows the switch while the lyric row stays put: org.junit.ComparisonFailure: expected:<[Song - Artist]> but was:<[译文行]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest.bluetooth lyric metadata keeps the session queue current item in sync: java.lang.AssertionError: expected:<1> but was:<0>",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest.leaving bluetooth restores the session queue current item to the song title: java.lang.AssertionError: 切回扬声器后应重新下发队列",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest.queue republish keeps the bluetooth lyric override on the current item: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest.a failed queue publish keeps the latest override for the next attempt: java.lang.AssertionError: 失败时应该尝试过发布队列",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest.switching to bluetooth re-aligns the queue current item: java.lang.AssertionError: expected:<1> but was:<0>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServiceMetadataPresentation.kt:39-56,58-64,67 in serviceMetadataText"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:783,787-790 in AudioPlayerService.updateCarQueue",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:988-999 in AudioPlayerService.finishPlayerRuntimeSetup",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:1642 in AudioPlayerService.releaseMediaSessionForDestroy",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:1778 in AudioPlayerService.releaseMediaSessionAfterForegroundFailure",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/car/AndroidCarMediaLibrary.kt:84,87-92 in carMediaSessionQueue"
+    ]
+   }
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.connecting bluetooth audio keeps lyrics in the framework display title[28]: org.junit.ComparisonFailure: expected:<Song | line[ | 译文]> but was:<Song | line[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.connecting bluetooth audio keeps lyrics in the framework display title: org.junit.ComparisonFailure: expected:<Song | line[ | 译文]> but was:<Song | line[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest.combined lyrics stay visible in display metadata while preserving artist and album: org.junit.ComparisonFailure: expected:<Song | line[ | 译文]> but was:<Song | line[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest.default bluetooth mode combines lyrics while preserving artist and non bluetooth behavior: org.junit.ComparisonFailure: expected:<Song | line[ | 译文]> but was:<Song | line[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest.changing bluetooth modes publishes their real metadata and unchanged updates are deduplicated: org.junit.ComparisonFailure: expected:<Song 1 | line[ | translation]> but was:<Song 1 | line[]>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:783,787-790 in AudioPlayerService.updateCarQueue",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:988-999 in AudioPlayerService.finishPlayerRuntimeSetup",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:1642 in AudioPlayerService.releaseMediaSessionForDestroy",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:1778 in AudioPlayerService.releaseMediaSessionAfterForegroundFailure",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/car/AndroidCarMediaLibrary.kt:84,87-92 in carMediaSessionQueue",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServiceMetadataPresentation.kt:39-56,58-64,67 in serviceMetadataText",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServicePresentationOwner.kt:173 in PlaybackServicePresentationOwner.releaseSessionAfterForegroundFailure",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServicePresentationOwner.kt:179 in PlaybackServicePresentationOwner.releaseSessionForDestroy",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServicePresentationOwner.kt:348 in PlaybackServicePresentationOwner.updateMetadata",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServicePresentationSource.kt:114 in AndroidPlaybackServicePresentationSource.metadata"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/AndroidPlaybackServicePresentationPort.kt: other changes, for example songs: List<SongItem>,",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:1520: new, AudioPlayerService.updateMetadata",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/AndroidPlaybackServicePresentationPort.kt:238: new, AndroidPlaybackServicePresentationPort.setQueue",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/AndroidPlaybackServicePresentationPort.kt:290: new, AndroidPlaybackServicePresentationPort.sessionIdentity",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServicePresentationOwner.kt:356: new, PlaybackServicePresentationOwner.updateMetadata",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServicePresentationOwner.kt:451: new, PlaybackServicePresentationOwner.publishCarQueue"
+  ],
+  "noticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServiceMetadataPresentation.kt:39-56,58-64,67 in serviceMetadataText"
+  ],
+  "unnoticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:783,787-790 in AudioPlayerService.updateCarQueue",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:988-999 in AudioPlayerService.finishPlayerRuntimeSetup",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:1642 in AudioPlayerService.releaseMediaSessionForDestroy",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt:1778 in AudioPlayerService.releaseMediaSessionAfterForegroundFailure",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/car/AndroidCarMediaLibrary.kt:84,87-92 in carMediaSessionQueue"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 102.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/presentation/BluetoothLyricMetadataRegressionTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/presentation/CarMediaMetadataTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/presentation/CarSessionPresentationRegressionTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/700/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 31.2,
+   "passed": 43,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/700/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 17.6,
+   "passed": 29,
+   "failed": 10,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/700/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 17.2,
+   "passed": 39,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/700/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 15.6,
+   "passed": 39,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/700/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 15.7,
+   "passed": 29,
+   "failed": 10,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/700/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.6,
+   "passed": 34,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/700/gradle-7.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 15.5,
+   "passed": 34,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/700/gradle-8.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 24.6,
+   "passed": 62,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/700/gradle-9.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 16.2,
+   "passed": 24,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/700/gradle-10.log"
+  }
+ ],
+ "stops": false
+}

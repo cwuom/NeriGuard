@@ -1,0 +1,146 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "3ecc58c4dc3f1f7276f4f6e5dd27af9c529d1dac",
+ "head": "fa1dcda8c77f6b515ca5032139d970332669d97f",
+ "title": "fix(usb): bind permission requests and settings to the selected DAC",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:44:04+00:00",
+ "seconds": 175.0,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest.system ports must belong to the permitted DAC even when it is the only granted device: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest.a different named system DAC cannot supply capabilities for an opened host: java.lang.AssertionError: expected:<no_selected_system_usb_audio_output> but was:<null>",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest.a nameless port requires a unique known host and a complete scan: java.lang.AssertionError: expected:<no_selected_system_usb_audio_output> but was:<null>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbDeviceOptionsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/debug/UsbExclusiveDiagnosticsTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.component.usb.UsbDeviceOptionsTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.debug.UsbExclusiveDiagnosticsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 122.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbDeviceOptionsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/debug/UsbExclusiveDiagnosticsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1022/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest"
+   ],
+   "exit_code": 1,
+   "seconds": 21.2,
+   "passed": 39,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1022/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest"
+   ],
+   "exit_code": 0,
+   "seconds": 22.7,
+   "passed": 42,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1022/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.device.UsbExclusivePermittedDeviceAccessTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveOutputFormatResolverDeviceTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.4,
+   "passed": 39,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1022/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

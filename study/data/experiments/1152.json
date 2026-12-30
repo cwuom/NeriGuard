@@ -1,0 +1,84 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "cf22932e2715748b6c4801815f470ff5f99972a3",
+ "head": "7c213f716b0857a88dfd1499a1879d56e88f6e61",
+ "title": "fix(player): react to the first tap after flinging a sheet to its end",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:14:03+00:00",
+ "seconds": 325.6,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.component.sheet.BottomSheetScrollGuardFlingTest.fling ends when the list reaches either end: java.lang.AssertionError: 到头以后还在空转，会吃掉下一次点击",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.actions.MoreOptionsPanelTapTest.one tap is enough right after swiping to the end: java.lang.AssertionError: 列表已经停在末尾，第一下点击不能只用来停住滚动 expected:<[19]> but was:<[]>",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.actions.MoreOptionsPanelTapTest.one tap is enough with the app overscroll effect: java.lang.AssertionError: 列表已经停在末尾，第一下点击不能只用来停住滚动 expected:<[19]> but was:<[]>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.sheet.BottomSheetScrollGuardFlingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.actions.MoreOptionsPanelTapTest"
+   ],
+   "exit_code": 1,
+   "seconds": 291.1,
+   "passed": 2,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1152/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.sheet.BottomSheetScrollGuardFlingTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.actions.MoreOptionsPanelTapTest"
+   ],
+   "exit_code": 0,
+   "seconds": 33.8,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1152/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

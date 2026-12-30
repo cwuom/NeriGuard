@@ -1,0 +1,282 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "6a98482bcd3f92f97d3db6545e8aa94e787cf73c",
+ "head": "964c722b9a3ea0b2604a627cd7a91d8aea7647ed",
+ "title": "fix(cover): prefer downloaded covers for playlist songs",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:27:53+00:00",
+ "seconds": 218.4,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest.remote songs with a downloaded cover probe it even when a remote cover is present: java.lang.AssertionError",
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest.fast probe cache key changes when the downloaded cover reference changes: java.lang.AssertionError: Values should be different. Actual: song:1|netease||||||||reference=3968|generation=1|allowRemote=false"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:138 in shouldProbeFastLocalCoverCandidate"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistDetailArtwork.kt:103-105 in LocalPlaylistSongArtwork",
+     "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:252-256,264-265,267,271-272,396-397,404-405 in rememberSongDisplayCoverUrl",
+     "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:1085 in mixCoverSignature"
+    ]
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistDetailArtwork.kt:103-105 in LocalPlaylistSongArtwork",
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:252-256,264-265,267,271-272,396-397,404-405 in rememberSongDisplayCoverUrl",
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:1085 in mixCoverSignature",
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:138 in shouldProbeFastLocalCoverCandidate",
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:519-520,524-525,549-550 in resolveCachedSongDisplayCoverUrl",
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:578 in resolveCachedSongDisplayCoverUrlUncached",
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:615,617 in fastCoverProbeCacheKey",
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:1034-1035 in coverDisplayCacheKey"
+  ],
+  "not_compiling": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:1019-1024 in coverResolutionKey",
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:1066-1069 in coverResolutionKey"
+  ],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:1019-1024 in coverResolutionKey: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:1066-1069 in coverResolutionKey: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:138 in shouldProbeFastLocalCoverCandidate"
+  ],
+  "unnoticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/playlist/LocalPlaylistDetailArtwork.kt:103-105 in LocalPlaylistSongArtwork",
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:252-256,264-265,267,271-272,396-397,404-405 in rememberSongDisplayCoverUrl",
+   "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt:1085 in mixCoverSignature"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 120.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/util/CoverResolutionFallbackTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/608/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/util/CoverUrlState.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/608/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 26.1,
+   "passed": 8,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/608/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.7,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/608/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.7,
+   "passed": 9,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/608/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.6,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/608/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.5,
+   "passed": 9,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/608/gradle-7.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.5,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/608/gradle-8.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.3,
+   "passed": 9,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/608/gradle-9.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.CoverResolutionFallbackTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.8,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/608/gradle-10.log"
+  }
+ ],
+ "stops": false
+}

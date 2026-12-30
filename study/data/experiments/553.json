@@ -1,0 +1,79 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "a029975dca0cd4471fa604149c703896d5157da9",
+ "head": "29425110106d76358c0edb1464d4a546515f3b43",
+ "title": "fix(lyrics): apply translation mode before publishing songs",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:31:55+00:00",
+ "seconds": 22.0,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.lyrics.lyricon.LyriconTranslationPublicationTest.a song without translation clears the previous translation mode before publication: java.lang.AssertionError: expected:<false> but was:<true>",
+    "moe.ouom.neriplayer.lyrics.lyricon.LyriconTranslationPublicationTest.delayed translations are enabled when complete lyrics first reach the player after each song change: java.lang.AssertionError: expected:<true> but was:<false>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":lyrics:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.lyrics.lyricon.LyriconTranslationPublicationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 15.5,
+   "passed": 0,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/553/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":lyrics:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.lyrics.lyricon.LyriconTranslationPublicationTest"
+   ],
+   "exit_code": 0,
+   "seconds": 6.3,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/553/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

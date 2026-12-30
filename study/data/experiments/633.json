@@ -1,0 +1,64 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "51f0100c4ae2982a43f5a1ca3d64399dae02384c",
+ "head": "a7debf9a15043fb72073cf137fe5c6b7bab72a53",
+ "title": "feat(settings): 为主题色选择器添加 RGB 模式与 HEX 直接输入",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:52:21+00:00",
+ "seconds": 66.5,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/component/settings/ThemeColorPickerColorTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/component/settings/ThemeColorPickerComposeTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.settings.ThemeColorPickerColorTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.settings.ThemeColorPickerComposeTest"
+   ],
+   "exit_code": 1,
+   "seconds": 66.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/component/settings/ThemeColorPickerColorTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/component/settings/ThemeColorPickerComposeTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/633/gradle-1.log"
+  }
+ ],
+ "stops": false
+}

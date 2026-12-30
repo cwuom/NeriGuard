@@ -1,0 +1,239 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "798d93239ceda91544c8924f739d0cd2280ba882",
+ "head": "6bd1648b88b956673aaf9c7e5fd1e139a9c4fa70",
+ "title": "fix(player): merge the audio spec row into the info row below the progress bar",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:32:34+00:00",
+ "seconds": 228.4,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.NowPlayingPlaybackControlsTest.phone landscape keeps only the spec and rotation restores the other badges: java.lang.AssertionError: expected:<[24 bit, 96 kHz, 3129 kbps]> but was:<[]>",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingPlaybackControlsTest.progress badges reflect enabled metadata and nondefault speed: java.lang.AssertionError: expected:<[NowPlayingProgressInfoSegment(label=Hi-Res, highlighted=true), NowPlayingProgressInfoSegment(label=1.25x, highlighted=false), NowPlayingProgressInfoSegment(label=F",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingPlaybackControlsTest.progress presentation keeps its row while next track metadata is loading: java.lang.AssertionError: expected:<[Hi-Res, FLAC, 24 bit, 96 kHz]> but was:<[Hi-Res, FLAC]>",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingPlaybackControlsTest.tablet badges follow their individual settings in the shared row: java.lang.AssertionError: expected:<[NowPlayingProgressInfoSegment(label=320 kbps, highlighted=false)]> but was:<[]>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPlaybackControls.kt:242 in buildNowPlayingProgressInfoSegments"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingPlaybackControlsTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPlaybackControls.kt:242 in buildNowPlayingProgressInfoSegments",
+   "modules/model/src/main/java/moe/ouom/neriplayer/data/model/playback/PlaybackAudioInfo.kt:39 in PlaybackAudioInfo.specLabel",
+   "modules/model/src/main/java/moe/ouom/neriplayer/data/model/playback/PlaybackAudioInfo.kt:46-48 in buildPlaybackSpecLabel"
+  ],
+  "not_compiling": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPlaybackControls.kt:208-212 in buildNowPlayingProgressInfoPresentation",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPlaybackControls.kt:409,424,426 in NowPlayingProgressSection"
+  ],
+  "stayed": [
+   "modules/common/src/main/res/values-en/strings_settings_appearance.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values-zh/strings_settings_appearance.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values/strings_settings_appearance.xml: not taken back, since this kind of file is not read",
+   "modules/model/src/main/java/moe/ouom/neriplayer/data/model/playback/PlaybackAudioInfo.kt:32: new, PlaybackAudioInfo.specParts",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPlaybackControls.kt:208-212 in buildNowPlayingProgressInfoPresentation: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPlaybackControls.kt:409,424,426 in NowPlayingProgressSection: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPlaybackControls.kt:242 in buildNowPlayingProgressInfoSegments"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingPlaybackControlsTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.playback.PlaybackAudioInfoFormattingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 115.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingPlaybackControlsTest.kt",
+    "modules/model/src/test/java/moe/ouom/neriplayer/data/model/playback/PlaybackAudioInfoFormattingTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/762/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingPlaybackControlsTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.playback.PlaybackAudioInfoFormattingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 22.3,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPlaybackControls.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/762/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingPlaybackControlsTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.playback.PlaybackAudioInfoFormattingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 39.1,
+   "passed": 13,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/762/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingPlaybackControlsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 22.8,
+   "passed": 12,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/762/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingPlaybackControlsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 12.5,
+   "passed": 8,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/762/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingPlaybackControlsTest",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.playback.PlaybackAudioInfoFormattingTest"
+   ],
+   "exit_code": 1,
+   "seconds": 11.0,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingPlaybackControlsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/762/gradle-6.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":model:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.model.playback.PlaybackAudioInfoFormattingTest"
+   ],
+   "exit_code": 0,
+   "seconds": 2.2,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/762/gradle-7.log"
+  }
+ ],
+ "stops": false
+}

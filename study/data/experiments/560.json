@@ -1,0 +1,149 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "7dc9b43bd8b790d265d175a530eabf3e540b6c42",
+ "head": "02a01db45f3cf39bab41fdfed7523141de2740a9",
+ "title": "fix(lyrics): preserve Bluetooth lyrics in display metadata",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:47:22+00:00",
+ "seconds": 72.3,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.translation only and empty payloads publish readable framework display titles[28]: org.junit.ComparisonFailure: expected:<Song[ | 译文]> but was:<Song[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.framework display title respects the bluetooth utf8 limit without splitting code points[28]: org.junit.ComparisonFailure: expected:<Song[ | 歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵…]> but was:<Song[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.successive lyric lines update the framework display title without changing song identity[28]: org.junit.ComparisonFailure: expected:<Song[ | first]> but was:<Song[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.connecting bluetooth audio keeps lyrics in the framework display title[28]: org.junit.ComparisonFailure: expected:<Song[ | line | 译文]> but was:<Song[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.translation only and empty payloads publish readable framework display titles: org.junit.ComparisonFailure: expected:<Song[ | 译文]> but was:<Song[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.framework display title respects the bluetooth utf8 limit without splitting code points: org.junit.ComparisonFailure: expected:<Song[ | 歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵歌词🎵…]> but was:<Song[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.successive lyric lines update the framework display title without changing song identity: org.junit.ComparisonFailure: expected:<Song[ | first]> but was:<Song[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest.connecting bluetooth audio keeps lyrics in the framework display title: org.junit.ComparisonFailure: expected:<Song[ | line | 译文]> but was:<Song[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest.combined lyrics stay visible in display metadata while preserving artist and album: org.junit.ComparisonFailure: expected:<Song[ | line | 译文]> but was:<Song[]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest.changing bluetooth modes publishes their real metadata and unchanged updates are deduplicated: org.junit.ComparisonFailure: expected:<Song 1[ | line | translation]> but was:<Song 1[]>"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest.combined lyrics preserve artist album and normal display metadata: org.junit.ComparisonFailure: expected:<Song[]> but was:<Song[ | line | 译文]>",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest.changing bluetooth modes publishes their real metadata and unchanged updates are deduplicated: org.junit.ComparisonFailure: expected:<Song 1[]> but was:<Song 1[ | line | translation]>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 39.0,
+   "passed": 14,
+   "failed": 10,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/560/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 17.2,
+   "passed": 24,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/560/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 8.0,
+   "passed": 14,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/560/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarMediaMetadataTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.CarSessionPresentationRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.6,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/560/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

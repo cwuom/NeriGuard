@@ -1,0 +1,270 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "495b7521c9bee8aed955de2e210198471084e253",
+ "head": "c2837ab3ee21563bb5b484df742d9d25d16af584",
+ "title": "feat(player): customize the Now Playing and Lyrics toolbar",
+ "intent": "other",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:24:52+00:00",
+ "seconds": 267.8,
+ "regression_proof": "not-a-fix",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest.dockSearchOpensTheToolbarEditorEntry: java.util.NoSuchElementException: Collection contains no element matching the predicate.",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest.personalizationSearchUsesTheMatchingCardAnchor: java.lang.AssertionError: expected:<2> but was:<1>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingCoverPagePresentationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingScreenTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingTabletopLayoutTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/toolbar/PlaybackToolbarButtonsTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/PlaybackToolbarEditorTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/SettingsRepositoryTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingCoverActionToolbarTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingCoverPagePresentationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingSecondaryActionsTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/MoreOptionsSheetBackTargetTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingToolbarMotionTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.NowPlayingScreenTest.playback action toolbar assigns six equal slots when high density width is narrow: java.lang.AssertionError: expected:<44.0.dp> but was:<48.0.dp>",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingScreenTest.playback action toolbar reduces icon size before a very narrow sixth slot overflows: java.lang.AssertionError: expected:<38.0.dp> but was:<45.6.dp>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 9,
+  "failed": [],
+  "passed": 0,
+  "unclear": 9
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingCoverActionToolbarTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingCoverPagePresentationTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingSecondaryActionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingTabletopLayoutTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.MoreOptionsSheetBackTargetTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingToolbarMotionTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.PlaybackOutputControlsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.toolbar.PlaybackToolbarButtonsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.appearance.PlaybackToolbarEditorTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.SettingsRepositoryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 74.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingCoverPagePresentationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingScreenTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingTabletopLayoutTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/toolbar/PlaybackToolbarButtonsTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/PlaybackToolbarEditorTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/SettingsRepositoryTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1079/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingCoverActionToolbarTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingSecondaryActionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.MoreOptionsSheetBackTargetTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingToolbarMotionTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.PlaybackOutputControlsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest"
+   ],
+   "exit_code": 1,
+   "seconds": 41.7,
+   "passed": 73,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1079/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest"
+   ],
+   "exit_code": 0,
+   "seconds": 46.1,
+   "passed": 42,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1079/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingCoverActionToolbarTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingCoverPagePresentationTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingSecondaryActionsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingTabletopLayoutTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.MoreOptionsSheetBackTargetTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingToolbarMotionTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.PlaybackOutputControlsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.SettingsRepositoryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 24.8,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingCoverActionToolbarTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingCoverPagePresentationTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingSecondaryActionsTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/MoreOptionsSheetBackTargetTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingToolbarMotionTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1079/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingScreenTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingTabletopLayoutTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.PlaybackOutputControlsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.SettingsRepositoryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 44.2,
+   "passed": 154,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1079/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingScreenTest"
+   ],
+   "exit_code": 0,
+   "seconds": 34.1,
+   "passed": 83,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1079/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

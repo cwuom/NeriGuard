@@ -1,0 +1,156 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "5c50be6839a1dd29c52202495faafd16ae75b456",
+ "head": "8303a8bb05e2ca68466922cc43a1cd33d9cf9af5",
+ "title": "fix(playback): check actual offload before recovering a stalled start",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:31:01+00:00",
+ "seconds": 78.9,
+ "regression_proof": "unprovable",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/effects/AudioOutputRouteMonitorTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/FakePlaybackWatchdogPort.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/PlaybackStartupWatchdogTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/FakePlaybackWatchdogPort.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorPlaybackTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.playback.attempt.PlaybackCandidateFailoverTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.watchdog.PlaybackRuntimeWatchdogTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.watchdog.PlaybackStartupWatchdogTest"
+   ],
+   "exit_code": 1,
+   "seconds": 30.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/effects/AudioOutputRouteMonitorTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/FakePlaybackWatchdogPort.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1003/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.watchdog.PlaybackStartupWatchdogTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/PlaybackStartupWatchdogTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1003/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorPlaybackTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.playback.attempt.PlaybackCandidateFailoverTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.watchdog.PlaybackRuntimeWatchdogTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.watchdog.PlaybackStartupWatchdogTest"
+   ],
+   "exit_code": 1,
+   "seconds": 11.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/FakePlaybackWatchdogPort.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1003/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorPlaybackTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.watchdog.PlaybackStartupWatchdogTest"
+   ],
+   "exit_code": 0,
+   "seconds": 27.2,
+   "passed": 34,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1003/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

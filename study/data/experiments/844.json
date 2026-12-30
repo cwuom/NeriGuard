@@ -1,0 +1,135 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "b867e7a30bce830a6aedfcf2dff98004745dda69",
+ "head": "a0f83c67d939067785f1b277b7bf77f5d6d269ee",
+ "title": "fix(youtube): stop background WebView renderer exits and cache read errors from crashing the app",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:17:46+00:00",
+ "seconds": 100.8,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.youtube.playlist.YouTubeContentPlaylistCacheTest.unreadableRoomCacheIsTreatedAsMissing: android.database.sqlite.SQLiteException: no such table: platform_playlist_cache (code 1 SQLITE_ERROR): , while compiling: SELECT * FROM platform_playlist_cache WHERE platform = ? AND cache_key = ?"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenRendererGoneTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/auth/YouTubeAuthRefreshRendererGoneTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.potoken.YouTubeWebPoTokenRendererGoneTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthRefreshRendererGoneTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.playlist.YouTubeContentPlaylistCacheTest"
+   ],
+   "exit_code": 1,
+   "seconds": 46.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/potoken/YouTubeWebPoTokenRendererGoneTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/auth/YouTubeAuthRefreshRendererGoneTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/844/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.playlist.YouTubeContentPlaylistCacheTest"
+   ],
+   "exit_code": 1,
+   "seconds": 23.7,
+   "passed": 1,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/844/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.playlist.YouTubeContentPlaylistCacheTest"
+   ],
+   "exit_code": 0,
+   "seconds": 16.3,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/844/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.playlist.YouTubeContentPlaylistCacheTest"
+   ],
+   "exit_code": 0,
+   "seconds": 13.3,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/844/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

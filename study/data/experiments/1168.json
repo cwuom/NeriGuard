@@ -1,0 +1,142 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "917c9bd120c9cea49b74d8b9d663c46418dca009",
+ "head": "53862bb4db04493bf60c70e3fef67e950df42e46",
+ "title": "fix(ui): keep the open player through folding and fit tablets better",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:22:57+00:00",
+ "seconds": 396.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.AppNowPlayingFoldTest.folding and unfolding keeps what the player has open: java.lang.AssertionError: the player was rebuilt while turning to 411",
+    "moe.ouom.neriplayer.ui.component.comment.CommentSheetHeaderTest.a landscape tablet can expand and collapse the comments with a button: java.lang.AssertionError: Failed to inject touch input."
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/component/sheet/HalfExpandableSheetPolicyTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/PlaylistTwoPaneLayoutTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppNowPlayingFoldTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.comment.CommentSheetHeaderTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.sheet.HalfExpandableSheetPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.PlaylistTwoPaneLayoutTest"
+   ],
+   "exit_code": 1,
+   "seconds": 252.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/component/sheet/HalfExpandableSheetPolicyTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/playlist/PlaylistTwoPaneLayoutTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1168/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppNowPlayingFoldTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.comment.CommentSheetHeaderTest"
+   ],
+   "exit_code": 1,
+   "seconds": 83.1,
+   "passed": 2,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1168/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppNowPlayingFoldTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.comment.CommentSheetHeaderTest"
+   ],
+   "exit_code": 0,
+   "seconds": 39.6,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1168/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.playlist.PlaylistTwoPaneLayoutTest"
+   ],
+   "exit_code": 0,
+   "seconds": 20.0,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1168/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

@@ -1,0 +1,224 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "45d589da178f14f89cff6aaa98de6430b18426c4",
+ "head": "cd6bd5aeb86f393261753386f27980eba1b9ffcf",
+ "title": "fix(playback): pair headset removals with listener route changes in either order",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:56:40+00:00",
+ "seconds": 112.4,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest.same type headset replacements require removal of the previously routed device: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest.a listener stays muted when the old headset removal follows a route notification: java.lang.AssertionError: expected:<1> but was:<0>",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest.a listener also mutes when the removed headset is still the reported route: org.junit.ComparisonFailure: expected:<[suppress:listen_together_output_disconnect]> but was:<[restore:device_changed_to_8]>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt:204-208 in AudioDeviceRouteOwner.onPlaybackRouteChanged"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt:119-120,122 in AudioDeviceRouteOwner.release"
+    ]
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwnerTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt:119-120,122 in AudioDeviceRouteOwner.release",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt:204-208 in AudioDeviceRouteOwner.onPlaybackRouteChanged"
+  ],
+  "not_compiling": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt:74,81,88,91-93 in AudioDeviceRouteOwner.register",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt:222 in AudioDeviceRouteOwner.onDeviceChange"
+  ],
+  "stayed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt:74,81,88,91-93 in AudioDeviceRouteOwner.register: does not compile when it is taken back",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt:222 in AudioDeviceRouteOwner.onDeviceChange: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt:204-208 in AudioDeviceRouteOwner.onPlaybackRouteChanged"
+  ],
+  "unnoticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt:119-120,122 in AudioDeviceRouteOwner.release"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 60.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwnerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1014/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 2.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1014/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 22.0,
+   "passed": 39,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1014/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.9,
+   "passed": 42,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1014/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 6.6,
+   "passed": 42,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1014/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.2,
+   "passed": 39,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1014/gradle-6.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.9,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwnerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1014/gradle-7.log"
+  }
+ ],
+ "stops": false
+}

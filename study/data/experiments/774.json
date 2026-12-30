@@ -1,0 +1,267 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "d811add2cf89e60b0fe9cd7246bcede0a6d6d457",
+ "head": "f137f1307eb584607991063ca42af45059b6a26d",
+ "title": "fix(playback): preserve streamed audio and improve cache reuse",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:55:43+00:00",
+ "seconds": 119.5,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.local.storage.scan.PlaybackMediaCacheStorageUsageTest.recoveryStoreRemainsAudioStorageRatherThanDuplicatedUserData: java.lang.AssertionError: expected:<FileStats(sizeBytes=28, fileCount=2)> but was:<FileStats(sizeBytes=0, fileCount=0)>",
+    "moe.ouom.neriplayer.data.local.storage.scan.PlaybackMediaCacheStorageUsageTest.playbackStorageUsesTheSamePersistentRootAsUserData: java.lang.AssertionError: expected:</home/runner/work/NeriGuard/NeriGuard/subject/modules/local/build/tmp/testDebugUnitTest/junit1260918905695751880/junit10347460360429877864/files/media_cache> but wa",
+    "moe.ouom.neriplayer.data.local.storage.scan.PlaybackMediaCacheStorageUsageTest.parkedLegacyCacheRemainsVisibleAfterAnInterruptedMigration: java.lang.AssertionError: expected:<FileStats(sizeBytes=28, fileCount=2)> but was:<FileStats(sizeBytes=0, fileCount=0)>",
+    "moe.ouom.neriplayer.data.local.storage.scan.PlaybackMediaCacheStorageUsageTest.persistentAndLegacyAudioAreCountedOnceOutsideUserData: java.lang.AssertionError: expected:<FileStats(sizeBytes=36, fileCount=4)> but was:<FileStats(sizeBytes=22, fileCount=2)>",
+    "moe.ouom.neriplayer.core.player.url.ListenTogetherStreamCacheKeyTest.versioned youtube shared media reuses signatures but isolates track and format: org.junit.ComparisonFailure: expected:<...6a0932e711b3fc9122e-[f73a9b3630e24a7e4f498003]> but was:<...6a0932e711b3fc9122e-[179affa0ed47e81be582e630]>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/source/PlaybackMediaCacheStorageTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/engine/datasource/CacheReadTrafficDataSourceIntegrationTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/engine/datasource/CacheReadTrafficDataSourceTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/engine/datasource/PlaybackCacheKeyFactoryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/engine/datasource/SpaceAwareCacheDataSinkTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/LegacyPlaybackCacheUpgradeTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/MediaCacheStorageMigrationTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/PlaybackMediaCacheOwnerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/StorageAudioCacheClearTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/StoredAudioCachesTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/PlayerManagerMediaPrefetchTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/PlayerManagerMediaCacheLifecycleTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest.an image inspection failure preserves the known audio estimate: java.lang.AssertionError: expected:<PlayerCacheClearEstimate(audioBytes=0, imageBytes=null)> but was:<PlayerCacheClearEstimate(audioBytes=null, imageBytes=null)>",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest.cancellation from image inspection is propagated: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest.missing image cache instance is unavailable while existing files remain counted by storage scan: java.lang.AssertionError: expected:<PlayerCacheClearEstimate(audioBytes=0, imageBytes=null)> but was:<PlayerCacheClearEstimate(audioBytes=null, imageBytes=null)>",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest.positive retention excludes an untracked legacy image cache after history loads: java.lang.AssertionError: expected:<PlayerCacheClearEstimate(audioBytes=0, imageBytes=0)> but was:<PlayerCacheClearEstimate(audioBytes=null, imageBytes=null)>",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest.readable empty player caches have a known zero estimate: java.lang.AssertionError: expected:<PlayerCacheClearEstimate(audioBytes=0, imageBytes=0)> but was:<PlayerCacheClearEstimate(audioBytes=null, imageBytes=null)>",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest.an audio inspection failure stays unavailable while image estimate is preserved: java.lang.AssertionError: expected:<PlayerCacheClearEstimate(audioBytes=null, imageBytes=27)> but was:<PlayerCacheClearEstimate(audioBytes=null, imageBytes=null)>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 2,
+  "failed": [],
+  "passed": 0,
+  "unclear": 2
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.scan.PlaybackMediaCacheStorageUsageTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.source.PlaybackMediaCacheStorageTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.CacheReadTrafficDataSourceIntegrationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.CacheReadTrafficDataSourceTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.PlaybackCacheKeyFactoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.SpaceAwareCacheDataSinkTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.LegacyPlaybackCacheUpgradeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.MediaCacheStorageMigrationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlaybackMediaCacheOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerManagerMediaCacheLifecycleTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.StorageAudioCacheClearTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.StoredAudioCachesTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.prefetch.PlayerManagerMediaPrefetchTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.ListenTogetherStreamCacheKeyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 24.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/local/storage/source/PlaybackMediaCacheStorageTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/engine/datasource/CacheReadTrafficDataSourceIntegrationTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/engine/datasource/CacheReadTrafficDataSourceTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/engine/datasource/PlaybackCacheKeyFactoryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/engine/datasource/SpaceAwareCacheDataSinkTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/LegacyPlaybackCacheUpgradeTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/MediaCacheStorageMigrationTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/PlaybackMediaCacheOwnerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/StorageAudioCacheClearTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/StoredAudioCachesTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/prefetch/PlayerManagerMediaPrefetchTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/774/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.scan.PlaybackMediaCacheStorageUsageTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerManagerMediaCacheLifecycleTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.ListenTogetherStreamCacheKeyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 37.5,
+   "passed": 15,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/774/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.local.storage.scan.PlaybackMediaCacheStorageUsageTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.ListenTogetherStreamCacheKeyTest"
+   ],
+   "exit_code": 0,
+   "seconds": 18.6,
+   "passed": 9,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/774/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerManagerMediaCacheLifecycleTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.StorageAudioCacheClearTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.ListenTogetherStreamCacheKeyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 4.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/PlayerManagerMediaCacheLifecycleTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/774/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.StorageAudioCacheClearTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.ListenTogetherStreamCacheKeyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.2,
+   "passed": 19,
+   "failed": 6,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/774/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.PlayerStorageCacheEstimateTest"
+   ],
+   "exit_code": 0,
+   "seconds": 12.1,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/774/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

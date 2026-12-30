@@ -1,19 +1,27 @@
-"""Choose the pull requests for the experiments. The seeds and sizes were fixed before the first run.
+"""Choose the pull requests for the experiments. The seeds and sizes were fixed before the first run of each part.
 
 fixes: a simple random sample of the fixes merged since 1 October 2026 (the date the Android modules took their present
 shape) that change shipped code and JVM unit tests.
 deletions: a simple random sample of the pull requests of the same time in which the static check found a deleted JVM unit
 test, also when it only lists it because a new test checks the same things.
 
+rest: every other fix of the same kind, up to the last pull request in the table. Together with the first sample this is no
+sample any more but all of them.
+features: a simple random sample of the features of the same time that change shipped code and JVM unit tests.
+
+tests: a simple random sample of all pull requests of the same time that touch JVM unit tests, whatever their title says and
+also without a change of shipped code, to see how often new tests that are fine pass with wrong answers of the code.
+
 The samples were drawn once, before the first run, and are kept in data/samples.json together with the pull requests that
 the second one was drawn from, so that later changes to the static check cannot move a pull request in or out.
 
-    python3 study/sample.py fixes|deletions   print the sample
+    python3 study/sample.py fixes|deletions|rest|features|tests   print the sample
     python3 study/sample.py draw              draw both again and compare them with the file
 """
 
 import json
 import random
+import re
 import sys
 
 from common import DATA, lines, pull_requests
@@ -22,7 +30,10 @@ from neriguard.config import Config
 
 
 SINCE = "2026-10-01"
-SIZES = {"fixes": 60, "deletions": 20}
+# The first two samples were drawn when #1233 was the last pull request
+FIRST_PART = "2026-12-27T19:58"
+FEATURE = re.compile(r'^\s*feat(?:ure)?\b(?!\((?:ci|docs?|build|quality)\))', re.IGNORECASE)
+SIZES = {"fixes": 60, "deletions": 20, "features": 40, "tests": 60}
 SEED = 20261228
 
 
@@ -38,9 +49,15 @@ def deletions():
 
 
 def population(kind):
+    if kind == "tests":
+        return [row for row in pull_requests() if row["merged"] >= SINCE and row["jvm_tests"]]
     rows = [row for row in pull_requests() if row["merged"] >= SINCE and row["code"]]
-    if kind == "fixes":
-        return [row for row in rows if row["jvm_tests"] and Config().intent(row["title"]) == "fix"]
+    if kind == "features":
+        return [row for row in rows if row["jvm_tests"] and FEATURE.search(row["title"])]
+    if kind in ("fixes", "rest"):
+        fixes = [row for row in rows if row["jvm_tests"] and Config().intent(row["title"]) == "fix"]
+        drawn = set(kept()["fixes"])
+        return [row for row in fixes if row["merged"] < FIRST_PART] if kind == "fixes" else [row for row in fixes if row["number"] not in drawn]
     deleting = set(kept()["deletions_drawn_from"])
     return [row for row in rows if row["number"] in deleting]
 
@@ -51,6 +68,8 @@ def draw(kind):
 
 
 def sample(kind):
+    if kind == "rest":
+        return sorted(population(kind), key=lambda row: row["number"])
     drawn = set(kept()[kind])
     return [row for row in sorted(pull_requests(), key=lambda row: row["number"]) if row["number"] in drawn]
 

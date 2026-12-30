@@ -1,0 +1,147 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "46ef9dcb90a00051c3075a7005b350728cb1a5fe",
+ "head": "62c7082f7f9150b118108817b83ca6ff5d4038e5",
+ "title": "fix(navigation,player): keep the tab highlight in sync and adapt Now Playing on foldables",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:07:54+00:00",
+ "seconds": 462.8,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.settings.SettingsRepositoryTest.unfoldingAndFoldingInPlaceRefreshesDeviceDefaultsButKeepsSavedChoices: org.mockito.exceptions.verification.WantedButNotInvoked: "
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppMainTabNavigatorComposeTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingCoverActionToolbarTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingTabletopLayoutTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/util/FoldPostureTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppMainTabNavigatorComposeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingCoverActionToolbarTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingTabletopLayoutTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.util.FoldPostureTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.SettingsRepositoryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 151.5,
+   "passed": 6,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/AppMainTabNavigatorComposeTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingCoverActionToolbarTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/NowPlayingTabletopLayoutTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/util/FoldPostureTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/965/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.SettingsRepositoryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.7,
+   "passed": 6,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/965/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.SettingsRepositoryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 143.4,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/965/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingCoverActionToolbarTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.SettingsRepositoryTest"
+   ],
+   "exit_code": 0,
+   "seconds": 158.6,
+   "passed": 16,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/965/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

@@ -1,0 +1,246 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "c362c9ac08d16ecac7434fcfae838a7d09c3d259",
+ "head": "a62e9c6a94e8eee939882a83b2388b156b25f010",
+ "title": "fix(playback): prevent ANR when removing large queue selections",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:36:30+00:00",
+ "seconds": 215.1,
+ "regression_proof": "unnoticed",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unnoticed",
+   "blocking": false,
+   "title": "These lines can go, and no test notices",
+   "explanation": "The tests do not fit the old code. So the new declarations stayed, and what is inside of the changed functions became the old version again. All of the tests still pass. Either they only check something new by itself, and not that it is used, or nothing of this fix.",
+   "tests": [
+    "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueEditOwner.kt:52-53 in PlayerQueueEditOwner.remove",
+    "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueEditOwner.kt:70 in PlayerQueueEditOwner.removalPlaybackAction"
+   ],
+   "lines": {
+    "This stayed, and the tests may be about it:": [
+     "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueEditOwner.kt:57: new, PlayerQueueEditOwner.remove",
+     "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueEditOwner.kt:72: new, PlayerQueueEditOwner.removalPlaybackAction",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:133: new, removeQueueItemsImpl",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:131 in removeQueueItemImpl: does not compile when it is taken back",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:141 in removeQueueIfRoomAllowed: does not compile when it is taken back",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:145-146,148-151,153 in applyQueueRemoval: does not compile when it is taken back",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:161,162-163,169 in applyCommittedQueueRemoval: does not compile when it is taken back",
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingQueueSheet.kt:342-345 in removeSelectedNowPlayingQueueEntries: does not compile when it is taken back",
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingQueueSheet.kt:1141 in NowPlayingQueueSheet: does not compile when it is taken back"
+    ]
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingQueueRemovalTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueEditOwner.kt:52-53 in PlayerQueueEditOwner.remove",
+   "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueEditOwner.kt:70 in PlayerQueueEditOwner.removalPlaybackAction"
+  ],
+  "not_compiling": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:131 in removeQueueItemImpl",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:141 in removeQueueIfRoomAllowed",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:145-146,148-151,153 in applyQueueRemoval",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:161,162-163,169 in applyCommittedQueueRemoval",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingQueueSheet.kt:342-345 in removeSelectedNowPlayingQueueEntries",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingQueueSheet.kt:1141 in NowPlayingQueueSheet"
+  ],
+  "stayed": [
+   "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueEditOwner.kt:57: new, PlayerQueueEditOwner.remove",
+   "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueEditOwner.kt:72: new, PlayerQueueEditOwner.removalPlaybackAction",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:133: new, removeQueueItemsImpl",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:131 in removeQueueItemImpl: does not compile when it is taken back",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:141 in removeQueueIfRoomAllowed: does not compile when it is taken back",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:145-146,148-151,153 in applyQueueRemoval: does not compile when it is taken back",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt:161,162-163,169 in applyCommittedQueueRemoval: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingQueueSheet.kt:342-345 in removeSelectedNowPlayingQueueEntries: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingQueueSheet.kt:1141 in NowPlayingQueueSheet: does not compile when it is taken back"
+  ],
+  "noticed": [],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingQueueRemovalTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.queue.policy.PlayerQueueEditOwnerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerQueueRemovalTest"
+   ],
+   "exit_code": 1,
+   "seconds": 151.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingQueueRemovalTest.kt",
+    "modules/playback/logic/src/test/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueEditOwnerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueRemovalTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/574/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingQueueRemovalTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.queue.policy.PlayerQueueEditOwnerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerQueueRemovalTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.6,
+   "passed": 22,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/574/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingQueueRemovalTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.queue.policy.PlayerQueueEditOwnerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerQueueRemovalTest"
+   ],
+   "exit_code": 1,
+   "seconds": 21.7,
+   "passed": 27,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingQueueSheet.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/574/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingQueueRemovalTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.queue.policy.PlayerQueueEditOwnerTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerQueueRemovalTest"
+   ],
+   "exit_code": 0,
+   "seconds": 23.6,
+   "passed": 35,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/574/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingQueueRemovalTest",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.queue.policy.PlayerQueueEditOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 8.1,
+   "passed": 17,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingQueueRemovalTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/574/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:logic:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.queue.policy.PlayerQueueEditOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 1.8,
+   "passed": 17,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/574/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

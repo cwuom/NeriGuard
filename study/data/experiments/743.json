@@ -1,0 +1,97 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "692fccc48f6d2f1664f3173a7a9373643addd053",
+ "head": "f18aa14e53d999a1f000695e0e76ab75c8d37398",
+ "title": "fix(youtube): keep falling back when WEB_REMIX only misses the PO token",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:21:46+00:00",
+ "seconds": 34.0,
+ "regression_proof": "unprovable",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwnerTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/repository/YouTubeMusicPlaybackRepositoryTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/repository/YouTubePlayerRetryBootstrapPolicyTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/url/YouTubeResolveFailureMessageTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.playback.YouTubePlaybackStreamAccessOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubePlayerRetryBootstrapPolicyTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.url.YouTubeResolveFailureMessageTest"
+   ],
+   "exit_code": 1,
+   "seconds": 16.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/playback/YouTubePlaybackStreamAccessOwnerTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/repository/YouTubeMusicPlaybackRepositoryTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/repository/YouTubePlayerRetryBootstrapPolicyTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/url/YouTubeResolveFailureMessageTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/743/gradle-1.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.playback.YouTubePlaybackStreamAccessOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepositoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.repository.YouTubePlayerRetryBootstrapPolicyTest"
+   ],
+   "exit_code": 0,
+   "seconds": 16.2,
+   "passed": 52,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/743/gradle-2.log"
+  }
+ ],
+ "stops": false
+}

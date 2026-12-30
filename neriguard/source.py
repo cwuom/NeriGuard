@@ -17,6 +17,9 @@ LINE_CONTINUES = re.compile(r'(?:[-+*/%=,.(\[&|?:!]|->|\b(?:as|is|in|else))\s*$'
 NEXT_LINE_CONTINUES = re.compile(
     r'(?:\.|\?\.|\?:|&&|\|\||[-+*/%:]|=(?!=)|->|(?:else|catch|finally|as|is|in|!is|!in)\b)'
 )
+# a or, at the end of a line, but not a or b, where the last word is a value
+INFIX = "or|and|xor|shl|shr|ushr|to|until|downTo|step"
+INFIX_CONTINUES = re.compile(rf'(?:\b(?!(?:{INFIX}|else|in|is|as|return|throw)\s)\w+|[)\]}}"])\s+(?:{INFIX})\s*$')
 HEADER_CONTINUES = re.compile(r'(?:[{:,]|=(?!=)|where\b)')
 CONDITION = re.compile(r'\bif\s*\(')
 RECEIVER_DOT = re.compile(r'\s*\.')
@@ -175,10 +178,13 @@ def expression_end(masked, start):
             depth -= 1
         elif depth == 0 and character == ";":
             break
+        elif character == '"' and masked.startswith('"""', index):
+            # A text over several lines
+            index = last = max(masked.find('"""', index + 3), index) + 2
         elif depth == 0 and character == "\n" and last is not None:
             line_start = masked.rfind("\n", 0, index) + 1
             current = masked[line_start:index]
-            if current.strip() and not LINE_CONTINUES.search(current) and not ends_with_condition(
+            if current.strip() and not LINE_CONTINUES.search(current) and not INFIX_CONTINUES.search(current) and not ends_with_condition(
                     current) and not NEXT_LINE_CONTINUES.match(next_significant(masked, index)):
                 break
         if not character.isspace():

@@ -1,0 +1,251 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "6051b3cc7ccf498e38351d4bdd01afdacd83c601",
+ "head": "cece52de6224553bdfee5de355b8712b065b9545",
+ "title": "fix(lan): play the same moment on iPhone and Android",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T06:56:49+00:00",
+ "seconds": 173.1,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchorTest.theBlankLeadOfAFileStartsBeforeTheRequestedPosition: java.lang.IllegalStateException: Required value was null."
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lan/timing/LanPrerollMediaAnchor.kt:8,10 in LanPrerollMediaAnchor.atOrigin"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lan/timing/LanHardwareRenderersFactory.kt:40,60-61 in LanHardwareRenderersFactory.buildAudioSink"
+    ]
+   }
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollClockTest.missingEarlierOrChangedStreamAnchorsCannotAuthorizeACommit: java.lang.AssertionError: expected null, but was:<moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchor@5a865416>",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchorTest.missingNegativeOrEarlierMediaAnchorsAreRejected: java.lang.AssertionError: expected null, but was:<moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchor@2baa8d82>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lan/timing/LanHardwareRenderersFactory.kt:40,60-61 in LanHardwareRenderersFactory.buildAudioSink",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lan/timing/LanPrerollMediaAnchor.kt:8,10 in LanPrerollMediaAnchor.atOrigin",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lan/timing/LanPrerollMediaAnchor.kt:24 in LanPrerollMediaAnchor.Companion.create"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lan/timing/LanRecordingTimelineSink.kt:18: new, LanRecordingTimelineSink",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lan/timing/LanPrerollMediaAnchor.kt:21: new, LanPrerollMediaAnchor.Companion.MAX_EARLY_US"
+  ],
+  "noticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lan/timing/LanPrerollMediaAnchor.kt:8,10 in LanPrerollMediaAnchor.atOrigin"
+  ],
+  "unnoticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lan/timing/LanHardwareRenderersFactory.kt:40,60-61 in LanHardwareRenderersFactory.buildAudioSink"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollClockTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanRecordingTimelineSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 96.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lan/timing/LanPrerollClockTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lan/timing/LanPrerollMediaAnchorTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lan/timing/LanRecordingTimelineSinkTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1234/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollClockTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchorTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanRecordingTimelineSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 32.9,
+   "passed": 34,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1234/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchorTest"
+   ],
+   "exit_code": 0,
+   "seconds": 6.4,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1234/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchorTest"
+   ],
+   "exit_code": 0,
+   "seconds": 6.0,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1234/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchorTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.2,
+   "passed": 5,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1234/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchorTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.3,
+   "passed": 5,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1234/gradle-6.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollClockTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchorTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.1,
+   "passed": 28,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1234/gradle-7.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollClockTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lan.timing.LanPrerollMediaAnchorTest"
+   ],
+   "exit_code": 0,
+   "seconds": 6.4,
+   "passed": 30,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1234/gradle-8.log"
+  }
+ ],
+ "stops": false
+}

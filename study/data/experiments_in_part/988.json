@@ -1,0 +1,350 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "1611451f59a555e42be1b04c3b1ca9ab271dc7d5",
+ "head": "5f39c79342ee6933b8d07300e08f43fd35138747",
+ "title": "fix(usb): reject persistent clock mismatches and qualify PCM status",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:47:36+00:00",
+ "seconds": 533.7,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest.opened device identity follows the owned connection: java.lang.AssertionError: expected:<UsbSessionDevice(id=41, path=usb-41, key=usb:7:8:dac)> but was:<null>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionResources.kt:99 in UsbExclusiveSessionResources.selectedDeviceKey"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:77-83 in resolveUsbStatus",
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:163-164 in usbExclusiveIssueLabel",
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsSection.kt:282-283 in UsbExclusiveRuntimeSummary",
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsSection.kt:589 in summarizeNativeOutput",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionController.kt:571,578-581,583 in UsbExclusiveSessionController.resolveAndOpenPlayerPcm",
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionController.kt:850-852 in UsbExclusiveSessionController.openPlayerPcmOnDeviceLocked"
+    ]
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbBitPerfectStatusTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:77-83 in resolveUsbStatus",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:163-164 in usbExclusiveIssueLabel",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsSection.kt:282-283 in UsbExclusiveRuntimeSummary",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsSection.kt:589 in summarizeNativeOutput",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionController.kt:571,578-581,583 in UsbExclusiveSessionController.resolveAndOpenPlayerPcm",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionController.kt:850-852 in UsbExclusiveSessionController.openPlayerPcmOnDeviceLocked",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionResources.kt:99 in UsbExclusiveSessionResources.selectedDeviceKey",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionResources.kt:132,134 in UsbExclusiveSessionResources.matchesActiveDevice",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionResources.kt:159 in UsbExclusiveSessionResources.openDevice",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionResources.kt:236-238 in UsbExclusiveSessionResources.openPlayerPcm",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionResources.kt:615 in UsbExclusiveSessionResources.clearActiveDeviceIdentity",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt:1061-1065,1067 in UsbExclusiveAudioSink.executeNativeRecoveryActionIfNeeded"
+  ],
+  "not_compiling": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:255,257,259-261,264-274,276 in resolveUsbBitPerfectStatus",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:312-316 in usbBitPerfectStatusLabel"
+  ],
+  "stayed": [
+   "modules/common/src/main/res/values-en/strings_settings_general.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values-zh/strings_settings_general.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values/strings_settings_general.xml: not taken back, since this kind of file is not read",
+   "modules/native/src/main/cpp/tests/usb/uac2/usb_uac2_format_test.cpp: not taken back, since this kind of file is not read",
+   "modules/native/src/main/cpp/usb/control/usb_sample_rate_readback.cpp: not taken back, since this kind of file is not read",
+   "modules/native/src/main/cpp/usb/control/usb_sample_rate_readback.h: not taken back, since this kind of file is not read",
+   "modules/native/src/main/cpp/usb/exclusive/usb_exclusive_device_session.cpp: not taken back, since this kind of file is not read",
+   "modules/native/src/main/cpp/usb/exclusive/usb_exclusive_runtime_report.cpp: not taken back, since this kind of file is not read",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt: other changes, for example : UsbBitPerfectStatus",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbActivationClockRetry.kt:13: new, UsbSessionDevice",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbActivationClockRetry.kt:16: new, UsbActivationClockRetry",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbActivationClockRetry.kt:11: new, isUsbActivationClockRejection",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:284: new, confirmableRuntimeReport",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:240: new, UsbBitPerfectStatus.FormatMatched",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:241: new, UsbBitPerfectStatus.Unverified",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:242: new, UsbBitPerfectStatus.FloatConverted",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionResources.kt:98: new, UsbExclusiveSessionResources.sessionDevice",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:255,257,259-261,264-274,276 in resolveUsbBitPerfectStatus: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:312-316 in usbBitPerfectStatusLabel: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionResources.kt:99 in UsbExclusiveSessionResources.selectedDeviceKey"
+  ],
+  "unnoticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:77-83 in resolveUsbStatus",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt:163-164 in usbExclusiveIssueLabel",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsSection.kt:282-283 in UsbExclusiveRuntimeSummary",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsSection.kt:589 in summarizeNativeOutput",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionController.kt:571,578-581,583 in UsbExclusiveSessionController.resolveAndOpenPlayerPcm",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionController.kt:850-852 in UsbExclusiveSessionController.openPlayerPcmOnDeviceLocked"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.component.usb.UsbBitPerfectStatusTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbActivationClockRetryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.transport.UsbExclusiveRuntimeReportTest"
+   ],
+   "exit_code": 1,
+   "seconds": 390.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbBitPerfectStatusTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/session/UsbActivationClockRetryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/session/UsbExclusiveSessionResourcesTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/transport/UsbExclusiveRuntimeReportTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/988/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.component.usb.UsbBitPerfectStatusTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbActivationClockRetryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.transport.UsbExclusiveRuntimeReportTest"
+   ],
+   "exit_code": 1,
+   "seconds": 44.7,
+   "passed": 46,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbExclusiveSettingsPresentation.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/988/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.component.usb.UsbBitPerfectStatusTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbActivationClockRetryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.transport.UsbExclusiveRuntimeReportTest"
+   ],
+   "exit_code": 1,
+   "seconds": 39.9,
+   "passed": 54,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/988/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.5,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/988/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.4,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/988/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 8.3,
+   "passed": 14,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/988/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.4,
+   "passed": 14,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/988/gradle-7.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 7.8,
+   "passed": 14,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/988/gradle-8.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.component.usb.UsbBitPerfectStatusTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.transport.UsbExclusiveRuntimeReportTest"
+   ],
+   "exit_code": 1,
+   "seconds": 11.4,
+   "passed": 40,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/component/usb/UsbBitPerfectStatusTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/988/gradle-9.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionResourcesTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.transport.UsbExclusiveRuntimeReportTest"
+   ],
+   "exit_code": 0,
+   "seconds": 2.5,
+   "passed": 40,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/988/gradle-10.log"
+  }
+ ],
+ "stops": false
+}

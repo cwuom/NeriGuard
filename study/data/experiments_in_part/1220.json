@@ -1,0 +1,264 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "224332c701a02ef32d80666e2e42c657856ec807",
+ "head": "fa3733734ea36c38774ff4f01388a6a86e47c5aa",
+ "title": "fix(sync): keep a song's custom title and cover when another device drags playlists",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T06:53:53+00:00",
+ "seconds": 184.2,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest.song edits reach every device and replaced titles stay replaced: java.lang.AssertionError: seed 56, 3 devices, 1 targets: replaced titles came back: [title 1]",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest.replaced titles stay replaced when answers get lost: java.lang.AssertionError: seed 3 expected:<[]> but was:<[title 2]>",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest.a title edited again after an unanswered upload survives: java.lang.AssertionError: [Step(0, Action.SYNC_UNANSWERED, 0, 0)] Step(0, Action.EDIT_SONG, 0, 0) [Step(1, Action.SYNC, 0, 0), Step(1, Action.REORDER_PLAYLISTS, 0, 0), Step(1, Action.SYNC, 0, 0)] expe",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest.a title taken away stays away after a later drag on another device: java.lang.AssertionError: expected:<[null, null]> but was:<[title 1, title 1]>",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest.a title is recorded although the playlist name came from another device: java.lang.AssertionError: expected:<[title 2, title 2]> but was:<[title 1, title 1]>",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest.a title survives a later edit of the playlist on another device: java.lang.AssertionError: after REORDER_PLAYLISTS expected:<[title 1, title 1]> but was:<[null, null]>",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest.a title edited again after an interrupted sync survives a later drag: java.lang.AssertionError: synced before: true expected:<[title 2, title 2]> but was:<[title 1, title 1]>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/model/src/main/java/moe/ouom/neriplayer/data/model/sync/SyncPlaylistBaseline.kt:59,60,61,64-68,70,72 in SyncPlaylistBaseline.afterPublication"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/runtime/random/SyncSimulation.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/model/src/main/java/moe/ouom/neriplayer/data/model/sync/SyncPlaylistBaseline.kt:59,60,61,64-68,70,72 in SyncPlaylistBaseline.afterPublication",
+   "modules/model/src/main/java/moe/ouom/neriplayer/data/model/sync/SyncPlaylistBaseline.kt:117-118 in SyncPlaylistBaseline.Companion.capture",
+   "modules/sync/src/main/java/moe/ouom/neriplayer/data/sync/merge/playlist/SyncPlaylistMerger.kt:38-39,59-60 in SyncPlaylistMerger.mergePlaylist",
+   "modules/sync/src/main/java/moe/ouom/neriplayer/data/sync/runtime/SyncSession.kt:50-53 in SyncSession.Checkpoint.recordPublication",
+   "modules/sync/src/main/java/moe/ouom/neriplayer/data/sync/runtime/SyncSession.kt:179 in SyncSession.resolveUpload",
+   "modules/sync/src/main/java/moe/ouom/neriplayer/data/sync/runtime/SyncSessionCommitter.kt:32-37 in SyncSessionCommitter.commit"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "modules/sync/src/main/java/moe/ouom/neriplayer/data/sync/merge/song/SyncSongDetails.kt:23: new, SyncSongDetails",
+   "modules/sync/src/main/java/moe/ouom/neriplayer/data/sync/merge/song/SyncSongPayloadKey.kt:49: new, SyncPayloadOrder.Companion.details",
+   "modules/sync/src/main/java/moe/ouom/neriplayer/data/sync/runtime/SyncSession.kt:56: new, SyncSession.Checkpoint.save"
+  ],
+  "noticed": [
+   "modules/model/src/main/java/moe/ouom/neriplayer/data/model/sync/SyncPlaylistBaseline.kt:59,60,61,64-68,70,72 in SyncPlaylistBaseline.afterPublication"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.song.SyncSongDetailsTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 62.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/merge/song/SyncSongDetailsTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/runtime/random/SyncSimulation.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1220/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/runtime/random/SyncRandomDevicesTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/runtime/random/SyncSongDetailsDevicesTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1220/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.merge.song.SyncSongDetailsTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 29.8,
+   "passed": 22,
+   "failed": 7,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1220/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 21.0,
+   "passed": 19,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1220/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 18.0,
+   "passed": 12,
+   "failed": 7,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1220/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncSongDetailsDevicesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 18.8,
+   "passed": 15,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1220/gradle-6.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 3.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/runtime/random/SyncSimulation.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1220/gradle-7.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.runtime.random.SyncRandomDevicesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 17.4,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1220/gradle-8.log"
+  }
+ ],
+ "stops": false
+}

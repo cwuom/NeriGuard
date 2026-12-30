@@ -1,0 +1,141 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "8eee851c7c8e54562ed9f51a4862d5ad61308502",
+ "head": "4cd75c636c0c9b88899b0eb355a8af11b8a7ff78",
+ "title": "fix(playback): skip idle focus preemption during other playback",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:16:39+00:00",
+ "seconds": 150.5,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.foreground refresh does not reclaim focus after another player starts[28]: java.lang.AssertionError: expected same:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@2e5d5965> was not:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@6cbf0793>",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.idle preemption leaves existing music playing without requesting focus[28]: java.lang.AssertionError: expected null, but was:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@1176880a>",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.a later idle refresh can preempt after external music stops[28]: java.lang.AssertionError: expected null, but was:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@7189f73c>",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.other active playback blocks preemption even without music stream activity[28]: java.lang.AssertionError: expected null, but was:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@279a5422>",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.active external playback releases an existing idle focus lease[28]: java.lang.AssertionError: expected same:<android.media.AudioFocusRequest@669ec727> was not:<null>",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.playback state query failure skips idle preemption[28]: java.lang.IllegalStateException: Audio service unavailable",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.foreground refresh does not reclaim focus after another player starts: java.lang.AssertionError: expected same:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@6394ae4c> was not:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@66fcfd19>",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.idle preemption leaves existing music playing without requesting focus: java.lang.AssertionError: expected null, but was:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@15d9b048>",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.a later idle refresh can preempt after external music stops: java.lang.AssertionError: expected null, but was:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@27421ba3>",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.other active playback blocks preemption even without music stream activity: java.lang.AssertionError: expected null, but was:<org.robolectric.shadows.ShadowAudioManager$AudioFocusRequest@34151d8>",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.active external playback releases an existing idle focus lease: java.lang.AssertionError: expected same:<android.media.AudioFocusRequest@316efd17> was not:<null>",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest.playback state query failure skips idle preemption: java.lang.IllegalStateException: Audio service unavailable"
+   ]
+  },
+  {
+   "kind": "unstable",
+   "blocking": false,
+   "title": "Old tests that already failed before",
+   "explanation": "They fail on the old code as well, so the change is not to blame.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.history.stats.PlaybackStatsQueryStateTest.a zone change rereads data when the query timestamp and current midnight stay equal: java.lang.AssertionError: expected:<1790812800000> but was:<1790809200000>"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.history.stats.PlaybackStatsQueryStateTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 103.1,
+   "passed": 21,
+   "failed": 12,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/593/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusControllerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 16.1,
+   "passed": 24,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/593/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.history.stats.PlaybackStatsQueryStateTest"
+   ],
+   "exit_code": 1,
+   "seconds": 15.4,
+   "passed": 8,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/593/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.history.stats.PlaybackStatsQueryStateTest"
+   ],
+   "exit_code": 1,
+   "seconds": 15.2,
+   "passed": 8,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/593/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

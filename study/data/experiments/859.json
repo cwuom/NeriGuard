@@ -1,0 +1,154 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "db567029135258e9f1d611bb5dcb26aef9eba84f",
+ "head": "cb793ec098515a008b2143c0fa6ab697c0c0b797",
+ "title": "fix(youtube): keep the saved session renewing instead of forking it",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:41:48+00:00",
+ "seconds": 64.8,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest.a healthy session between rotations skips the request and never opens a WebView: java.lang.AssertionError: expected:<1> but was:<0>",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest.a healthy session still rotates on schedule without a forced refresh: org.junit.ComparisonFailure: expected:<[rotate]d> but was:<[auth_vali]d>",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeCookieRotationStateStoreTest.rejectionsCountedAgainstTheOldEndpointDoNotDelayTheFirstRotationAfterUpgrade: java.lang.AssertionError: expected:<YouTubeCookieRotationState(lastRotatedAtMs=42000, rotationIntervalMs=600000, consecutiveRejections=0)> but was:<YouTubeCookieRotationState(lastRotatedAtMs=42000, ro",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeCookieRotatorTest.rotatesAgainstTheYouTubeAccountsHostTheCookiesBelongTo: org.junit.ComparisonFailure: expected:<https://accounts.[youtub]e.com/RotateCookies> but was:<https://accounts.[googl]e.com/RotateCookies>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/transport/YouTubeHostMatcherTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/web/YouTubeSessionRotationInterceptTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.transport.YouTubeHostMatcherTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.web.YouTubeSessionRotationInterceptTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeCookieRotationStateStoreTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeCookieRotatorTest"
+   ],
+   "exit_code": 1,
+   "seconds": 11.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/transport/YouTubeHostMatcherTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/web/YouTubeSessionRotationInterceptTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/859/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeCookieRotationStateStoreTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeCookieRotatorTest"
+   ],
+   "exit_code": 1,
+   "seconds": 27.1,
+   "passed": 49,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/859/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeCookieRotationStateStoreTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeCookieRotatorTest"
+   ],
+   "exit_code": 0,
+   "seconds": 17.4,
+   "passed": 53,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/859/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.transport.YouTubeHostMatcherTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.auth.YouTubeCookieRotatorTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.1,
+   "passed": 52,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/859/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

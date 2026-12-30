@@ -1,0 +1,135 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "acc4f0bf6ed1f5adc585d434af9f988e7cdc174b",
+ "head": "aab4d69021d0699e70f2cecf2aa06b84c02b24c9",
+ "title": "fix(karaoke): bound and validate cached separation windows",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:41:02+00:00",
+ "seconds": 63.8,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.karaoke.engine.VocalResultCacheTest.a file growing after indexing becomes a miss and can be replaced: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.VocalResultCacheTest.unavailable storage cannot fail the separator and later writes still work: java.lang.SecurityException: storage unavailable",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.VocalResultCacheTest.a seek or disabling reuse before the write cancels publication: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/engine/VocalPackerTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.VocalPackerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.VocalResultCacheTest"
+   ],
+   "exit_code": 1,
+   "seconds": 20.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/karaoke/engine/VocalPackerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/996/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.VocalResultCacheTest"
+   ],
+   "exit_code": 1,
+   "seconds": 25.5,
+   "passed": 11,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/996/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.VocalResultCacheTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.8,
+   "passed": 14,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/996/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.VocalPackerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.karaoke.engine.VocalResultCacheTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.1,
+   "passed": 17,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/996/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

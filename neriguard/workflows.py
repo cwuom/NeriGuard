@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from itertools import product, takewhile
+import json
 import re
 
 
@@ -11,7 +12,7 @@ TOOL, ENDS = r'(?<![\w.-])', r'(?![\w-]|\.\w)'
 # Gradle tasks keep their module path: checking one module less is checking less
 CHECKS = (
     # Gradle and Maven
-    r'(?:(?::[\w-]+)+:)?\b(?:verify[A-Z]\w+|\w*[tT]est\w*UnitTest|(?<=:)(?:test|check|lint|integrationTest)|'
+    r'(?:(?<![\w:-])(?::[\w-]+)+:)?\b(?:verify[A-Z]\w+|\w*[tT]est\w*UnitTest|(?<=:)(?:test|check|lint|integrationTest)|'
     r'lint(?:Debug|Release|VitalRelease)|connected\w*AndroidTest|(?:mutation|integration)Test|pitest|detekt|ktlintCheck|spotlessCheck|koverVerify|jacocoTestCoverageVerification)\b',
     r'\bmvnw? (?:-\S+ )*(?:test|verify|install|package)\b',
     # Python
@@ -19,13 +20,20 @@ CHECKS = (
     # JavaScript
     r'\b(?:npm|yarn|pnpm|bun) (?:run )?(?:test|lint|typecheck|type-check|check|e2e|coverage)[\w:.-]*', rf'{TOOL}(?:jest|vitest|mocha|eslint|tsc){ENDS}', r'\b(?:playwright|cypress) (?:test|run)\b',
     # Go, Rust, Swift, C and C++
-    r'\bgo (?:test|vet)\b', r'\b(?:golangci-lint|staticcheck)\b', r'\bcargo (?:test|clippy|fmt|nextest)\b', r'\bswift test\b', r'\bxcodebuild\b.*?\btest\b', r'\bctest\b',
+    r'\bgo (?:test|vet)\b', r'\b(?:golangci-lint|staticcheck)\b', r'\bcargo (?:test(?: --doc)?|clippy(?: -D warnings)?|fmt|deny|audit|mutants|semver-checks|miri)\b', r'\bswift test\b', r'\bxcodebuild\b.*?\btest\b', r'\bctest\b',
     r'\bneriguard (?:check|verify)\b',
 )
+# A toolchain, options, and tools that start the tests themselves; nextest runs the same ones as cargo test, without the examples in comments
+CARGO_OPTIONS = re.compile(r'\bcargo(?:\s+(?:\+[\w.-]+|-(?!-(?:version|list|help)\b)[\w-]+(?:=\S+)?(?:(?<=color)|(?<=config)|(?<=manifest-path))(?:\s+[^-\s]\S*)?|-[\w-]+(?:=\S+)?))+(?=\s+\w)')
+CARGO_TESTS = re.compile(r'\bcargo\s+(?:(?:hack|llvm-cov|careful)\s+(?:-\S+\s+)*)?(?:test|nextest(?:\s+run)?|tarpaulin)\b(?P<rest>[^&|;]*)')
+CARGO_LINT = re.compile(r'\bcargo\s+clippy\b(?P<rest>[^&|;]*)')
+DENIES = re.compile(r'(?:-D\s*|--deny[= ])\s*(?:warnings|clippy::all)\b')
 CHECK_NAME = re.compile("|".join(f"(?:{one})" for one in CHECKS))
 COMPILED = {(): CHECK_NAME}
 
 
+# Every package manager starts the same script, with and without "run"; bun test is a tool of its own
+NODE_SCRIPT = re.compile(r'^(?:(?:npm|yarn|pnpm) (?:run )?|bun run )(?=[\w:.-]+$)')
 # These run what they are given, and everything without that
 TAKES_PLACES = re.compile(rf'{TOOL}(pytest|jest|vitest|go test|playwright test|mypy|ruff check|eslint){ENDS}([^&|;]*)')
 # Tasks with everyday names only count where Gradle is started, at any place behind its options and other tasks
@@ -36,7 +44,7 @@ INSTALLED = re.compile(r'\b(?:pip[\d.]*|pipx|uv(?: pip| tool)?|poetry|conda|mamb
                        r'(?:\s+-\S+(?:\s+\d\S*)?)*\s+(?:install|add|i|get|download)\b[^&|;\n]*')
 LEFT_OUT = re.compile(r'(?<![\w-])(?:-x\s+|--exclude-task[ =]\s*)\S+')
 # These only show something about the tests, or list them
-ONLY_ASKS = re.compile(r'\s--(?:collect-only|co|version|help|listTests|dry-run)(?![\w-])')
+ONLY_ASKS = re.compile(r'\s--(?:collect-only|co|version|help|listTests|dry-run)(?![\w-])|\bgradlew?\b[^\n&|;]*\s-m(?!\S)|\bgo\s+test\b[^\n&|;]*\s(?:-list\b|-exec[= ]\s*["\']?(?:true|echo|:)(?!\S))')
 # Settings of a workflow that hold names and paths but no commands
 NO_COMMANDS = re.compile(r'\s*(?:-\s+)?(?:path|paths|key|restore-keys|id|needs|group|files?|artifact|cache-dependency-path|python-version|branches|types|tags):(?:\s|$)')
 KEY_ALONE = re.compile(r'\s*(?:-\s+)?[\w.-]+:\s*$')
@@ -50,7 +58,7 @@ MENTIONS = re.compile(r'^\s*(?:#|//|\*|\[|(?:-\s*)?(?:name|description):|-\s*["\
                       r'(?:-\s*)?["\']?[\w.-]+(?:\[[\w,]+\])?\s*(?:[=<>~!]=|[<>])\s*\d)')
 PRINTED = re.compile(r'\b(?:echo|printf)\b(?:"[^"]*"|\'[^\']*\'|[^&|;"\'])*|\s-f\s+\S+')
 MATRIX_MODULE = re.compile(r'\$\{\{\s*matrix\.module\s*\}\}')
-USES = re.compile(r'^\s*(?:-\s*)?uses:\s*["\']?\./([\w./-]+)', re.MULTILINE)
+USES = re.compile(r'^[ \t]*(?:-\s*)?uses:\s*["\']?\./([\w./-]+)', re.MULTILINE)
 EVENTS = ("pull_request", "pull_request_target")
 # The default without types; without synchronize nobody checks later pushes
 TYPES = {"opened", "synchronize", "reopened"}
@@ -118,6 +126,16 @@ def places_of(command, places):
     return [name for name in named if name in places] or ["."]
 
 
+def cargo_checks(line, strict):
+    """Return a line with the checks of Cargo by the name of what they check, whoever starts them and with whatever options."""
+    if "cargo" not in line:
+        return line
+    line = CARGO_OPTIONS.sub("cargo", line)
+    # Clippy only warns unless somebody tells it to fail
+    line = CARGO_LINT.sub(lambda match: "cargo clippy" + ("; cargo clippy -D warnings" if strict or DENIES.search(match["rest"]) else "") + match["rest"].replace("-D warnings", ""), line)
+    return CARGO_TESTS.sub(lambda match: "" if "--no-run" in match["rest"] else ("cargo test --doc" if "--doc" in match["rest"] else "cargo test") + match["rest"].replace("--doc", ""), line)
+
+
 def checks_run(text, more=(), places=()):
     """Return the checks that a build script or workflow runs, with their module if one is given; more holds patterns of the project.
 
@@ -127,7 +145,7 @@ def checks_run(text, more=(), places=()):
     if more not in COMPILED:
         COMPILED[more] = re.compile("|".join(f"(?:{one})" for one in (*more, *CHECKS)))
     modules = re.findall(r'\bmodule:\s*["\']?(:[\w:-]+)', text or "")
-    found = set()
+    found, strict = set(), re.search(rf'\bRUSTFLAGS\b[^\n]*{DENIES.pattern}|\bCARGO_BUILD_WARNINGS\s*[:=]\s*["\']?deny', text or "")
     for line in commands(text or ""):
         if MENTIONS.match(line):
             continue
@@ -136,8 +154,8 @@ def checks_run(text, more=(), places=()):
         line = " ".join(re.sub(r'["\',()]', " ", INSTALLED.sub("", PRINTED.sub("", line))).split())
         variants = [MATRIX_MODULE.sub(module, line) for module in modules] if MATRIX_MODULE.search(line) and modules else [line]
         for variant in variants:
-            variant = LEFT_OUT.sub("", variant)
-            found.update(match[0].strip() for match in COMPILED[more].finditer(variant))
+            variant = cargo_checks(LEFT_OUT.sub("", variant), strict)
+            found.update(NODE_SCRIPT.sub("npm run ", match[0].strip()) for match in COMPILED[more].finditer(variant))
             for match in TAKES_PLACES.finditer(variant) if places else ():
                 found |= {(match[1], place) for place in places_of(match[2], places)}
             found.update(word for command in GRADLE_COMMAND.findall(variant) for word in command.split() if word in GRADLE_TASKS)
@@ -176,7 +194,7 @@ def entries(lines, index):
 
 def triggers(text):
     """Return one {key: values} with the filters of every pull request event that starts this workflow."""
-    lines = [re.sub(r'\s+#.*', "", line) for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    lines = [re.sub(r'(?<!\s)\s++#.*', "", line) for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
     start = next((index for index, line in enumerate(lines) if re.match(r'["\']?on["\']?\s*:', line)), None)
     if start is None:
         return []
@@ -293,24 +311,35 @@ def narrowed(before, after, reached):
 
 
 UNKNOWN = object()
-EXPRESSION = re.compile(r"\s*(?:'((?:[^']|'')*)'|(&&|\|\||[=!<>]=|[!<>(),\[\]])|([\w.*-]+))")
+EXPRESSION = re.compile(r"(?<!\s)\s*+(?:'((?:[^']|'')*)'|(&&|\|\||[=!<>]=|[!<>(),\[\]])|([\w.*-]+))")
 TEXT_FUNCTIONS = {"contains": lambda text, part: part in text, "startswith": str.startswith, "endswith": str.endswith}
 
 
-def excludes_pull_requests(condition, workflow):
-    """Whether an if: of a workflow never holds for a pull request. What depends on anything but the event is not known."""
-    started = [event for event in EVENTS if re.search(rf'^\s*(?:-\s*)?{event}\s*(?::|$)|^on:.*\b{event}\b', workflow, re.MULTILINE)]
+def answers(condition, workflow):
+    """Return what an if: of a workflow says for each pull request event that starts it. What depends on anything but the event is not known."""
+    started = [event for event in EVENTS if re.search(rf'^[ \t]*(?:-\s*)?{event}\s*(?::|$)|^on:.*\b{event}\b', workflow, re.MULTILINE)]
     # Remove YAML comments and quotes, then ${{ }}
     text = re.sub(r'\s#.*$', "", condition).strip()
     text = text[1:-1] if text[:1] == '"' == text[-1:] else text
     text = re.sub(r'^\$\{\{(.*)\}\}$', r'\1', text.strip()).strip()
     tokens = EXPRESSION.findall(text)
     if not tokens or EXPRESSION.sub("", text).strip():
-        return False
+        return {UNKNOWN}
     try:
-        return all(truth(Condition(tokens, event).either()) is False for event in started or EVENTS[:1])
+        return {truth(Condition(tokens, event).either()) for event in started or EVENTS[:1]}
     except (IndexError, RecursionError):
-        return False
+        return {UNKNOWN}
+
+
+def excludes_pull_requests(condition, workflow):
+    """Whether an if: of a workflow never holds for a pull request."""
+    return answers(condition, workflow) == {False}
+
+
+def holds(condition, workflow):
+    """Whether an if: of a workflow holds for every pull request as long as nothing failed before."""
+    condition = re.sub(r'\b(?:success|always)\(\s*\)', "true", condition)
+    return answers(re.sub(r'\b(?:cancelled|failure)\(\s*\)', "false", condition), workflow) == {True}
 
 
 def truth(value):
@@ -389,10 +418,28 @@ def in_words(event):
     return "changed" if event == "synchronize" else event.replace("_", " ")
 
 
-def lost_checks(before, after, tree, more=()):
+def node_scripts(text, more=()):
+    """Return {check: the checks that this script of package.json runs}."""
+    try:
+        said = json.loads(text or "{}")
+        scripts = said.get("scripts", {}) if isinstance(said, dict) else {}
+        return {f"npm run {name}": checks_run(command, more) for name, command in scripts.items() if isinstance(command, str)}
+    except ValueError:
+        return {}
+
+
+def in_other_words(name, scripts, runs):
+    """Return the checks that still run and together are this one: npx vitest run is npm test when that is what the script says, and the other way round."""
+    was, now = scripts
+    inside = was[name] if name in was else next(({script} for script, checks in now.items() if name in checks and runs(script)), set())
+    return sorted(inside) if all(map(runs, inside)) else []
+
+
+def lost_checks(before, after, tree, more=(), taken_over=lambda name: ([], False), scripts=({}, {})):
     """Return [(path, problem, decide)] for checks that the files below .github no longer start, or start less often.
 
-    tree lists all files of the new commit; it shows which changes a filter leaves unchecked.
+    tree lists all files of the new commit; it shows which changes a filter leaves unchecked. taken_over returns the filters
+    of the pull requests that run a check as a part of another one, and whether that is sure. scripts holds the node_scripts of both commits.
     """
     places = {*tree, *(parent for path in tree for parent in folders_above(path))}
     was, now = started(before, more, places), started(after, more, places)
@@ -429,10 +476,23 @@ def lost_checks(before, after, tree, more=()):
             continue
         if name in was[0] and held(name, now[0]):
             still = now[3].get(name, []) + now[3].get(name.rsplit(":", 1)[-1], [])
-            for problem in fewer(was[3][name], still):
+            problems = fewer(was[3][name], still)
+            others, sure = taken_over(name) if problems else ([], False)
+            for problem in fewer(was[3][name], still + others) if sure else problems:
                 less[(held(name, now[0]), problem)].append(name)
             continue
         if held(name, now[0]) or name not in was[0] and held(name, now[1]) or name not in {**was[0], **was[1]} and held(name, now[2]):
+            continue
+        if name in was[0] and (same := in_other_words(name, scripts, lambda one: held(one, now[0]))):
+            for problem in {problem for one in same for problem in fewer(was[3][name], now[3].get(one, []))}:
+                less[(path, problem)].append(name)
+            continue
+        others, sure = taken_over(name)
+        if others:
+            for problem in fewer(was[3][name], others) if name in was[0] else ():
+                less[(path, problem)].append(name)
+            if not sure:
+                found.append((path, f"{name} may only run as a part of another task now", False))
             continue
         if held(name, now[1]):
             found.append((path, f"{name} no longer runs for pull requests, only in {held(name, now[1])}", True))

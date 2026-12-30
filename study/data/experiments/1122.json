@@ -1,0 +1,172 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "6d30bb2a00c080b417674b7cd8ec1050d5c23fea",
+ "head": "4d27e34412a873068b7d88467796963ea777c7d1",
+ "title": "fix(onboarding): make every button of the demo player respond to taps",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:53:16+00:00",
+ "seconds": 253.1,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.onboarding.StartupNowPlayingPreviewTest.previewSourceTogglesTheFavoriteOnlyInMemory: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/onboarding/StartupPlayerToolbarComposeTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPreviewNoticeTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/toolbar/PlaybackToolbarButtonsTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/toolbar/PlaybackToolbarButtonsTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 1,
+  "failed": [],
+  "passed": 0,
+  "unclear": 1
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.onboarding.StartupNowPlayingPreviewTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.onboarding.StartupPlayerToolbarComposeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingPreviewNoticeTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.toolbar.PlaybackToolbarButtonsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 141.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/onboarding/StartupPlayerToolbarComposeTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPreviewNoticeTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/toolbar/PlaybackToolbarButtonsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1122/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.onboarding.StartupNowPlayingPreviewTest"
+   ],
+   "exit_code": 1,
+   "seconds": 36.9,
+   "passed": 5,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1122/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.onboarding.StartupNowPlayingPreviewTest"
+   ],
+   "exit_code": 0,
+   "seconds": 29.2,
+   "passed": 6,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1122/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.onboarding.StartupNowPlayingPreviewTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.nowplaying.toolbar.PlaybackToolbarButtonsTest"
+   ],
+   "exit_code": 1,
+   "seconds": 9.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/nowplaying/toolbar/PlaybackToolbarButtonsTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1122/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.onboarding.StartupNowPlayingPreviewTest"
+   ],
+   "exit_code": 0,
+   "seconds": 35.7,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1122/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

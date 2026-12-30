@@ -1,0 +1,295 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "bcb1e6636a1e6f23e34eaed3f5d00866656d8851",
+ "head": "93470a94a201e73f7a28236c6710d5a933f4536d",
+ "title": "fix(update): summarize GitHub-generated release notes and theme the startup prompt",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:31:03+00:00",
+ "seconds": 227.1,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesTest.authors and links outside GitHub pull request entries are kept: java.lang.AssertionError: expected:<AppUpdateNoteSummary(lines=[Installation instructions by @alice in https://example.org/install, @bob made their first contribution in https://example.org/welcome], ",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesTest.generated notes with new contributors summarize changes instead of template headings: java.lang.AssertionError: expected:<[AppUpdateNoteSection(title=, items=[AppUpdateNoteItem(text=fix(playback): fall back when SAF grants are lost, bullet=true), AppUpdateNoteItem(text=perf(startup): a"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotes.kt:24 in AppUpdateNotes.pullRequestSuffix"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:1137,1182-1186,1200,1202 in MainActivity.MainStageApp"
+    ]
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/core/update/AppUpdateNotesTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:1137,1182-1186,1200,1202 in MainActivity.MainStageApp",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotes.kt:24 in AppUpdateNotes.pullRequestSuffix",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotes.kt:81 in AppUpdateNotes.clean",
+   "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt:396 in NeriAppContent"
+  ],
+  "not_compiling": [
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotes.kt:31,43-45,47 in AppUpdateNotes.parse",
+   "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt:159-160 in NeriApp",
+   "app/src/main/java/moe/ouom/neriplayer/ui/dialog/StartupAppUpdatePrompt.kt:116,141,160,168 in AppUpdatePromptDialog",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateReleaseNotes.kt:116 in AppUpdateNoteSectionView",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateReleaseNotes.kt:48,61-70 in AppUpdateReleaseNotes"
+  ],
+  "stayed": [
+   "app/src/main/res/values-en/plurals_app_update.xml: not taken back, since this kind of file is not read",
+   "app/src/main/res/values-en/strings_app_update.xml: not taken back, since this kind of file is not read",
+   "app/src/main/res/values-zh/plurals_app_update.xml: not taken back, since this kind of file is not read",
+   "app/src/main/res/values-zh/strings_app_update.xml: not taken back, since this kind of file is not read",
+   "app/src/main/res/values/plurals_app_update.xml: not taken back, since this kind of file is not read",
+   "app/src/main/res/values/strings_app_update.xml: not taken back, since this kind of file is not read",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotes.kt: other changes, for example (val text: String, val bullet: Boolean)",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotes.kt:58: new, AppUpdateNotes.summarize",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotes.kt:4: new, AppUpdateNoteItem",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotes.kt:9: new, AppUpdateNoteSummary",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotes.kt:31,43-45,47 in AppUpdateNotes.parse: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt:159-160 in NeriApp: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/dialog/StartupAppUpdatePrompt.kt:116,141,160,168 in AppUpdatePromptDialog: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateReleaseNotes.kt:116 in AppUpdateNoteSectionView: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateReleaseNotes.kt:48,61-70 in AppUpdateReleaseNotes: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotes.kt:24 in AppUpdateNotes.pullRequestSuffix"
+  ],
+  "unnoticed": [
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:1137,1182-1186,1200,1202 in MainActivity.MainStageApp"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdatePromptDialogTest"
+   ],
+   "exit_code": 1,
+   "seconds": 117.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/update/AppUpdateNotesTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/dialog/AppUpdatePromptDialogTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/850/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdatePromptDialogTest"
+   ],
+   "exit_code": 1,
+   "seconds": 5.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateNotes.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/dialog/StartupAppUpdatePrompt.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateReleaseNotes.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/850/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdatePromptDialogTest"
+   ],
+   "exit_code": 1,
+   "seconds": 4.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdateReleaseNotes.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/850/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdatePromptDialogTest"
+   ],
+   "exit_code": 1,
+   "seconds": 43.7,
+   "passed": 8,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/850/gradle-4.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.7,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/850/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 11.6,
+   "passed": 7,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/850/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesTest"
+   ],
+   "exit_code": 0,
+   "seconds": 10.7,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/850/gradle-7.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 11.2,
+   "passed": 7,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/850/gradle-8.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateNotesTest"
+   ],
+   "exit_code": 1,
+   "seconds": 8.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/update/AppUpdateNotesTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/850/gradle-9.log"
+  }
+ ],
+ "stops": false
+}

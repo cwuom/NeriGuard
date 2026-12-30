@@ -1,0 +1,191 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "f566bcf3fa09780762e6b1e29a565184078a2eed",
+ "head": "9eba48661e1f63c62cbd0abf55e5de590d4d88bc",
+ "title": "fix(lyrics): apply saved lyric edits when a new queue starts",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:26:31+00:00",
+ "seconds": 474.9,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.lifecycle.settings.CommittedLyricOverrideTriggersTest.replaying the same playlist re-projects edited lyrics: java.lang.AssertionError: the same songs came back without the stored edits expected:<2> but was:<1>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/session/PlayerQueueSessionBindings.kt:35 in PlayerQueueSessionBindings.startPlaylist"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/settings/PlayerSettingsObservers.kt:64 in PlayerSettingsObservers.observeCommittedLyricOverrides"
+    ]
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/settings/PlayerSettingsObservers.kt:64 in PlayerSettingsObservers.observeCommittedLyricOverrides",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/session/PlayerQueueSessionBindings.kt:35 in PlayerQueueSessionBindings.startPlaylist"
+  ],
+  "not_compiling": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/PlayerManagerLifecycleWiring.kt:105-106 in PlayerManagerLifecycleWiring.createInitialization"
+  ],
+  "stayed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/settings/PlayerSettingsObservers.kt:87: new, committedLyricOverrideTriggers",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/session/PlayerQueueSessionBindings.kt:17: new, PlayerQueueSessionBindings.playlistStarts",
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/PlayerManagerLifecycleWiring.kt:105-106 in PlayerManagerLifecycleWiring.createInitialization: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/session/PlayerQueueSessionBindings.kt:35 in PlayerQueueSessionBindings.startPlaylist"
+  ],
+  "unnoticed": [
+   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/settings/PlayerSettingsObservers.kt:64 in PlayerSettingsObservers.observeCommittedLyricOverrides"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.settings.CommittedLyricOverrideTriggersTest"
+   ],
+   "exit_code": 1,
+   "seconds": 396.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/lifecycle/settings/CommittedLyricOverrideTriggersTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/946/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.settings.CommittedLyricOverrideTriggersTest"
+   ],
+   "exit_code": 1,
+   "seconds": 5.4,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/PlayerManagerLifecycleWiring.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/946/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.settings.CommittedLyricOverrideTriggersTest"
+   ],
+   "exit_code": 1,
+   "seconds": 44.9,
+   "passed": 1,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/946/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.settings.CommittedLyricOverrideTriggersTest"
+   ],
+   "exit_code": 0,
+   "seconds": 8.4,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/946/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.settings.CommittedLyricOverrideTriggersTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.5,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/946/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.lifecycle.settings.CommittedLyricOverrideTriggersTest"
+   ],
+   "exit_code": 1,
+   "seconds": 8.0,
+   "passed": 1,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/946/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

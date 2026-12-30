@@ -1,0 +1,205 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "9c0cc6fdb219fe0e9917c6846b2b4eb10bd83db4",
+ "head": "834af7376ea568acd77ba420b21b3325a6fc8ff6",
+ "title": "fix(playback): stabilize Bluetooth audio after screen off",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:11:22+00:00",
+ "seconds": 153.3,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest.SCO removal cannot unmute a noisy route while A2DP is still listed: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest.SCO changes during A2DP playback leave USB and offload policy alone: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRoutePolicyTest.call audio cannot mask the media route during Bluetooth reconnects: java.lang.AssertionError: expected:<Mock for AudioDeviceInfo, hashCode: 1837377655> but was:<Mock for AudioDeviceInfo, hashCode: 234287515>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSinkTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSinkTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest.registered device callback filters input devices and observes USB and headset outputs: java.lang.AssertionError"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRoutePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 94.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSinkTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/915/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRoutePolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 24.2,
+   "passed": 36,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/915/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRoutePolicyTest"
+   ],
+   "exit_code": 0,
+   "seconds": 11.3,
+   "passed": 39,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/915/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRoutePolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.sink.UsbExclusiveAudioSinkTest"
+   ],
+   "exit_code": 1,
+   "seconds": 4.1,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSinkTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/915/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRoutePolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 8.9,
+   "passed": 35,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/915/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.4,
+   "passed": 29,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/915/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

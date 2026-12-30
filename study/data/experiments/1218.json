@@ -1,0 +1,207 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "2ce2c21e9f82bd11811840ee230b128b1a8c0838",
+ "head": "928dd68c571c15828ba9aaecb8ab44dc627fc145",
+ "title": "fix(download): do not mix up or empty the download list when the folder changes or cannot be read",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T01:47:47+00:00",
+ "seconds": 251.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryRecoveryWaitTest.leaving the page while waiting leaves everything as it was: org.junit.ComparisonFailure: expected:<[file:/home/runner/work/NeriGuard/NeriGuard/subject/app/build/tmp/testDebugUnitTest/robolectric-SettingsDownloadDirectoryRecoveryWaitTest_leaving_the_page_while_",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryRecoveryWaitTest.a recovery that does not end leaves everything as it was: java.lang.AssertionError: null",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryRecoveryWaitTest.the folder changes only after a running recovery is done: org.junit.ComparisonFailure: expected:<[file:/home/runner/work/NeriGuard/NeriGuard/subject/app/build/tmp/testDebugUnitTest/robolectric-SettingsDownloadDirectoryRecoveryWaitTest_the_folder_changes_only",
+    "moe.ouom.neriplayer.core.download.manager.catalog.DownloadCatalogPublicationBackupTest.songs still waiting to be saved are not saved for a folder chosen meanwhile: java.lang.AssertionError: expected null, but was:<[1]>",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.EmptyFolderConfirmationTest.a card that denies access between two empty scans keeps the list: java.lang.AssertionError: expected:<[song]> but was:<[]>",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.EmptyFolderConfirmationTest.a listing remembered from before a failure is not a second empty scan: java.lang.AssertionError: expected:<[song]> but was:<[]>",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.EmptyFolderConfirmationTest.an unreadable folder between two empty scans keeps the list: java.lang.AssertionError: expected:<[song]> but was:<[]>",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest.songs of the old folder are not shown for the new one: java.lang.AssertionError: expected:<[new]> but was:<[old]>",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest.switching between two empty folders moves the list to the new one: org.junit.ComparisonFailure: expected:<[tree:tree:com.android.externalstorage.documents:0000-0000:Music]> but was:<[file:/home/runner/work/NeriGuard/NeriGuard/subject/modules/download/runtime/build/tm",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest.an empty old folder does not wipe the records of the new one: java.lang.AssertionError: expected:<[new]> but was:<[]>",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest.an ordinary scan overtaken by a switch lists the new folder too: java.lang.AssertionError: expected:<[new]> but was:<[old]>",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest.a failure of the old folder is not reported for the new one: java.lang.AssertionError: Preserved(reason=INCOMPLETE_ROOT_ENUMERATION)",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest.a switch while the old result is being recorded shows nothing of the old folder: java.lang.AssertionError: expected:<[new]> but was:<[old]>",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest.a switch right after the old folder was published still lists the new one: java.lang.AssertionError: expected:<[new]> but was:<[old]>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsDownloadDirectoryApplyOwnerTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/recovery/StartupLibraryRepairTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsDownloadDirectoryApplyOwnerTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryApplyOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryRecoveryWaitTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.DownloadCatalogPublicationBackupTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.EmptyFolderConfirmationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.recovery.StartupLibraryRepairTest"
+   ],
+   "exit_code": 1,
+   "seconds": 108.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsDownloadDirectoryApplyOwnerTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/recovery/StartupLibraryRepairTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1218/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryRecoveryWaitTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.DownloadCatalogPublicationBackupTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.EmptyFolderConfirmationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest"
+   ],
+   "exit_code": 1,
+   "seconds": 53.1,
+   "passed": 5,
+   "failed": 14,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1218/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryRecoveryWaitTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.DownloadCatalogPublicationBackupTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.EmptyFolderConfirmationTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.metadata.FolderSwitchDuringScanTest"
+   ],
+   "exit_code": 0,
+   "seconds": 55.1,
+   "passed": 19,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1218/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsDownloadDirectoryApplyOwnerTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.DownloadCatalogPublicationBackupTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.recovery.StartupLibraryRepairTest"
+   ],
+   "exit_code": 1,
+   "seconds": 30.8,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsDownloadDirectoryApplyOwnerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1218/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.catalog.DownloadCatalogPublicationBackupTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.recovery.StartupLibraryRepairTest"
+   ],
+   "exit_code": 0,
+   "seconds": 2.7,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1218/gradle-5.log"
+  }
+ ],
+ "stops": false
+}

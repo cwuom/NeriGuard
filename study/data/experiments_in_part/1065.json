@@ -1,0 +1,373 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "b4851dfc452601a840b37b16206b86bc0a9151eb",
+ "head": "d7790343b0eed1a84d9d3805c05871557eb38429",
+ "title": "fix(ui): keep system navigation visible by default in landscape",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T06:08:01+00:00",
+ "seconds": 397.2,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.activity.MainActivitySystemBarPolicyTest.large landscape displays without car flags keep navigation by default: java.lang.AssertionError",
+    "moe.ouom.neriplayer.activity.MainActivitySystemBarPolicyTest.car mode and automotive hardware each override a saved opt in: java.lang.AssertionError",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest.tabletNavigationSearchFollowsSwitchAvailability: java.lang.AssertionError"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/activity/NowPlayingOrientationPolicy.kt:44-45 in shouldHideTabletNavigationBar"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:405 in MainActivity.configureMainWindow"
+    ]
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/activity/MainActivitySystemBarPolicyTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 1,
+  "failed": [],
+  "passed": 0,
+  "unclear": 1
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:405 in MainActivity.configureMainWindow",
+   "app/src/main/java/moe/ouom/neriplayer/activity/NowPlayingOrientationPolicy.kt:44-45 in shouldHideTabletNavigationBar",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/navigation/SettingsNavigationState.kt:99,102-103 in rememberSettingsSearchResults",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/page/SettingsSearchIndexAliases.kt:111-113 in SettingSearchAliases",
+   "app/src/main/java/moe/ouom/neriplayer/ui/settings/AutoSettingsUi.kt:154-155 in AutoSettingsSwitchItems",
+   "app/src/main/java/moe/ouom/neriplayer/ui/settings/SettingGlyphs.kt:156 in settingGlyphFor"
+  ],
+  "not_compiling": [
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:428 in MainActivity.setSafeModeContent",
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:460 in MainActivity.setMainContent",
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:1340,1343-1346,1351 in MainActivity.applyNavigationBarVisibility",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/page/SettingsSearchIndex.kt:59 in buildSettingsSearchEntries"
+  ],
+  "stayed": [
+   "modules/common/src/main/res/values-en/strings_settings_general.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values-zh/strings_settings_general.xml: not taken back, since this kind of file is not read",
+   "modules/common/src/main/res/values/strings_settings_general.xml: not taken back, since this kind of file is not read",
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt: other changes, for example var navigationBarHidden by mutableStateOf(false)",
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:303: new, MainActivity.isAutomotive",
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:304: new, MainActivity.hideTabletNavigationBar",
+   "app/src/main/java/moe/ouom/neriplayer/ui/settings/UnavailableSettingKeys.kt:33: new, unavailableSettingKeysForDevice",
+   "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/AutoSettingsSchema.kt:176: new, AutoSettingsSchema.general.hideTabletNavigationBar",
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:428 in MainActivity.setSafeModeContent: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:460 in MainActivity.setMainContent: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:1340,1343-1346,1351 in MainActivity.applyNavigationBarVisibility: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/page/SettingsSearchIndex.kt:59 in buildSettingsSearchEntries: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/activity/NowPlayingOrientationPolicy.kt:44-45 in shouldHideTabletNavigationBar"
+  ],
+  "unnoticed": [
+   "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt:405 in MainActivity.configureMainWindow"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.MainActivitySystemBarPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.navigation.NavigationHostPageContentWindowInsetsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.settings.UnavailableSettingKeysTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest"
+   ],
+   "exit_code": 1,
+   "seconds": 126.9,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/activity/MainActivitySystemBarPolicyTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/settings/page/SettingsPageTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/settings/UnavailableSettingKeysTest.kt",
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/settings/AutoSettingsGeneratedTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1065/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.navigation.NavigationHostPageContentWindowInsetsTest"
+   ],
+   "exit_code": 0,
+   "seconds": 42.1,
+   "passed": 2,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1065/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.MainActivitySystemBarPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.settings.UnavailableSettingKeysTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest"
+   ],
+   "exit_code": 1,
+   "seconds": 31.4,
+   "passed": 36,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/activity/MainActivity.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/page/SettingsSearchIndex.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1065/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.MainActivitySystemBarPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.settings.UnavailableSettingKeysTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest"
+   ],
+   "exit_code": 1,
+   "seconds": 66.7,
+   "passed": 83,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1065/gradle-4.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.MainActivitySystemBarPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest"
+   ],
+   "exit_code": 0,
+   "seconds": 15.1,
+   "passed": 47,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1065/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.MainActivitySystemBarPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.8,
+   "passed": 45,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1065/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.MainActivitySystemBarPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest"
+   ],
+   "exit_code": 0,
+   "seconds": 13.8,
+   "passed": 47,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1065/gradle-7.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.MainActivitySystemBarPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.3,
+   "passed": 45,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1065/gradle-8.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.MainActivitySystemBarPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.0,
+   "passed": 45,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1065/gradle-9.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.activity.MainActivitySystemBarPolicyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.navigation.NavigationHostPageContentWindowInsetsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.settings.UnavailableSettingKeysTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest"
+   ],
+   "exit_code": 1,
+   "seconds": 10.8,
+   "passed": 35,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/activity/MainActivitySystemBarPolicyTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1065/gradle-10.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.navigation.NavigationHostPageContentWindowInsetsTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPageTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.settings.UnavailableSettingKeysTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.settings.AutoSettingsGeneratedTest"
+   ],
+   "exit_code": 0,
+   "seconds": 43.0,
+   "passed": 78,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1065/gradle-11.log"
+  }
+ ],
+ "stops": false
+}

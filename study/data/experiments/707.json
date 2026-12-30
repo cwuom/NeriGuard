@@ -1,0 +1,166 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "e12da1051e6322fc37a7c7ea1f99559b828899d4",
+ "head": "c396c02258b4b565c5727a3ec83dcffa7f436446",
+ "title": "fix(playback): prevent proxy-induced underruns and shorten source fallback startup",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:47:38+00:00",
+ "seconds": 139.0,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.engine.datasource.NeteasePlaybackRangeProxyTest.aBoundedReadAtTheExactEndNeverConsumesThe416ErrorBody: androidx.media3.datasource.HttpDataSource$HttpDataSourceException: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout",
+    "moe.ouom.neriplayer.core.player.engine.datasource.NeteasePlaybackRangeProxyTest.cancellingWhileSkippingAnIgnoredRangeStopsTheRequest: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.player.engine.datasource.NeteasePlaybackRangeProxyTest.cappedPartialResponsesContinueUntilTheProxyConfirmsTheExactEnd: java.lang.AssertionError: expected:<-1> but was:<0>",
+    "moe.ouom.neriplayer.core.player.engine.datasource.NeteasePlaybackRangeProxyTest.aChunked200IgnoringRangesStreamsToItsNaturalEndAfterSeek: java.lang.AssertionError: expected:<-1> but was:<1048576>",
+    "moe.ouom.neriplayer.core.player.engine.datasource.NeteasePlaybackRangeProxyTest.aLater200ContinuesFromTheEndOfThePrevious206: java.lang.AssertionError: expected:<-1> but was:<0>",
+    "moe.ouom.neriplayer.core.player.engine.datasource.ResumableChunkedHttpRangeResumeTest.netease flac seek reads nine MiB with only two range round trips: java.util.NoSuchElementException: Key Range is missing in the map.",
+    "moe.ouom.neriplayer.core.player.engine.datasource.ResumableChunkedHttpRangeResumeTest.netease flac remembers proxy range limit until the source is reopened: java.util.NoSuchElementException: Key Range is missing in the map.",
+    "moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathStateTest.system volume ramps do not repeatedly refresh the service before USB route changes: java.lang.AssertionError: expected:<[UsbExclusiveAudioPathState(requestedPath=SYSTEM_AUDIO, effectivePath=SYSTEM_AUDIO, fallbackReason=null, inputFormat=none, requestedPlaybackParameters=speed=1.0 pit"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/engine/datasource/PlaybackRouteDiagnosticsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/resolver/netease/PlayerManagerNeteaseAutoSourceSwitchTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/DeferredBiliRecoveryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/PlaybackBufferingWatchdogTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.NeteasePlaybackRangeProxyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.PlaybackRouteDiagnosticsTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.ResumableChunkedHttpRangeResumeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.resolver.netease.PlayerManagerNeteaseAutoSourceSwitchTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathStateTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.watchdog.DeferredBiliRecoveryTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.watchdog.PlaybackBufferingWatchdogTest"
+   ],
+   "exit_code": 1,
+   "seconds": 74.7,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/engine/datasource/PlaybackRouteDiagnosticsTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/resolver/netease/PlayerManagerNeteaseAutoSourceSwitchTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/DeferredBiliRecoveryTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/watchdog/PlaybackBufferingWatchdogTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/707/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.NeteasePlaybackRangeProxyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.ResumableChunkedHttpRangeResumeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathStateTest"
+   ],
+   "exit_code": 1,
+   "seconds": 24.3,
+   "passed": 16,
+   "failed": 8,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/707/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.NeteasePlaybackRangeProxyTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.ResumableChunkedHttpRangeResumeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathStateTest"
+   ],
+   "exit_code": 0,
+   "seconds": 31.4,
+   "passed": 24,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/707/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.engine.datasource.ResumableChunkedHttpRangeResumeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.resolver.netease.PlayerManagerNeteaseAutoSourceSwitchTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathStateTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.8,
+   "passed": 17,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/707/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

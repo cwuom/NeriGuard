@@ -1,0 +1,277 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "a22a0b245b92d8b9695fa4896b50827aa36ad2b9",
+ "head": "72c32d51eb9e70e01bb82f896aa99626f84bd336",
+ "title": "fix(update): open the verified APK when retrying an aborted install",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:58:47+00:00",
+ "seconds": 274.0,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.update.AppUpdateManagerTest.an aborted session cannot launch a queued confirmation after resume: java.lang.AssertionError: expected null, but was:<null>",
+    "moe.ouom.neriplayer.core.update.AppUpdateManagerTest.retry after permission rejection does not repeat the aborted session: java.lang.AssertionError: expected:<[/home/runner/work/NeriGuard/NeriGuard/subject/app/build/tmp/testDebugUnitTest/update363620850258824467.apk]> but was:<[/home/runner/work/NeriGuard/NeriGuard/subjec",
+    "moe.ouom.neriplayer.core.update.AppUpdateManagerTest.a changed APK cannot be handed off or reused after verification fails: java.lang.AssertionError: expected null, but was:</home/runner/work/NeriGuard/NeriGuard/subject/app/build/tmp/testDebugUnitTest/update8221462477212491778.apk>",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdateConfirmationEffectTest.APK retry reports cancellation and does not reopen a consumed request: java.lang.AssertionError: expected:<[false]> but was:<[]>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateManager.kt:173,175,186-193,197-198 in AppUpdateManager.retryInstall"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/core/update/AppUpdateManagerTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/dialog/AppUpdateConfirmationEffectTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateManager.kt:173,175,186-193,197-198 in AppUpdateManager.retryInstall",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateManager.kt:206-207,213 in AppUpdateManager.onInstallStatus",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/download/AppUpdateDownloader.kt:73 in AppUpdateDownloader.obtain",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/download/AppUpdateDownloader.kt:127 in AppUpdateDownloader.patch",
+   "app/src/main/java/moe/ouom/neriplayer/ui/dialog/StartupAppUpdatePrompt.kt:105-109,113-118 in AppUpdateConfirmationEffect"
+  ],
+  "not_compiling": [
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateManager.kt:222-223 in AppUpdateManager.consumeConfirmation",
+   "app/src/main/java/moe/ouom/neriplayer/ui/dialog/StartupAppUpdatePrompt.kt:71 in StartupAppUpdatePrompt",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdatePresentation.kt:88 in messageRes"
+  ],
+  "stayed": [
+   "app/src/main/AndroidManifest.xml: not taken back, since this kind of file is not read",
+   "app/src/main/res/values-en/strings_app_update.xml: not taken back, since this kind of file is not read",
+   "app/src/main/res/values-zh/strings_app_update.xml: not taken back, since this kind of file is not read",
+   "app/src/main/res/values/strings_app_update.xml: not taken back, since this kind of file is not read",
+   "app/src/main/res/xml/file_paths.xml: not taken back, since this kind of file is not read",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateModels.kt: other changes, for example InstallAborted,",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateManager.kt:227: new, AppUpdateManager.onApkInstallerResult",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateState.kt:6: new, AppUpdateConfirmation",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/install/AppUpdateInstaller.kt:60: new, AppUpdateInstaller.prepareApkIntent",
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateManager.kt:222-223 in AppUpdateManager.consumeConfirmation: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/dialog/StartupAppUpdatePrompt.kt:71 in StartupAppUpdatePrompt: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdatePresentation.kt:88 in messageRes: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateManager.kt:173,175,186-193,197-198 in AppUpdateManager.retryInstall"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdateConfirmationEffectTest"
+   ],
+   "exit_code": 1,
+   "seconds": 144.6,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/update/AppUpdateManagerTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/dialog/AppUpdateConfirmationEffectTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1044/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdateConfirmationEffectTest"
+   ],
+   "exit_code": 1,
+   "seconds": 5.5,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/core/update/AppUpdateManager.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/dialog/StartupAppUpdatePrompt.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1044/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdateConfirmationEffectTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/update/AppUpdatePresentation.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1044/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdateConfirmationEffectTest"
+   ],
+   "exit_code": 1,
+   "seconds": 45.2,
+   "passed": 27,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1044/gradle-4.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdateConfirmationEffectTest"
+   ],
+   "exit_code": 0,
+   "seconds": 19.8,
+   "passed": 31,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1044/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdateConfirmationEffectTest"
+   ],
+   "exit_code": 1,
+   "seconds": 19.7,
+   "passed": 28,
+   "failed": 3,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1044/gradle-6.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdateConfirmationEffectTest"
+   ],
+   "exit_code": 1,
+   "seconds": 19.8,
+   "passed": 29,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1044/gradle-7.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.update.AppUpdateManagerTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.dialog.AppUpdateConfirmationEffectTest"
+   ],
+   "exit_code": 1,
+   "seconds": 8.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/update/AppUpdateManagerTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/ui/dialog/AppUpdateConfirmationEffectTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1044/gradle-8.log"
+  }
+ ],
+ "stops": false
+}

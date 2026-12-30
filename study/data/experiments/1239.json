@@ -1,0 +1,137 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "4eba072171afee6493d2923d7cee0861a72e5f22",
+ "head": "003a56f412545409ad5f0d272d0924bec7fdc31b",
+ "title": "fix(startup): prevent a freeze at the first login check",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:12:13+00:00",
+ "seconds": 194.6,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.core.startup.app.LoginProcessStartupTest.login processes never install a player environment on application startup: java.lang.AssertionError: expected:<0> but was:<4>"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/core/di/AppContainerBootstrapTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/player/PlayerPreloadedInitializerTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code and its old dependencies",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.AppContainerBootstrapTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.app.LoginProcessStartupTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.player.PlayerPreloadedInitializerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 110.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/core/di/AppContainerBootstrapTest.kt",
+    "app/src/test/java/moe/ouom/neriplayer/core/startup/player/PlayerPreloadedInitializerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1239/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code and its old dependencies",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.app.LoginProcessStartupTest"
+   ],
+   "exit_code": 1,
+   "seconds": 48.4,
+   "passed": 0,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1239/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.app.LoginProcessStartupTest"
+   ],
+   "exit_code": 0,
+   "seconds": 25.4,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1239/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.di.AppContainerBootstrapTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.startup.player.PlayerPreloadedInitializerTest"
+   ],
+   "exit_code": 0,
+   "seconds": 9.4,
+   "passed": 23,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1239/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

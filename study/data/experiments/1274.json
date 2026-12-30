@@ -1,0 +1,144 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "e4d46b0e381f2d3d5d586c548eb74771f7cd3e00",
+ "head": "a718d5dd81d18887418e69b51bec3b703488fa75",
+ "title": "fix(ui): move dialogs once and keep their buttons above the keyboard",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T02:38:15+00:00",
+ "seconds": 249.9,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.component.overlay.CompactAlertContentTest.the card keeps its padding while the content fits: java.lang.AssertionError: expected:<22.0> but was:<4.0>",
+    "moe.ouom.neriplayer.ui.component.overlay.CompactAlertContentTest.the buttons only move up while the keyboard grows: java.lang.AssertionError: [218.0.dp, 210.0.dp, 202.0.dp, 212.0.dp, 204.0.dp, 196.0.dp, 188.0.dp, 180.0.dp, 172.0.dp, 164.0.dp, 156.0.dp]"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/component/overlay/DialogPlacementTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.CleanAlertDialogMultiActionLayoutTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.CompactAlertContentTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.DialogPlacementTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.dialog.SettingsDpiDeviceScaleTest"
+   ],
+   "exit_code": 1,
+   "seconds": 137.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/component/overlay/DialogPlacementTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1274/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.CleanAlertDialogMultiActionLayoutTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.CompactAlertContentTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.dialog.SettingsDpiDeviceScaleTest"
+   ],
+   "exit_code": 1,
+   "seconds": 62.4,
+   "passed": 18,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1274/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.CompactAlertContentTest"
+   ],
+   "exit_code": 0,
+   "seconds": 24.5,
+   "passed": 8,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1274/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.CleanAlertDialogMultiActionLayoutTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.component.overlay.CompactAlertContentTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.dialog.SettingsDpiDeviceScaleTest"
+   ],
+   "exit_code": 0,
+   "seconds": 24.7,
+   "passed": 17,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1274/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

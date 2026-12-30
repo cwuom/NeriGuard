@@ -43,7 +43,13 @@ If you prefer not to use the event at all, `on: pull_request` works as well. The
 
 ### Should it block a merge?
 
-A finding means that a person should look. Of the 610 merged changes of NeriPlayer, 71 (11.6 %) had one that asks for a decision, and most of those were legitimate, see [the results](results.md). A required check that is often wrong is bypassed without looking. NeriPlayer does not require it. A red result costs one look, and the fix is either to change the code or to merge anyway.
+A finding means that a person should look. Of the 668 merged changes of NeriPlayer, 69 (10.3 %) had one that asks for a decision, and most of those were legitimate, see [the results](results.md). A required check that is often wrong is bypassed without looking. NeriPlayer does not require it. A red result costs one look, and the fix is either to change the code or to merge anyway.
+
+In a project that the rules have not seen, expect more. In [the first one that it was tried on](results.md#another-project), three in ten findings were wrong. So start in three steps:
+
+1. `python3 -m neriguard history --last 100` on your machine shows what it would have said. When a rule asks all the time, the answer ends with settings for it.
+2. `fail: false` in the workflow for some weeks: it reports and stays green. Read what it says and set rules that do not fit to `look` or `off`.
+3. Remove `fail: false` when you agree with most of what it asks.
 
 ## The experiments
 
@@ -75,7 +81,7 @@ jobs:
 
 This one uses `pull_request`: pull requests from forks get a read-only token and no secrets. `edited` is there for the same reason as above. Without it, a title that turns from `feat:` into `fix:` keeps the result of a feature.
 
-A change without shipped code or without tests is recognized in a second. To skip an expensive setup as well, ask first. In doubt, for example when a test helper was deleted, the answer is `compare=true`:
+A change without tests is recognized in a second, and so is one whose new tests call nothing that could [give a wrong answer](how-it-works.md#wrong-answers). To skip an expensive setup as well, ask first. In doubt, for example when a test helper was deleted, the answer is `compare=true`:
 
 ```yaml
       - id: plan

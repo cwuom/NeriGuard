@@ -1,0 +1,199 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "9799a4f0cc070d54573e341059daff5d6b25a25c",
+ "head": "2690ed4e898232ab017c477e1c081870283dcf9f",
+ "title": "fix(download): stop batch progress from sticking after failed members",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:18:50+00:00",
+ "seconds": 364.6,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.core.download.manager.batch.BatchMemberStallSettlementTest.retry exhaustion closes a pump handed member that was never bound in the presentation: java.lang.AssertionError: expected:<FAILED> but was:<null>",
+    "moe.ouom.neriplayer.core.download.manager.batch.BatchMemberStallSettlementTest.restart restores a batch whose last members failed without a persisted terminal as settled: java.lang.AssertionError: expected:<2> but was:<0>"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/recovery/GlobalDownloadManagerRecovery.kt:988 in restorePersistedBatchDownloadPresentations"
+    ],
+    "These tests do not notice when this goes alone:": [
+     "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/batch/GlobalDownloadManagerBatchRecovery.kt:1028-1029 in handleBatchDownloadScheduleFailure",
+     "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/catalog/GlobalDownloadManagerCatalogProgress.kt:286 in observeDownloadProgress"
+    ]
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/batch/GlobalDownloadManagerBatchRecovery.kt:1028-1029 in handleBatchDownloadScheduleFailure",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/catalog/GlobalDownloadManagerCatalogProgress.kt:286 in observeDownloadProgress",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/recovery/GlobalDownloadManagerRecovery.kt:988 in restorePersistedBatchDownloadPresentations",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/runtime/GlobalDownloadManagerOperation.kt:1108 in startDownloadConfirmed",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/runtime/GlobalDownloadManagerOperation.kt:1292 in deferRetryableDownloadFailure"
+  ],
+  "not_compiling": [],
+  "stayed": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/execution/persistence/DownloadExecutionRoomBatchSettlement.kt:24: new, batchMemberTerminalForOperationState",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/batch/GlobalDownloadManagerBatchSettlement.kt:61: new, settleStalledBatchDownloadMembers",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/execution/persistence/DownloadExecutionRoomStore.kt:778: new, DownloadExecutionRoomStore.settleOpenBatchMembersWithSettledOperations",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/execution/persistence/DownloadExecutionRoomStore.kt:786: new, DownloadExecutionRoomStore.readBatchMemberTerminals"
+  ],
+  "noticed": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/recovery/GlobalDownloadManagerRecovery.kt:988 in restorePersistedBatchDownloadPresentations"
+  ],
+  "unnoticed": [
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/batch/GlobalDownloadManagerBatchRecovery.kt:1028-1029 in handleBatchDownloadScheduleFailure",
+   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/manager/catalog/GlobalDownloadManagerCatalogProgress.kt:286 in observeDownloadProgress"
+  ],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.persistence.DownloadExecutionRoomBatchSettlementTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.batch.BatchMemberStallSettlementTest"
+   ],
+   "exit_code": 1,
+   "seconds": 271.8,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/execution/persistence/DownloadExecutionRoomBatchSettlementTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/batch/BatchMemberStallSettlementTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/802/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.execution.persistence.DownloadExecutionRoomBatchSettlementTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.batch.BatchMemberStallSettlementTest"
+   ],
+   "exit_code": 1,
+   "seconds": 37.3,
+   "passed": 5,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/802/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.batch.BatchMemberStallSettlementTest"
+   ],
+   "exit_code": 0,
+   "seconds": 14.1,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/802/gradle-3.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.batch.BatchMemberStallSettlementTest"
+   ],
+   "exit_code": 0,
+   "seconds": 12.6,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/802/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.batch.BatchMemberStallSettlementTest"
+   ],
+   "exit_code": 1,
+   "seconds": 13.1,
+   "passed": 1,
+   "failed": 2,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/802/gradle-5.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.batch.BatchMemberStallSettlementTest"
+   ],
+   "exit_code": 1,
+   "seconds": 12.8,
+   "passed": 2,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/802/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

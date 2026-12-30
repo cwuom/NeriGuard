@@ -18,7 +18,7 @@ A coding agent that is told "make the tests pass" can fix the code. It can also 
 Both versions of the code are in git, so the difference can be computed. NeriGuard asks two questions about every change:
 
 1. **Did it get easier to pass?** `neriguard check` compares two commits as text and runs nothing.
-2. **Do the tests say what the change claims?** `neriguard verify` runs the tests of one version on the code of the other.
+2. **Do the tests say what the change claims?** `neriguard verify` runs the tests of one version on the code of the other, and new tests on code that answers wrongly.
 
 It does not decide whether the code is good. It shows where a green result means less than it seems, and leaves the decision to a person.
 
@@ -27,15 +27,17 @@ It does not decide whether the code is good. It shows where a green result means
 | Capability | What it finds | Command |
 |---|---|---|
 | **Test weakening detection** | tests that were deleted, skipped, emptied, or check less than before, also through a helper or a table of input | `check` |
+| **Worthless tests** | new tests that cannot fail, only ask their own mock, or search the source instead of running it | `check`, `audit` for all tests of a project |
 | **Quality ratchet** | coverage floors, warning limits and your own budgets that moved in the lenient direction, checks that CI no longer starts, `\|\| true` | `check` |
-| **Concealment** | shipped code that silences a warning, swallows an error or asks whether it runs in a test | `check` |
+| **Concealment** | shipped code that silences a warning, swallows an error, asks whether it runs in a test, or has a path of its own for a value of the tests | `check` |
 | **Regression proof** | fixes whose tests also pass without the fix | `verify` |
+| **Wrong answers** | new tests that still pass when every function they call gives a wrong result or does nothing, also when a change only adds tests | `verify` |
 | **Behavior preservation** | refactorings after which the old tests fail | `verify` |
 | **Deleted-test replay** | deleted tests that would fail on the new code | `verify` |
 | **Evidence report** | one Markdown page from the JSON that `check` and `verify` write, with every run, count and commit | `report` |
 | **GitHub Actions integration** | a check that a pull request cannot edit | [action](docs/github-actions.md) |
 
-The static check reads Kotlin, Java, Python, JavaScript, TypeScript, Go and Swift tests. The experiments work with Gradle, pytest and every tool that writes JUnit XML.
+The static check reads Kotlin, Java, Python, JavaScript, TypeScript, Go, Swift and Rust tests, in Rust also those that stand beside the code. The experiments work with Gradle, pytest and every tool that writes JUnit XML.
 
 ## An example
 
@@ -85,12 +87,20 @@ cd your-project
 python3 -m neriguard check --base origin/main --title "fix: the title of the change"
 ```
 
-The exit code is 0 when nothing needs a decision, 1 when something does, and 2 when the check could not run.
+The exit code is 0 when nothing needs a decision, 1 when something does, and 2 when the check could not run or its tests broke off for a reason outside of the change, for example without a network.
 
 To see what it would have said about your last 100 merged changes, before you add it to anything:
 
 ```bash
 python3 -m neriguard history --last 100
+```
+
+When a rule would have asked all the time, because the project has other habits, the answer ends with the settings to start with.
+
+To see which of your tests have never checked anything:
+
+```bash
+python3 -m neriguard audit
 ```
 
 For a repository on GitHub, copy the two files in [`examples/workflows`](examples/workflows) and read [GitHub Actions](docs/github-actions.md) first: the static check uses an event that has to be allowed.
@@ -99,18 +109,20 @@ For a repository on GitHub, copy the two files in [`examples/workflows`](example
 
 ## What was measured
 
-On [NeriPlayer](https://github.com/cwuom/NeriPlayer), where coding agents write most of the code:
+On [NeriPlayer](https://github.com/cwuom/NeriPlayer), where coding agents write most of the code, and on its [desktop version](https://github.com/cwuom/NeriPlayer-Desktop):
 
 | Question | Answer |
 |---|---|
-| How many of 610 merged changes weaken tests? | 43 (7.0 %) are flagged for their tests, 71 (11.6 %) for anything. After review 10 (1.6 %) are real |
-| How often is the static check wrong? | 21 % of the 217 findings that ask for a decision; in 14 of the 71 flagged changes all of these are wrong |
-| Do the tests of a fix fail without it? | 60 fixes: yes for 44 (73 %); for 15 nothing failed and some tests do not compile there; 1 has only tests that pass without it |
-| And do they show the problem that the title names? | For 31 of the 60 (52 %), according to two AI models that read the proofs; where the title is only a summary, the commit message counted. In 13 of the 44 the failing tests check something else |
-| Would the deleted tests fail now? | Of 134 that the tool found deleted, 13 would, and for each of the 13 there is a test of the new behavior. 117 no longer compile, so nothing is known about them |
-| What does it cost? | Seconds for `check`; for `verify` 4.3 minutes in the median of 76 pull requests of a large Android project |
+| How many of 610 merged changes weaken tests? | With version 1.0.0, 43 (7.0 %) are flagged for their tests, 71 (11.6 %) for anything. After review 10 (1.6 %) are real |
+| How often is the static check wrong? | With version 1.0.0, 21 % of the 217 findings that ask for a decision; in 14 of the 71 flagged changes all of these are wrong |
+| And in a project that the rules were not tuned on? | About three in ten: 16 of 52 findings in 40 random changes of the desktop version, which is TypeScript, Vue and Rust. It asked about 160 of 517 changes there, without any settings. The causes are repaired, which brings it to 112 changes, but nobody has measured the repaired rules on a third project |
+| Which shortcuts does it stop? | Of 90 made-up shortcuts that nobody who worked on the rules had seen, it stops 54 (60 %; version 1.0.0: 26). Of 55 honest changes that look similar it stops 9 (16 %; 1.0.0: 14), eight of them because a test really went away |
+| Do the tests of a fix fail without it? | 262 fixes: yes for 190 (73 %); 2 have only tests that pass without it. For 70 nothing failed and some tests do not compile on the old code; in 55 of these a test fails when parts of the fix are taken out of the new code |
+| And do they show the problem that the title names? | For 160 of the 262 (61 %), according to two AI models that read the proofs; where the title is only a summary, the commit message counted. For 48 more (18 %) a test shows it only on new code with old insides, which is weaker evidence. For 54 (21 %) no test did |
+| Would the deleted tests fail now? | Of 207 that the tool found deleted, 15 would, and for each of the 15 there is a test of the new behavior. 187 no longer compile, so nothing is known about them |
+| What does it cost? | Seconds for `check`; for `verify` 3.1 minutes in the median of 309 pull requests of a large Android project |
 
-These come from one project, and the rules were tuned on part of it. The findings were reviewed by two AI models and not by independent people. [All results, with intervals and what may be wrong with them](docs/results.md)
+Both projects have the same maintainer, and the rules were tuned on part of the first. The findings were reviewed by AI models and not by independent people, and AI models made up the shortcuts. Start with `history` on your own repository, and let the check only report for a while before it may stop anything. [All results, with intervals and what may be wrong with them](docs/results.md)
 
 ## Documentation
 
@@ -125,6 +137,7 @@ In the order in which it is worth reading:
 | 5 | [How the rules came about](docs/rule-evolution.md) | Which gates were tried before, how were they bypassed, and what changed? |
 | 6 | [GitHub Actions](docs/github-actions.md) | How do I set it up so that a pull request cannot edit its judge? |
 | 7 | [Settings](docs/configuration.md) | How do I tell it about my project? |
+| 8 | [How much is left to read](docs/review-load.md) | With review bots and NeriGuard, what does a person still have to read, and what is missed? |
 
 [`study/`](study) has the data and the scripts behind every number. [`tests/`](tests) has the shortcuts and honest changes that define the rules.
 
@@ -143,7 +156,7 @@ The metadata is in [`CITATION.cff`](CITATION.cff); GitHub shows it under *Cite t
   author  = {cwuom},
   title   = {{NeriGuard: Automated Test Integrity Verification for AI-Assisted Software Development}},
   year    = {2026},
-  version = {1.0.0},
+  version = {1.1.0},
   url     = {https://github.com/cwuom/NeriGuard}
 }
 ```

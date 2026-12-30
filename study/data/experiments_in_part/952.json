@@ -1,0 +1,196 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "a739a8c97f958e9fb6c473b4031fafbd14c4222c",
+ "head": "31c99606f93665d218e368b36abe5efc19b430aa",
+ "title": "fix(explore): keep server paging alive while a page loads and after leaving the tab",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6ccf8705a59929d8824eb907e604bbf7d57a7121dbc79e2b72e8b18b6cac3080"
+ },
+ "created": "2026-12-29T05:37:41+00:00",
+ "seconds": 533.3,
+ "regression_proof": "proven-in-part",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered-in-part",
+   "blocking": false,
+   "title": "Covered in part",
+   "explanation": "These tests do not fit the old code. So the new declarations stayed, and only what is inside of the changed functions became the old version again. Then these tests fail, and with the change they pass.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest.search query exposes songs albums and artists filters and forwards artist clicks: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest.discovery chips change server requests, open album, and random mix plays and shuffles: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest.empty random mix renders inline shuffle button and refreshes: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest.one visible server pages on scroll while several servers page on demand: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest.paging cut short by leaving the tab resumes once the tab is active again: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest.empty history discovery explains its source and a single server swaps the filter for refresh: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest.scroll context helpers and hoisted listState preserve offset across reattach and reset on filter change: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest.failed server shows retry while another album stays usable and filter keeps its results: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest.resolveSongSections skips empty album discovery and batches song overrides for display and playback: androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 5000 ms"
+   ],
+   "lines": {
+    "Taking this out is enough for that:": [
+     "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/explore/ServerExploreContent.kt:570 in ServerExploreMoreRow"
+    ],
+    "These tests do not notice when this goes alone:": []
+   }
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "parts": {
+  "taken_out": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/explore/ServerExploreContent.kt:570 in ServerExploreMoreRow",
+   "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/server/ServerExploreViewModel.kt:64 in ServerExploreViewModel.active"
+  ],
+  "not_compiling": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/explore/ServerExploreContent.kt:325,406 in serverExploreSection",
+   "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/server/ServerExploreViewModel.kt:100 in ServerExploreViewModel.setContext"
+  ],
+  "stayed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/explore/ServerExploreContent.kt:325,406 in serverExploreSection: does not compile when it is taken back",
+   "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/server/ServerExploreViewModel.kt:100 in ServerExploreViewModel.setContext: does not compile when it is taken back"
+  ],
+  "noticed": [
+   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/explore/ServerExploreContent.kt:570 in ServerExploreMoreRow"
+  ],
+  "unnoticed": [],
+  "problem": ""
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest"
+   ],
+   "exit_code": 1,
+   "seconds": 230.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/explore/ServerExploreContentTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/952/gradle-1.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest"
+   ],
+   "exit_code": 1,
+   "seconds": 6.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/explore/ServerExploreContent.kt",
+    "app/src/main/java/moe/ouom/neriplayer/ui/viewmodel/server/ServerExploreViewModel.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/952/gradle-2.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest"
+   ],
+   "exit_code": 1,
+   "seconds": 131.9,
+   "passed": 1,
+   "failed": 9,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/952/gradle-3.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest"
+   ],
+   "exit_code": 0,
+   "seconds": 51.7,
+   "passed": 10,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/952/gradle-4.log"
+  },
+  {
+   "experiment": "new tests without the inside of the change",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest"
+   ],
+   "exit_code": 1,
+   "seconds": 57.2,
+   "passed": 9,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/952/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.explore.ServerExploreContentTest"
+   ],
+   "exit_code": 0,
+   "seconds": 52.6,
+   "passed": 9,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/952/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

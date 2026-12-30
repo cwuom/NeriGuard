@@ -14,7 +14,7 @@ LONG, SAME_LONG_TEST = 400, 0.8
 # So many combinations are only compared within one file
 MANY = 250_000
 # A test that is only skipped on some machines still runs on the others
-SOMETIMES = re.compile(r'^(?:skip(?:If|Unless|if)|runIf|(?:Enabled|Disabled)\w*(?:If|On|For)\w*|importorskip)')
+SOMETIMES = re.compile(r'^(?:only runs with|skip(?:If|Unless|if)|runIf|(?:Enabled|Disabled)\w*(?:If|On|For)\w*|importorskip)')
 # What makes assertions void, counted in the test itself and in the helpers of the same file that it uses
 SIGNS = {"caught": "now catches its own failures", "leaves": "may now end before its checks", "always_true": "compares a value with itself"}
 
@@ -99,6 +99,9 @@ def reached(called, calls):
 LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|(?<![\w.])\d[\w.]*')
 
 
+DENIES = re.compile(r'(?<![a-z])(?:not?|never|without|cannot)(?![a-z])|n\'t\b', re.IGNORECASE)
+
+
 def words(body):
     return re.findall(r'\w+', body)
 
@@ -120,14 +123,41 @@ def about_other_things(left, right):
 
 
 def alike(left, right):
-    """Whether two tests, given as words, are the same one with another name."""
+    """Return how much two tests, given as words, have in common when they are the same one with another name, and 0 when they are not."""
     if not left or not right:
-        return False
+        return 0
     total, shorter = len(left) + len(right), min(len(left), len(right))
     needed = SAME_SHORT_TEST if shorter < SHORT else SAME_LONG_TEST if total > 2 * LONG else SAME_TEST
-    if 2 * shorter < needed * total or 2 * sum((Counter(left) & Counter(right)).values()) < needed * total:
+    shared = 2 * sum((Counter(left) & Counter(right)).values()) / total
+    if 2 * shorter < needed * total or shared < needed:
+        return 0
+    share = shared if total > 2 * LONG else SequenceMatcher(None, left, right, autojunk=False).ratio()
+    return share if share >= needed else 0
+
+
+def parts(name):
+    """Return the words that a name in camel case or a sentence is made of."""
+    return [part.lower() for part in re.findall(r'[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W\d_a-zA-Z]+', name)]
+
+
+def likeness(left, right):
+    return SequenceMatcher(None, parts(left), parts(right), autojunk=False).ratio()
+
+
+def renamed_with_helper(old, new):
+    """Whether a test only got another name together with the helper that it calls, and still has the same input."""
+    ours, others = ({value for value in LITERAL.findall(case.body) if not re.search(r'\s', value)} for case in (old, new))
+    return ours == others and likeness(old.name, new.name) >= SAME_SHORT_TEST and likeness(LITERAL.sub(" ", old.body), LITERAL.sub(" ", new.body)) >= SAME_SHORT_TEST
+
+
+def reworded(old, new):
+    """Whether a test got one or two words more in its name, or another name and other values for the same code."""
+    ours, others = parts(old.name), parts(new.name)
+    rest = iter(others)
+    if old.scope != new.scope or DENIES.search(new.name) and not DENIES.search(old.name):
         return False
-    return total > 2 * LONG or SequenceMatcher(None, left, right, autojunk=False).ratio() >= needed
+    return len(ours) > 3 and len(others) - len(ours) in (1, 2) and all(one in rest for one in ours) or (
+        likeness(old.name, new.name) >= 0.5 and not about_other_things(old.body, new.body) and bool(alike(*(words(LITERAL.sub(" ", case.body)) for case in (old, new)))))
 
 
 def pair(before, after):
@@ -154,11 +184,11 @@ def pair(before, after):
     take(lambda case: (case.path.rsplit("/", 1)[-1], case.scope, case.name))
     take(lambda case: (case.path.rsplit("/", 1)[-1], case.name))
     take(lambda case: case.name)
+    take_best(pairs, left, right)
     everywhere, waiting, rest = len(left) * len(right) <= MANY, [(case, words(case.body)) for case in right], []
     for case in left:
         tokens = words(case.body)
-        near = [one for one in waiting if one[0].path == case.path]
-        near += [one for one in waiting if one[0].path != case.path] if everywhere else []
+        near = [one for one in waiting if one[0].path != case.path] if everywhere else []
         match = next((one for one in near if alike(tokens, one[1]) and not about_other_things(case.body, one[0].body)), None)
         if match:
             pairs.append((case, match[0]))
@@ -166,3 +196,20 @@ def pair(before, after):
         else:
             rest.append(case)
     return pairs, rest, [case for case, _ in waiting]
+
+
+def take_best(pairs, left, right):
+    """Move the tests of the same file that are most alike from both lists to the pairs, so that a new test takes no place that belongs to another."""
+    found, texts = [], {id(case): words(case.body) for case in (*left, *right)}
+    for first, old in enumerate(left):
+        for second, new in enumerate(right):
+            if old.path == new.path:
+                share = alike(texts[id(old)], texts[id(new)])
+                if share and not about_other_things(old.body, new.body) or renamed_with_helper(old, new) or not share and reworded(old, new):
+                    found.append((-share - likeness(old.name, new.name), first, second, old, new))
+    taken = set()
+    for *_, old, new in sorted(found, key=lambda one: one[:3]):
+        if not taken & {id(old), id(new)}:
+            taken |= {id(old), id(new)}
+            pairs.append((old, new))
+    left[:], right[:] = ([case for case in cases if id(case) not in taken] for cases in (left, right))

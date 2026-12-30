@@ -29,5 +29,8 @@ Repository = "https://github.com/cwuom/NeriGuard"
 [tool.setuptools]
 packages = ["neriguard"]
 
+[tool.setuptools.package-data]
+neriguard = ["answers/*"]
+
 [tool.setuptools.dynamic]
 version = { attr = "neriguard.__version__" }

@@ -1,0 +1,170 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "cd6bd5aeb86f393261753386f27980eba1b9ffcf",
+ "head": "e04552cb8d6340333e3a6ac74cb5c70cca50bc1a",
+ "title": "fix(playback): honor car translation settings when audio moves to another output",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:38:47+00:00",
+ "seconds": 77.9,
+ "regression_proof": "unprovable",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "Not provable with these tests",
+   "explanation": "They only fit the new code, were skipped or gave no result, so nobody has seen them fail. A test through an entry point that already existed would prove the change.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwnerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/route/PlayerManagerAudioDeviceRoutePortTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/PlaybackServicePlayerHostTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/presentation/BluetoothLyricMetadataRegressionTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServicePresentationOwnerTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwnerTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.core.player.service.PlaybackServicePlayerHostTest.presentation renders the injected song timeline when ColorOS lyrics are enabled: java.lang.IllegalStateException: Unexpected playback host call getBluetoothOutputConnectedFlow"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.PlayerManagerAudioDeviceRoutePortTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.PlaybackServicePlayerHostTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServicePresentationOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 14.0,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwnerTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/route/PlayerManagerAudioDeviceRoutePortTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/PlaybackServicePlayerHostTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/presentation/BluetoothLyricMetadataRegressionTest.kt",
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServicePresentationOwnerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1015/gradle-1.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.AudioDeviceRouteOwnerTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.PlayerManagerAudioDeviceRoutePortTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.PlaybackServicePlayerHostTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServicePresentationOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 12.2,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/playback/runtime/src/test/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwnerTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1015/gradle-2.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.audio.route.PlayerManagerAudioDeviceRoutePortTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.PlaybackServicePlayerHostTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.BluetoothLyricMetadataRegressionTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.presentation.PlaybackServicePresentationOwnerTest"
+   ],
+   "exit_code": 1,
+   "seconds": 36.4,
+   "passed": 36,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1015/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.service.PlaybackServicePlayerHostTest"
+   ],
+   "exit_code": 0,
+   "seconds": 14.4,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/1015/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

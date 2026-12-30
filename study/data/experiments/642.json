@@ -1,0 +1,175 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "1ce32a4b368296014ab7c7758d3d898f33c3275c",
+ "head": "a4c471ee53b524cdeaa201675ae4d90bcafaca2c",
+ "title": "fix(download): repair Hi-Res finalization and retry progress",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:59:26+00:00",
+ "seconds": 421.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.common.locale.LanguageManagerConcurrencyTest.oldApplicationReaderCannotOverwriteANewerSystemLanguageSelection: java.lang.AssertionError: expected:<[]> but was:<[zh]>",
+    "moe.ouom.neriplayer.ui.AppThemeRevealOverlayHostLifecycleTest.ownerCanClearPresentationFromTheCompletionCallback: java.lang.ClassCastException: class androidx.compose.ui.node.LayoutNode cannot be cast to class kotlin.Unit (androidx.compose.ui.node.LayoutNode and kotlin.Unit are in unnamed module of loader 'app')",
+    "moe.ouom.neriplayer.ui.AppThemeRevealOverlayHostLifecycleTest.disposalBeforeEffectLaunchDoesNotFinishAStaleToken: java.lang.ClassCastException: class androidx.compose.ui.node.LayoutNode cannot be cast to class kotlin.Unit (androidx.compose.ui.node.LayoutNode and kotlin.Unit are in unnamed module of loader 'app')",
+    "moe.ouom.neriplayer.ui.AppThemeRevealOverlayHostLifecycleTest.missingSnapshotCompletesEachTokenOnceAcrossRecompositionAndDisposal: java.lang.ClassCastException: class androidx.compose.ui.node.LayoutNode cannot be cast to class kotlin.Unit (androidx.compose.ui.node.LayoutNode and kotlin.Unit are in unnamed module of loader 'app')",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest.movie duration without audio properties cannot override the audio track duration: java.lang.AssertionError: expected:<1000> but was:<2000>",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest.container audio properties remain valid when extractor reports no tracks: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest.FLAC in MP4 remains readable when platform rejects it and TagLib only finds duration: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest.retriever confirms audio when neither other parser supports the container: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest.MP4 fallback resolves duration when platform only confirms an audio track: java.lang.AssertionError: expected:<2000> but was:<null>",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest.container parser cancellation is never swallowed by duration fallback: java.lang.AssertionError: Expected exception: java.util.concurrent.CancellationException",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest.container audio properties remain valid when the platform extractor throws: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.download.manager.runtime.GlobalDownloadManagerCancellationSettlementTest.single song cancellation stops captured enrichment without cancelling replacement: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.download.manager.runtime.GlobalDownloadManagerCancellationSettlementTest.single song cancellation retains ownership while enrichment cleanup is still writing: java.lang.AssertionError",
+    "moe.ouom.neriplayer.core.download.manager.runtime.GlobalDownloadManagerCancellationSettlementTest.cancellation without explicit operation ids uses the captured ownership snapshot: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/commit/FinalizedMp4AudioProbeTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/runtime/GlobalDownloadManagerPostCoreTaskRecoveryTest.kt"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.common.locale.LanguageManagerConcurrencyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppThemeRevealOverlayHostLifecycleTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.commit.FinalizedMp4AudioProbeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.runtime.GlobalDownloadManagerCancellationSettlementTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.runtime.GlobalDownloadManagerPostCoreTaskRecoveryTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 163.8,
+   "passed": 43,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/commit/FinalizedMp4AudioProbeTest.kt",
+    "modules/download/runtime/src/test/java/moe/ouom/neriplayer/core/download/manager/runtime/GlobalDownloadManagerPostCoreTaskRecoveryTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/642/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.common.locale.LanguageManagerConcurrencyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppThemeRevealOverlayHostLifecycleTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.runtime.GlobalDownloadManagerCancellationSettlementTest",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 1,
+   "seconds": 28.6,
+   "passed": 50,
+   "failed": 14,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/642/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.common.locale.LanguageManagerConcurrencyTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.AppThemeRevealOverlayHostLifecycleTest",
+    ":download:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.FinalizedDownloadedAudioProbeTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.download.manager.runtime.GlobalDownloadManagerCancellationSettlementTest"
+   ],
+   "exit_code": 0,
+   "seconds": 201.6,
+   "passed": 22,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/642/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":playback:runtime:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.core.player.persistence.PlayerManagerLocalMetadataEditRegressionTest"
+   ],
+   "exit_code": 0,
+   "seconds": 26.5,
+   "passed": 42,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/642/gradle-4.log"
+  }
+ ],
+ "stops": false
+}

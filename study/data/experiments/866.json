@@ -1,0 +1,219 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "cfb4b77a84dad5815ec47a46a7394699b78b8193",
+ "head": "46332515b723f4aef4a4d27cc1c352c59a42e539",
+ "title": "fix(youtube): keep the account card stable across renewals and stop login copies of the session",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:50:07+00:00",
+ "seconds": 243.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountProfileNormalizationTest.youtube snapshots are equal only for the same authorization identity: java.lang.AssertionError: expected: moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsYouTubeAccountAuthorizationSnapshot<SettingsYouTubeAccountAuthorizationSnapshot> but was: moe.ouom.neriplaye"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsAccountProfilesTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/client/YouTubeAccountProfileClientTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/transport/YouTubeRequestSupportBoundaryTest.kt"
+   ]
+  },
+  {
+   "kind": "incomparable",
+   "blocking": false,
+   "title": "The old tests could not all be compared",
+   "explanation": "Nobody knows whether these still pass: they only fit the old code, something around them does not compile, or they gave no result on the old code. Check that their new version still expects the same results.",
+   "tests": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsAccountProfilesTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountProfileNormalizationTest.youtube snapshots are equal only for the same authorization identity: java.lang.AssertionError: Values should be different. Actual: SettingsYouTubeAccountAuthorizationSnapshot",
+    "moe.ouom.neriplayer.platform.youtube.api.client.YouTubeAccountProfileClientTest.account menu without current profile returns no fabricated account: java.lang.AssertionError: expected null, but was:<Unavailable>",
+    "moe.ouom.neriplayer.platform.youtube.api.client.YouTubeAccountProfileClientTest.signed out bootstrap never requests an account menu: java.lang.AssertionError: expected null, but was:<SignedOut>",
+    "moe.ouom.neriplayer.platform.youtube.api.client.YouTubeAccountProfileClientTest.missing authorization does not send a bootstrap request: java.lang.AssertionError: expected null, but was:<Unavailable>",
+    "moe.ouom.neriplayer.platform.youtube.api.client.YouTubeAccountProfileClientTest.account request uses PC account menu protocol and one authorization snapshot: java.lang.AssertionError: expected:<YouTubeAccountProfile(nickname=Fixture User, avatarUrl=https://yt3.ggpht.com/avatar=s88)> but was:<Loaded(profile=YouTubeAccountProfile(nickname=Fixture User, avata"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsAccountProfilesTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountProfileNormalizationTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.client.YouTubeAccountProfileClientTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.transport.YouTubeRequestSupportBoundaryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 98.3,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsAccountProfilesTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/client/YouTubeAccountProfileClientTest.kt",
+    "modules/platform/src/test/java/moe/ouom/neriplayer/platform/youtube/api/transport/YouTubeRequestSupportBoundaryTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/866/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountProfileNormalizationTest"
+   ],
+   "exit_code": 1,
+   "seconds": 44.4,
+   "passed": 3,
+   "failed": 1,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/866/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountProfileNormalizationTest"
+   ],
+   "exit_code": 0,
+   "seconds": 35.1,
+   "passed": 4,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/866/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.SettingsAccountProfilesTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountProfileNormalizationTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.client.YouTubeAccountProfileClientTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.transport.YouTubeRequestSupportBoundaryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 17.7,
+   "passed": 9,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "app/src/test/java/moe/ouom/neriplayer/ui/screen/tab/SettingsAccountProfilesTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/866/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountProfileNormalizationTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.client.YouTubeAccountProfileClientTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.transport.YouTubeRequestSupportBoundaryTest"
+   ],
+   "exit_code": 1,
+   "seconds": 16.9,
+   "passed": 12,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/866/gradle-5.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountProfileNormalizationTest",
+    ":platform:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.platform.youtube.api.client.YouTubeAccountProfileClientTest"
+   ],
+   "exit_code": 0,
+   "seconds": 29.2,
+   "passed": 12,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/866/gradle-6.log"
+  }
+ ],
+ "stops": false
+}

@@ -1,0 +1,223 @@
+{
+ "tool": "NeriGuard",
+ "version": "1.0.0",
+ "schema": 1,
+ "command": "verify",
+ "base": "6bf049b01885b58c3b9fa375e771d25d7c26b89f",
+ "head": "21366d40589849593a39a377afb91bafdcdaae58",
+ "title": "fix: distinguish WebDAV directory and authentication errors",
+ "intent": "fix",
+ "config": {
+  "source": "/home/runner/work/NeriGuard/NeriGuard/guard/study/verify.toml",
+  "sha256": "6d5352f0cea377bb7fce5843f678c6f92235d5ddbfb4b27142ad6d3473db97cd"
+ },
+ "created": "2026-12-29T00:40:06+00:00",
+ "seconds": 119.7,
+ "regression_proof": "proven",
+ "control": true,
+ "evidence": [
+  {
+   "kind": "covered",
+   "blocking": false,
+   "title": "Covered",
+   "explanation": "These tests fail without the change and pass with it, so they notice when it breaks again.",
+   "tests": [
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest.WebDAV forbidden file and parent directory reads fail without an authentication error: java.lang.AssertionError",
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest.WebDAV missing parent directory fails instead of producing an initial upload snapshot: java.lang.AssertionError",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavApiClientTest.write error classes preserve retry and concurrency decisions: java.lang.AssertionError",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavApiClientTest.reads distinguish missing authentication and generic remote failure: java.lang.AssertionError",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavApiClientTest.validation treats missing target as usable but preserves authentication and server failures: java.lang.AssertionError"
+   ]
+  },
+  {
+   "kind": "unprovable",
+   "blocking": false,
+   "title": "New tests without a result on the old code",
+   "explanation": "They only fit the new code, were skipped or gave no result. If the tests above check something else than the title says, the evidence for the title is missing.",
+   "tests": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/sync/work/SyncProviderFailureMessageTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/api/sync/webdav/WebDavDirectoryResponseTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/api/sync/webdav/WebDavDirectoryTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/api/sync/webdav/WebDavResponseLifecycleTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/schedule/SyncWorkerFailurePolicyTest.kt"
+   ]
+  },
+  {
+   "kind": "changed-behavior",
+   "blocking": false,
+   "title": "Behavior that changed",
+   "explanation": "The previous version of these tests fails on the new code. Check that each change is intended.",
+   "tests": [
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest.WebDAV distinguishes missing corrupt valid and authentication failures: moe.ouom.neriplayer.api.sync.webdav.WebDavDirectoryNotFoundException: WebDAV sync directory does not exist; create it or check the sync path",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavApiClientTest.write error classes preserve retry and concurrency decisions: java.lang.AssertionError",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavApiClientTest.reads distinguish missing authentication and generic remote failure: java.lang.AssertionError",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavApiClientTest.validation treats missing target as usable but preserves authentication and server failures: java.lang.AssertionError"
+   ]
+  }
+ ],
+ "deleted_tests": {
+  "tests": 0,
+  "failed": [],
+  "passed": 0,
+  "unclear": 0
+ },
+ "runs": [
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingManagedRestoreBaselineTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.work.SyncProviderFailureMessageTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.github.GitHubApiClientTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.github.GitHubTransportFailureTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavApiClientTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavDirectoryResponseTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavDirectoryTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavResponseLifecycleTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.schedule.SyncWorkerFailurePolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 69.5,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [
+    "modules/local/src/test/java/moe/ouom/neriplayer/data/sync/work/SyncProviderFailureMessageTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/api/sync/webdav/WebDavDirectoryResponseTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/api/sync/webdav/WebDavDirectoryTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/api/sync/webdav/WebDavResponseLifecycleTest.kt",
+    "modules/sync/src/test/java/moe/ouom/neriplayer/data/sync/schedule/SyncWorkerFailurePolicyTest.kt"
+   ],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/468/gradle-1.log"
+  },
+  {
+   "experiment": "new tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingManagedRestoreBaselineTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.github.GitHubApiClientTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.github.GitHubTransportFailureTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavApiClientTest"
+   ],
+   "exit_code": 1,
+   "seconds": 13.3,
+   "passed": 38,
+   "failed": 5,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/468/gradle-2.log"
+  },
+  {
+   "experiment": "new tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavApiClientTest"
+   ],
+   "exit_code": 0,
+   "seconds": 15.8,
+   "passed": 17,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/468/gradle-3.log"
+  },
+  {
+   "experiment": "old tests on the new code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":app:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.ui.screen.NowPlayingManagedRestoreBaselineTest",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.work.SyncProviderFailureMessageTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.github.GitHubApiClientTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.github.GitHubTransportFailureTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavApiClientTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.schedule.SyncWorkerFailurePolicyTest"
+   ],
+   "exit_code": 1,
+   "seconds": 13.3,
+   "passed": 43,
+   "failed": 4,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/468/gradle-4.log"
+  },
+  {
+   "experiment": "old tests on the old code",
+   "tool": "gradle",
+   "command": [
+    "/home/runner/work/NeriGuard/NeriGuard/subject/gradlew",
+    "--continue",
+    ":local:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.data.sync.host.SyncBackendTransportTest",
+    ":sync:testDebugUnitTest",
+    "--tests",
+    "moe.ouom.neriplayer.api.sync.webdav.WebDavApiClientTest"
+   ],
+   "exit_code": 0,
+   "seconds": 7.2,
+   "passed": 15,
+   "failed": 0,
+   "skipped": 0,
+   "unusable": 0,
+   "not_compiling": [],
+   "problem": "",
+   "log": "/home/runner/work/NeriGuard/NeriGuard/reports/logs/468/gradle-5.log"
+  }
+ ],
+ "stops": false
+}
