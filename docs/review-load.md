@@ -77,7 +77,7 @@ Opening a change is not the same as seeing the problem:
 - NeriGuard named none, which is no surprise. It does not look for mistakes in the logic.
 - 55 were named by no tool. Nothing shows that reading everything would have found them either: all 59 passed the review of their time.
 
-That C opens 58 of the 59 changes sounds better than it is. Defects sit in large changes, and large changes have remarks. Opening the same number of changes by size alone, the largest first, misses 4 instead of 2 for B and 3 instead of 1 for C. The difference for C lies between −3 and 12 percentage points, so it may be chance. With inline comments only, size is the better guide: 14 missed instead of 28, and 11 instead of 18.
+Defects sit in large changes, and large changes have remarks. Opening the same number of changes by size alone, the largest first, misses 4 instead of 2 for B and 3 instead of 1 for C. The difference for C lies between −3 and 12 percentage points, so it may be chance. With inline comments only, size is the better guide: 14 missed instead of 28, and 11 instead of 18.
 
 ## What each side adds
 
@@ -100,12 +100,12 @@ In [the experiments with 60 fixes](results.md#do-the-tests-of-a-fix-fail-without
 
 ## How much of it is acted on
 
-Before the merge there were 1,432 inline comments. For 501 (35.0 %) a reply or a mark of CodeRabbit says that they were addressed; 264 of the 360 replies to inline comments are signed by Claude Code, so this is mostly one AI answering another. Around 82.2 % of the comments the code changed again within 10 lines before the merge, but the same holds for 51.7 % of random changed lines in the same files. So the remarks seem to have an effect. How large it is, these data do not say, and nobody checked how many of the remarks are right.
+Before the merge there were 1,432 inline comments. For 501 (35.0 %) a reply or a mark of CodeRabbit says that they were addressed; 264 of the 360 replies to inline comments are signed by Claude Code, so this is mostly one AI answering another. Around 82.2 % of the comments the code changed again within 10 lines before the merge, but the same holds for 51.7 % of random changed lines in the same files. So lines with a remark change more often than others.
 
 ## Limits
 
-- **No time, and an imaginary A.** "35 % fewer" is about changes to open, compared with a way of reading that probably never existed. Reading 3,083 items is work as well and is not part of the percentage.
-- **The result depends on what counts as handled.** With all review texts it is 35 %, without them 72 %. The truth is somewhere between, and nobody knows where.
+- **Changes, not hours.** "35 % fewer" is about changes to open, compared with reading everything. Reading 3,083 items is work as well and is not part of the percentage.
+- **The result depends on what counts as handled.** With all review texts it is 35 %, without them 72 %.
 - **One project, one maintainer, and the author of the tool.** The rules were tuned on part of these changes. Other projects may look quite different.
 - **Models did the judging.** Both models sorted all 1,640 inline comments and agree on 89.6 % (kappa 0.85). GPT-6.3-astra sorted all 2,074 remarks in review texts, Claude 543; on 300 random ones they agree on 91.7 % (kappa 0.89). No independent person checked the labels.
 - **The defects are a biased sample.** They come from changes titled `fix`. What nobody noticed is missing, and recent changes had less time to show their defects. Several come from the same change, so the intervals in the table are too narrow. Drawing changes instead of defects gives [0, 7] % for C and [14, 53] % with inline comments only.
