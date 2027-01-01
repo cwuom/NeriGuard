@@ -90,12 +90,22 @@ KOTLIN_CASES = {
     "change the answer of a service": one(None, kotlin(NAME), kotlin(NAME, "val count: Int"), path=API),
 }
 
+NESTED = "    struct Meta: Codable {\n        var id: String\n        enum CodingKeys: String, CodingKey {\n            case id\n        }\n    }\n"
+READS_ITSELF = "    struct Meta: Codable {\n        var id: String\n        init(from decoder: Decoder) throws {\n            id = try old(decoder)\n        }\n    }\n"
+
 SWIFT_CASES = {
     "add a field in Swift": one(SAVED, swift("var name: String"), swift("var name: String", "var count: Int"), SWIFT),
     "add a field with a default in Swift": one(SAVED, swift("var name: String"), swift("var name: String", "var count: Int = 0"), SWIFT),
     "add a field that does not say its type in Swift": one(SAVED, swift("var name: String"), swift("var name: String", "var isOpen = false"), SWIFT),
     "add a field to settings that are filled up in Swift": one(None, swift("var name: String"), swift("var name: String", "var isOpen = false"), SETTINGS),
     "rename all fields of settings that are filled up in Swift": one(SAVED, swift("var first: String", "var last: String"), swift("var given: String", "var family: String"), SETTINGS),
+    "take the value of a constant away in Swift": one(None, swift("let count: Int = 0"), swift("let count: Int"), SWIFT),
+    "make a field a constant in Swift": one(LOOK, swift("let count: Int"), swift("let count: Int = 0"), SWIFT),
+    "remove a constant in Swift": one(None, swift("var name: String", "let count = 0"), swift("var name: String"), SWIFT),
+    "add a field beside a type with keys in Swift": one(SAVED, swift("var name: String", extra=NESTED), swift("var name: String", "var count: Int", extra=NESTED), SWIFT),
+    "add a field beside a type that reads itself in Swift": one(SAVED, swift("var name: String", extra=READS_ITSELF), swift("var name: String", "var count: Int", extra=READS_ITSELF), SWIFT),
+    "add a field and read it in an extension in Swift": one(None, swift("var name: String"), swift("var name: String", "var count: Int") + "\nextension Order {\n    init(from decoder: Decoder) throws {\n        count = 0\n    }\n}\n", SWIFT),
+    "add a field that may be missing in Swift": one(None, swift("var name: String"), swift("var name: String", "var count: Int!", "var size: Optional<Int>"), SWIFT),
     "say the type of a field in Swift": one(None, swift("var isOpen = false"), swift("var isOpen: Bool = false"), SWIFT),
     "add a constant in Swift": one(None, swift("var name: String"), swift("var name: String", "let limit = 3", "static var all = 3"), SWIFT),
     "add an optional field in Swift": one(None, swift("var name: String"), swift("var name: String", "var count: Int?"), SWIFT),
@@ -114,6 +124,9 @@ RUST_CASES = {
     "add a field in Rust": one(SAVED, rust("pub name: String"), rust("pub name: String", "pub count: u32"), RUST),
     "add a field with a default in Rust": one(None, rust("pub name: String"), rust("pub name: String", "#[serde(default)]\n    pub count: u32"), RUST),
     "add an optional field in Rust": one(None, rust("pub name: String"), rust("pub name: String", "pub count: Option<u32>"), RUST),
+    "write an optional field with a space in Rust": one(None, rust("pub count: Option<u32>"), rust("pub count: Option <u32>"), RUST),
+    "add an optional field with its module in Rust": one(None, rust("pub name: String"), rust("pub name: String", "pub count: std::option::Option<u32>"), RUST),
+    "no longer write a type and ask for more in Rust": one(SAVED, rust("pub name: String"), rust("pub name: String", "pub count: u32", derive="Deserialize"), RUST),
     "add a field to a type with defaults in Rust": one(None, rust("pub name: String", attribute="#[serde(default)]\n"), rust("pub name: String", "pub count: u32", attribute="#[serde(default)]\n"), RUST),
     "no longer read an empty value in Rust": one(SAVED, rust("pub count: Option<i64>"), rust("#[serde(default)]\n    pub count: i64"), RUST),
     "no longer read an empty value that was never written in Rust": one(None, rust('#[serde(skip_serializing_if = "Option::is_none")]\n    pub count: Option<i64>'), rust("#[serde(default)]\n    pub count: i64"), RUST),

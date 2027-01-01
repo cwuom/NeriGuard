@@ -39,8 +39,9 @@ COMMENT = ("//", "*", "/*", "#", "--")
 
 def places(path, text):
     """Return [(number, line)] of the code that deletes or overwrites; words in comments and texts do not count, SQL only stands in texts."""
-    pattern = CALLS[suffix(path)]
-    if not text or not pattern.search(text):
+    # A renamed file may have had an ending that nothing here reads
+    pattern = CALLS.get(suffix(path))
+    if not pattern or not text or not pattern.search(text):
         return []
     masked = rust.mask(text) if path.endswith(".rs") else mask(text, templates=path.endswith(".kt"))
     found = {}

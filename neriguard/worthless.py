@@ -277,7 +277,10 @@ def masked_like(path, text):
     ending = outline.suffix(path)
     if ending in JVM:
         return jvm.mask(text, templates=ending == ".kt", keep_template_code=ending == ".kt")
-    return python_tests.mask_python(text) if ending == ".py" else outline.LANGUAGES[ending].mask(text)
+    if ending == ".py":
+        return python_tests.mask_python(text)
+    # A renamed file may have had an ending that nothing here reads
+    return outline.LANGUAGES[ending].mask(text) if ending in outline.LANGUAGES else text
 
 
 # A project that the test wrote itself is no source of this one
