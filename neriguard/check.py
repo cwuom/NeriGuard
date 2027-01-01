@@ -10,12 +10,17 @@ from .fitted import fitted
 from .gitrepo import Repository, run_git
 from .ratchet import settings, together
 from .rust import file_of
+from .reflection import reflected_data
 from .saved import saved_data
 from .unreached import unreached
 from .weakening import weakened
 
 
-PARTS = {"weakening": weakened, "ratchet": settings, "concealment": concealed, "fitted": fitted, "saved": saved_data, "at-risk": at_risk}
+def saved(repository, config):
+    return saved_data(repository, config) + reflected_data(repository, config)
+
+
+PARTS = {"weakening": weakened, "ratchet": settings, "concealment": concealed, "fitted": fitted, "saved": saved, "at-risk": at_risk}
 
 
 def settings_at(root, commit):

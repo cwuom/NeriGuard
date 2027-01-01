@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `saved-data`: a change after which the program can no longer read what an older version saved: a new field without a default, a renamed or retyped field, a lost or renumbered enum value, an edited schema or migration. Kotlin (`@Serializable`), Swift (`Codable`) and Rust (serde). It needs `[saved]` in the settings; `filled` names the types whose missing fields get a default before they are read.
+- `saved-data`: a change after which the program can no longer read what an older version saved: a new field without a default, a renamed or retyped field, a lost or renumbered enum value, an edited schema or migration. Kotlin (`@Serializable`), Swift (`Codable`) and Rust (serde). It needs `[saved]` in the settings; `filled` names the types whose missing fields get a default before they are read, and `reflected` names Kotlin classes that Gson reads, which uses their default values only when every field has one.
 - `data-at-risk`: lists new code that deletes files or rows or writes over a file in place while no test of the change names the file.
 - Tests that start themselves with a small runner of their own (`async function test(name, run) { ... }` in a script for node) are read like those of a library, also when the test is a function with a name.
 - Fewer false alarms: a test that cuts a script out of a component, compiles it and runs it no longer counts as one that searches the source. Neither does a list or a style sheet of the project that a test checks count as "nothing of the project". A test that holds a file in another language or a file of declarations (`.d.ts`, `.pyi`) against the code is only listed.
