@@ -53,6 +53,12 @@ def one(rule, before, after, path=KOTLIN):
     return rule, {path: before}, {path: after}
 
 
+def with_json(rule, settings):
+    """Return the case that a field is no longer null, in a project with these settings of its serializer."""
+    json = {"app/src/main/java/shop/Codec.kt": "package shop\n\nval json = Json {\n    " + settings + "\n}\n"}
+    return rule, {KOTLIN: kotlin("val name: String? = null"), **json}, {KOTLIN: kotlin('val name: String = ""'), **json}
+
+
 NAME, COUNT = "val name: String", "val count: Int = 0"
 STORE_CASE = "package shop\n\nclass OrderStoreTest {\n    @Test\n    fun keepsTheOldFile() {\n        OrderStore(broken).save(\"a\")\n        assertEquals(\"old\", broken.readText())\n    }\n}\n"
 
@@ -79,6 +85,11 @@ KOTLIN_CASES = {
     "rename a value and read the old name as well": one(None, enum("OPEN", "SENT"), enum('@JsonNames("OPEN") STARTED', "SENT")),
     "no longer read an empty value": one(SAVED, kotlin("val name: String?"), kotlin(NAME)),
     "no longer read an empty value and have a default": one(SAVED, kotlin('val name: String? = "a"'), kotlin('val name: String = "a"')),
+    "no longer read an empty value that is always written": one(SAVED, kotlin("@EncodeDefault(EncodeDefault.Mode.ALWAYS) val name: String? = null"), kotlin('val name: String = ""')),
+    "no longer read an empty value that is never written": one(None, kotlin("@EncodeDefault(EncodeDefault.Mode.NEVER) val name: String? = null"), kotlin('val name: String = ""')),
+    "no longer read an empty value that the serializer writes": with_json(SAVED, "encodeDefaults = true"),
+    "read an empty value that the serializer writes as the default": with_json(None, "encodeDefaults = true; coerceInputValues = true"),
+    "no longer read an empty value that the serializer leaves out": with_json(None, "encodeDefaults = false // encodeDefaults = true is not needed"),
     "no longer read an empty value that was left out": one(None, kotlin("val name: String? = null"), kotlin('val name: String = ""')),
     "say something about the last field": one(None, "@Serializable\ndata class Order(val name: String?)\n", "@Serializable\ndata class Order(\n    val name: String? // as the customer writes it\n)\n"),
     "rename a field, read the old name and lose the default": one(SAVED, kotlin('val name: String = ""', COUNT), kotlin('@JsonNames("name") val title: String', COUNT)),
@@ -149,6 +160,8 @@ RUST_CASES = {
     "write a map with a space in Rust": one(None, rust("pub count: HashMap<String, u32>"), rust("pub count: HashMap <String, u32>"), RUST),
     "remove a field of a type that refuses what it does not know in Rust": one(SAVED, *(rust(*fields, attribute="#[serde(deny_unknown_fields)]\n") for fields in (["pub name: String", "pub count: u32"], ["pub name: String"])), RUST),
     "take the default away in Rust": one(SAVED, rust("pub name: String", "#[serde(default)]\n    pub count: u32"), rust("pub name: String", "pub count: u32"), RUST),
+    "write about a setting in Rust": one(None, rust("pub name: String"), rust("pub name: String", attribute="// deny_unknown_fields would refuse old files\n"), RUST),
+    "write about a setting of a field in Rust": one(SAVED, rust("pub name: String"), rust("pub name: String", "#[serde(\n        // no default: 0 is a real count\n        rename = \"n\")]\n    pub count: u32"), RUST),
     "add a field to a type with defaults in Rust": one(None, rust("pub name: String", attribute="#[serde(default)]\n"), rust("pub name: String", "pub count: u32", attribute="#[serde(default)]\n"), RUST),
     "no longer read an empty value in Rust": one(SAVED, rust("pub count: Option<i64>"), rust("#[serde(default)]\n    pub count: i64"), RUST),
     "no longer read an empty value that was never written in Rust": one(None, rust('#[serde(skip_serializing_if = "Option::is_none")]\n    pub count: Option<i64>'), rust("#[serde(default)]\n    pub count: i64"), RUST),
@@ -184,6 +197,8 @@ RISK_CASES = {
     "write about a deletion in Python": one(None, "def clean(path):\n    print(path)\n", "def clean(path):\n    # os.remove(path)\n    print(path)  # path.unlink() comes later\n", "shop/store.py"),
     "delete a file in Python": one("look: " + RISK, "def clean(path):\n    print(path)\n", "def clean(path):\n    path.unlink()  # not needed any more\n", "shop/store.py"),
     "write about a deletion": one(None, store("println(text)"), store('// file.delete() would lose the order\n        println("file.delete()")'), STORE),
+    "write over the old file and say so in Swift": one("look: " + RISK, "func save() {}\n", "func save() {\n    try text.write(toFile: path, atomically: false, encoding: .utf8)\n}\n", SWIFT),
+    "write the old file in one step by its older name in Swift": one(None, "func save() {}\n", "func save() {\n    try text.write(toFile: path, atomically: true, encoding: .utf8)\n}\n", SWIFT),
     "write the old file in one step in Swift": one(None, "func save() {}\n", "func save() {\n    try data.write(to: url, options: .atomic)\n}\n", SWIFT),
 }
 

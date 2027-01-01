@@ -6,6 +6,7 @@ or a dropped enum value only fails on the device of somebody who updates. Both v
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from functools import cache
 import re
 
 from . import rust
@@ -24,6 +25,8 @@ class Member:
     required: bool = False
     # Written as null when it is empty, so a default value does not help to read it
     null: bool = False
+    # The same, but only by a serializer that writes default values as well
+    blank: bool = False
     # May be empty at all
     empty: bool = False
     aliases: frozenset = frozenset()
@@ -58,6 +61,8 @@ class Saved:
 ANNOTATION = re.compile(r'@(?:[a-z]\w*:)?(?:\w+\.)*([A-Z]\w*)\s*')
 KOTLIN_TYPE = re.compile(r'(?P<modifiers>(?:\b(?:public|internal|private|protected|data|enum|sealed|open|abstract|value|inner|expect|actual)\s+)*)\bclass\s+(?P<name>\w+)')
 KOTLIN_FIELD = re.compile(r'(?:\b(?:override|private|internal|public|protected|open|final|lateinit)\s+)*\b(?:val|var)\s+`?(?P<name>\w+)`?\s*:\s*')
+ENCODES = re.compile(r'\bencodeDefaults\s*=\s*true\b')
+COERCES = re.compile(r'\bcoerceInputValues\s*=\s*true\b')
 SWIFT_TYPE = re.compile(r'\b(?P<kind>struct|class|enum|actor)\s+(?P<name>\w+)\s*(?:<[^>{]*>)?\s*(?::\s*(?P<parents>[^{]*))?\{')
 SWIFT_SAVED = re.compile(r'\b(?:Codable|Decodable)\b')
 SWIFT_FIELD = re.compile(r'^[ \t]*(?:(?:public|private|internal|fileprivate|final)(?:\(set\))?\s+)*(?P<word>let|var)\s+(?P<name>\w+)(?:\s*:\s*(?P<kind>[^=\n{]+?))?[ \t]*(?P<rest>=|\{|$)', re.MULTILINE)
@@ -164,9 +169,10 @@ def kotlin(path, text):
                     continue
                 default = default_at(masked, one.end(), last)
                 kind = masked[one.end():default or last].strip()
-                # What is null by default is mostly left out instead of written
-                member = Member(literal(own.get("SerialName")) or one["name"], line_at(text, at), kind.rstrip("?"), required=default is None or "Required" in own, empty=kind.endswith("?"),
-                                null=kind.endswith("?") and (default is None or masked[default + 1:last].strip() != "null"),
+                # What is null by default is left out, unless the field or the serializer says that defaults are written
+                null, always = kind.endswith("?"), own.get("EncodeDefault")
+                left_out = null and default is not None and masked[default + 1:last].strip() == "null" and (always is None or "NEVER" in always)
+                member = Member(literal(own.get("SerialName")) or one["name"], line_at(text, at), kind.rstrip("?"), required=default is None or "Required" in own, empty=null, null=null and not left_out, blank=left_out and always is None,
                                 aliases=json_names(own), number=own.get("ProtoNumber", "").strip())
                 saved.members[member.key] = member
         else:
@@ -270,7 +276,7 @@ def rust_types(path, text):
                 if masked[at:at + 1] != "#":
                     break
                 stop = closing(masked, masked.index("[", at))
-                own, at = own + text[at:stop] + "\n", stop
+                own, at = own + uncommented(text, masked, at, stop) + "\n", stop
             name = RUST_NAME.match(masked, at, last)
             unread, unwritten = (re.search(rf'serde\s*\([^]]*\bskip_{word}\b', own) is not None for word in ("deserializing", "serializing"))
             if not name or unread and (saved.enum or unwritten) or re.search(r'serde\s*\([^]]*\b(?:skip|other)\b', own):
@@ -293,10 +299,15 @@ def styled(name, style, value):
             "SCREAMING_SNAKE_CASE": words.upper(), "kebab-case": words.replace("_", "-"), "SCREAMING-KEBAB-CASE": words.upper().replace("_", "-")}.get(style, name)
 
 
+def uncommented(text, masked, first, last):
+    """Return a part of a source in which the comments are blank and the texts are not."""
+    return "".join(" " if shown == " " else said for said, shown in zip(text[first:last], masked[first:last]))
+
+
 def attributes_before(text, masked, start):
-    """Return the text of the attributes that stand before a declaration."""
+    """Return the attributes that stand before a declaration, without the comments between them."""
     first = max(masked.rfind(";", 0, start), masked.rfind("}", 0, start), masked.rfind("{", 0, start)) + 1
-    return text[first:start]
+    return uncommented(text, masked, first, start)
 
 
 READERS = {".kt": kotlin, ".swift": swift, ".rs": rust_types}
@@ -325,8 +336,8 @@ def wider(old, new):
     return any(row.index(old) < row.index(new) for row in WIDER if old in row and new in row)
 
 
-def compared(old, new, filled=False):
-    """Return (line, what is wrong, whether data of an older version is refused)."""
+def compared(old, new, filled, writer):
+    """Return (line, what is wrong, whether data of an older version is refused). writer returns the file whose serializer writes default values, if there is one."""
     read = {key for key, one in old.members.items() if not one.fixed and not one.unwritten}
     gone = [old.members[key] for key in old.members if key in read and key not in new.members]
     fresh = [one for key, one in new.members.items() if key not in old.members]
@@ -362,10 +373,10 @@ def compared(old, new, filled=False):
     for was, one in renamed:
         # What this program never wrote comes from a service, which writes it anew
         if not new.enum and not old.only_read:
-            yield from changed(new.name, was, one, filled)
+            yield from changed(new.name, was, one, filled, writer)
 
 
-def changed(name, was, one, filled):
+def changed(name, was, one, filled, writer):
     """Return what is wrong with a field that is still there."""
     if one.fixed:
         if not was.fixed:
@@ -376,6 +387,8 @@ def changed(name, was, one, filled):
         yield one.line, f"{name}.{one.name} has to be there now, but older data may lack it", True
     elif was.null and not one.empty:
         yield one.line, f"{name}.{one.name} was saved as null when it was empty, and {one.kind} does not read null", True
+    elif was.blank and not one.empty and (place := writer()):
+        yield one.line, f"{name}.{one.name} was saved as null when it was empty, because {place} sets encodeDefaults, and {one.kind} does not read null", True
     old, new = plain(was.kind), plain(one.kind)
     if old and new and old != new and not wider(old, new):
         yield one.line, f"{name}.{one.name} was {was.kind} and is now {one.kind}", False
@@ -389,6 +402,7 @@ def saved_data(repository, config):
     readable = [(old, new) for old, new in places if (not config.saved or config.is_saved(new or old))]
     before = types(repository, repository.base, [old for old, _ in readable if old])
     after = types(repository, repository.head, [new for _, new in readable if new])
+    writer = cache(lambda: writes_defaults(repository, config))
     found = []
     for name, olds in before.items():
         news = after.get(name, [])
@@ -396,8 +410,14 @@ def saved_data(repository, config):
             # The same name in two files: the one that stayed in its place, else the only one
             new = next((one for one in news if one.path == old.path), news[0] if len(news) == 1 == len(olds) else None)
             if new and old.enum == new.enum:
-                found += [Finding("saved-data", new.path, line, text, decide and bool(config.saved)) for line, text, decide in compared(old, new, config.is_filled(new.path))]
+                found += [Finding("saved-data", new.path, line, text, decide and bool(config.saved)) for line, text, decide in compared(old, new, config.is_filled(new.path), writer)]
     return found + frozen(repository, config) + keys(repository, places)
+
+
+def writes_defaults(repository, config):
+    """Return the file of a serializer that wrote default values, and that does not read null as the default now."""
+    old = repository.matching(repository.base, lambda path: path.endswith(".kt") and config.is_product(path))
+    return next((path for path, text in sorted(old.items()) if ENCODES.search(mask_jvm(text)) and not COERCES.search(mask_jvm(repository.after(path) or ""))), None)
 
 
 def frozen(repository, config):

@@ -24,7 +24,7 @@ GONE = {
 # These empty the old file first and then write, so whoever stops in between has neither
 OVER = {
     ".kt": r'\.writeText\(|\.writeBytes\(|\bFiles\.write(?:String)?\(',
-    ".swift": r'\.write\((?=to(?:File)?:(?!.*\batomic))',
+    ".swift": r'\.write\((?=to(?:File)?:(?!.*\batomic(?!ally:\s*false\b)))',
     ".rs": r'\bfs::write\(',
     ".py": r'\.write_(?:text|bytes)\(',
     ".js": r'\bwriteFile(?:Sync)?\(',
