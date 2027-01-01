@@ -350,9 +350,34 @@ def compiled(body, parts):
         texts |= more
     if not any(runs(said) and (OPENS.search(said) or texts & mentioned(said)) for said in (*(said for _, said, _ in made), *(part.masked for part in parts), body)):
         return False
-    for one in (*RUNS_TEXT.finditer(body), *(re.finditer(rf'(?<![\w$.])(?:{"|".join(map(re.escape, sorted(runners)))})\s*(?=\()', body) if runners else ())):
-        body = cut(body, body, one.end(), jvm.closing(body, one.end()))[0]
+
+    def beside(said):
+        """Return a text without what it hands to something that runs it."""
+        for one in (*RUNS_TEXT.finditer(said), *(re.finditer(rf'(?<![\w$.])(?:{"|".join(map(re.escape, sorted(runners)))})\s*(?=\()', said) if runners else ())):
+            said = cut(said, said, one.end(), jvm.closing(said, one.end()))[0]
+        return said
+
+    # A helper may search the text before it runs it
+    asked, seen = mentioned(body), set()
+    while more := [(names, said) for names, said in functions if names & asked and not names & seen]:
+        for names, said in more:
+            seen |= names
+            asked |= mentioned(said)
+            given = {name for one in RUNS_TEXT.finditer(said) for name in mentioned(said[one.end():jvm.closing(said, one.end())])} & bound(said)
+            rest = beside(said)
+            for one in outline.SCRIPT_CHECK.finditer(rest):
+                check = rest[one.start():expression_end(rest, one.end()) + 1]
+                if SEARCHES.search(check) and OPENS.search(check) or any(searched(name, check) for name in (texts | given) & mentioned(check)):
+                    return False
+    body = beside(body)
     return not OPENS.search(body) and not texts & mentioned(body)
+
+
+def searched(name, check):
+    """Whether a check looks for something in the text of that name, and does not only name it in its message."""
+    name = rf'(?<![\w$.]){re.escape(name)}(?![\w$])'
+    return re.search(rf'{name}(?:\s*\.\s*\w+\s*\([^()]*\))*\s*\.\s*(?:includes|indexOf|lastIndexOf|match|matchAll|search|startsWith|endsWith|split)\b|'
+                     rf'\b(?:match|doesNotMatch|test)\s*\(\s*{name}|\bexpect\s*\(\s*{name}[^;]*\b(?:toContain|toMatch)\b', check) is not None
 
 
 def mentioned(masked):

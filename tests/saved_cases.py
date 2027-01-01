@@ -7,10 +7,12 @@ CONFIG = """
 [saved]
 types = ["**/saved/**"]
 frozen = ["schemas/**/*.json", "**/old-files/**"]
+filled = ["**/saved/*Settings.swift"]
 """
 SAVED, RISK = "saved-data", "data-at-risk"
 LOOK = "look: " + SAVED
 KOTLIN, SWIFT, RUST = "app/src/main/java/shop/saved/Order.kt", "ios/saved/Order.swift", "crates/shop/src/saved/order.rs"
+SETTINGS = "ios/saved/OrderSettings.swift"
 API = "app/src/main/java/shop/api/Order.kt"
 STORE, STORE_TEST = "app/src/main/java/shop/OrderStore.kt", "app/src/test/java/shop/OrderStoreTest.kt"
 
@@ -25,6 +27,14 @@ def enum(*values):
 
 def swift(*fields, extra=""):
     return "struct Order: Codable, Equatable {\n" + "".join(f"    {one}\n" for one in fields) + extra + "}\n"
+
+
+def kind(*values):
+    return "enum Kind: String, Codable {\n" + "".join(f"    {one}\n" for one in values) + "}\n"
+
+
+def keys(*values):
+    return "    enum CodingKeys: String, CodingKey {\n" + "".join(f"        {one}\n" for one in values) + "    }\n"
 
 
 def rust(*fields, derive="Serialize, Deserialize", attribute=""):
@@ -42,6 +52,9 @@ def one(rule, before, after, path=KOTLIN):
 NAME, COUNT = "val name: String", "val count: Int = 0"
 STORE_CASE = "package shop\n\nclass OrderStoreTest {\n    @Test\n    fun keepsTheOldFile() {\n        OrderStore(broken).save(\"a\")\n        assertEquals(\"old\", broken.readText())\n    }\n}\n"
 
+# Git takes the same lines under another ending for a renamed file
+JAVA = "package shop.saved;\n\nimport java.io.Serializable;\n\n" + "".join(f"// line {number} of what an order is\n" for number in range(30)) + "final class Order implements Serializable {}\n"
+
 KOTLIN_CASES = {
     "add a field that has to be there": one(SAVED, kotlin(NAME), kotlin(NAME, "val count: Int")),
     "add a field that may be null but has to be there": one(SAVED, kotlin(NAME), kotlin(NAME, "val count: Int?")),
@@ -57,6 +70,13 @@ KOTLIN_CASES = {
     "make a number wider": one(None, kotlin(NAME, COUNT), kotlin(NAME, "val count: Long = 0")),
     "make a number narrower": one(LOOK, kotlin(NAME, "val count: Long = 0"), kotlin(NAME, COUNT)),
     "make a field optional": one(None, kotlin(NAME), kotlin("val name: String? = null")),
+    "no longer read an empty value": one(SAVED, kotlin("val name: String?"), kotlin(NAME)),
+    "no longer read an empty value and have a default": one(SAVED, kotlin('val name: String? = "a"'), kotlin('val name: String = "a"')),
+    "no longer read an empty value that was left out": one(None, kotlin("val name: String? = null"), kotlin('val name: String = ""')),
+    "say something about the last field": one(None, "@Serializable\ndata class Order(val name: String?)\n", "@Serializable\ndata class Order(\n    val name: String? // as the customer writes it\n)\n"),
+    "rename a field, read the old name and lose the default": one(SAVED, kotlin('val name: String = ""', COUNT), kotlin('@JsonNames("name") val title: String', COUNT)),
+    "rename a field, read the old name and another type": one(LOOK, kotlin(NAME, COUNT), kotlin('@JsonNames("name") val title: Int', COUNT)),
+    "write a Java class in Kotlin": (None, {KOTLIN.replace(".kt", ".java"): JAVA, KOTLIN: None}, {KOTLIN.replace(".kt", ".java"): None, KOTLIN: JAVA.replace("final ", "")}),
     "write the type with its package": one(None, kotlin("val at: Instant"), kotlin("val at: java.time.Instant")),
     "move the fields around": one(None, kotlin(NAME, COUNT), kotlin(COUNT, NAME)),
     "add a function below": one(None, kotlin(NAME), kotlin(NAME, extra="\nfun Order.label(count: Int) = name + count\n")),
@@ -73,9 +93,19 @@ KOTLIN_CASES = {
 SWIFT_CASES = {
     "add a field in Swift": one(SAVED, swift("var name: String"), swift("var name: String", "var count: Int"), SWIFT),
     "add a field with a default in Swift": one(SAVED, swift("var name: String"), swift("var name: String", "var count: Int = 0"), SWIFT),
+    "add a field that does not say its type in Swift": one(SAVED, swift("var name: String"), swift("var name: String", "var isOpen = false"), SWIFT),
+    "add a field to settings that are filled up in Swift": one(None, swift("var name: String"), swift("var name: String", "var isOpen = false"), SETTINGS),
+    "rename all fields of settings that are filled up in Swift": one(SAVED, swift("var first: String", "var last: String"), swift("var given: String", "var family: String"), SETTINGS),
+    "say the type of a field in Swift": one(None, swift("var isOpen = false"), swift("var isOpen: Bool = false"), SWIFT),
+    "add a constant in Swift": one(None, swift("var name: String"), swift("var name: String", "let limit = 3", "static var all = 3"), SWIFT),
     "add an optional field in Swift": one(None, swift("var name: String"), swift("var name: String", "var count: Int?"), SWIFT),
     "add a field that is computed in Swift": one(None, swift("var name: String"), swift("var name: String", "var count: Int { name.count }"), SWIFT),
     "add a field and read it in Swift": one(None, swift("var name: String"), swift("var name: String", "var count: Int", extra="    init(from decoder: Decoder) throws {\n        count = 0\n    }\n"), SWIFT),
+    "rename all fields and read the old names in Swift": one(LOOK, swift("var first: String", "var last: String"), swift("var given: String", "var family: String", extra='    init(from decoder: Decoder) throws {\n        given = try old(decoder, "first")\n        family = try old(decoder, "last")\n    }\n'), SWIFT),
+    "rename all fields in Swift": one(SAVED, swift("var first: String", "var last: String"), swift("var given: String", "var family: String"), SWIFT),
+    "say something about a value in Swift": one(None, kind('case pending = "pending"', "case sent, lost(Int, String)"), kind('case pending = "pending" // waiting', "case sent, lost(Int, String) /* gone, maybe */"), SWIFT),
+    "save a value under another name in Swift": one(SAVED, kind('case pending = "pending"', "case sent"), kind('case pending = "waiting"', "case sent"), SWIFT),
+    "say something about a key in Swift": one(None, swift("var name: String", "var count: Int = 0", extra=keys('case name = "n"')), swift("var name: String", "var count: Int = 0", extra=keys('case name = "n" // without the count')), SWIFT),
     "add a field without a key in Swift": one(None, swift("var name: String", extra="    enum CodingKeys: String, CodingKey {\n        case name\n    }\n"),
                                               swift("var name: String", "var count: Int = 0", extra="    enum CodingKeys: String, CodingKey {\n        case name\n    }\n"), SWIFT),
 }
@@ -89,6 +119,10 @@ RUST_CASES = {
     "no longer read an empty value that was never written in Rust": one(None, rust('#[serde(skip_serializing_if = "Option::is_none")]\n    pub count: Option<i64>'), rust("#[serde(default)]\n    pub count: i64"), RUST),
     "rename a field and keep an alias in Rust": one(None, rust("pub name: String"), rust('#[serde(alias = "name")]\n    pub title: String'), RUST),
     "change the style of all names in Rust": one(SAVED, rust("pub first_name: String", "pub last_name: String"), rust("pub first_name: String", "pub last_name: String", attribute='#[serde(rename_all = "camelCase")]\n'), RUST),
+    "say the style that the names have in Rust": one(None, rust("pub first_name: String", "pub last_name: String"), rust("pub first_name: String", "pub last_name: String", attribute='#[serde(rename_all = "snake_case")]\n'), RUST),
+    "write the style as single names in Rust": one(None, rust("pub first_name: String", "pub last_name: String", attribute='#[serde(rename_all = "camelCase")]\n'),
+                                                   rust('#[serde(rename = "firstName")]\n    pub first_name: String', '#[serde(rename = "lastName")]\n    pub last_name: String'), RUST),
+    "change the style of the values in Rust": one(SAVED, *(f'#[derive(Serialize, Deserialize)]\n#[serde(rename_all = "{style}")]\nenum Kind {{ OnSale, SoldOut }}\n' for style in ("snake_case", "kebab-case")), RUST),
     "refuse what is not known in Rust": one(SAVED, rust("pub name: String"), rust("pub name: String", attribute="#[serde(deny_unknown_fields)]\n"), RUST),
     "write the type with its module in Rust": one(None, rust("pub kind: Kind"), rust("pub kind: crate::saved::Kind"), RUST),
     "change what is only read in Rust": one(None, rust("pub name: String", derive="Deserialize"), rust("pub name: String", "pub count: u32", derive="Deserialize"), RUST),

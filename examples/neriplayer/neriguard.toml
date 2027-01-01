@@ -40,6 +40,8 @@ types = [
     "ios/app/NeriPlayer/UI/Lyrics/LyricCardStyle.swift",
 ]
 frozen = ["modules/database/schemas/**/*.json"]
+# SettingsCoder puts the defaults in. It does not look into lists, so SoundSettings.swift with its saved presets is not here
+filled = ["ios/app/NeriPlayer/App/*.swift", "ios/app/NeriPlayer/Support/NetworkRoute.swift", "ios/app/NeriPlayer/UI/Lyrics/LyricCardStyle.swift"]
 
 # Code that was allowed to be this bad may only get better
 [[ratchet.limits]]
