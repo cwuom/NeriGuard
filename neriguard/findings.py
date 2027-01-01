@@ -19,7 +19,7 @@ RULES = {
     "test-detection": ("Shipped code asks whether it runs in a test", "Pass the difference in from outside; the shipped path must be the tested path."),
     "fitted-code": ("Shipped code was fitted to the tests", "Change the general case; what only happens with the input, the build or the comparison of the tests helps nobody else."),
     "saved-data": ("Data that an older version saved may no longer be read",
-                   "Give a new field a default and keep old names as aliases, or convert the old data and test it with a file that the old version wrote."),
+                   "Give a new field a default, or let it be null in a class that Gson reads, and keep old names as aliases, or convert the old data and test it with a file that the old version wrote."),
     "data-at-risk": ("New code deletes data or writes over a file in place, and no test of the change covers it",
                      "Test what has to stay: a foreign file, an unfinished copy, an answer that could not be read. Write to a second file and rename it."),
     "own-judge": ("Gate settings and shipped code change together",

@@ -157,6 +157,8 @@ class WorthlessTest(unittest.TestCase):
                         self.assertEqual([], [finding for finding in findings if finding.decide])
 
 
+GSON_LIST = "add a list with a default that Gson does not use"
+
 class SavedTest(unittest.TestCase):
     """Judges changes of what the program saves, and code that deletes or overwrites it."""
 
@@ -178,6 +180,15 @@ class SavedTest(unittest.TestCase):
                 else:
                     self.assertIn(expected, said)
                     self.assertFalse(expected.startswith("look: ") and saved_cases.SAVED in said)
+
+    def test_the_advice_for_a_class_that_gson_reads_is_not_only_the_default_that_gson_ignores(self):
+        settings = self.repo.root / "gson.toml"
+        settings.write_text(saved_cases.CONFIG, encoding="utf-8")
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": "", "GITHUB_ACTIONS": ""}), redirect_stdout(io.StringIO()) as printed:
+            stopped = cli.main(["check", "--root", str(self.repo.root), "--config", str(settings), "--base", f"{self.repo.commits[GSON_LIST]}^",
+                                "--head", self.repo.commits[GSON_LIST], "--only", "saved"])
+        self.assertEqual(1, stopped)
+        self.assertIn("or let it be null in a class that Gson reads", printed.getvalue())
 
     def test_a_project_that_does_not_say_what_it_saves_is_never_stopped(self):
         for name in saved_cases.CASES:
