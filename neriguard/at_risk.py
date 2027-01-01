@@ -32,7 +32,8 @@ OVER = {
     ".js": r'\bwriteFile(?:Sync)?\(',
     ".go": r'\bos\.WriteFile\(',
 }
-ROWS = r'\b(?:DELETE\s+FROM|DROP\s+TABLE|TRUNCATE\s+TABLE)\b'
+# In small letters only where a text begins: a message may well say what it could not delete from
+ROWS = r'''\b(?:DELETE\s+FROM|DROP\s+TABLE|TRUNCATE\s+TABLE)\b|(?:(?<=["'`])|(?m:^))[ \t]*(?:delete\s+from|drop\s+table|truncate\s+table)\b'''
 ALIKE = {".java": ".kt", **dict.fromkeys((".ts", ".tsx", ".jsx", ".mjs", ".cjs", ".vue", ".svelte"), ".js")}
 CALLS = {kind: re.compile(rf'(?P<rows>{ROWS})|{GONE[kind]}|{OVER[kind]}') for kind in GONE}
 CALLS.update({kind: CALLS[like] for kind, like in ALIKE.items()})

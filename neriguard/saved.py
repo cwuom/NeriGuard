@@ -115,18 +115,20 @@ def scope_of(masked, start):
 
 def pieces(masked, start, end):
     """Return the spans between the commas of the top level."""
-    found, depth, first, index = [], 0, start, start
+    found, opened, first, index = [], [], start, start
     while index < end:
         character = masked[index]
         if character in "([{":
-            depth += 1
+            opened.append(character)
         elif character in ")]}":
-            depth -= 1
+            # A < that was never closed compared something
+            while opened and opened.pop() == "<":
+                pass
         elif character == "<" and not masked[index + 1:index + 2].isspace() and OPENS_TYPES.search(masked, max(start, index - 80), index):
-            depth += 1
-        elif character == ">" and masked[index - 1] not in "-=" and depth:
-            depth -= 1
-        elif character == "," and depth == 0:
+            opened.append(character)
+        elif character == ">" and masked[index - 1] not in "-=" and opened[-1:] == ["<"]:
+            opened.pop()
+        elif character == "," and not opened:
             found.append((first, index))
             first = index + 1
         index += 1
@@ -188,7 +190,7 @@ def kotlin(path, text):
                 kind = masked[one.end():default or last].strip()
                 # What is null by default is left out, unless the field or the serializer says that defaults are written
                 null, always = kind.endswith("?"), own.get("EncodeDefault")
-                left_out = null and default is not None and masked[default + 1:last].strip() == "null" and (always is None or "NEVER" in always)
+                left_out = null and default is not None and masked[default + 1:last].strip() == "null" and "Required" not in own and (always is None or "NEVER" in always)
                 member = Member(literal(own.get("SerialName")) or one["name"], line_at(text, at), kind.rstrip("?"), required=default is None or "Required" in own, empty=null, null=null and not left_out, blank=left_out and always is None,
                                 aliases=json_names(own), number=own.get("ProtoNumber", "").strip())
                 saved.members[member.key] = member
