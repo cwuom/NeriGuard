@@ -172,13 +172,13 @@ Version 1.1.0 has a repair for each of these reasons, and each repair a pair of 
 
 In daily use each project has a `neriguard.toml` that names the types it stores, the limits that may only tighten, the scripts that are gates and its own test runners. On 1 January 2027 the newest 300 changes of both projects were replayed:
 
-| | 1.1.0 | Unreleased rules with the settings of the project |
+| | 1.1.0 | 1.2.0 with the settings of the project |
 |---|---:|---:|
 | NeriPlayer, changes that need a decision | 29 | 28 |
 | NeriPlayer-Desktop, changes that need a decision | 96 | 59 |
 | NeriPlayer-Desktop, findings that need a decision | 454 | 124 |
 
-Most of what is gone in the desktop project are tests with a home-made runner that compiles a component and runs it. Of the 59, 29 are fixes without a test. `saved-data` and `data-at-risk` stopped none of 1,292 changes (760 and 532) by mistake.
+Most of what is gone in the desktop project are tests with a home-made runner that compiles a component and runs it. Of the 59, 29 are fixes without a test. `saved-data` and `data-at-risk` stopped none of 1,302 changes (770 and 532) by mistake. The rules for classes that Gson reads were replayed over the newest 800 changes of NeriPlayer and stopped 2. Both added a list with `= emptyList()` to such a class, and the code around it replaced the `null` by hand.
 
 ### All tests of the repository
 

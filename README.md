@@ -153,8 +153,8 @@ The metadata is in [`CITATION.cff`](CITATION.cff); GitHub shows it under *Cite t
 @software{neriguard,
   author  = {cwuom},
   title   = {{NeriGuard: Automated Test Integrity Verification for AI-Assisted Software Development}},
-  year    = {2026},
-  version = {1.1.0},
+  year    = {2027},
+  version = {1.2.0},
   url     = {https://github.com/cwuom/NeriGuard}
 }
 ```
