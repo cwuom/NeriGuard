@@ -477,7 +477,7 @@ class Judge:
 
     def __init__(self, repository, commit, config):
         self.subjects = Subjects(repository, commit, config)
-        self.repository, self.commit = repository, commit
+        self.repository, self.commit, self.config = repository, commit, config
         self.code = {path.rsplit("/", 1)[-1] for path in self.subjects.files if self.subjects.code(path)}
         # {name of a function: files with a member of this name that is not private}, collected when it is first needed
         self.seen, self.functions = {}, None
@@ -687,7 +687,7 @@ class Judge:
 
     def names_file(self, text):
         """Whether a text names a file of the repository with its folder, such as a list of names or a style sheet that goes out with the program."""
-        return any(said and "/" in said and said in self.repository.tree(self.commit) for match in TEXT.finditer(text) for said in match.groups())
+        return any(said and "/" in said and said in self.repository.tree(self.commit) and not self.config.tests_something(said) for match in TEXT.finditer(text) for said in match.groups())
 
     def problem(self, case, cases):
         """Return what makes a test worthless, or None."""

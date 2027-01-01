@@ -83,6 +83,10 @@ WIDER = (("Byte", "Short", "Int", "Long"), ("Float", "Double"), ("i8", "i16", "i
 ASKS = (".kt", ".swift", ".rs", ".java", ".ts", ".tsx", ".js", ".mjs", ".vue", ".svelte")
 
 
+# What stands before the < of Map<String, Int> or HashMap <String, u32>, and not before the one of a < b
+OPENS_TYPES = re.compile(r'(?:\w|\b[A-Z]\w*\s+)$')
+
+
 def line_at(text, offset):
     return text.count("\n", 0, offset) + 1
 
@@ -96,7 +100,7 @@ def pieces(masked, start, end):
             depth += 1
         elif character in ")]}":
             depth -= 1
-        elif character == "<" and index and (masked[index - 1].isalnum() or masked[index - 1] == "_"):
+        elif character == "<" and OPENS_TYPES.search(masked, max(start, index - 80), index):
             depth += 1
         elif character == ">" and masked[index - 1] not in "-=" and depth:
             depth -= 1
@@ -193,8 +197,8 @@ def swift(path, text):
             continue
         end = closing(masked, match.end() - 1) - 1
         body = blank_inside(masked, match.end(), end)
-        others = [blank_inside(masked, one.end(), closing(masked, one.end() - 1) - 1) for one in others]
-        saved = Saved(match["name"], path, line_at(text, match.start()), enum=match["kind"] == "enum", custom=any(re.search(r'\binit\(\s*from\b', one) for one in (body, *others)))
+        insides = [blank_inside(masked, one.end(), closing(masked, one.end() - 1) - 1) for one in others]
+        saved = Saved(match["name"], path, line_at(text, match.start()), enum=match["kind"] == "enum", custom=any(re.search(r'\binit\(\s*from\b', one) for one in (body, *insides)))
         if saved.enum:
             counted = SWIFT_NUMBERS.match(match["parents"] or "") is not None
             for name, raw, at in swift_values(text, match.end(), body, counted):
@@ -204,8 +208,8 @@ def swift(path, text):
             continue
         keys = None
         # A type inside of this one has keys of its own
-        if named := SWIFT_KEYS.search(body):
-            start = match.end() + named.end()
+        places = [(match.end(), body), *((one.end(), inside) for one, inside in zip(others, insides))]
+        if start := next((first + named.end() for first, inside in places if (named := SWIFT_KEYS.search(inside))), None):
             keys = {name: raw for name, raw, _ in swift_values(text, start, masked[start:closing(masked, start - 1) - 1])}
         for one in SWIFT_FIELD.finditer(body):
             if one["rest"] == "{" and not SWIFT_WATCHED.match(masked, match.end() + one.end()) or keys is not None and one["name"] not in keys:
@@ -349,7 +353,7 @@ def compared(old, new, filled=False):
         if new.enum:
             yield new.line, f"{new.name}.{one.name} is gone, and saved data may still name it", not new.custom
         else:
-            yield new.line, f"{new.name}.{one.name} is gone, and what was saved under this name is no longer read", False
+            yield new.line, f"{new.name}.{one.name} is gone, and " + ("fields that are not known are refused" if new.strict else "what was saved under this name is no longer read"), new.strict
     if new.custom:
         return
     for one in fresh:
@@ -367,6 +371,7 @@ def changed(name, was, one, filled):
         if not was.fixed:
             yield one.line, f"{name}.{one.name} is now a constant, and what was saved under this name is no longer read", False
         return
+    # A default is mostly there because the field came later: the version before it wrote files without the field
     if one.required and (was.unwritten or not was.required) and not filled:
         yield one.line, f"{name}.{one.name} has to be there now, but older data may lack it", True
     elif was.null and not one.empty:

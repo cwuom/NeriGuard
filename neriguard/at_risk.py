@@ -9,9 +9,9 @@ from collections import Counter
 import re
 
 from . import rust
+from .edits import masked_source
 from .findings import Finding
 from .language import suffix
-from .source import mask
 
 GONE = {
     ".kt": r'\.deleteRecursively\(|\bdeleteDocument\(|(?<=\w)\.delete\(\)|[rR]esolver\.delete\(|\.deleteIfExists\(|\bFiles\.delete\(',
@@ -43,7 +43,7 @@ def places(path, text):
     pattern = CALLS.get(suffix(path))
     if not pattern or not text or not pattern.search(text):
         return []
-    masked = rust.mask(text) if path.endswith(".rs") else mask(text, templates=path.endswith(".kt"))
+    masked = masked_source(path, text)
     found = {}
     for match in pattern.finditer(text):
         line = text[text.rfind("\n", 0, match.start()) + 1:].split("\n", 1)[0].strip()
