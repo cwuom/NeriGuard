@@ -108,8 +108,8 @@ def scope_of(masked, start):
         if closed < 0:
             closed = 0
             # An impl or an extension belongs to its type
-            named = re.findall(r'\b(?:mod|struct|class|enum|extension|object|interface|actor|impl)\s+(\w+)', masked[max(masked.rfind(one, 0, end) for one in ";{}") + 1:end])
-            names += named[-1:]
+            named = re.findall(r'\b(?:mod|struct|class|enum|extension|object|interface|actor|impl)\s+(\w+(?:\.\w+)*)', masked[max(masked.rfind(one, 0, end) for one in ";{}") + 1:end])
+            names += reversed(named[-1].split(".") if named else [])
     return tuple(reversed(names))
 
 
@@ -173,8 +173,9 @@ def kotlin(path, text):
             if body < 0:
                 continue
             end = closing(masked, body) - 1
-            stop = re.compile(r';').search(masked, body, end)
-            for first, last in pieces(masked, body + 1, stop.start() if stop else end):
+            # A function of one value may have a ; of its own
+            stop = blank_inside(masked, body + 1, end).find(";")
+            for first, last in pieces(masked, body + 1, body + 1 + stop if stop >= 0 else end):
                 own, at = annotations(text, masked, first)
                 name = re.compile(r'\w+').match(masked, at, last)
                 if name:
@@ -217,13 +218,14 @@ def default_at(masked, start, end):
 def swift(path, text):
     masked = mask_jvm(text, templates=False)
     for match in SWIFT_TYPE.finditer(masked):
-        others = list(re.finditer(rf'\bextension\s+(?:\w+\.)*{match["name"]}\b(?P<parents>[^{{]*)\{{', masked))
+        scope = scope_of(masked, match.start())
+        others = [one for one in re.finditer(rf'\bextension\s+(?P<outer>(?:\w+\.)*){match["name"]}\b(?P<parents>[^{{.]*)\{{', masked) if tuple(one["outer"].split(".")[:-1]) == scope]
         if not any(SWIFT_SAVED.search(one["parents"] or "") for one in (match, *others)):
             continue
         end = closing(masked, match.end() - 1) - 1
         body = blank_inside(masked, match.end(), end)
         insides = [blank_inside(masked, one.end(), closing(masked, one.end() - 1) - 1) for one in others]
-        saved = Saved(match["name"], path, line_at(text, match.start()), scope_of(masked, match.start()), enum=match["kind"] == "enum", custom=any(re.search(r'\binit\(\s*from\b', one) for one in (body, *insides)))
+        saved = Saved(match["name"], path, line_at(text, match.start()), scope, enum=match["kind"] == "enum", custom=any(re.search(r'\binit\(\s*from\b', one) for one in (body, *insides)))
         if saved.enum:
             counted = SWIFT_NUMBERS.match(match["parents"] or "") is not None
             for name, raw, at in swift_values(text, match.end(), body, counted):
