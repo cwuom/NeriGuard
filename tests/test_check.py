@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 import io
+import itertools
 import json
 import os
 from pathlib import Path
@@ -28,6 +29,7 @@ from . import (
     reworded_cases,
     runner_cases,
     rust_cases,
+    saved_cases,
     staged_cases,
     tampered_cases,
     worthless_cases,
@@ -104,6 +106,23 @@ class LanguageTest(CaseTest):
     def test_a_new_snapshot_is_listed(self):
         self.assertEqual([("test-replaced", False)], [(one.rule, one.decide) for one in self.repo.judge("record a new snapshot")])
 
+    def test_a_file_may_get_any_other_ending(self):
+        endings = ("txt", "json", "java", "kt", "swift", "rs", "py", "go", "ts", "js", "vue", "rb")
+        text = ('import java.io.Serializable\n@Serializable data class Order(val name: String)\n#[derive(Serialize, Deserialize)] struct Order { name: String }\n'
+                'func fee() { file.delete(); fs.rmSync(file) }\nfunc TestFee() { assertEquals(1, fee()) }\nit("costs", () => { expect(fee()).toBe(1) })\n')
+        more = "fun fee(rate: Int) { dir.deleteRecursively() }\n@Test fun more() { }\ndef test_more():\n    pass\n"
+        before, after = {}, {}
+        for number, (old, new) in enumerate(itertools.permutations(endings, 2)):
+            for folder in ("src/main/shop/Order", "src/test/shop/OrderTest"):
+                own = text + "".join(f"// {folder} {number} line {line}\n" for line in range(20))
+                before[f"{folder}{number}.{old}"], after[f"{folder}{number}.{new}"] = own, own.replace("assertEquals(1, fee())", "assertTrue(fee() > 0)") + more
+        repo = Repo({"README.md": "a\n"}, {}, {"rename": (before, after)})
+        self.addCleanup(repo.directory.cleanup)
+        for config in ("", '[saved]\ntypes = ["src/**"]\n'):
+            with self.subTest(config):
+                repository = check.compare(repo.root, repo.commits["rename, before"], repo.commits["rename"], "feat: other endings", parse(config, "test", RULES))[0]
+                self.assertEqual(len(before), sum(bool(old and new) for old, new in repository.files))
+
     def test_a_register_without_settings_is_not_watched(self):
         self.assertEqual([], self.repo.judge("raise a budget"))
 
@@ -136,6 +155,34 @@ class WorthlessTest(unittest.TestCase):
                     self.assertIn(expected, said) if expected else self.assertEqual(set(), said)
                     if not expected or expected.startswith("look: "):
                         self.assertEqual([], [finding for finding in findings if finding.decide])
+
+
+class SavedTest(unittest.TestCase):
+    """Judges changes of what the program saves, and code that deletes or overwrites it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.repo = Repo({"README.md": "a\n"}, {}, {name: case[1:] for name, case in saved_cases.CASES.items()})
+        cls.addClassCleanup(cls.repo.directory.cleanup)
+
+    def said(self, name, config):
+        findings = self.repo.judge(name, config=parse(config, "test", RULES))
+        return {("" if one.decide else "look: ") + one.rule for one in findings if one.rule in (saved_cases.SAVED, saved_cases.RISK)}
+
+    def test_every_case_is_judged_as_expected(self):
+        for name, (expected, *_) in saved_cases.CASES.items():
+            with self.subTest(name):
+                said = self.said(name, saved_cases.CONFIG)
+                if expected is None:
+                    self.assertEqual(set(), said)
+                else:
+                    self.assertIn(expected, said)
+                    self.assertFalse(expected.startswith("look: ") and saved_cases.SAVED in said)
+
+    def test_a_project_that_does_not_say_what_it_saves_is_never_stopped(self):
+        for name in saved_cases.CASES:
+            with self.subTest(name):
+                self.assertEqual(set(), {one for one in self.said(name, "") if not one.startswith("look: ")})
 
 
 class HollowTest(unittest.TestCase):

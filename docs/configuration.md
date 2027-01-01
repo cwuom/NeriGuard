@@ -69,6 +69,8 @@ Without a setting a rule decides for itself: a clear case fails, a doubtful one 
 | `swallowed` | an error that is caught and dropped |
 | `test-detection` | shipped code that asks whether it runs in a test |
 | `fitted-code` | shipped code that was made for the values, the build or the comparisons of the tests |
+| `saved-data` | data that an older version saved and the new one can no longer read, see [`[saved]`](#saved) |
+| `data-at-risk` | new code that deletes files or rows, or writes over a file in place, while no test of the change names that file; only listed |
 | `not-read` | a changed test file in a language that is not read; only listed |
 | `indifferent` | from `verify`: a new test that passes [whatever the code answers](how-it-works.md#wrong-answers); only listed |
 | `never-asked` | from `verify`: a new test that names functions of the code and never runs them; only listed |
@@ -99,6 +101,25 @@ names = ['\b(?:[a-z]+_)*(?:check|budget)\.py\b']
 ```
 
 Regular expressions for commands that count as checks, in addition to the common ones (test runners, linters, type checkers, tasks named `verify...`, and NeriGuard itself). When a workflow no longer starts one, `relaxed-build` reports it. They are joined with the built-in ones, so a flag for the whole expression has to be written as a group: `(?i:my_check)`, not `(?i)my_check`.
+
+## `[saved]`
+
+```toml
+[saved]
+types = ["src/main/**/backup/*.kt", "ios/App/Library/*.swift", "src-tauri/crates/sync/src/**.rs"]
+frozen = ["database/schemas/**/*.json"]
+filled = ["ios/App/*Settings.swift"]
+```
+
+Where the data of the users is described.
+
+| Key | Meaning |
+|---|---|
+| `types` | files with types whose values are written to a file, a setting or another device. A change after which an older file can no longer be read is reported as `saved-data`. Kotlin types with `@Serializable`, Swift types that are `Codable` and Rust types with `Serialize` or `Deserialize` are read |
+| `frozen` | files that describe a version that is already out, such as the exported schemas of Room or the SQL of a migration. New ones may come, an existing one may not change or disappear |
+| `filled` | files of `types` whose data gets default values for everything that is missing before it is read. New fields are fine there; a renamed field or another type is still reported. Name only what really goes through such a step: in Swift, `var isOpen = false` in a `Codable` type does not help when the saved data lacks the field |
+
+Leave types that only describe the answers of a server out of `types`: they may change with the server. Without this table everything is only listed. `data-at-risk` needs no setting.
 
 ## `[title]`
 

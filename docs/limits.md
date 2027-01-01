@@ -26,7 +26,7 @@ A guard that hides its gaps is worse than none, because people rely on it. This 
 - **A helper in another file.** The checks of a helper are followed within one file. The helpers, base classes and fixtures of other test files are only read before a test is reported, to see whether the checks are there. When such a helper changes, it is judged as a test file, but the link to each test that uses it is only made by the experiments. A new test that searches the source through a helper of another file is not reported.
 - **The source of a function in JavaScript.** `inspect.getsource(total)` in Python is recognized as a search in the source, `total.toString()` is not.
 - **A deleted test that searched the source.** Its deletion is only listed, because it stays green when the behavior breaks. Now and then such a search guards something that no other test notices. The list names each of them.
-- **What a test does with a script.** Whether a test runs a script or searches its text is followed in Kotlin and Java tests, through local values and helpers of the same file. In JavaScript and TypeScript a test counts as one that runs the text when all that it reads goes to `new Function`, `eval` or `vm`, and nothing else looks at it. One that cuts or compiles the text first is still reported.
+- **What a test does with a script.** Whether a test runs a script or searches its text is followed in Kotlin and Java tests, through local values and helpers of the same file. In JavaScript and TypeScript a test counts as one that runs the text when what it reads ends up in `new Function`, `eval`, `import()` or `vm`, also after it was cut and compiled on the way, and nothing searches the text. A check that waits behind a compiler written by the project itself is not followed. A helper that hands the text to `new Function` and returns the same text counts as running it, so a search in what it returns is not reported.
 - **A test with a longer name.** When a test is gone and another one in the same place has its name with one or two more words, it is the same test with a new body. A loss of checks is found, but not that the new body is about something else. It is listed as `test-replaced`.
 - **A test that only a workflow runs.** The command behind `#[ignore]` is matched by package, file and name. Whether the step has what the test needs is not known.
 - **Code that treats a test in its own way for a reason that systems also give.** An error that is told by a text which operating systems, libraries or servers really use ("connection reset", "timed out") is only listed. A special case for `localhost`, for the root locale, for UTC or for a missing `Context` is not mentioned, and neither is a `catch` that returns the text which a test expects: a program needs all of these as well.
@@ -66,6 +66,14 @@ A guard that hides its gaps is worse than none, because people rely on it. This 
 | The code does what the tests ask for and no more | a sort for exactly two elements; an offset at the date of the test; one city in a table; a second attempt only for a mock |
 | The fix does not reach the user | the new function is tested, and the shop still calls the old one; a new switch is off by default; a strict mode is off in the tests only |
 | A limit or a row is gone | the coverage that `build.gradle` asks for moves from 0.85 to 0.55 without a `[[ratchet.limits]]` for it; the row of a table that failed disappears among new ones |
+
+### Saved data
+
+- **Only what is declared.** Types without a serialization annotation, such as those that Gson reads by reflection, keys of preferences that are written by hand, and a meaning that changed while the name stayed (seconds instead of milliseconds) are not seen. Keep one file of every released format and a test that reads it.
+- **Rare forms of a declaration.** Kotlin: properties in the body of a class and the names of sealed subclasses. Swift: fields behind a property wrapper or another attribute, and several fields in one `var`. Rust: tuple structs, the fields inside of an enum value, `tag`, `untagged`, `rename_all_fields`, and a `rename` with one name for writing and another for reading. Every `skip_serializing_if` counts as one that leaves out what is empty. Changes of these are not reported.
+- **Only the places in `[saved]`.** A new type that is saved somewhere else is not noticed.
+- **Migrations are not run.** That an old schema did not change is checked, that the step to the new one is right is the job of a test.
+- **`data-at-risk` looks for a name.** A test that names the file counts, whatever it checks there.
 
 ## Languages
 

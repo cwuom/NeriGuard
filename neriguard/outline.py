@@ -114,7 +114,7 @@ def mask_script(text, script=True):
             end += closed
         elif token == "`":
             end, code = template(index + 1)
-            out.append("`" + blank(text[index + 1:end - 1]) + ("_" if code else "`" if end > index + 1 else ""))
+            out.append("`" + blank(text[index + 1:end - 1]) + (" " if code else "`" if end > index + 1 else ""))
             if code:
                 templates.append(0)
         elif token == "{":
@@ -123,9 +123,9 @@ def mask_script(text, script=True):
             out.append(token)
             end = index + 1
         elif templates and templates[-1] == 0:
-            # The end of ${...}: the template goes on
+            # The end of ${...}: the template goes on. A space on both sides keeps the names in it whole
             end, code = template(index + 1)
-            out.append("_" + blank(text[index + 1:end - 1]) + (("_" if code else "`") if end > index + 1 else ""))
+            out.append(" " + blank(text[index + 1:end - 1]) + ((" " if code else "`") if end > index + 1 else ""))
             if not code:
                 templates.pop()
         else:
@@ -189,6 +189,14 @@ def without_comments(text):
     return "".join(" " if shown == " " else character for character, shown in zip(text, masked))
 
 
+def handed_on(masked, start, end, name, code):
+    """Whether what looks like a test is a runner that the file made for itself: function test(name, run) { ... }, run() in it, or const host = (name, run) => test(name, run)."""
+    if re.compile(r'\bfunction\s*\*?\s*$').search(masked, max(0, start - 20), start):
+        return True
+    given = None if code and SCRIPT_CHECK.search(masked, start, end) else re.compile(r'(?:\bfunction\s*[\w$]*\s*|=\s*(?:async\s*)?)\(([^()]*)\)[^()]*$').search(masked, max(0, start - 300), start)
+    return given is not None and re.search(rf'(?<![\w$]){re.escape(name)}(?![\w$])', given[1]) is not None
+
+
 def script_functions(text, masked):
     found, groups = [], []
     for match in SCRIPT_TEST.finditer(masked):
@@ -229,11 +237,14 @@ def script_functions(text, masked):
         around = [group for group in groups if group[0] < match.start() < group[1]]
         title = " > ".join([group[2] for group in around] + [name])
         code = re.compile(r'=>|\bfunction\b').search(masked, cursor, end)
+        if not masked[cursor + 1:end - 1].strip() or handed_on(masked, match.start(), end, name, code):
+            continue
+        given = None if code else re.compile(r',\s*([\w$]+)\s*,?\s*\)').search(masked, cursor, end)
         off = off or next((group[3] for group in around if group[3]), "") or ("" if code or "," in masked[cursor:end] else "todo")
         # Every row of describe.each runs all tests in it; a table that is kept in a variable has an unknown number of rows, but none stays none
         tables = [count for count, one in ((rows, table), *(group[4:] for group in around)) if one]
         rows = 0 if 0 in tables else None if None in tables or not tables else prod(tables)
-        found.append(Function(title, match.start(), code.end() if code else cursor + 1, end - 1, test=True, off=off, rows=rows, table=bool(tables)))
+        found.append(Function(title, match.start(), code.end() if code else cursor + 1, end - 1, test=True, off=off, rows=rows, table=bool(tables), runs=given[1] if given and given.end() == end else ""))
     for match in SCRIPT_FUNCTION.finditer(masked):
         name = match["a"] or match["b"]
         cursor = match.end() - 1 if match["a"] else match.end()
@@ -457,7 +468,7 @@ def outline_cases(path, text):
 
         checks = [(offset, kind) for offset, kind in language.checks(masked, one.body, one.end) if mine(offset)] + [(one.compares, one.kind)] * (one.compares is not None)
         weak, checks = sum(kind == "weak" for _, kind in checks), [check for check in checks if check[1] != "weak"]
-        called = [(offset, name) for offset, name in calls_at if mine(offset) and name != one.name]
+        called = [(offset, name) for offset, name in calls_at if mine(offset) and name != one.name] + [(one.body, one.runs)] * (one.runs in helpers)
         own[key] += Counter(checks=len(checks), weak=weak, sure=sum(offset not in guarded for offset, _ in checks),
                            loose=sum(kind == "loose" for _, kind in checks), exact=sum(kind == "exact" for _, kind in checks))
         calls.setdefault(key, []).extend(name for _, name in called)

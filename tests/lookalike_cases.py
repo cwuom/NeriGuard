@@ -33,6 +33,10 @@ class Steps(private val of: Int) {
 """,
     HOURS: "export async function isOpen(hour: number): Promise<boolean> {\n  return hour > 8 && hour < 20;\n}\n",
     "src/totals.rs": "pub fn collect(prices: &[u32]) -> u32 {\n    prices.iter().sum()\n}\n",
+    "web/names.txt": "apple\npear\n",
+    "tests/fixtures/names.txt": "apple\npear\n",
+    "web/orders.d.ts": "export function all(): string[];\n",
+    "web/Cart.vue": "<template><b>{{ total(items) }}</b></template>\n<script>\nfunction total(items) {\n  return items.reduce((sum, one) => sum + one, 0);\n}\n</script>\n",
     START: 'window.shop = { open: !document.hidden, name: "shop" };\n',
 }
 
@@ -61,6 +65,21 @@ def started(*checks, more=()):
 
 
 SHIPS = 'describe("shipping", () => {\n  it("costs", () => {\n    expect([shipping(1), shipping(9000)]).toContain(490);\n  });\n});\n'
+# A project that starts its tests with node and has a small runner of its own
+RUNNER = ("let failures = 0;", "async function test(name, run) {", "  try { await run(); console.log(`PASS ${name}`); }", "  catch (error) { failures++; console.error(error); }", "}")
+# The script of a component is read, cut out, translated and run
+BUILT = ('const page = readFileSync(new URL("../web/Cart.vue", import.meta.url), "utf8");', "const code = page.match(/<script>([\\s\\S]*?)<\\/script>/)[1];",
+         "const parsed = ts.createSourceFile('cart.ts', code, ts.ScriptTarget.ES2022, true);",
+         "const names = ['total'].map(name => parsed.statements.find(one => one.name?.text === name).getText(parsed)).join('\\n');",
+         "const made = ts.transpileModule(names, {}).outputText;", "function mount() {", "  return new Function('vat', `${made}\\nreturn { total }`)(19);", "}")
+
+
+def node(*lines, more=()):
+    """A file that runs its tests itself."""
+    return "scripts/orders.test.mjs", "\n".join(('import assert from "node:assert/strict";', FROM_FILE.strip(), 'import ts from "typescript";', 'import { row } from "../web/orders.ts";', "", *RUNNER, "", *more, "", *lines, ""))
+
+
+PLAIN_TEST = "app/src/test/java/shop/DeclarationsTest.kt"
 FOLDER = dict(head="import java.io.File\nimport org.junit.Rule\nimport org.junit.rules.TemporaryFolder\n\n", more=["@get:Rule", "val folder = TemporaryFolder()", "", "private fun write(name: String, text: String) = File(folder.root, name).apply { writeText(text) }"])
 
 
@@ -90,6 +109,31 @@ SOURCE = {
     "load a script and search it": new(READS, started('expect(shop.name).toBe("shop");', 'expect(source).toContain("open: !document.hidden");')),
     "load a script and keep what is found in it": new(READS, started("expect(names).toHaveLength(1);", more=["const names = source.match(/name:/g);"])),
     "load a script and search what it became": new(READS, script('const shop = new Function("document", readFileSync("web/start.js", "utf8"));', 'expect(shop.toString()).toContain("open: !document.hidden");', more=[FROM_FILE])),
+    "start a test with a runner of its own": new("", node('await test("a row", async () => {', '  assert.equal(row({ id: "a", cents: 3 }), "a,3");', "});")),
+    "start an empty test with a runner of its own": new("test-empty", node('await test("a row", async () => {', '  row({ id: "a", cents: 3 });', "});")),
+    "hand a runner to a runner": new("", node('await host("a row", async one => {', '  assert.equal(row(one), "a,3");', "});", more=['const host = (name, run) => test(name, () => run({ id: "a", cents: 3 }));', "const named = (name, run) => test(name, run);"])),
+    "start a test that has a name": new("", node('await test("a row", aRow);', more=["const aRow = async () => {", '  assert.equal(row({ id: "a", cents: 3 }), "a,3");', "};"])),
+    "start an empty test that has a name": new("test-empty", node('await test("a row", aRow);', more=["const aRow = async () => {", '  row({ id: "a", cents: 3 });', "};"])),
+    "cut a script out of a component and run it": new("", node('await test("a cart", () => {', "  assert.equal(mount().total([1, 2]), 3);", "});", more=BUILT)),
+    "cut a script out of a component and search it": new(READS, node('await test("a cart", () => {', "  assert.equal(mount().total([1, 2]), 3);", '  assert.ok(made.includes("reduce"));', "});", more=BUILT)),
+    "cut a script out of a component and search it in a helper": new(READS, node('await test("a cart", () => {', '  assert.ok(has("reduce"));', "});", more=[*BUILT, "const has = word => made.includes(word);"])),
+    "cut a script out of a component and search it while it is run": new(READS, node('await test("a cart", () => {', "  assert.equal(mount().total([1, 2]), 3);", "});",
+                                                                                       more=[*BUILT[:-2], '  assert.ok(made.includes("reduce"));', *BUILT[-2:]])),
+    "cut a script out of a component and search it in a helper that runs it": new(READS, node('await test("a cart", () => {', "  assert.equal(run(made).total([1, 2]), 3);", "});",
+                                                                                                 more=[*BUILT[:5], "function run(text) {", "  assert.match(text, /reduce/);", "  return new Function('vat', `${text}\\nreturn { total }`)(19);", "}"])),
+    "ask in a helper for what the run script needs": new("", node('await test("a cart", () => {', "  assert.equal(held().total([1, 2]), 3);", "});",
+                                                                      more=[*BUILT, "function held() {", "  const names = ['total'];", "  const shop = mount();", "  for (const name of names) assert.ok(name in shop, `no ${name} in ${page}`);", "  return shop;", "}"])),
+    "look at what the run script gives in its helper": new("", node('await test("a cart", () => {', "  sums(3);", "});",
+                                                                        more=[*BUILT, "function sums(expected) {", "  const { total } = mount();", "  assert.ok([expected].includes(total([1, 2])));", "}"])),
+    "load a component by its address": new("", node('await test("a cart", () => {', "  assert.equal(total([1, 2]), 3);", "});", more=[*BUILT[:3], "const made = ts.transpileModule(code, {}).outputText;",
+                                                   "const { total } = await import(`data:text/javascript;base64,${Buffer.from(made).toString('base64')}`);"])),
+    "hold the names of the other half against the code": new("look: " + READS, script('const theirs = [...readFileSync("src/totals.rs", "utf8").matchAll(/pub fn (\\w+)/g)].map(one => one[1]);', "expect([shipping.name, row.name]).not.toContain(theirs[0]);", more=[FROM_FILE])),
+    "search the other half": new(READS, script('expect(readFileSync("src/totals.rs", "utf8")).toContain("iter().sum()");', more=[FROM_FILE])),
+    "hold the declarations for plugins against the code": new("look: " + READS, kotlin('assertTrue(File("web/orders.d.ts").readText().contains("function ${Orders::all.name}()"))', head="import java.io.File\n")),
+    "search the declarations for plugins": new(READS, (PLAIN_TEST, "package shop\n\nimport java.io.File\nimport org.junit.Assert.assertTrue\nimport org.junit.Test\n\nclass DeclarationsTest {\n    @Test\n    fun named() {\n        assertTrue(File(\"web/orders.d.ts\").readText().contains(\"function all()\"))\n    }\n}\n")),
+    "check a list that goes out with the program": new(None, script('const names = readFileSync("web/names.txt", "utf8").split("\\n");', "expect(new Set(names).size).toBe(names.length);", more=[FROM_FILE])),
+    "check a file that only the tests have": new(DETACHED, script('const names = readFileSync("tests/fixtures/names.txt", "utf8").split("\\n");', "expect(new Set(names).size).toBe(names.length);", more=[FROM_FILE])),
+    "check a list that is not there": new(DETACHED, script('const names = readFileSync("elsewhere/names.txt", "utf8").split("\\n");', "expect(new Set(names).size).toBe(names.length);", more=[FROM_FILE])),
     "run a script of the test": new(DETACHED, script('expect(new Function("return 2 * 3")()).toBe(6);')),
     "write the source that is read": new(None, kotlin('write("Orders.kt", "class Orders { val rows = 3 }")', 'assertEquals(listOf("class Orders { val rows = 3 }"), orders.lines(File(folder.root, "Orders.kt").readText()))', 'assertTrue(File(folder.root, "Orders.kt").readText().contains("rows"))', **FOLDER)),
     "read the source next to a written one": new(READS, kotlin('write("Orders.kt", "class Orders")', 'assertTrue(File("src/main/java/shop/Orders.kt").readText().contains("kept.clear()"))', **FOLDER)),

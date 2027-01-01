@@ -123,6 +123,41 @@ Only the tests see it:
 - **an error that became an assertion**, which the shipped program does not check.
 - **a function that only tests call** is listed, because it is often a sign that the tested path is not the shipped one.
 
+### Data of older versions (`saved`)
+
+Every test of a new version writes and reads with the new version. A change that breaks the file of an old version is therefore green everywhere except on the device of somebody who updates. The declarations of both versions are in git, so the difference can be read:
+
+```diff
+ @Serializable
+ data class Backup(
+     val songs: List<Song>,
++    val theme: String,
+ )
+```
+
+A backup from last week has no `theme`, and reading it fails with "Field 'theme' is required". With `val theme: String = ""` it works. In the types that [`[saved]`](configuration.md#saved) names, this is reported:
+
+| Change | Why an old file no longer fits | |
+|---|---|---|
+| a new field without a default | the old file does not have it | decide |
+| a field that lost its default, or may no longer be empty | the old file may leave it out or hold `null`. That the last version always wrote the field does not help: most defaults are there because the field came later. In Kotlin a `null` that is the default is in the file when the field has `@EncodeDefault`, or when the project sets `encodeDefaults = true` somewhere without `coerceInputValues = true` | decide |
+| an enum value that is gone or has another name | the old file still holds the old one | decide |
+| an enum value in Swift that is saved as another number, mostly because a new one was put before it | the old number still fits and now means something else | decide |
+| all names of a type are new | nothing of the old file is found | decide |
+| a type that now refuses unknown fields | the old file may have some | decide |
+| a file in `frozen` that was edited, moved or removed | new and updated installations end up with different tables | decide |
+| a field that is gone from a type that refuses unknown fields | the old file still has it | decide |
+| one field that is gone, or has another name and no alias | its value is lost, which may be intended | look |
+| another type of the same field | `"3"` is no number | look |
+| another name for a number of a protobuf field | the number is what is saved | look |
+| a setting whose key nobody reads any more | the choice of the user is lost | look |
+
+A type that reads itself with code of its own (`init(from:)`, a custom serializer) is left alone, because the declaration says nothing about what has to be there.
+
+### Code that can destroy data (`at-risk`)
+
+Lost data mostly comes from a line that is right on a good day: the copy was not finished, the list was empty because it could not be read, the file belonged to another program, or the process ended between emptying the file and filling it. `data-at-risk` lists every new line that deletes a file or rows, or writes over a file in place, unless a test of the same change names the file. It never stops a change. In 760 changes of NeriPlayer it listed lines in 29; lines of two of these were changed later by four fixes for lost songs, lyrics and history.
+
 ## The audit
 
 `check` only looks at what a change adds or edits. Whatever slipped in before stays. `neriguard audit` asks the question of [tests without value](#tests-without-value-worthless) about every test of one commit:

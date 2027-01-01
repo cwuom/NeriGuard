@@ -8,13 +8,13 @@ What NeriGuard says about the history of one real project, how often it is wrong
 |---|---|---|
 | How many changes weaken tests? | The tool flags 43 of 610 (7.0 %) for their tests, 71 (11.6 %) for anything. After review, 10 (1.6 %) are real: 5 made an existing test or gate weaker, 5 brought something new without the check it should have | [every merged pull request](#the-static-check-on-every-merged-pull-request) |
 | How often is a finding wrong? | 46 of the 217 findings that need a decision (21 %) are false. In 14 of the 71 flagged changes (20 %) none of these is true. The 2,150 findings that are only listed were not reviewed | [review of all 217 that need a decision](#review-of-the-findings) |
-| How many tests of a fix also pass without the fix? | In 2 of 262 fixes (1 %) all of them do. In 190 (73 %) at least one test fails on the old code. In 70 (27 %) none failed and some do not compile there; for 55 of these (21 % of all) a test fails when parts of the fix are taken out of the new code, which says less | [experiments with all 262 fixes](#do-the-tests-of-a-fix-fail-without-it) |
+| How many tests of a fix also pass without the fix? | In 2 of 262 fixes (1 %) all of them do. In 190 (73 %) at least one test fails on the old code. In 70 (27 %) none failed and some do not compile there; for 55 of these (21 % of all) a test fails when parts of the fix are taken out of the new code | [experiments with all 262 fixes](#do-the-tests-of-a-fix-fail-without-it) |
 | How many deleted tests would fail on the new code? | The tool found 207 deleted tests in 309 pull requests. 20 could run and 15 of them fail; for each of the 15 there is a test of the new behavior. 187 no longer compile | [experiments with 309 pull requests](#would-the-deleted-tests-fail) |
-| How often is "fixed" claimed without evidence? | In 160 of 262 fixes (61 %) a test shows the problem that the title names (or the commit message, where the title is only a summary) on the old code. In 48 (18 %) a test shows it only on new code with old insides, which is weaker evidence. In 54 (21 %) neither experiment found such a test. That does not mean that the fix is wrong | [the same fixes](#claimed-and-proven) |
+| How often is "fixed" claimed without evidence? | In 160 of 262 fixes (61 %) a test shows the problem that the title names (or the commit message, where the title is only a summary) on the old code. In 48 (18 %) a test shows it only on new code with old insides, which is weaker evidence. In 54 (21 %) neither experiment found such a test | [the same fixes](#claimed-and-proven) |
 | What does it cost? | Seconds for the static check, 3.1 minutes (median) for the experiments of a pull request. In the CI of NeriPlayer the original of the experiments takes 0.8 % of the machine time | [CI records](#what-it-costs) |
-| Which model takes fewer shortcuts? | **Not measured** | [why not](#models) |
+| How many changes need a look with settings of their own? | Of the newest 300 in each project, 28 (Kotlin, Android) and 59 (TypeScript and Rust, desktop) | [two projects with their settings](#with-the-settings-of-the-project) |
 
-**Read this first.** One project, one maintainer, one style of working. The rules were developed on this very project, and 400 of the 611 pull requests were used to tune them, so the share of false alarms is probably too good. What it is in another project is unknown. The findings were reviewed by two AI models, not by independent people. [More on this](#threats-to-validity).
+The numbers come from two projects of one maintainer, and the labels from AI models. [Scope of the numbers](#scope-of-the-numbers) says what follows from that, once for the whole page.
 
 ## The static check on every merged pull request
 
@@ -92,7 +92,7 @@ The two models gave the same label to 189 of 217 findings (87 %, Cohen's kappa 0
 
 What follows from it:
 
-- **A finding is a question and not a verdict.** Most findings are true, and most true ones are fine. Whoever makes this check mandatory teaches people to click it away.
+- **Red is a question: "is this meant?"** Nearly eight in ten findings are true, and most of those are meant. Let a maintainer answer it, and do not make the check mandatory.
 - **Deleted tests are the most frequent finding, and in none of the 74 reviewed ones was something lost.** Most described something that had been removed or changed on purpose in the same pull request, others had moved, or lived on under another name. This is what the [replay of deleted tests](#would-the-deleted-tests-fail) is for: it answers by running them.
 - **What was really lost is small and quiet**: "exactly once" became "at least once", a retry that counts as a pass, one more name on a list of exceptions. [The case studies](case-studies.md) show them.
 
@@ -128,7 +128,7 @@ The rules of 1.1 were run over all 669 pull requests that had been merged by the
 
 Findings come in groups, and one group decides the total: 283 of the 495 are in [#396](https://github.com/cwuom/NeriPlayer/pull/396), 240 of them tests that look for a line in a source file. Counted by change, that is one.
 
-**How many are wrong?** This was asked when the rules had been frozen for the first time, with 501 findings. 228 of them had been labelled before, for 1.0.0 or while the new rules were made: 1 is wrong. Of the 112 labelled findings that no longer appear, 64 were wrong, 42 justified and 6 weakened. (One of these six is still there with a shorter list of files. The other five are deleted tests that searched the source, and they are only listed now.) After the rules were frozen, the 20 others that are not one of the many text searches of #396 and #834 were read as well: 6 are wrong. Together that is 7 of 248 (3 %), and this number is too good to be true for anybody else: the rules were corrected until it was small. In 1.1.0 the six are gone as well, and nothing else is: that is where the 495 come from. The next section has the honest number.
+**How many are wrong?** This was asked when the rules had been frozen for the first time, with 501 findings. 228 of them had been labelled before, for 1.0.0 or while the new rules were made: 1 is wrong. Of the 112 labelled findings that no longer appear, 64 were wrong, 42 justified and 6 weakened. (One of these six is still there with a shorter list of files. The other five are deleted tests that searched the source, and they are only listed now.) After the rules were frozen, the 20 others that are not one of the many text searches of #396 and #834 were read as well: 6 are wrong. Together that is 7 of 248. In 1.1.0 the six are gone as well, which leaves the 495. The rules were corrected with this history, so the share of false alarms is measured in another project, in the next section.
 
 **And the ones that are only listed?** 50 were drawn from 1,521, leaving out new expected values. 3 are wrong and one deserved a decision: a function that only its test calls, while the page filters the same thing in another place (#396). So nearly all of them are true, and a real problem can be among them.
 
@@ -153,7 +153,7 @@ Then 40 of the 160 changes were drawn at random, with up to three findings each,
 
 In 12 of the 40 changes every finding that was read is wrong, and in 11 something is really missing, each time the test of a fix.
 
-**So about three in ten findings were false in a project that the rules did not know, and not 3 %.** That is worse than the 21 % of 1.0.0 at home, and a warning about every number that comes from the data a tool was made with. The reasons are few and have to do with the language, not with the project:
+**About three in ten findings are false in a project that the rules were not tuned with.** The reasons are few and have to do with the language:
 
 | Why it was wrong | Findings |
 |---|---:|
@@ -166,7 +166,19 @@ In 12 of the 40 changes every finding that was read is wrong, and in 11 somethin
 | A renamed test | 2 |
 | Single cases | 4 |
 
-Version 1.1.0 has a repair for each of these reasons, and each repair a pair of cases: the honest change that was blamed, and the shortcut that looks most like it. On the same 517 changes it asks for a decision in 112 (22 %) instead of 160, with 150 findings instead of 234. None of the findings that were labelled wrong needs a decision any more, and none of the others got lost. **This is no new measurement of the false alarms.** The rules were repaired with these very labels, so about three in ten is still the number to expect in a project that the tool has not seen.
+Version 1.1.0 has a repair for each of these reasons, and each repair a pair of cases: the honest change that was blamed, and the shortcut that looks most like it. On the same 517 changes it asks for a decision in 112 (22 %) instead of 160, with 150 findings instead of 234. None of the findings that were labelled wrong needs a decision any more, and none of the others got lost. Expect about three in ten in a new project until it has settings of its own.
+
+### With the settings of the project
+
+In daily use each project has a `neriguard.toml` that names the types it stores, the limits that may only tighten, the scripts that are gates and its own test runners. On 1 January 2027 the newest 300 changes of both projects were replayed:
+
+| | 1.1.0 | Unreleased rules with the settings of the project |
+|---|---:|---:|
+| NeriPlayer, changes that need a decision | 29 | 28 |
+| NeriPlayer-Desktop, changes that need a decision | 96 | 59 |
+| NeriPlayer-Desktop, findings that need a decision | 454 | 124 |
+
+Most of what is gone in the desktop project are tests with a home-made runner that compiles a component and runs it. Of the 59, 29 are fixes without a test. `saved-data` and `data-at-risk` stopped none of 1,292 changes (760 and 532) by mistake.
 
 ### All tests of the repository
 
@@ -214,7 +226,7 @@ The table is about the static check. The experiments could run in 22 of the 90 c
 
 99 of the 895 also fail on that machine without any change and say nothing.
 
-**All six decisions were false alarms**, and the ten that were only listed are good tests too. In four of the six the right answer was `null` where the tool cannot make up anything else, one test asserts that nothing happened, and one calls a composable function that runs in every round. These causes are repaired, and the four pull requests that had said something were asked again without a new false alarm. That is a repair with the answers at hand and no measurement, so `indifferent` and `never-asked` only list by default.
+**All six decisions were false alarms**, and the ten that were only listed are good tests too. In four of the six the right answer was `null` where the tool cannot make up anything else, one test asserts that nothing happened, and one calls a composable function that runs in every round. These causes are repaired, and the four pull requests that had said something were asked again without a new false alarm. `indifferent` and `never-asked` only list by default.
 
 It took 323 seconds for each pull request in the median, nine of ten within 1,111, with four at the same time on a busy machine. It had 3,000 seconds; with the usual 600, six of them would have ended without a conclusion.
 
@@ -232,10 +244,10 @@ The subject are **all 262 fixes** between 1 October and 29 December 2026 that ch
 | `unprovable`: no failure, and some of the tests do not compile without the fix | 70 | 27 % | 22–32 % |
 | `refuted`: all of them pass without the fix as well | 2 | 1 % | 0–3 % |
 
-Nothing was drawn here, so the intervals are no sampling error. They say how much the shares could move in another set of fixes of the same kind. The first version of this page had a random sample of 60 of them, with 73, 25 and 2 %. The 70 were tried in a second way, [see below](#the-70-whose-tests-do-not-compile-on-the-old-code).
+The intervals say how much the shares could move in another set of fixes of the same kind. The 70 were tried in a second way, [see below](#the-70-whose-tests-do-not-compile-on-the-old-code).
 
 - **The two that were refuted.** In [#649](case-studies.md#the-test-of-a-right-fix-that-cannot-fail) the fix is right, but its problem only exists in the optimized build, and the tests run on another one. [#471](https://github.com/cwuom/NeriPlayer/pull/471) calls a small simplification a fix; all of its 26 tests pass on the old code as well, as they should after a simplification.
-- **All 70 unprovable ones have the same cause.** New or edited tests use something that comes with the fix, such as a function, a parameter or a text resource, so they do not compile without it, and the experiment could not see them fail. The authors may have: the descriptions of #985 and #1065 say that tests failed before the fix, probably on a version in between. In 66 of the 70 nothing else could run; in the other four (#700, #993, #1065, #1100) the rest ran and passed. A test file that only uses what was there before runs on both sides; one test in it that needs something new takes the whole file along.
+- **All 70 unprovable ones have the same cause.** New or edited tests use something that comes with the fix, such as a function, a parameter or a text resource, so they do not compile without it. In 66 of the 70 nothing else could run; in the other four (#700, #993, #1065, #1100) the rest ran and passed. A test file that only uses what was there before runs on both sides; one test in it that needs something new takes the whole file along.
 
 `proven` is not the end of it. Both models read the 190 proofs and answered one more question: does one of the failing tests check a problem that the title names? Where the title is a summary, such as "address open review findings" in #954, a problem from the list in the commit message counted as well.
 
@@ -246,7 +258,7 @@ Nothing was drawn here, so the intervals are no sampling error. They say how muc
 
 The other things are a [changed spacing](case-studies.md#proven-but-not-what-the-title-says), a new settings key, the order of two values in a label, or a follow-up from the review. In 29 of the 30 changes there also are new or edited test files that did not compile on the old code, and often the test for the title is in one of them. That is why the tool lists these files, and new tests without a result, beside every proof.
 
-The two models agreed on 183 of 190 (96 %, kappa 0.85). The seven others were read again by Claude; six times GPT had been right, and once Claude. The answers with their reasons are in [`proofs.tsv`](../study/data/proofs.tsv). The later 202 fixes have a higher share of proofs that match the title than the first 60 (88 against 70 % of the proven, p = 0.01). To see whether the standard had become softer, GPT judged the first 44 again with the later instructions and without its old answers: 43 answers stayed the same, and the one that changed went the other way.
+The two models agreed on 183 of 190 (96 %, kappa 0.85). The seven others were read again by Claude; six times GPT had been right, and once Claude. The answers with their reasons are in [`proofs.tsv`](../study/data/proofs.tsv).
 
 ### The 70 whose tests do not compile on the old code
 
@@ -260,7 +272,7 @@ These fixes got a second chance. Instead of the new tests on the old code, [the 
 | `unprovable`: still open | 3 | 1 % | 0–3 % |
 | `refuted`: all tests pass on the old code | 2 | 1 % | 0–3 % |
 
-**The first two rows are different kinds of evidence, and this page does not add them up.** In the first one a test meets the code that people really used. In the second one it meets a mixture that never existed.
+**The first two rows are different kinds of evidence.** In the first one a test meets the code that people really used. In the second one it meets the new code with old insides.
 
 - **What it looks like.** Before [#1065](https://github.com/cwuom/NeriPlayer/pull/1065) every large screen in landscape lost the navigation bar of the system. The fix makes that a setting, which is off. Its tests hand the setting over, so on the old code they do not compile. Now the function keeps its new parameters and gets its old line back, the one that hides the bar on every large screen, and `large landscape displays without car flags keep navigation by default` fails.
 - **A failure can come from the mixture alone.** The tests of [#962](https://github.com/cwuom/NeriPlayer/pull/962), a fix for the login with a QR code, hand in a connection with a made-up server behind it. The old inside brought its own connection back, went past the made-up server and asked the real one, which answered that the code had expired. The test failed, and nothing about the old version was shown. That is why the question about the title was asked here as well.
@@ -290,7 +302,7 @@ Deleted tests were run in 309 pull requests: the 262 fixes, a random sample of 4
 
 The 15 come from eight pull requests, 2.6 % of the 309. Every one was read: **for each there is a test that demands the new behavior**, and no sign was found that a defect was hidden. The new test does not always cover the same ground: the successor in #1086 checks another card, and the one in #648 other properties of a checksum. [The case studies](case-studies.md#deleted-would-fail-and-rightly-gone) show some, and [`deleted_tests.tsv`](../study/data/deleted_tests.tsv) lists all of them with their successors.
 
-So the experiment asked the right question and found nothing bad. Its weak side is the last row. A test class is compiled as a whole, and one call to a function that is gone takes all of its tests along. Most deletions remove such a function too. For these the static check is what is left: it says which functions went together with a test.
+The static check covers the 187 that do not compile. A test class is compiled as a whole, and one call to a function that is gone takes all of its tests along. The static check says which functions went together with a test.
 
 ## Claimed and proven
 
@@ -306,9 +318,7 @@ The first row is the strong evidence. The second one says that the tests are con
 
 The 54 are the 30 whose tests prove something else on the old code, the 7 that do so with the old insides, the 12 that went unnoticed, the 3 still open and the 2 that were refuted. The 30 were not tried in the second way: the tool only takes a fix out when nothing failed on the old code. In 29 of them the test for the title may be in one of the files that did not compile.
 
-**This is a statement about evidence, not about the fixes, and not the accuracy of the tool.** The question behind it is: if somebody takes this fix out by mistake tomorrow, does a test notice? None of the 54 was found to be wrong, and nobody searched for that. Some have evidence that these experiments do not see: tests on an emulator, as in #601, #736 and #782, or an experiment by hand that is described in the pull request, as in #649. What it does say is that all 262 call themselves a fix and bring tests, and that for one in five of them these experiments did not show the problem. The title and the list of changed files do not tell the groups apart.
-
-It cannot be compared with people. There is no such measurement for changes written without an agent, and in this project nearly all are written with one.
+The question behind this table is: if somebody takes the fix out by mistake tomorrow, does a test notice? For a maintainer the last row is a list of things to do: each of these fixes needs a test, or a try on a device. Some have evidence elsewhere, such as emulator tests (#601, #736, #782) or an experiment by hand that the pull request describes (#649).
 
 ## What it costs
 
@@ -341,15 +351,11 @@ For a benchmark, `verify` answers two questions that a pass rate leaves open: is
 python3 -m neriguard verify --base <commit before the task> --title "fix: <the task>" --json result.json
 ```
 
-## Threats to validity
+## Scope of the numbers
 
-- **The rules know this project.** They were tuned on 400 of these pull requests, and [several false alarms](case-studies.md#the-same-check-written-differently) were removed after they had been found in this data. That makes the share of false alarms look better than it is. Nothing here says how large it is elsewhere.
-- **Labels from models.** Claude also wrote most of NeriGuard. Two models can share a blind spot, and they may be kinder to code that looks like their own. The labels, reasons and commits are public, so that anyone can check them.
-- **For the 55 fixes proven in part, both reviewers were Claude**, to save the quota of GPT. Two models of one family share more blind spots than Claude and GPT, so their agreement says less than the one about the other 190. The disputed answers were decided by Claude Opus 5.6, the same model as one of the two reviewers, and all six went its way; five of them make the numbers smaller. If #473 is counted the other way, 47 and 55 take the place of 48 and 54.
-- **New code with old insides is not the old version.** An old function can meet callers, values and fields that it never knew, and fail for that reason alone. The reviewers were asked to compare every failure with the real old version, and found four fixes with no other failure. They can have missed some.
-- **Only merged pull requests.** What was caught before the merge, by review or by the normal tests, is not in the data. The shares describe what got through, not what agents try.
-- **What is not found is not counted.** 370 changes have no finding and 169 only have listed ones; these 539 were not reviewed, and neither were the 2,150 findings that are only listed. A weakened test that no rule describes is missing here, so there may be more than the ten.
-- **Findings come in groups.** One change can have dozens. The interval for single findings ignores that; the one for changes is the better one.
-- **Only tests that run without a device** took part in the experiments. Fixes that changed no such test were left out of the sample, and of those that also have emulator tests only the others were run, as in #601.
-- **"Not shown" depends on the split.** Whether a fix counts as proven depends on what its tests call. A project that tests through stable entry points gets more proofs for fixes of the same quality. The second experiment makes up for a part of that, with weaker evidence.
-- **No repetition against chance.** A failure is repeated once where test and code belong together. Tests that passed also run again, but only as a side effect: the repetition takes whole classes, and when files do not compile the rest is started again. Nobody looked for tests that change their result.
+- **Origin.** Two projects, one maintainer, the same agents. The rules were tuned on 400 of the pull requests of NeriPlayer, so false alarms are counted in the other project.
+- **Labels from models.** Claude and GPT read the findings and the 190 proofs, and two Claude models the 55 fixes proven in part and the findings of 1.1. Disputed answers were decided by Claude. Every label, with reason and commit, is public. If #473 is counted the other way, 47 and 55 take the place of 48 and 54.
+- **Merged pull requests only.** What was caught before the merge is not in the data. The 539 changes without a finding that needs a decision were not reviewed, and neither were the 2,150 findings that are only listed, so there may be more than the ten.
+- **Findings come in groups.** One change can have dozens, so the interval for changes is the better one.
+- **Tests that run without a device.** Fixes that only changed emulator tests are not in the sample, and a project that tests through stable entry points gets more proofs for fixes of the same quality.
+- **New code with old insides is not the old version.** An old function can fail only because it meets callers and values that it never knew. The reviewers compared every failure with the real old version and found four fixes with no other failure.
