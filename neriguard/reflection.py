@@ -4,16 +4,24 @@ Gson never asks a Kotlin constructor for its default values. Only when every par
 first. Otherwise it makes the object without any constructor, and what older data lacks is null, 0 or false, whatever the declaration says."""
 from collections import defaultdict
 from dataclasses import dataclass
+from functools import cache
 import re
 
 from .findings import Finding
 from .language import closing
-from .saved import CONSTRUCTOR, KOTLIN_FIELD, KOTLIN_TYPE, Member, Saved, annotations, default_at, enum_values, line_at, matched, pieces, plain, reshaped, scope_of, successors, wider
+from .saved import CONSTRUCTOR, KOTLIN_FIELD, KOTLIN_TYPE, Member, Saved, annotations, blank_inside, default_at, enum_values, line_at, literal, matched, pieces, plain, reshaped, scope_of, successors, wider
 from .source import mask
 
 NUMBERS = {"Byte", "Short", "Int", "Long", "Float", "Double", "UByte", "UShort", "UInt", "ULong", "Char"}
 # The value that memory has before anybody writes to it
 ZERO = re.compile(r'-?0(?:\.0*)?[LfFuU]*|false')
+
+ALTERNATE = re.compile(r'\balternate\s*=[^\[(]*[\[(]([^\])]*)[\])]')
+# A second constructor that Gson can call, and that leaves the default values to the first one
+SECOND = re.compile(r'\bconstructor\s*\(\s*\)')
+# What may stand between the first constructor of a class and its body
+BODY = re.compile(r'(?:\s*:(?:(?!\b(?:class|interface|object|fun|val|var)\b)[^{}=]){0,400})?\s*\{')
+NULLS = re.compile(r'\bserializeNulls\s*\(')
 
 
 @dataclass
@@ -38,8 +46,9 @@ class Read(Saved):
 
 def named(own, name):
     """Return the name in the file and the older names that are read as well."""
-    said = re.findall(r'"([^"]*)"', own.get("SerializedName", ""))
-    return (said[0] if said else name), frozenset(said[1:])
+    said = own.get("SerializedName", "")
+    others = ALTERNATE.search(said)
+    return literal(ALTERNATE.sub("", said)) or name, frozenset(re.findall(r'"([^"]*)"', others[1]) if others else ())
 
 
 def classes(path, text):
@@ -53,7 +62,8 @@ def classes(path, text):
                 saved.members[name] = Field(name, line_at(text, at), aliases=aliases)
         elif masked[rest:rest + 1] == "(":
             saved.bare = True
-            for first, last in pieces(masked, rest + 1, closing(masked, rest) - 1):
+            end = closing(masked, rest)
+            for first, last in pieces(masked, rest + 1, end - 1):
                 own, at = annotations(text, masked, first)
                 one = KOTLIN_FIELD.match(masked, at, last)
                 default = default_at(masked, one.end() if one else at, last)
@@ -62,8 +72,11 @@ def classes(path, text):
                     kind, (name, aliases) = masked[one.end():default or last].strip(), named(own, one["name"])
                     saved.members[name] = Field(name, line_at(text, at), kind.rstrip("?"), required=default is None, empty=kind.endswith("?"), aliases=aliases,
                                                 default="" if default is None else text[default + 1:last].strip())
-        if saved.members:
-            yield saved
+            body = BODY.match(masked, end)
+            saved.bare |= bool(body and SECOND.search(blank_inside(masked, body.end(), closing(masked, body.end() - 1) - 1)))
+        else:
+            continue
+        yield saved
 
 
 def reflected_data(repository, config):
@@ -76,12 +89,19 @@ def reflected_data(repository, config):
             for one in classes(path, repository.read(commit, path) or "") if path and path.endswith(".kt") else ():
                 found[one.name].append(one)
         versions.append(found)
+    writer = cache(lambda: writes_nulls(repository, config))
     return [Finding("saved-data", new.path, line, text, decide) for old, new in successors(*versions)
-            for line, text, decide in (compared(old, new) if old.enum == new.enum else [(new.line, reshaped(old, new), True)])]
+            for line, text, decide in (compared(old, new, writer) if old.enum == new.enum else [(new.line, reshaped(old, new), True)])]
 
 
-def compared(old, new):
-    """Return (line, what is wrong, whether somebody has to decide)."""
+def writes_nulls(repository, config):
+    """Return the file in which the old version told Gson to write what is null; otherwise such a field is left out."""
+    old = repository.matching(repository.base, lambda path: path.endswith((".kt", ".java")) and config.is_product(path))
+    return next((path for path, text in sorted(old.items()) if NULLS.search(mask(text))), None)
+
+
+def compared(old, new, writer):
+    """Return (line, what is wrong, whether somebody has to decide). writer returns the file whose Gson writes null, if there is one."""
     gone, fresh, renamed = matched(old, new, old.members)
     if gone and len(gone) == len(old.members) and len(gone) > 1 and fresh:
         yield new.line, f"all names in {new.name} changed", True
@@ -100,6 +120,8 @@ def compared(old, new):
             but = "" if one.required else f", and not {one.default}: Gson uses default values only when every field has one"
             yield one.line, f"{new.name}.{one.name} is {('false' if plain(one.kind) == 'Boolean' else '0') if one.simple else 'null'} when older data lacks it{but}", not one.simple
     for was, one in renamed:
+        if was.empty and not one.empty and not one.simple and new.finds(one) and (place := writer()):
+            yield one.line, f"{new.name}.{one.name} may be null in older data, because {place} calls serializeNulls(), and a default value does not replace that", True
         before, after = plain(was.kind), plain(one.kind)
         # Gson reads a number as a text, and not the other way round
         if before != after and not wider(before, after) and not (after == "String" and was.simple):
