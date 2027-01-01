@@ -13,8 +13,10 @@ from .edits import masked_source
 from .findings import Finding
 from .language import suffix
 
+# A file is asked for by a call as well; Request.Builder().url(link).delete() deletes none
+FILE = r'(?:\b(?:\w*(?:[fF]ile|[dD]ir|[dD]irectory|[pP]ath)|resolve|resolveSibling)\([^()]*(?:\([^()]*\)[^()]*)*\)|\w)'
 GONE = {
-    ".kt": r'\.deleteRecursively\(|\bdeleteDocument\(|(?<=\w)\.delete\(\)|[rR]esolver\.delete\(|\.deleteIfExists\(|\bFiles\.delete\(',
+    ".kt": rf'\.deleteRecursively\(|\bdeleteDocument\(|{FILE}(?:\?|!!)?\.delete\(\)|[rR]esolver\.delete\(|\.deleteIfExists\(|\bFiles\.delete\(',
     ".swift": r'\.(?:removeItem|trashItem)\(',
     ".rs": r'\bremove_(?:file|dir|dir_all)\(',
     ".py": r'\bshutil\.rmtree\(|\bos\.(?:remove|unlink|rmdir|removedirs)\(|\.unlink\(',

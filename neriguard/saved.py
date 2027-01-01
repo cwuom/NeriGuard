@@ -71,6 +71,8 @@ SWIFT_FIELD = re.compile(r'^[ \t]*(?:(?:public|private|internal|fileprivate|fina
 # Such a property is stored; any other block after a type computes the value
 SWIFT_WATCHED = re.compile(r'\s*(?:didSet|willSet)\b')
 SWIFT_NUMBERS = re.compile(r'\s*U?Int\d*\b')
+# What a property without a type gets from its first value
+SWIFT_LITERAL = re.compile(r'\s*(?:(?P<Int>-?\d[\d_]*)|(?P<Double>-?\d[\d_]*\.\d+)|(?P<Bool>true|false)|(?P<String>"[^"\n]*"))[ \t]*(?:[;}]|$)', re.MULTILINE)
 SWIFT_KEYS = re.compile(r'\benum\s+CodingKeys\b[^{]*\{')
 SWIFT_CASE = re.compile(r'(?:^|(?<=[;{]))[ \t]*(?:indirect[ \t]+)?case[ \t]+([^\n;]*)', re.MULTILINE)
 SWIFT_RAW = re.compile(r'\s*(?:"([^"\n]*)"|([-\w.]+))')
@@ -235,7 +237,8 @@ def swift(path, text):
         for one in SWIFT_FIELD.finditer(body):
             if one["rest"] == "{" and not SWIFT_WATCHED.match(masked, match.end() + one.end()) or keys is not None and one["name"] not in keys:
                 continue
-            kind = (one["kind"] or "").strip()
+            first = SWIFT_LITERAL.match(masked, match.end() + one.end()) if one["rest"] == "=" else None
+            kind = (one["kind"] or "").strip() or (first.lastgroup if first else "")
             name = (keys or {}).get(one["name"], one["name"])
             saved.members[name] = Member(name, line_at(text, match.end() + one.start("name")), kind.rstrip("?!"), fixed=one["word"] == "let" and one["rest"] == "=",
                                          required=not kind.endswith(("?", "!")) and not OPTIONAL.match(kind))
@@ -302,8 +305,8 @@ def rust_types(path, text):
             empty = OPTIONAL.match(kind) is not None
             optional = empty and not re.search(r'\b(?:with|deserialize_with)\s*=', words)
             key = renamed or styled(name["name"], style, saved.enum)
-            saved.members[key] = Member(key, line_at(text, at), kind, empty=empty, fixed=unread, unwritten=unwritten, null=optional and not unwritten and "skip_serializing_if" not in own,
-                                        aliases=frozenset(value for word, value in RENAME.findall(own) if word == "alias"), required="skip_serializing_if" not in own if unread else not (saved.enum or lenient or optional or re.search(r'\b(?:default|flatten)\b', words)))
+            saved.members[key] = Member(key, line_at(text, at), kind, empty=empty, fixed=unread, unwritten=unwritten, null=optional and not unwritten and "skip_serializing_if" not in words,
+                                        aliases=frozenset(value for word, value in RENAME.findall(own) if word == "alias"), required="skip_serializing_if" not in words if unread else not (saved.enum or lenient or optional or re.search(r'\b(?:default|flatten)\b', words)))
         yield saved
 
 
@@ -426,7 +429,10 @@ def saved_data(repository, config):
             # The same name twice: the one that stayed in its place, else the only one in its file, else the only one
             here, was = ([one for one in some if one.path == old.path] for some in (news, olds))
             new = next((one for one in here if one.scope == old.scope), None) or next((some[0] for some, all_old in ((here, was), (news, olds)) if len(some) == 1 == len(all_old)), None)
-            if new and old.enum == new.enum:
+            if new and old.enum != new.enum and not old.only_read:
+                was, one = (("one name of an enum" if some.enum else "a record with fields") for some in (old, new))
+                found.append(Finding("saved-data", new.path, new.line, f"{name} was saved as {was} and is now {one}", bool(config.saved) and not new.custom))
+            elif new and old.enum == new.enum:
                 found += [Finding("saved-data", new.path, line, text, decide and bool(config.saved)) for line, text, decide in compared(old, new, config.is_filled(new.path), writer)]
     return found + frozen(repository, config) + keys(repository, places)
 
