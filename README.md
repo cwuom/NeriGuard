@@ -114,9 +114,9 @@ For a repository on GitHub, copy the two files in [`examples/workflows`](example
 On [NeriPlayer](https://github.com/cwuom/NeriPlayer), an Android and iOS app in Kotlin and Swift where coding agents write most of the code, and on its [desktop version](https://github.com/cwuom/NeriPlayer-Desktop) in TypeScript, Vue and Rust:
 
 - **It asks seldom.** 69 of 668 merged changes (10.3 %) need a decision with version 1.1.0. The other nine of ten pass without a word that somebody has to answer.
-- **It finds what reviews missed.** In 610 changes that had passed review and CI, 10 had really lost a check, such as "exactly once" that became "at least once", or a failed test that may pass on another try.
+- **It finds what got through.** In 610 merged changes, 10 had really lost a check or came without one, such as "exactly once" that became "at least once", or a failed test that may pass on another try.
 - **It stops shortcuts that it has never seen.** 54 of 90 made-up ones (60 %), written by models that did not know the rules; 9 of 55 honest lookalikes (16 %) were stopped with them, eight because a test really went away.
-- **It shows which fixes have a test that works.** Of 262 fixes with tests, 208 (79 %) have a test that fails when the problem from the title is put back: 160 on the old code, 48 with the fix taken out of the new code. The other 54 would come back unnoticed.
+- **It shows which fixes have a test that works.** Of 262 fixes with tests, 208 (79 %) have a test that fails when the problem from the title is put back: 160 on the old code, 48 with the fix taken out of the new code. For the other 54 no unit test noticed it.
 - **It replays deleted tests.** Of 207, 15 would fail on the new code. All 15 had a successor for the new behavior.
 - **It is fast.** About a second for `check` on a normal pull request, and 3.1 minutes in the median for `verify` on a large Android project.
 
