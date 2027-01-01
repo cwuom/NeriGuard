@@ -73,13 +73,15 @@ A guard that hides its gaps is worse than none, because people rely on it. This 
 - **Rare forms of a declaration.** Kotlin: properties in the body of a class and the names of sealed subclasses. Swift: fields behind a property wrapper or another attribute, and several fields in one `var`. Rust: tuple structs, the fields inside of an enum value, `tag`, `untagged`, `rename_all_fields`, and a `rename` with one name for writing and another for reading. Every `skip_serializing_if` counts as one that leaves out what is empty. Changes of these are not reported.
 - **Only the places in `[saved]`.** A new type that is saved somewhere else is not noticed.
 - **Migrations are not run.** That an old schema did not change is checked, that the step to the new one is right is the job of a test.
-- **`data-at-risk` looks for a name.** A test that names the file counts, whatever it checks there.
+- **`data-at-risk` looks for a name.** A test that names the file counts, whatever it checks there. It also lists a deletion that only stands in a comment behind code, such as `// DELETE FROM orders`.
+- **An empty name.** A value that is saved under `""` (`case pending = ""`, `@SerialName("")`, `rename = ""`) is taken for one that is saved under its own name.
 
 ## Languages
 
 Kotlin, Java, Python, JavaScript, TypeScript, Go, Swift and Rust tests are read. They are read by small hand-written scanners and not by a compiler, except Python, for which the standard library has a parser. That keeps the tool free of dependencies and able to read a commit that does not build. The price:
 
 - Macros, code generation and tests created in a loop at run time are not seen.
+- In JavaScript and TypeScript, a test that a helper registers with the title as a parameter and a body without any check is not seen. A test in TypeScript that searches Rust source and also names shipped TypeScript is only listed.
 - Regular expression literals, nested templates and unusual formatting can confuse a scanner. Then a test may be read wrongly in both versions, which usually cancels out.
 - Rust tests that a macro of the project writes (`macro_rules!`), doc tests, and tests that come in with `include!` are not seen. The common test attributes, `rstest`, `test_case`, `proptest!`, `quickcheck!` and `insta` are known.
 - `#[cfg(...)]` is read for what it says about tests, debug builds and conditions that never hold. Whether a feature or a system is on in CI is not known. A new test under such a condition gets the benefit of the doubt, and an old one that gets one is reported.
