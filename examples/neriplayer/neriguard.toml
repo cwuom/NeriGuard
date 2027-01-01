@@ -37,9 +37,16 @@ types = [
     "modules/platform/src/main/**/bilibili/skip/*.kt", "modules/mod/src/main/**/store/*.kt", "modules/mod/src/main/**/manifest/*.kt",
     "ios/core/src/*Main/**.kt", "ios/app/NeriPlayer/App/*.swift", "ios/app/NeriPlayer/Library/*.swift", "ios/app/NeriPlayer/Support/*.swift",
     "ios/app/NeriPlayer/Audio/LoudnessMemory.swift", "ios/app/NeriPlayer/Audio/SoundSettings.swift", "ios/app/NeriPlayer/Audio/StreamCache.swift",
-    "ios/app/NeriPlayer/UI/Lyrics/LyricCardStyle.swift",
+    "ios/app/NeriPlayer/UI/Lyrics/LyricCardStyle.swift", "ios/sync/src/*Main/**/store/**.kt", "modules/mod/src/main/**/source/LikeSync.kt",
 ]
 frozen = ["modules/database/schemas/**/*.json"]
+# Gson reads these field by field: what an old file lacks is null or 0, unless every field of the class has a default
+reflected = [
+    "modules/model/**/data/model/SongItem.kt", "modules/model/**/data/model/NeteaseArtistSummary.kt", "modules/model/**/extension/ModSongInfo.kt", "modules/model/**/music/MusicPlatform.kt",
+    "modules/model/**/history/PlayedEntry.kt", "modules/model/**/lyrics/LyricSyncPersistence.kt", "modules/model/**/playback/PersistedPlayerState.kt",
+    "modules/model/**/playlist/*Playlist.kt", "modules/model/**/stats/*.kt", "modules/model/**/traffic/TrafficStatsModels.kt", "modules/model/**/cache/**.kt",
+    "modules/model/**/youtube/music/YouTubeContentLabel.kt", "modules/local/**/playlist/history/LocalPlaylistHistoryModels.kt", "modules/sync/**/remote/WebDavArchiveGcJournal.kt",
+]
 # SettingsCoder puts the defaults in. It does not look into lists, so SoundSettings.swift with its saved presets is not here
 filled = ["ios/app/NeriPlayer/App/*.swift", "ios/app/NeriPlayer/Support/NetworkRoute.swift", "ios/app/NeriPlayer/UI/Lyrics/LyricCardStyle.swift"]
 

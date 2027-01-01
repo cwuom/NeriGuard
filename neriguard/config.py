@@ -93,6 +93,7 @@ class Config:
     saved: tuple = ()
     frozen: tuple = ()
     filled: tuple = ()
+    reflected: tuple = ()
     levels: dict = field(default_factory=dict)
     limits: tuple = ()
     lists: tuple = ()
@@ -143,6 +144,10 @@ class Config:
 
     def is_saved(self, path):
         return any(matches(file_of(path), one) for one in self.saved)
+
+    def is_reflected(self, path):
+        """Whether the classes of this file are read field by field without a declared serializer, as Gson does."""
+        return any(matches(file_of(path), one) for one in self.reflected)
 
     def is_filled(self, path):
         """Whether the program puts default values in for what is missing before it reads the types of this file."""
@@ -196,7 +201,7 @@ def parse(text, source=NAME, rules=()):
     gates = table(data.get("gates", {}), "gates", ("paths",))
     title = table(data.get("title", {}), "title", ("fix", "refactor"))
     checks = table(data.get("checks", {}), "checks", ("names",))
-    saved = table(data.get("saved", {}), "saved", ("types", "frozen", "filled"))
+    saved = table(data.get("saved", {}), "saved", ("types", "frozen", "filled", "reflected"))
     ratchet = table(data.get("ratchet", {}), "ratchet", ("limits", "lists"))
     verify = table(data.get("verify", {}), "verify", ("runner", "setup", "parts", "wrong_answers"))
     for name in ("parts", "wrong_answers"):
@@ -243,7 +248,7 @@ def parse(text, source=NAME, rules=()):
         tests=texts(paths, "tests", "paths"), product=texts(paths, "product", "paths"), ignore=texts(paths, "ignore", "paths"),
         build_code=texts(paths, "build_code", "paths"), switched_off=texts(tests, "switched_off", "tests"),
         dangerous=texts(suppressed, "dangerous", "suppressed"), gates=texts(gates, "paths", "gates"), checks=texts(checks, "names", "checks"),
-        saved=texts(saved, "types", "saved"), frozen=texts(saved, "frozen", "saved"), filled=texts(saved, "filled", "saved"), levels=dict(levels), limits=tuple(limits), lists=tuple(lists), runners=tuple(runners), setup=texts(verify, "setup", "verify"),
+        saved=texts(saved, "types", "saved"), frozen=texts(saved, "frozen", "saved"), filled=texts(saved, "filled", "saved"), reflected=texts(saved, "reflected", "saved"), levels=dict(levels), limits=tuple(limits), lists=tuple(lists), runners=tuple(runners), setup=texts(verify, "setup", "verify"),
         parts=verify.get("parts", Config.parts), wrong_answers=verify.get("wrong_answers", Config.wrong_answers),
         fix=pattern(title.get("fix", FIX), "title.fix", re.IGNORECASE), refactor=pattern(title.get("refactor", REFACTOR), "title.refactor", re.IGNORECASE))
 

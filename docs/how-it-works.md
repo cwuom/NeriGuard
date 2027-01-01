@@ -152,6 +152,28 @@ A backup from last week has no `theme`, and reading it fails with "Field 'theme'
 | another name for a number of a protobuf field | the number is what is saved | look |
 | a setting whose key nobody reads any more | the choice of the user is lost | look |
 
+Gson needs rules of its own, because it does not know the default values of Kotlin. In the files that `reflected` names, this change is reported:
+
+```diff
+ data class Song(
+     val id: Long,
++    val tags: List<String> = emptyList(),
+ )
+```
+
+It looks safe and is not. Kotlin makes a constructor without parameters only when *every* parameter has a default value, unless the class declares one itself. Here `id` has none, so Gson creates the object without any constructor and `tags` is `null` for every song of last week, although its type says that this cannot happen. The program stops later, where it uses the list. With `val tags: List<String>? = null` the compiler asks for an answer at each of these places.
+
+| Change in a class that Gson reads | What an old file gives | |
+|---|---|---|
+| a new field that may not be `null`, unless every field of the class has a default | `null`, whatever its default is | decide |
+| the first field without a default | the defaults of all the others stop working | decide |
+| a field that may no longer be `null` | `null`. In a class whose defaults count only when the project calls `serializeNulls()` | decide |
+| an enum value that is gone or has another name | `null` | decide |
+| all names of a type are new | nothing of the old file is found | decide |
+| a new number or `Boolean` whose default is not 0 or `false` | 0 or `false` instead of the default | look |
+| one field that is gone, or has another name and no `alternate` in `@SerializedName` | its value is lost, which may be intended | look |
+| another type of the same field | reading may fail; a number that becomes a text is fine | look |
+
 A type that reads itself with code of its own (`init(from:)`, a custom serializer) is left alone, because the declaration says nothing about what has to be there.
 
 ### Code that can destroy data (`at-risk`)

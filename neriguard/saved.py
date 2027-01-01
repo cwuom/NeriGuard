@@ -62,6 +62,8 @@ class Saved:
 
 ANNOTATION = re.compile(r'@(?:[a-z]\w*:)?(?:\w+\.)*([A-Z]\w*)\s*')
 KOTLIN_TYPE = re.compile(r'(?P<modifiers>(?:\b(?:public|internal|private|protected|data|enum|sealed|open|abstract|value|inner|expect|actual)\s+)*)\bclass\s+(?P<name>\w+)')
+# What may stand between the name of a class and the brackets of its first constructor
+CONSTRUCTOR = re.compile(r'\s*(?:<[^({]*>)?\s*(?:(?:@\w+\s*)*(?:private|internal|protected)?\s*constructor\s*)?')
 KOTLIN_FIELD = re.compile(r'(?:\b(?:override|private|internal|public|protected|open|final|lateinit)\s+)*\b(?:val|var)\s+`?(?P<name>\w+)`?\s*:\s*')
 ENCODES = re.compile(r'\bencodeDefaults\s*=\s*true\b')
 COERCES = re.compile(r'\bcoerceInputValues\s*=\s*true\b')
@@ -167,20 +169,13 @@ def kotlin(path, text):
         if not head or said.get("Serializable", "").strip():
             continue
         saved = Saved(head["name"], path, line_at(text, match.start()), scope_of(masked, match.start()), enum="enum" in head["modifiers"])
-        rest = re.compile(r'\s*(?:<[^({]*>)?\s*(?:(?:@\w+\s*)*(?:private|internal|protected)?\s*constructor\s*)?').match(masked, head.end()).end()
+        rest = CONSTRUCTOR.match(masked, head.end()).end()
         if saved.enum:
-            body = masked.find("{", rest)
-            if body < 0:
+            if masked.find("{", rest) < 0:
                 continue
-            end = closing(masked, body) - 1
-            # A function of one value may have a ; of its own
-            stop = blank_inside(masked, body + 1, end).find(";")
-            for first, last in pieces(masked, body + 1, body + 1 + stop if stop >= 0 else end):
-                own, at = annotations(text, masked, first)
-                name = re.compile(r'\w+').match(masked, at, last)
-                if name:
-                    value = literal(own.get("SerialName")) or name[0]
-                    saved.members[value] = Member(value, line_at(text, at), aliases=json_names(own))
+            for name, own, at in enum_values(text, masked, rest):
+                value = literal(own.get("SerialName")) or name
+                saved.members[value] = Member(value, line_at(text, at), aliases=json_names(own))
         elif masked[rest:rest + 1] == "(":
             for first, last in pieces(masked, rest + 1, closing(masked, rest) - 1):
                 own, at = annotations(text, masked, first)
@@ -198,6 +193,21 @@ def kotlin(path, text):
         else:
             continue
         yield saved
+
+
+def enum_values(text, masked, start):
+    """Return (name, annotations, place) of the values of a Kotlin enum whose body begins after start."""
+    body = masked.find("{", start)
+    if body < 0:
+        return
+    end = closing(masked, body) - 1
+    # A function of one value may have a ; of its own
+    stop = blank_inside(masked, body + 1, end).find(";")
+    for first, last in pieces(masked, body + 1, body + 1 + stop if stop >= 0 else end):
+        own, at = annotations(text, masked, first)
+        name = re.compile(r'\w+').match(masked, at, last)
+        if name:
+            yield name[0], own, at
 
 
 def json_names(own):
@@ -359,9 +369,8 @@ def wider(old, new):
     return any(row.index(old) < row.index(new) for row in WIDER if old in row and new in row)
 
 
-def compared(old, new, filled, writer):
-    """Return (line, what is wrong, whether data of an older version is refused). writer returns the file whose serializer writes default values, if there is one."""
-    read = {key for key, one in old.members.items() if not one.fixed and not one.unwritten}
+def matched(old, new, read):
+    """Return the members that are gone, those that are new, and (old, new) of the others. read has the keys whose saved values were used."""
     gone = [old.members[key] for key in old.members if key in read and key not in new.members]
     fresh = [one for key, one in new.members.items() if key not in old.members]
     renamed = [(old.members[key], one) for key, one in new.members.items() if key in old.members]
@@ -372,6 +381,13 @@ def compared(old, new, filled, writer):
             if heir in fresh:
                 fresh.remove(heir)
                 renamed.append((one, heir))
+    return gone, fresh, renamed
+
+
+def compared(old, new, filled, writer):
+    """Return (line, what is wrong, whether data of an older version is refused). writer returns the file whose serializer writes default values, if there is one."""
+    read = {key for key, one in old.members.items() if not one.fixed and not one.unwritten}
+    gone, fresh, renamed = matched(old, new, read)
     if new.strict and not old.strict:
         yield new.line, f"{new.name} now refuses fields that it does not know", True
     if new.enum:
@@ -419,6 +435,18 @@ def changed(name, was, one, filled, writer):
         yield one.line, f"{name}: number {one.number} was {was.name} and is now {one.name}", False
 
 
+def successors(before, after):
+    """Return (old, new) for the types of two versions that are the same one."""
+    for name, olds in before.items():
+        news = after.get(name, [])
+        for old in olds:
+            # The same name twice: the one that stayed in its place, else the only one in its file, else the only one
+            here, was = ([one for one in some if one.path == old.path] for some in (news, olds))
+            new = next((one for one in here if one.scope == old.scope), None) or next((some[0] for some, all_old in ((here, was), (news, olds)) if len(some) == 1 == len(all_old)), None)
+            if new:
+                yield old, new
+
+
 def saved_data(repository, config):
     """Return the findings about what an older version saved. Only a project that names its saved types gets findings that need a decision."""
     places = [(old, new) for old, new in repository.changes if suffix(new or old or "") in ASKS and config.is_product(new or old)]
@@ -427,18 +455,17 @@ def saved_data(repository, config):
     after = types(repository, repository.head, [new for _, new in readable if new])
     writer = cache(lambda: writes_defaults(repository, config))
     found = []
-    for name, olds in before.items():
-        news = after.get(name, [])
-        for old in olds:
-            # The same name twice: the one that stayed in its place, else the only one in its file, else the only one
-            here, was = ([one for one in some if one.path == old.path] for some in (news, olds))
-            new = next((one for one in here if one.scope == old.scope), None) or next((some[0] for some, all_old in ((here, was), (news, olds)) if len(some) == 1 == len(all_old)), None)
-            if new and old.enum != new.enum and not old.only_read:
-                was, one = (("one name of an enum" if some.enum else "a record with fields") for some in (old, new))
-                found.append(Finding("saved-data", new.path, new.line, f"{name} was saved as {was} and is now {one}", bool(config.saved) and not new.custom))
-            elif new and old.enum == new.enum:
-                found += [Finding("saved-data", new.path, line, text, decide and bool(config.saved)) for line, text, decide in compared(old, new, config.is_filled(new.path), writer)]
+    for old, new in successors(before, after):
+        if old.enum == new.enum:
+            found += [Finding("saved-data", new.path, line, text, decide and bool(config.saved)) for line, text, decide in compared(old, new, config.is_filled(new.path), writer)]
+        elif not old.only_read:
+            found.append(Finding("saved-data", new.path, new.line, reshaped(old, new), bool(config.saved) and not new.custom))
     return found + frozen(repository, config) + keys(repository, places)
+
+
+def reshaped(old, new):
+    was, one = (("one name of an enum" if some.enum else "a record with fields") for some in (old, new))
+    return f"{new.name} was saved as {was} and is now {one}"
 
 
 def writes_defaults(repository, config):

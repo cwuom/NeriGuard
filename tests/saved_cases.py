@@ -8,11 +8,13 @@ CONFIG = """
 types = ["**/saved/**"]
 frozen = ["schemas/**/*.json", "**/old-files/**"]
 filled = ["**/saved/*Settings.swift"]
+reflected = ["**/stored/**"]
 """
 SAVED, RISK = "saved-data", "data-at-risk"
 LOOK = "look: " + SAVED
 KOTLIN, SWIFT, RUST = "app/src/main/java/shop/saved/Order.kt", "ios/saved/Order.swift", "crates/shop/src/saved/order.rs"
 SETTINGS = "ios/saved/OrderSettings.swift"
+GSON = "app/src/main/java/shop/stored/Order.kt"
 API = "app/src/main/java/shop/api/Order.kt"
 STORE, STORE_TEST = "app/src/main/java/shop/OrderStore.kt", "app/src/test/java/shop/OrderStoreTest.kt"
 
@@ -52,6 +54,26 @@ def modules(*types):
 
 def store(body):
     return "package shop\n\nimport java.io.File\n\nclass OrderStore(private val file: File) {\n    fun save(text: String) {\n        " + body + "\n    }\n}\n"
+
+
+def plain(*fields, extra=""):
+    """Return a class that says nothing about how it is saved."""
+    return "package shop.stored\n\nimport com.google.gson.annotations.SerializedName\n\ndata class Order(\n" + "".join(f"    {one},\n" for one in fields) + ")" + (extra or "\n")
+
+
+def plain_enum(*values):
+    return "package shop.stored\n\nenum class Kind { " + ", ".join(values) + " }\n"
+
+
+def gson(rule, before, after):
+    """Return a case whose class gets other fields."""
+    return rule, {GSON: plain(*before)}, {GSON: plain(*after)}
+
+
+def with_nulls(rule, before, after):
+    """Return the case of a field in a project whose Gson writes null as well."""
+    json = {"app/src/main/java/shop/Store.kt": "package shop\n\nval gson = GsonBuilder().serializeNulls().create()\n"}
+    return rule, {GSON: plain(before), **json}, {GSON: plain(after), **json}
 
 
 def one(rule, before, after, path=KOTLIN):
@@ -228,4 +250,50 @@ RISK_CASES = {
     "write the old file in one step in Swift": one(None, "func save() {}\n", "func save() {\n    try data.write(to: url, options: .atomic)\n}\n", SWIFT),
 }
 
-CASES = {**KOTLIN_CASES, **SWIFT_CASES, **RUST_CASES, **FILE_CASES, **RISK_CASES}
+# What Gson 2.15 does with each of these was tried out. ID has no default value, so nothing else in its class gets one either
+# The line with the closing bracket of the class comes first
+SECOND = " : Row {\n    constructor() : this(0L)\n}\n"
+NEXT = " : Row\n\nclass Line(val id: Long) {\n    constructor() : this(0L)\n}\n"
+ID, TAGS, COUNT = "val id: Long", "val tags: List<String> = emptyList()", "val count: Int = 5"
+REFLECTED_CASES = {
+    "add a list with a default that Gson does not use": gson(SAVED, [ID], [ID, TAGS]),
+    "add a text without a default for Gson": gson(SAVED, [ID], [ID, "val name: String"]),
+    "add a field that may be empty for Gson": gson(None, [ID], [ID, "val tags: List<String>? = emptyList()", "val name: String?"]),
+    "add a list to a class in which every field has a default": gson(None, ["val id: Long = 1"], ["val id: Long = 1", TAGS]),
+    "add a number that starts at zero for Gson": gson(None, [ID], [ID, "val at: Long = 0L", "val rate: Float = 0f", "val open: Boolean = false"]),
+    "add a number that does not start at zero for Gson": gson(LOOK, [ID], [ID, COUNT]),
+    "add a switch that is on for Gson": gson(LOOK, [ID], [ID, "val open: Boolean = true"]),
+    "add a number without a default for Gson": gson(LOOK, [ID], [ID, "val count: Int"]),
+    "add the first field without a default for Gson": gson(SAVED, [TAGS], [TAGS, "val at: Long"]),
+    "add the first number without a default to numbers for Gson": gson(LOOK, [COUNT], [COUNT, "val at: Long"]),
+    "give a field its first default for Gson": gson(None, [ID, "val name: String"], [ID, 'val name: String = ""']),
+    "no longer allow null for Gson": gson(SAVED, [ID, "val name: String? = null"], [ID, 'val name: String = ""']),
+    "allow null for Gson": gson(None, [ID, "val name: String"], [ID, "val name: String? = null"]),
+    "rename a field for Gson": gson(LOOK, [ID, "val name: String"], [ID, "val title: String?"]),
+    "rename a field for Gson and read the old name": gson(None, [ID, "val name: String"], [ID, '@SerializedName(value = "title", alternate = ["name"]) val title: String']),
+    "rename a field for Gson and keep its name in the file": gson(None, [ID, "val name: String"], [ID, '@field:SerializedName("name") val title: String']),
+    "rename all fields for Gson": gson(SAVED, [ID, "val name: String"], ["val key: Long?", "val title: String?"]),
+    "remove a field that Gson read": gson(LOOK, [ID, TAGS], [ID]),
+    "add a field that Gson leaves out": gson(None, [ID], [ID, "@Transient val cache: Map<String, String> = emptyMap()"]),
+    "turn a number into a text for Gson": gson(None, [ID], ["val id: String"]),
+    "turn a text into a number for Gson": gson(LOOK, ["val id: String"], [ID]),
+    "make a number larger for Gson": gson(None, ["val id: Int"], [ID]),
+    "remove an enum value that Gson read": one(SAVED, plain_enum("New", "Sent"), plain_enum("New"), GSON),
+    "rename an enum value for Gson": one(SAVED, plain_enum("New", "Sent"), plain_enum("New", "Shipped"), GSON),
+    "rename an enum value for Gson and read the old one": one(None, plain_enum("New", "Sent"), plain_enum("New", '@SerializedName("Sent") Shipped'), GSON),
+    "add an enum value for Gson": one(None, plain_enum("New"), plain_enum("New", "Sent"), GSON),
+    "remove the only enum value for Gson": one(SAVED, plain_enum("New"), "package shop.stored\n\nenum class Kind {}\n", GSON),
+    "rename a field for Gson with the older name first": gson(SAVED, [ID, '@SerializedName(alternate = ["old"], value = "name") val name: String'], [ID, '@SerializedName(alternate = ["old"], value = "title") val name: String']),
+    "no longer allow null in a class with defaults for Gson": gson(None, ["val name: String? = null"], ['val name: String = ""']),
+    "no longer allow null when Gson writes it": with_nulls(SAVED, "val name: String? = null", 'val name: String = ""'),
+    "no longer allow null for a number when Gson writes it": with_nulls(None, "val at: Long? = null", "val at: Long = 0L"),
+    "add a list to a class with a second constructor for Gson": one(None, plain(ID, extra=SECOND), plain(ID, TAGS, extra=SECOND), GSON),
+    "add a list next to a class with a second constructor for Gson": one(SAVED, plain(ID, extra=NEXT), plain(ID, TAGS, extra=NEXT), GSON),
+    "add a class that Gson reads": one(None, plain(ID), plain(ID, extra="\n\ndata class Line(val name: String)\n"), GSON),
+    "add a function to a class that Gson reads": one(None, plain(ID), plain(ID).replace(")\n", ") {\n    fun name(text: String = \"\") = text + id\n}\n"), GSON),
+    "move a class that Gson reads and add a list": (SAVED, {GSON: plain(ID)}, {GSON: None, GSON.replace("Order.kt", "Orders.kt"): plain(ID, TAGS)}),
+    "move a class that Gson reads out of the named files and add a list": (SAVED, {GSON: plain(ID)}, {GSON: None, API: plain(ID, TAGS)}),
+    "add a list to a class that no setting names": one(None, plain(ID), plain(ID, TAGS), API),
+}
+
+CASES = {**REFLECTED_CASES, **KOTLIN_CASES, **SWIFT_CASES, **RUST_CASES, **FILE_CASES, **RISK_CASES}
