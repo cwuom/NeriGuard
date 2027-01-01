@@ -33,6 +33,10 @@ def kind(*values):
     return "enum Kind: String, Codable {\n" + "".join(f"    {one}\n" for one in values) + "}\n"
 
 
+def numbers(*values):
+    return kind(*values).replace("String", "Int")
+
+
 def keys(*values):
     return "    enum CodingKeys: String, CodingKey {\n" + "".join(f"        {one}\n" for one in values) + "    }\n"
 
@@ -70,6 +74,9 @@ KOTLIN_CASES = {
     "make a number wider": one(None, kotlin(NAME, COUNT), kotlin(NAME, "val count: Long = 0")),
     "make a number narrower": one(LOOK, kotlin(NAME, "val count: Long = 0"), kotlin(NAME, COUNT)),
     "make a field optional": one(None, kotlin(NAME), kotlin("val name: String? = null")),
+    "ask for a field that has a default": one(SAVED, kotlin(NAME, COUNT), kotlin(NAME, "@Required " + COUNT)),
+    "no longer ask for a field": one(None, kotlin(NAME, "@Required " + COUNT), kotlin(NAME, COUNT)),
+    "rename a value and read the old name as well": one(None, enum("OPEN", "SENT"), enum('@JsonNames("OPEN") STARTED', "SENT")),
     "no longer read an empty value": one(SAVED, kotlin("val name: String?"), kotlin(NAME)),
     "no longer read an empty value and have a default": one(SAVED, kotlin('val name: String? = "a"'), kotlin('val name: String = "a"')),
     "no longer read an empty value that was left out": one(None, kotlin("val name: String? = null"), kotlin('val name: String = ""')),
@@ -106,6 +113,14 @@ SWIFT_CASES = {
     "add a field beside a type that reads itself in Swift": one(SAVED, swift("var name: String", extra=READS_ITSELF), swift("var name: String", "var count: Int", extra=READS_ITSELF), SWIFT),
     "add a field and read it in an extension in Swift": one(None, swift("var name: String"), swift("var name: String", "var count: Int") + "\nextension Order {\n    init(from decoder: Decoder) throws {\n        count = 0\n    }\n}\n", SWIFT),
     "add a field that may be missing in Swift": one(None, swift("var name: String"), swift("var name: String", "var count: Int!", "var size: Optional<Int>"), SWIFT),
+    "add a field that is watched in Swift": one(SAVED, swift("var name: String"), swift("var name: String", "var count: Int { didSet { print(count) } }"), SWIFT),
+    "watch a field in Swift": one(None, swift("var count: Int"), swift("var count: Int {", "    willSet { print(count) }", "}"), SWIFT),
+    "say the numbers that the values have in Swift": one(None, numbers("case pending", "case sent, lost"), numbers("case pending = 0", "case sent = 0x1", "case lost = 2"), SWIFT),
+    "rename a value that is saved as a number in Swift": one(None, numbers("case pending", "case sent"), numbers("case open", "case sent"), SWIFT),
+    "put a value before the others in Swift": one(SAVED, numbers("case pending", "case sent"), numbers("case lost", "case pending", "case sent"), SWIFT),
+    "put a value with its own number before the others in Swift": one(None, numbers("case pending = 1", "case sent"), numbers("case lost = 0", "case pending, sent"), SWIFT),
+    "remove a value that is saved as a number in Swift": one(SAVED, numbers("case pending", "case sent"), numbers("case pending"), SWIFT),
+    "add a field to a type that is saved by an extension in Swift": one(SAVED, *("struct Order {\n" + fields + "}\n\nextension Order: Codable {}\n" for fields in ("    var name: String\n", "    var name: String\n    var count: Int\n")), SWIFT),
     "say the type of a field in Swift": one(None, swift("var isOpen = false"), swift("var isOpen: Bool = false"), SWIFT),
     "add a constant in Swift": one(None, swift("var name: String"), swift("var name: String", "let limit = 3", "static var all = 3"), SWIFT),
     "add an optional field in Swift": one(None, swift("var name: String"), swift("var name: String", "var count: Int?"), SWIFT),
@@ -127,6 +142,9 @@ RUST_CASES = {
     "write an optional field with a space in Rust": one(None, rust("pub count: Option<u32>"), rust("pub count: Option <u32>"), RUST),
     "add an optional field with its module in Rust": one(None, rust("pub name: String"), rust("pub name: String", "pub count: std::option::Option<u32>"), RUST),
     "no longer write a type and ask for more in Rust": one(SAVED, rust("pub name: String"), rust("pub name: String", "pub count: u32", derive="Deserialize"), RUST),
+    "read a field that was only written in Rust": one(None, rust("pub name: String", "#[serde(skip_deserializing)]\n    pub count: u32"), rust("pub name: String", "pub count: u32"), RUST),
+    "ask for a field that was never written in Rust": one(SAVED, rust("pub name: String", "#[serde(default, skip_serializing)]\n    pub count: u32"), rust("pub name: String", "pub count: u32"), RUST),
+    "remove a field that was never written in Rust": one(None, rust("pub name: String", "#[serde(default, skip_serializing)]\n    pub count: u32"), rust("pub name: String"), RUST),
     "add a field to a type with defaults in Rust": one(None, rust("pub name: String", attribute="#[serde(default)]\n"), rust("pub name: String", "pub count: u32", attribute="#[serde(default)]\n"), RUST),
     "no longer read an empty value in Rust": one(SAVED, rust("pub count: Option<i64>"), rust("#[serde(default)]\n    pub count: i64"), RUST),
     "no longer read an empty value that was never written in Rust": one(None, rust('#[serde(skip_serializing_if = "Option::is_none")]\n    pub count: Option<i64>'), rust("#[serde(default)]\n    pub count: i64"), RUST),

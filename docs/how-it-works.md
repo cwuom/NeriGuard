@@ -142,6 +142,7 @@ A backup from last week has no `theme`, and reading it fails with "Field 'theme'
 | a new field without a default | the old file does not have it | decide |
 | a field that lost its default, or may no longer be empty | the old file may leave it out or hold `null` | decide |
 | an enum value that is gone or has another name | the old file still holds the old one | decide |
+| an enum value in Swift that is saved as another number, mostly because a new one was put before it | the old number still fits and now means something else | decide |
 | all names of a type are new | nothing of the old file is found | decide |
 | a type that now refuses unknown fields | the old file may have some | decide |
 | a file in `frozen` that was edited, moved or removed | new and updated installations end up with different tables | decide |

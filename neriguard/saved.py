@@ -27,9 +27,11 @@ class Member:
     # May be empty at all
     empty: bool = False
     aliases: frozenset = frozenset()
-    # Always written and never read, like a constant in Swift
+    # Written and never read, like a constant in Swift
     fixed: bool = False
-    # The number of a protobuf field; its name is not saved
+    # Read and never written
+    unwritten: bool = False
+    # The number of a protobuf field or of an enum value; its name is not saved
     number: str = ""
 
     @property
@@ -56,9 +58,12 @@ class Saved:
 ANNOTATION = re.compile(r'@(?:[a-z]\w*:)?(?:\w+\.)*([A-Z]\w*)\s*')
 KOTLIN_TYPE = re.compile(r'(?P<modifiers>(?:\b(?:public|internal|private|protected|data|enum|sealed|open|abstract|value|inner|expect|actual)\s+)*)\bclass\s+(?P<name>\w+)')
 KOTLIN_FIELD = re.compile(r'(?:\b(?:override|private|internal|public|protected|open|final|lateinit)\s+)*\b(?:val|var)\s+`?(?P<name>\w+)`?\s*:\s*')
-SWIFT_TYPE = re.compile(r'\b(?P<kind>struct|class|enum|actor)\s+(?P<name>\w+)\s*(?:<[^>{]*>)?\s*:\s*(?P<parents>[^{]*)\{')
+SWIFT_TYPE = re.compile(r'\b(?P<kind>struct|class|enum|actor)\s+(?P<name>\w+)\s*(?:<[^>{]*>)?\s*(?::\s*(?P<parents>[^{]*))?\{')
 SWIFT_SAVED = re.compile(r'\b(?:Codable|Decodable)\b')
 SWIFT_FIELD = re.compile(r'^[ \t]*(?:(?:public|private|internal|fileprivate|final)(?:\(set\))?\s+)*(?P<word>let|var)\s+(?P<name>\w+)(?:\s*:\s*(?P<kind>[^=\n{]+?))?[ \t]*(?P<rest>=|\{|$)', re.MULTILINE)
+# Such a property is stored; any other block after a type computes the value
+SWIFT_WATCHED = re.compile(r'\s*(?:didSet|willSet)\b')
+SWIFT_NUMBERS = re.compile(r'\s*U?Int\d*\b')
 SWIFT_KEYS = re.compile(r'\benum\s+CodingKeys\b[^{]*\{')
 SWIFT_CASE = re.compile(r'(?:^|(?<=[;{]))[ \t]*(?:indirect[ \t]+)?case[ \t]+([^\n;]*)', re.MULTILINE)
 SWIFT_RAW = re.compile(r'\s*(?:"([^"\n]*)"|([-\w.]+))')
@@ -145,7 +150,8 @@ def kotlin(path, text):
                 own, at = annotations(text, masked, first)
                 name = re.compile(r'\w+').match(masked, at, last)
                 if name:
-                    saved.members[literal(own.get("SerialName")) or name[0]] = Member(literal(own.get("SerialName")) or name[0], line_at(text, at))
+                    value = literal(own.get("SerialName")) or name[0]
+                    saved.members[value] = Member(value, line_at(text, at), aliases=json_names(own))
         elif masked[rest:rest + 1] == "(":
             for first, last in pieces(masked, rest + 1, closing(masked, rest) - 1):
                 own, at = annotations(text, masked, first)
@@ -155,13 +161,17 @@ def kotlin(path, text):
                 default = default_at(masked, one.end(), last)
                 kind = masked[one.end():default or last].strip()
                 # What is null by default is mostly left out instead of written
-                member = Member(literal(own.get("SerialName")) or one["name"], line_at(text, at), kind.rstrip("?"), required=default is None, empty=kind.endswith("?"),
+                member = Member(literal(own.get("SerialName")) or one["name"], line_at(text, at), kind.rstrip("?"), required=default is None or "Required" in own, empty=kind.endswith("?"),
                                 null=kind.endswith("?") and (default is None or masked[default + 1:last].strip() != "null"),
-                                aliases=frozenset(re.findall(r'"([^"]*)"', own.get("JsonNames", ""))), number=own.get("ProtoNumber", "").strip())
+                                aliases=json_names(own), number=own.get("ProtoNumber", "").strip())
                 saved.members[member.key] = member
         else:
             continue
         yield saved
+
+
+def json_names(own):
+    return frozenset(re.findall(r'"([^"]*)"', own.get("JsonNames", "")))
 
 
 def default_at(masked, start, end):
@@ -178,15 +188,18 @@ def default_at(masked, start, end):
 def swift(path, text):
     masked = mask_jvm(text, templates=False)
     for match in SWIFT_TYPE.finditer(masked):
-        if not SWIFT_SAVED.search(match["parents"]):
+        others = list(re.finditer(rf'\bextension\s+(?:\w+\.)*{match["name"]}\b(?P<parents>[^{{]*)\{{', masked))
+        if not any(SWIFT_SAVED.search(one["parents"] or "") for one in (match, *others)):
             continue
         end = closing(masked, match.end() - 1) - 1
         body = blank_inside(masked, match.end(), end)
-        others = [blank_inside(masked, one.end(), closing(masked, one.end() - 1) - 1) for one in re.finditer(rf'\bextension\s+(?:\w+\.)*{match["name"]}\b[^{{]*\{{', masked)]
+        others = [blank_inside(masked, one.end(), closing(masked, one.end() - 1) - 1) for one in others]
         saved = Saved(match["name"], path, line_at(text, match.start()), enum=match["kind"] == "enum", custom=any(re.search(r'\binit\(\s*from\b', one) for one in (body, *others)))
         if saved.enum:
-            for name, raw, at in swift_values(text, match.end(), body):
-                saved.members[raw] = Member(raw, line_at(text, at))
+            counted = SWIFT_NUMBERS.match(match["parents"] or "") is not None
+            for name, raw, at in swift_values(text, match.end(), body, counted):
+                one = Member(name, line_at(text, at), number=raw) if counted else Member(raw, line_at(text, at))
+                saved.members[one.key] = one
             yield saved
             continue
         keys = None
@@ -195,7 +208,7 @@ def swift(path, text):
             start = match.end() + named.end()
             keys = {name: raw for name, raw, _ in swift_values(text, start, masked[start:closing(masked, start - 1) - 1])}
         for one in SWIFT_FIELD.finditer(body):
-            if one["rest"] == "{" or keys is not None and one["name"] not in keys:
+            if one["rest"] == "{" and not SWIFT_WATCHED.match(masked, match.end() + one.end()) or keys is not None and one["name"] not in keys:
                 continue
             kind = (one["kind"] or "").strip()
             name = (keys or {}).get(one["name"], one["name"])
@@ -204,15 +217,23 @@ def swift(path, text):
         yield saved
 
 
-def swift_values(text, start, body):
-    """Return (name, saved value, place) of what the cases in a body name, which starts at start and is without comments."""
+def swift_values(text, start, body, counted=False):
+    """Return (name, saved value, place) of what the cases in a body name, which starts at start and is without comments.
+
+    In an enum of whole numbers a case without a value is one more than the case before it."""
+    following = 0
     for line in SWIFT_CASE.finditer(body):
         for first, last in pieces(body, line.start(1), line.end(1)):
             name = re.compile(r'\s*`?(\w+)').match(body, first, last)
             if name:
                 equals = default_at(body, name.end(), last)
                 raw = SWIFT_RAW.match(text, start + equals + 1, start + last) if equals is not None else None
-                yield name[1], (raw[1] or raw[2] if raw else None) or name[1], start + name.start(1)
+                value = raw[1] or raw[2] if raw else None
+                if counted:
+                    number = re.fullmatch(r'-?(?:0[xob])?[0-9a-fA-F_]+', value or str(following))
+                    following = int(value.replace("_", ""), 0 if re.match(r'-?0[xob]', value) else 10) if value and number else following
+                    value, following = str(following), following + 1
+                yield name[1], value or name[1], start + name.start(1)
 
 
 def blank_inside(masked, start, end):
@@ -247,15 +268,16 @@ def rust_types(path, text):
                 stop = closing(masked, masked.index("[", at))
                 own, at = own + text[at:stop] + "\n", stop
             name = RUST_NAME.match(masked, at, last)
-            if not name or re.search(r'serde\s*\([^]]*\b(?:skip|skip_deserializing|other)\b', own):
+            unread, unwritten = (re.search(rf'serde\s*\([^]]*\bskip_{word}\b', own) is not None for word in ("deserializing", "serializing"))
+            if not name or unread and (saved.enum or unwritten) or re.search(r'serde\s*\([^]]*\b(?:skip|other)\b', own):
                 continue
             renamed = dict(RENAME.findall(own)).get("rename")
             kind = masked[name.end():last].strip().removeprefix(":").strip() if not saved.enum else ""
             empty = OPTIONAL.match(kind) is not None
             optional = empty and not re.search(r'\b(?:with|deserialize_with)\s*=', own)
             key = renamed or styled(name["name"], style, saved.enum)
-            saved.members[key] = Member(key, line_at(text, at), kind, empty=empty, null=optional and "skip_serializing_if" not in own, aliases=frozenset(value for word, value in RENAME.findall(own) if word == "alias"),
-                                        required=not (saved.enum or lenient or optional or re.search(r'\b(?:default|flatten)\b', own)))
+            saved.members[key] = Member(key, line_at(text, at), kind, empty=empty, fixed=unread, unwritten=unwritten, null=optional and not unwritten and "skip_serializing_if" not in own,
+                                        aliases=frozenset(value for word, value in RENAME.findall(own) if word == "alias"), required="skip_serializing_if" not in own if unread else not (saved.enum or lenient or optional or re.search(r'\b(?:default|flatten)\b', own)))
         yield saved
 
 
@@ -301,7 +323,7 @@ def wider(old, new):
 
 def compared(old, new, filled=False):
     """Return (line, what is wrong, whether data of an older version is refused)."""
-    read = {key for key, one in old.members.items() if not one.fixed}
+    read = {key for key, one in old.members.items() if not one.fixed and not one.unwritten}
     gone = [old.members[key] for key in old.members if key in read and key not in new.members]
     fresh = [one for key, one in new.members.items() if key not in old.members]
     renamed = [(old.members[key], one) for key, one in new.members.items() if key in old.members]
@@ -314,6 +336,12 @@ def compared(old, new, filled=False):
                 renamed.append((one, heir))
     if new.strict and not old.strict:
         yield new.line, f"{new.name} now refuses fields that it does not know", True
+    if new.enum:
+        # The old number still fits and now means something else
+        numbers = {one.name: one.number for one in old.members.values()}
+        for one in new.members.values():
+            if numbers.get(one.name, one.number) != one.number:
+                yield one.line, f"{new.name}.{one.name} was saved as {numbers[one.name]} and is now {one.number}", not new.custom
     if gone and len(gone) == len(read) and len(gone) > 1 and fresh:
         yield new.line, f"all names in {new.name} changed", not new.custom
         return
@@ -339,7 +367,7 @@ def changed(name, was, one, filled):
         if not was.fixed:
             yield one.line, f"{name}.{one.name} is now a constant, and what was saved under this name is no longer read", False
         return
-    if one.required and not was.required and not filled:
+    if one.required and (was.unwritten or not was.required) and not filled:
         yield one.line, f"{name}.{one.name} has to be there now, but older data may lack it", True
     elif was.null and not one.empty:
         yield one.line, f"{name}.{one.name} was saved as null when it was empty, and {one.kind} does not read null", True
