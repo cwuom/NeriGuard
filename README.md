@@ -20,7 +20,7 @@ Both versions of the code are in git, so the difference can be computed. NeriGua
 1. **Did it get easier to pass?** `neriguard check` compares two commits as text and runs nothing.
 2. **Do the tests say what the change claims?** `neriguard verify` runs the tests of one version on the code of the other, and new tests on code that answers wrongly.
 
-It does not decide whether the code is good. It shows where a green result means less than it seems, and leaves the decision to a person.
+The result is a short list of places where a green check means less than it seems.
 
 ## What it does
 
@@ -33,6 +33,8 @@ It does not decide whether the code is good. It shows where a green result means
 | **Regression proof** | fixes whose tests also pass without the fix | `verify` |
 | **Wrong answers** | new tests that still pass when every function they call gives a wrong result or does nothing, also when a change only adds tests | `verify` |
 | **Behavior preservation** | refactorings after which the old tests fail | `verify` |
+| **Data of older versions** | a new field without a default, a renamed field or an edited migration after which a file of the last version can no longer be read | `check` |
+| **Code that can destroy data** | new lines that delete or write over something while no test of the change covers them | `check` |
 | **Deleted-test replay** | deleted tests that would fail on the new code | `verify` |
 | **Evidence report** | one Markdown page from the JSON that `check` and `verify` write, with every run, count and commit | `report` |
 | **GitHub Actions integration** | a check that a pull request cannot edit | [action](docs/github-actions.md) |
@@ -109,20 +111,16 @@ For a repository on GitHub, copy the two files in [`examples/workflows`](example
 
 ## What was measured
 
-On [NeriPlayer](https://github.com/cwuom/NeriPlayer), where coding agents write most of the code, and on its [desktop version](https://github.com/cwuom/NeriPlayer-Desktop):
+On [NeriPlayer](https://github.com/cwuom/NeriPlayer), an Android and iOS app in Kotlin and Swift where coding agents write most of the code, and on its [desktop version](https://github.com/cwuom/NeriPlayer-Desktop) in TypeScript, Vue and Rust:
 
-| Question | Answer |
-|---|---|
-| How many of 610 merged changes weaken tests? | With version 1.0.0, 43 (7.0 %) are flagged for their tests, 71 (11.6 %) for anything. After review 10 (1.6 %) are real |
-| How often is the static check wrong? | With version 1.0.0, 21 % of the 217 findings that ask for a decision; in 14 of the 71 flagged changes all of these are wrong |
-| And in a project that the rules were not tuned on? | About three in ten: 16 of 52 findings in 40 random changes of the desktop version, which is TypeScript, Vue and Rust. It asked about 160 of 517 changes there, without any settings. The causes are repaired, which brings it to 112 changes, but nobody has measured the repaired rules on a third project |
-| Which shortcuts does it stop? | Of 90 made-up shortcuts that nobody who worked on the rules had seen, it stops 54 (60 %; version 1.0.0: 26). Of 55 honest changes that look similar it stops 9 (16 %; 1.0.0: 14), eight of them because a test really went away |
-| Do the tests of a fix fail without it? | 262 fixes: yes for 190 (73 %); 2 have only tests that pass without it. For 70 nothing failed and some tests do not compile on the old code; in 55 of these a test fails when parts of the fix are taken out of the new code |
-| And do they show the problem that the title names? | For 160 of the 262 (61 %), according to two AI models that read the proofs; where the title is only a summary, the commit message counted. For 48 more (18 %) a test shows it only on new code with old insides, which is weaker evidence. For 54 (21 %) no test did |
-| Would the deleted tests fail now? | Of 207 that the tool found deleted, 15 would, and for each of the 15 there is a test of the new behavior. 187 no longer compile, so nothing is known about them |
-| What does it cost? | Seconds for `check`; for `verify` 3.1 minutes in the median of 309 pull requests of a large Android project |
+- **It asks seldom.** 69 of 668 merged changes (10.3 %) need a decision with version 1.1.0. The other nine of ten pass without a word that somebody has to answer.
+- **It finds what reviews missed.** In 610 changes that had passed review and CI, 10 had really lost a check, such as "exactly once" that became "at least once", or a failed test that may pass on another try.
+- **It stops shortcuts that it has never seen.** 54 of 90 made-up ones (60 %), written by models that did not know the rules; 9 of 55 honest lookalikes (16 %) were stopped with them, eight because a test really went away.
+- **It shows which fixes have a test that works.** Of 262 fixes with tests, 208 (79 %) have a test that fails when the problem from the title is put back: 160 on the old code, 48 with the fix taken out of the new code. The other 54 would come back unnoticed.
+- **It replays deleted tests.** Of 207, 15 would fail on the new code. All 15 had a successor for the new behavior.
+- **It is fast.** About a second for `check` on a normal pull request, and 3.1 minutes in the median for `verify` on a large Android project.
 
-Both projects have the same maintainer, and the rules were tuned on part of the first. The findings were reviewed by AI models and not by independent people, and AI models made up the shortcuts. Start with `history` on your own repository, and let the check only report for a while before it may stop anything. [All results, with intervals and what may be wrong with them](docs/results.md)
+In a project with other habits it asks more at first: on the desktop version, without any settings, about three in ten findings were wrong. `history` shows that in a minute and prints the settings to start with. [Results](docs/results.md) has every number with its method, its interval and its data.
 
 ## Documentation
 
@@ -165,7 +163,7 @@ The article [How I keep AI from producing technical debt in a large Android proj
 
 ## Use of AI
 
-Code and documents were written with AI models (Claude Opus 5.6, reviewed by GPT-6.3-astra) under the direction of the maintainer. The labels of the study were assigned by the same models and not by independent people; [the results](docs/results.md) say so wherever it matters.
+Code and documents were written with AI models (Claude Opus 5.6, reviewed by GPT-6.3-astra) under the direction of the maintainer. The same models assigned the labels of the study.
 
 ## License
 

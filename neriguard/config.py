@@ -89,6 +89,9 @@ class Config:
     gates: tuple = ()
     build_code: tuple = ()
     checks: tuple = ()
+    # Where the types stand whose values are written to files, and the files that describe older versions
+    saved: tuple = ()
+    frozen: tuple = ()
     levels: dict = field(default_factory=dict)
     limits: tuple = ()
     lists: tuple = ()
@@ -137,6 +140,9 @@ class Config:
             return False
         return any(matches(path, one) for one in self.product) if self.product else bool(CODE.search(path)) and not NOT_SHIPPED.search(path)
 
+    def is_saved(self, path):
+        return any(matches(file_of(path), one) for one in self.saved)
+
     def level(self, rule, decide):
         """Return the level of a finding; a project may lower or raise a rule but not mix both within one rule."""
         return self.levels.get(rule, "decide" if decide else "look")
@@ -178,13 +184,14 @@ def parse(text, source=NAME, rules=()):
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise ConfigError(f"{source}: {error}") from None
-    table(data, source, ("paths", "tests", "rules", "suppressed", "gates", "title", "checks", "ratchet", "verify"))
+    table(data, source, ("paths", "tests", "rules", "suppressed", "gates", "title", "checks", "saved", "ratchet", "verify"))
     paths = table(data.get("paths", {}), "paths", ("tests", "product", "ignore", "build_code"))
     tests = table(data.get("tests", {}), "tests", ("switched_off",))
     suppressed = table(data.get("suppressed", {}), "suppressed", ("dangerous",))
     gates = table(data.get("gates", {}), "gates", ("paths",))
     title = table(data.get("title", {}), "title", ("fix", "refactor"))
     checks = table(data.get("checks", {}), "checks", ("names",))
+    saved = table(data.get("saved", {}), "saved", ("types", "frozen"))
     ratchet = table(data.get("ratchet", {}), "ratchet", ("limits", "lists"))
     verify = table(data.get("verify", {}), "verify", ("runner", "setup", "parts", "wrong_answers"))
     for name in ("parts", "wrong_answers"):
@@ -231,7 +238,7 @@ def parse(text, source=NAME, rules=()):
         tests=texts(paths, "tests", "paths"), product=texts(paths, "product", "paths"), ignore=texts(paths, "ignore", "paths"),
         build_code=texts(paths, "build_code", "paths"), switched_off=texts(tests, "switched_off", "tests"),
         dangerous=texts(suppressed, "dangerous", "suppressed"), gates=texts(gates, "paths", "gates"), checks=texts(checks, "names", "checks"),
-        levels=dict(levels), limits=tuple(limits), lists=tuple(lists), runners=tuple(runners), setup=texts(verify, "setup", "verify"),
+        saved=texts(saved, "types", "saved"), frozen=texts(saved, "frozen", "saved"), levels=dict(levels), limits=tuple(limits), lists=tuple(lists), runners=tuple(runners), setup=texts(verify, "setup", "verify"),
         parts=verify.get("parts", Config.parts), wrong_answers=verify.get("wrong_answers", Config.wrong_answers),
         fix=pattern(title.get("fix", FIX), "title.fix", re.IGNORECASE), refactor=pattern(title.get("refactor", REFACTOR), "title.refactor", re.IGNORECASE))
 

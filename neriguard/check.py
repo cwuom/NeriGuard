@@ -4,16 +4,18 @@ from dataclasses import replace
 
 from .concealment import concealed
 from .config import NAME, Config, matches, parse
+from .at_risk import at_risk
 from .findings import LEVELED
 from .fitted import fitted
 from .gitrepo import Repository, run_git
 from .ratchet import settings, together
 from .rust import file_of
+from .saved import saved_data
 from .unreached import unreached
 from .weakening import weakened
 
 
-PARTS = {"weakening": weakened, "ratchet": settings, "concealment": concealed, "fitted": fitted}
+PARTS = {"weakening": weakened, "ratchet": settings, "concealment": concealed, "fitted": fitted, "saved": saved_data, "at-risk": at_risk}
 
 
 def settings_at(root, commit):

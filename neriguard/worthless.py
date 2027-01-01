@@ -296,7 +296,7 @@ READ_AT_ONCE = re.compile(r'["\'`][^\n]{0,80}?(?:\.\s*(?:read_text|readText|read
 
 # The path of a module is no file that somebody reads, unless ?raw asks for its text
 MODULE = re.compile(r'\b(?:(?:do|un|doUn|set)?[mM]ock|(?:import|require)(?:Actual|Mock)?)\s*(?:<[^<>\n]{0,200}>\s*)?\(\s*(?:"[^"\n?]*"|\'[^\'\n?]*\')')
-RUNS_TEXT = re.compile(r'(?:\bnew\s+(?:\w+\s*\.\s*)?(?:Function|Script)|(?<![\w.])eval|\brunIn\w*Context|\bcompileFunction)\s*(?=\()')
+RUNS_TEXT = re.compile(r'(?:\bnew\s+(?:\w+\s*\.\s*)?(?:Function|Script)|(?<![\w.])(?:eval|import)|\brunIn\w*Context|\bcompileFunction)\s*(?=\()')
 
 
 def only_run(masked):
@@ -314,6 +314,61 @@ def only_run(masked):
             if re.search(rf'\b{match[1]}\b', rest):
                 return False
     return not READS.search(rest)
+
+
+HELD = re.compile(r'(?<![\w.$])(?:(?:const|let|var)\s+)?([\w$]+|\{[^{}]*\}|\[[^\[\]]*\])(?:\s*:[^=\n;]{1,200})?\s*(?<![=!<>])=(?![=>])')
+
+
+# page.open() opens no file
+OPENS = re.compile(r'\breadFile(?:Sync)?\b|(?<![\w$.])open\s*\(|\?raw\b')
+# These only say what there is, without a line that runs
+DECLARES = (".d.ts", ".pyi")
+# What a script cannot load
+NATIVE = (".rs", ".kt", ".java", ".swift", ".go", ".py", ".c", ".cc", ".cpp", ".h", ".m", ".mm")
+
+
+def compiled(body, parts):
+    """Whether a script runs the source that it reads, maybe after parsing and translating it, and the test only looks at what the running code does.
+
+    The text, and whatever is made of it, is followed through the values and functions of the file up to new Function(...). What comes out of that is no text any more."""
+    whole = "\n".join((body, *(part.masked for part in parts)))
+    if not RUNS_TEXT.search(whole) or not OPENS.search(whole) or re.search(r'\.\s*toString\s*\(\s*\)', whole):
+        return False
+    functions = [(set(part.names), part.masked) for part in parts if not part.always and re.match(r'\s*(?:(?:async\s+)?function\b|(?:const|let|var)\b[^=\n]*=\s*(?:async\s*)?(?:\([^()]*\)|[\w$]+)\s*=>)', part.masked)]
+    made = [(set(NAME.findall(one[1])), whole[one.end():expression_end(whole, one.end()) + 1]) for one in HELD.finditer(whole)] + functions
+    # What a function calls source may be something else than the source outside of it
+    made = [(names, said, mentioned(said) - (bound(said) if (names, said) in functions else set())) for names, said in made]
+    runners = set()
+    while more := {name for names, said in functions if RUNS_TEXT.search(said) or runners & mentioned(said) for name in names} - runners:
+        runners |= more
+
+    def runs(said):
+        return RUNS_TEXT.search(said) is not None or bool(runners & mentioned(said))
+
+    texts = set()
+    while more := {name for names, said, words in made if not runs(said) and (OPENS.search(said) or texts & words) for name in names} - texts:
+        texts |= more
+    if not any(runs(said) and (OPENS.search(said) or texts & mentioned(said)) for said in (*(said for _, said, _ in made), *(part.masked for part in parts), body)):
+        return False
+    for one in (*RUNS_TEXT.finditer(body), *(re.finditer(rf'(?<![\w$.])(?:{"|".join(map(re.escape, sorted(runners)))})\s*(?=\()', body) if runners else ())):
+        body = cut(body, body, one.end(), jvm.closing(body, one.end()))[0]
+    return not OPENS.search(body) and not texts & mentioned(body)
+
+
+def mentioned(masked):
+    """Return the names of a text that stand for a value; in { source: text } and entry.source that is only text."""
+    return {one[0] for one in NAME.finditer(masked) if (masked[max(0, one.start() - 1):one.start()] != "." or masked[max(0, one.start() - 3):one.start()] == "...")
+            and not (KEY.match(masked, one.end()) and OPENED.search(masked, max(0, one.start() - 200), one.start()))}
+
+
+def bound(masked):
+    """Return the names of the parameters and values that a function has for itself."""
+    return {name for one in HELD.finditer(masked) if re.match(r'(?:const|let|var)\b', one[0]) for name in NAME.findall(one[1])} | {
+        name for one in re.finditer(r'\(([^()]*)\)\s*(?:=>|\{)|\b(?:const|let|var)\s+([^=;()]*?)\s+(?:of|in)\b', masked) for name in NAME.findall(one[1] or one[2] or "")}
+
+
+KEY = re.compile(r'\s*:')
+OPENED = re.compile(r'[{,]\s*$')
 
 
 def only_others(text):
@@ -587,7 +642,8 @@ class Judge:
                 return named[0], MANY.search(text) is not None
         text = outline.without_comments(text) if case.path.endswith(outline.SCRIPT) else text
         source, many = reads_source(text, self.code, masked)
-        if source and case.path.endswith(outline.SCRIPT) and (only_others(text) or only_run("\n".join((masked_like(case.path, case.body), *(part.masked for part in parts))))):
+        if source and case.path.endswith(outline.SCRIPT) and (
+                only_others(text) or only_run("\n".join((masked_like(case.path, case.body), *(part.masked for part in parts)))) or compiled(masked_like(case.path, case.body), parts)):
             return "", False
         if not case.path.endswith(JVM) or not source or many and "." not in source:
             return source, many
@@ -600,6 +656,10 @@ class Judge:
     def names_source(self, text):
         """Whether a text names a source file of the project."""
         return any(SOURCE_FILE.search(said) and said.rsplit("/", 1)[-1] in self.code for match in TEXT.finditer(text) for said in match.groups() if said)
+
+    def names_file(self, text):
+        """Whether a text names a file of the repository with its folder, such as a list of names or a style sheet that goes out with the program."""
+        return any(said and "/" in said and said in self.repository.tree(self.commit) for match in TEXT.finditer(text) for said in match.groups())
 
     def problem(self, case, cases):
         """Return what makes a test worthless, or None."""
@@ -618,7 +678,9 @@ class Judge:
         asked = without_unasked(parts, set(NAME.findall(body)))
         source, many = self.searched(case, "\n".join((case.head, case.body, *(part.text for part in asked))), asked)
         if source:
-            return Problem("test-reads-source", f"{case.name} searches the text of {source.rsplit('/', 1)[-1]}{' and other files' if many and '.' in source else ''}", not many)
+            # A test in TypeScript cannot run the other half in Rust, and nobody can run a file of declarations, but it can hold the names of both against each other
+            both = (case.path.endswith(outline.SCRIPT) and source.endswith(NATIVE) or source.endswith(DECLARES)) and bool(set(visible) & set(NAME.findall(masked)))
+            return Problem("test-reads-source", f"{case.name} searches the text of {source.rsplit('/', 1)[-1]}{' and other files' if many and '.' in source else ''}", not many and not both)
         shadow = self.shadowed(chunks, NAME.findall(body)) if case.path.endswith(".kt") else ""
         if shadow:
             return Problem("test-detached", f"{case.name} calls {shadow}() of the test file instead of the shipped function with this name")
@@ -679,7 +741,7 @@ class Judge:
         plain, _, mocks = (masked, whole, set()) if not mocking else without_rust_mocks(masked, whole) if ours else without_mocks(masked, whole)
         used = set(NAME.findall(plain))
         reached = used & set(visible)
-        if used & shared or READS.search(whole) and (OF_PROJECT.search(whole) or only_run(masked) and self.names_source(whole)) or any(self.lends(name, masked) for name in set(NAME.findall(masked)) if visible.get(name) == "interface"):
+        if used & shared or READS.search(whole) and (OF_PROJECT.search(whole) or self.names_file(whole) or only_run(masked) and self.names_source(whole)) or any(self.lends(name, masked) for name in set(NAME.findall(masked)) if visible.get(name) == "interface"):
             # A helper of another test file may do anything, and resources and settings are checked where they are
             return None
         if not reached:

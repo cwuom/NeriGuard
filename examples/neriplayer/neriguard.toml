@@ -28,6 +28,19 @@ names = [
     '(?:[a-z]+_)*(?:check|gates|boundaries|budget|score|objects|ratchets|length|tests)\.py\b',
 ]
 
+# What an older version wrote to the storage of the phone, or sends from another device
+[saved]
+types = [
+    "modules/model/**/config/AppConfigBackupModels.kt", "modules/model/**/heartbeat/Dislike*.kt", "modules/model/**/bilibili/skip/*.kt",
+    "modules/model/**/playback/effects/*.kt", "modules/model/**/playback/karaoke/*.kt", "modules/model/**/sync/**.kt",
+    "modules/sync/src/main/**/archive/**.kt", "modules/sync/src/main/**/codec/*.kt", "modules/local/src/main/**.kt",
+    "modules/platform/src/main/**/bilibili/skip/*.kt", "modules/mod/src/main/**/store/*.kt", "modules/mod/src/main/**/manifest/*.kt",
+    "ios/core/src/*Main/**.kt", "ios/app/NeriPlayer/App/*.swift", "ios/app/NeriPlayer/Library/*.swift", "ios/app/NeriPlayer/Support/*.swift",
+    "ios/app/NeriPlayer/Audio/LoudnessMemory.swift", "ios/app/NeriPlayer/Audio/SoundSettings.swift", "ios/app/NeriPlayer/Audio/StreamCache.swift",
+    "ios/app/NeriPlayer/UI/Lyrics/LyricCardStyle.swift",
+]
+frozen = ["modules/database/schemas/**/*.json"]
+
 # Code that was allowed to be this bad may only get better
 [[ratchet.limits]]
 file = "config/quality/function-length.json"

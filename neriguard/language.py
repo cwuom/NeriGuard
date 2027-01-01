@@ -59,6 +59,8 @@ class Function:
     rows: int | None = None
     rows_off: int = 0
     table: bool = False
+    # test("name", run): the function that it runs, when that one has a name and stands elsewhere
+    runs: str = ""
     # The type or module that a Swift or Rust test belongs to
     scope: str = ""
     # Where a Go example names its output or a Rust test the panic it expects, which is a check without a call, and how much that says

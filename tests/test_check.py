@@ -28,6 +28,7 @@ from . import (
     reworded_cases,
     runner_cases,
     rust_cases,
+    saved_cases,
     staged_cases,
     tampered_cases,
     worthless_cases,
@@ -136,6 +137,34 @@ class WorthlessTest(unittest.TestCase):
                     self.assertIn(expected, said) if expected else self.assertEqual(set(), said)
                     if not expected or expected.startswith("look: "):
                         self.assertEqual([], [finding for finding in findings if finding.decide])
+
+
+class SavedTest(unittest.TestCase):
+    """Judges changes of what the program saves, and code that deletes or overwrites it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.repo = Repo({"README.md": "a\n"}, {}, {name: case[1:] for name, case in saved_cases.CASES.items()})
+        cls.addClassCleanup(cls.repo.directory.cleanup)
+
+    def said(self, name, config):
+        findings = self.repo.judge(name, config=parse(config, "test", RULES))
+        return {("" if one.decide else "look: ") + one.rule for one in findings if one.rule in (saved_cases.SAVED, saved_cases.RISK)}
+
+    def test_every_case_is_judged_as_expected(self):
+        for name, (expected, *_) in saved_cases.CASES.items():
+            with self.subTest(name):
+                said = self.said(name, saved_cases.CONFIG)
+                if expected is None:
+                    self.assertEqual(set(), said)
+                else:
+                    self.assertIn(expected, said)
+                    self.assertFalse(expected.startswith("look: ") and saved_cases.SAVED in said)
+
+    def test_a_project_that_does_not_say_what_it_saves_is_never_stopped(self):
+        for name in saved_cases.CASES:
+            with self.subTest(name):
+                self.assertEqual(set(), {one for one in self.said(name, "") if not one.startswith("look: ")})
 
 
 class HollowTest(unittest.TestCase):
