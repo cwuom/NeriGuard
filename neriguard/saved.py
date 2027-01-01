@@ -48,6 +48,8 @@ class Saved:
     name: str
     path: str
     line: int
+    # The names of the types and modules in which it stands; two of them may each have a State of their own
+    scope: tuple = ()
     enum: bool = False
     # Refuses what it does not know
     strict: bool = False
@@ -88,12 +90,25 @@ WIDER = (("Byte", "Short", "Int", "Long"), ("Float", "Double"), ("i8", "i16", "i
 ASKS = (".kt", ".swift", ".rs", ".java", ".ts", ".tsx", ".js", ".mjs", ".vue", ".svelte")
 
 
-# What stands before the < of Map<String, Int> or HashMap <String, u32>, and not before the one of a < b
+# What stands before the < of Map<String, Int> or HashMap <String, u32>; the one of LIMIT < 10 has a space on its other side
 OPENS_TYPES = re.compile(r'(?:\w|\b[A-Z]\w*\s+)$')
 
 
 def line_at(text, offset):
     return text.count("\n", 0, offset) + 1
+
+
+def scope_of(masked, start):
+    """Return the names of what is open around a place, the outermost first."""
+    names, closed, end = [], 0, start
+    while (end := max(masked.rfind("{", 0, end), masked.rfind("}", 0, end))) >= 0:
+        closed += 1 if masked[end] == "}" else -1
+        if closed < 0:
+            closed = 0
+            # An impl or an extension belongs to its type
+            named = re.findall(r'\b(?:mod|struct|class|enum|extension|object|interface|actor|impl)\s+(\w+)', masked[max(masked.rfind(one, 0, end) for one in ";{}") + 1:end])
+            names += named[-1:]
+    return tuple(reversed(names))
 
 
 def pieces(masked, start, end):
@@ -105,7 +120,7 @@ def pieces(masked, start, end):
             depth += 1
         elif character in ")]}":
             depth -= 1
-        elif character == "<" and OPENS_TYPES.search(masked, max(start, index - 80), index):
+        elif character == "<" and not masked[index + 1:index + 2].isspace() and OPENS_TYPES.search(masked, max(start, index - 80), index):
             depth += 1
         elif character == ">" and masked[index - 1] not in "-=" and depth:
             depth -= 1
@@ -147,7 +162,7 @@ def kotlin(path, text):
         # with = ... names a serializer that is code of its own
         if not head or said.get("Serializable", "").strip():
             continue
-        saved = Saved(head["name"], path, line_at(text, match.start()), enum="enum" in head["modifiers"])
+        saved = Saved(head["name"], path, line_at(text, match.start()), scope_of(masked, match.start()), enum="enum" in head["modifiers"])
         rest = re.compile(r'\s*(?:<[^({]*>)?\s*(?:(?:@\w+\s*)*(?:private|internal|protected)?\s*constructor\s*)?').match(masked, head.end()).end()
         if saved.enum:
             body = masked.find("{", rest)
@@ -204,7 +219,7 @@ def swift(path, text):
         end = closing(masked, match.end() - 1) - 1
         body = blank_inside(masked, match.end(), end)
         insides = [blank_inside(masked, one.end(), closing(masked, one.end() - 1) - 1) for one in others]
-        saved = Saved(match["name"], path, line_at(text, match.start()), enum=match["kind"] == "enum", custom=any(re.search(r'\binit\(\s*from\b', one) for one in (body, *insides)))
+        saved = Saved(match["name"], path, line_at(text, match.start()), scope_of(masked, match.start()), enum=match["kind"] == "enum", custom=any(re.search(r'\binit\(\s*from\b', one) for one in (body, *insides)))
         if saved.enum:
             counted = SWIFT_NUMBERS.match(match["parents"] or "") is not None
             for name, raw, at in swift_values(text, match.end(), body, counted):
@@ -259,35 +274,36 @@ def blank_inside(masked, start, end):
 def rust_types(path, text):
     masked = rust.mask(text)
     for match in RUST_TYPE.finditer(masked):
-        said = attributes_before(text, masked, match.start())
+        # shown has the names of the settings without their values: a field may be called "default"
+        said, shown = attributes_before(text, masked, match.start())
         derived = " ".join(re.findall(r'derive\s*\(([^)]*)\)', said))
         if not re.search(r'\bDeserialize\b', derived) or re.search(r'serde\s*\([^]]*\b(?:from|try_from)\s*=', said):
             continue
         names = dict(RENAME.findall(said))
         style = names.get("rename_all", "")
         # A type that is only read is mostly the answer of a service, which keeps no old data
-        saved = Saved(match["name"], path, line_at(text, match.start()), enum=match["kind"] == "enum", strict="deny_unknown_fields" in said, only_read=not re.search(r'\bSerialize\b', derived))
-        lenient = re.search(r'serde\s*\((?:[^]]*,)?\s*default\b', said) is not None
+        saved = Saved(match["name"], path, line_at(text, match.start()), scope_of(masked, match.start()), enum=match["kind"] == "enum", strict="deny_unknown_fields" in shown, only_read=not re.search(r'\bSerialize\b', derived))
+        lenient = re.search(r'serde\s*\((?:[^]]*,)?\s*default\b', shown) is not None
         for first, last in pieces(masked, match.end(), closing(masked, match.end() - 1) - 1):
-            own, at = "", first
+            own, words, at = "", "", first
             while True:
                 while at < last and masked[at].isspace():
                     at += 1
                 if masked[at:at + 1] != "#":
                     break
                 stop = closing(masked, masked.index("[", at))
-                own, at = own + uncommented(text, masked, at, stop) + "\n", stop
+                own, words, at = own + uncommented(text, masked, at, stop) + "\n", words + masked[at:stop] + "\n", stop
             name = RUST_NAME.match(masked, at, last)
-            unread, unwritten = (re.search(rf'serde\s*\([^]]*\bskip_{word}\b', own) is not None for word in ("deserializing", "serializing"))
-            if not name or unread and (saved.enum or unwritten) or re.search(r'serde\s*\([^]]*\b(?:skip|other)\b', own):
+            unread, unwritten = (re.search(rf'serde\s*\([^]]*\bskip_{word}\b', words) is not None for word in ("deserializing", "serializing"))
+            if not name or unread and (saved.enum or unwritten) or re.search(r'serde\s*\([^]]*\b(?:skip|other)\b', words):
                 continue
             renamed = dict(RENAME.findall(own)).get("rename")
             kind = masked[name.end():last].strip().removeprefix(":").strip() if not saved.enum else ""
             empty = OPTIONAL.match(kind) is not None
-            optional = empty and not re.search(r'\b(?:with|deserialize_with)\s*=', own)
+            optional = empty and not re.search(r'\b(?:with|deserialize_with)\s*=', words)
             key = renamed or styled(name["name"], style, saved.enum)
             saved.members[key] = Member(key, line_at(text, at), kind, empty=empty, fixed=unread, unwritten=unwritten, null=optional and not unwritten and "skip_serializing_if" not in own,
-                                        aliases=frozenset(value for word, value in RENAME.findall(own) if word == "alias"), required="skip_serializing_if" not in own if unread else not (saved.enum or lenient or optional or re.search(r'\b(?:default|flatten)\b', own)))
+                                        aliases=frozenset(value for word, value in RENAME.findall(own) if word == "alias"), required="skip_serializing_if" not in own if unread else not (saved.enum or lenient or optional or re.search(r'\b(?:default|flatten)\b', words)))
         yield saved
 
 
@@ -305,9 +321,9 @@ def uncommented(text, masked, first, last):
 
 
 def attributes_before(text, masked, start):
-    """Return the attributes that stand before a declaration, without the comments between them."""
+    """Return the attributes that stand before a declaration without the comments between them, and the same without texts."""
     first = max(masked.rfind(";", 0, start), masked.rfind("}", 0, start), masked.rfind("{", 0, start)) + 1
-    return uncommented(text, masked, first, start)
+    return uncommented(text, masked, first, start), masked[first:start]
 
 
 READERS = {".kt": kotlin, ".swift": swift, ".rs": rust_types}
@@ -407,8 +423,9 @@ def saved_data(repository, config):
     for name, olds in before.items():
         news = after.get(name, [])
         for old in olds:
-            # The same name in two files: the one that stayed in its place, else the only one
-            new = next((one for one in news if one.path == old.path), news[0] if len(news) == 1 == len(olds) else None)
+            # The same name twice: the one that stayed in its place, else the only one in its file, else the only one
+            here, was = ([one for one in some if one.path == old.path] for some in (news, olds))
+            new = next((one for one in here if one.scope == old.scope), None) or next((some[0] for some, all_old in ((here, was), (news, olds)) if len(some) == 1 == len(all_old)), None)
             if new and old.enum == new.enum:
                 found += [Finding("saved-data", new.path, line, text, decide and bool(config.saved)) for line, text, decide in compared(old, new, config.is_filled(new.path), writer)]
     return found + frozen(repository, config) + keys(repository, places)

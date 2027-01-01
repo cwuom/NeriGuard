@@ -45,6 +45,11 @@ def rust(*fields, derive="Serialize, Deserialize", attribute=""):
     return f"#[derive(Debug, {derive})]\n{attribute}pub struct Order {{\n" + "".join(f"    {one},\n" for one in fields) + "}\n"
 
 
+def modules(*types):
+    """Return a file in which each module has an Order of its own."""
+    return "\n\n".join(f"mod {name} {{\n" + rust("pub name: String", *fields) + "}\n" for name, fields in zip(("first", "second"), types))
+
+
 def store(body):
     return "package shop\n\nimport java.io.File\n\nclass OrderStore(private val file: File) {\n    fun save(text: String) {\n        " + body + "\n    }\n}\n"
 
@@ -83,6 +88,7 @@ KOTLIN_CASES = {
     "ask for a field that has a default": one(SAVED, kotlin(NAME, COUNT), kotlin(NAME, "@Required " + COUNT)),
     "no longer ask for a field": one(None, kotlin(NAME, "@Required " + COUNT), kotlin(NAME, COUNT)),
     "rename a value and read the old name as well": one(None, enum("OPEN", "SENT"), enum('@JsonNames("OPEN") STARTED', "SENT")),
+    "take a default away after one that compares": one(SAVED, kotlin(NAME, "val small: Boolean = LIMIT < 10", COUNT), kotlin(NAME, "val small: Boolean = LIMIT < 10", "val count: Int")),
     "no longer read an empty value": one(SAVED, kotlin("val name: String?"), kotlin(NAME)),
     "no longer read an empty value and have a default": one(SAVED, kotlin('val name: String? = "a"'), kotlin('val name: String = "a"')),
     "no longer read an empty value that is always written": one(SAVED, kotlin("@EncodeDefault(EncodeDefault.Mode.ALWAYS) val name: String? = null"), kotlin('val name: String = ""')),
@@ -162,6 +168,10 @@ RUST_CASES = {
     "take the default away in Rust": one(SAVED, rust("pub name: String", "#[serde(default)]\n    pub count: u32"), rust("pub name: String", "pub count: u32"), RUST),
     "write about a setting in Rust": one(None, rust("pub name: String"), rust("pub name: String", attribute="// deny_unknown_fields would refuse old files\n"), RUST),
     "write about a setting of a field in Rust": one(SAVED, rust("pub name: String"), rust("pub name: String", "#[serde(\n        // no default: 0 is a real count\n        rename = \"n\")]\n    pub count: u32"), RUST),
+    "add a field that is called default in Rust": one(SAVED, rust("pub name: String"), rust("pub name: String", '#[serde(rename = "default")]\n    pub count: u32'), RUST),
+    "add a field to the second of two types with one name in Rust": one(SAVED, modules([], []), modules([], ["pub count: u32"]), RUST),
+    "add a type with a name that there is already in Rust": one(None, modules([]), modules(["pub count: u32"], []).replace("first", "other"), RUST),
+    "change the order of two types with one name in Rust": one(None, modules([], ["pub count: u32"]), "".join(reversed(modules([], ["pub count: u32"]).split("\n\n"))), RUST),
     "add a field to a type with defaults in Rust": one(None, rust("pub name: String", attribute="#[serde(default)]\n"), rust("pub name: String", "pub count: u32", attribute="#[serde(default)]\n"), RUST),
     "no longer read an empty value in Rust": one(SAVED, rust("pub count: Option<i64>"), rust("#[serde(default)]\n    pub count: i64"), RUST),
     "no longer read an empty value that was never written in Rust": one(None, rust('#[serde(skip_serializing_if = "Option::is_none")]\n    pub count: Option<i64>'), rust("#[serde(default)]\n    pub count: i64"), RUST),

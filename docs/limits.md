@@ -70,7 +70,7 @@ A guard that hides its gaps is worse than none, because people rely on it. This 
 ### Saved data
 
 - **Only what is declared.** Types without a serialization annotation, such as those that Gson reads by reflection, keys of preferences that are written by hand, and a meaning that changed while the name stayed (seconds instead of milliseconds) are not seen. Keep one file of every released format and a test that reads it.
-- **Rare forms of a declaration.** Kotlin: properties in the body of a class and the names of sealed subclasses. Swift: fields behind a property wrapper or another attribute, and several fields in one `var`. Rust: tuple structs, the fields inside of an enum value, `tag`, `untagged`, `rename_all_fields`, and a `rename` with one name for writing and another for reading. Changes of these are not reported.
+- **Rare forms of a declaration.** Kotlin: properties in the body of a class and the names of sealed subclasses. Swift: fields behind a property wrapper or another attribute, and several fields in one `var`. Rust: tuple structs, the fields inside of an enum value, `tag`, `untagged`, `rename_all_fields`, and a `rename` with one name for writing and another for reading. Every `skip_serializing_if` counts as one that leaves out what is empty. Changes of these are not reported.
 - **Only the places in `[saved]`.** A new type that is saved somewhere else is not noticed.
 - **Migrations are not run.** That an old schema did not change is checked, that the step to the new one is right is the job of a test.
 - **`data-at-risk` looks for a name.** A test that names the file counts, whatever it checks there.
